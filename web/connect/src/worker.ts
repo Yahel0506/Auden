@@ -29,6 +29,9 @@ export class ConnectRoom extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
+  /** The room in memory: read from storage once per wake-up, written only when a step really changed it. */
+  private room: RoomState | null = null;
+
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 });
     const pair = new WebSocketPair();
@@ -88,7 +91,8 @@ export class ConnectRoom extends DurableObject<Env> {
   }
 
   private async load(): Promise<RoomState> {
-    return (await this.ctx.storage.get<RoomState>(KEY)) ?? emptyRoom();
+    if (!this.room) this.room = (await this.ctx.storage.get<RoomState>(KEY)) ?? emptyRoom();
+    return this.room;
   }
 
   /** Device ids with an open socket, leaving out [closing]. */
@@ -103,8 +107,14 @@ export class ConnectRoom extends DurableObject<Env> {
   }
 
   private async commit(room: RoomState, out: Outbound[], now: number, online = this.online()): Promise<void> {
-    await this.ctx.storage.put(KEY, room);
-    if (room.activeLostAtMs !== null) await this.ctx.storage.setAlarm(room.activeLostAtMs + ACTIVE_GRACE_MS + 250);
+    const before = this.room;
+    if (room !== before) {
+      this.room = room;
+      await this.ctx.storage.put(KEY, room);
+      if (room.activeLostAtMs !== null && room.activeLostAtMs !== before?.activeLostAtMs) {
+        await this.ctx.storage.setAlarm(room.activeLostAtMs + ACTIVE_GRACE_MS + 250);
+      }
+    }
     const sockets = this.ctx.getWebSockets();
     for (const o of out) {
       if ('to' in o) {

@@ -11,7 +11,14 @@
  * id is an unguessable hash, and that is the whole access control. See web/connect/README.md.
  */
 
-export const CONNECT_PROTOCOL = 1;
+/**
+ * Protocol 2 = protocol 1's frames, but a device no longer re-states its position every few seconds: it publishes a
+ * `state` only when something really changed (song, queue, play/pause, seek, volume, shuffle, repeat) and every
+ * STATE_HEARTBEAT_MS as a drift correction. Everyone else extrapolates the playhead from `positionMs` + the clock.
+ * The server still accepts protocol 1 clients (which keep their 3 s heartbeat; the server drops what changes nothing).
+ */
+export const CONNECT_PROTOCOL = 2;
+export const MIN_CONNECT_PROTOCOL = 1;
 
 export type ConnectPlatform = 'web' | 'android' | 'tv' | 'watch' | 'pc';
 export const PLATFORMS: readonly ConnectPlatform[] = ['web', 'android', 'tv', 'watch', 'pc'];
@@ -77,7 +84,7 @@ export interface Command {
 
 export type ClientMessage =
   | { type: 'hello'; v: number; device: ConnectDevice }
-  /** The active device's playback state; sent on every change and every few seconds while playing. */
+  /** The active device's playback state; sent on every real change and, as a drift correction, every STATE_HEARTBEAT_MS while playing. */
   | { type: 'state'; state: PlaybackState }
   /** "I am starting playback here": this device becomes the active one and the previous one is released. */
   | { type: 'claim'; state: PlaybackState }
@@ -116,8 +123,10 @@ export const MAX_DEVICES = 8;
 export const MAX_TEXT = 300;
 /** How long the active device may be offline before the session is let go. */
 export const ACTIVE_GRACE_MS = 20_000;
-/** The active device re-states its position this often while playing. */
-export const STATE_HEARTBEAT_MS = 3_000;
+/** The active device re-states its position this often while playing (a drift correction only: a remote extrapolates). */
+export const STATE_HEARTBEAT_MS = 120_000;
+/** A relayed state whose position is within this of the extrapolated one, and nothing else changed, is not news. */
+export const POSITION_DRIFT_MS = 2_500;
 
 // ---- Validation --------------------------------------------------------------------------
 

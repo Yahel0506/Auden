@@ -44,7 +44,7 @@ class ConnectProtocolTest {
     @Test
     fun hello_isWrittenWithVersionAndDeviceAndNoStrayFields() {
         val text = ConnectCodec.encode(ClientMessage.Hello(device = ConnectDevice("dev-1", "Pixel 8", "android")))
-        assertEquals(tree("""{"type":"hello","v":1,"device":{"deviceId":"dev-1","name":"Pixel 8","platform":"android"}}"""), tree(text))
+        assertEquals(tree("""{"type":"hello","v":2,"device":{"deviceId":"dev-1","name":"Pixel 8","platform":"android"}}"""), tree(text))
     }
 
     @Test
