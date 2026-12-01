@@ -72,7 +72,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -481,6 +483,16 @@ private const val TOP_FADE_START = 0.55f
 private const val TOP_FADE_RAMP = 0.3f
 
 private const val INITIAL_RADIO_TRACKS = 24
+
+/**
+ * [shown] keeps [page]'s own order: every entry is the page's, in the page's
+ * sequence, though a search may have left some out. A sort breaks that, and
+ * then the page snapshot can't stand in for the list on screen (#1141).
+ */
+internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
+    val rest = page.iterator()
+    return shown.all { key -> rest.asSequence().any { it == key } }
+}
 
 /** The Library page's content: Auden's own, with no shelf read from an account. */
 private val LOCAL_LIBRARY = UiState.Success(com.music.bitchord.data.model.LibraryPage(emptyList(), emptyList(), emptyList()))
@@ -2930,6 +2942,10 @@ private fun BitChordApp(
     // picture, so they cannot disagree. Read while any of them is on screen —
     // which includes the Library tab, since the cards live at the top of it.
     // See [rememberReplayState].
+    val replayYear = com.music.bitchord.ui.replay.year.rememberReplayYearEntry(
+        homeShown = selectedTab == TAB_HOME,
+        controller = controller,
+    )
     val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
         (selectedTab == TAB_LIBRARY && detail == null && route == null)
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen)
@@ -3925,11 +3941,14 @@ private fun BitChordApp(
                                     page.browseId,
                                 )
                                 val selected = songs.getOrNull(index)
-                                val pageSongKeys =
-                                    (page.songs as? UiState.Success)?.data.orEmpty().mapTo(HashSet()) { it.contextEntryKey() }
+                                val pageKeys =
+                                    (page.songs as? UiState.Success)?.data.orEmpty().map { it.contextEntryKey() }
+                                val pageSongKeys = pageKeys.toHashSet()
                                 val useBounded =
                                     (page.type == BrowseType.ALBUM || page.type == BrowseType.PLAYLIST) &&
                                         selected?.contextEntryKey()?.let(pageSongKeys::contains) == true &&
+                                        // A sorted list plays as sorted, not in the page's order.
+                                        inPageOrder(songs.map { it.contextEntryKey() }, pageKeys) &&
                                         !CastController.state.value.casting
                                 val latestPage = if (useBounded) {
                                     viewModel.takePlaybackContext(page.browseId)
@@ -4089,6 +4108,7 @@ private fun BitChordApp(
                                 isPlaying = player.isPlaying,
                                 title = stringResource(R.string.listen_now),
                                 festiveLogo = diwaliFestive,
+                                replayYear = replayYear.badge,
                                 onFestiveLogoClick = { showDiwali = true },
                                 // Home is built from what has been played here: no sign-in prompt, and when there is
                                 // nothing yet it says so and points at Transfer your music.
@@ -5108,6 +5128,19 @@ private fun BitChordApp(
                     }
                 }
 
+                // Tapping the tab that is already open takes its list back to the top; any other tap opens it.
+                val tabScrollScope = rememberCoroutineScope()
+                var tabScrollJob by remember { mutableStateOf<Job?>(null) }
+                val navTabTapped: (Int) -> Unit = { tab ->
+                    if (tab == selectedTab && tab != TAB_SEARCH && route == null && detail == null &&
+                        selectedMoodGenre == null
+                    ) {
+                        tabScrollJob?.cancel()
+                        tabScrollJob = tabScrollScope.launch { currentListState.scrollToTopEased() }
+                    } else {
+                        onTabSelected(tab)
+                    }
+                }
                 val onNavTabSelected: (Int) -> Unit = { index ->
                     when {
                         showDjTab && index == DJ_TAB_INDEX ->
@@ -5117,8 +5150,8 @@ private fun BitChordApp(
                                 viewModel.closeMoodGenre()
                                 navigator.push(AppRoute.Dj)
                             }
-                        showDjTab && index > DJ_TAB_INDEX -> onTabSelected(index - 1)
-                        else -> onTabSelected(index)
+                        showDjTab && index > DJ_TAB_INDEX -> navTabTapped(index - 1)
+                        else -> navTabTapped(index)
                     }
                 }
 
@@ -5923,6 +5956,14 @@ private fun BitChordApp(
                 }
             }
         }
+
+        // ---- Replay year story ----
+        // Mounted over the window like the Replay story, for the same reason.
+        com.music.bitchord.ui.replay.year.ReplayYearHost(
+            year = replayYear.year,
+            open = replayYear.open,
+            onClose = replayYear.close,
+        )
 
         // ---- Replay stories ----
         // Mounted out here rather than inside the pane above, because a story
@@ -7102,6 +7143,11 @@ private fun BitChordApp(
                 FrostedSortMenu(
                     hazeState = hazeState,
                     selected = songSort,
+                    // Only a page whose files carry track tags — a local album —
+                    // has anything to sort by track number.
+                    offerTrackNumber = (detail?.songs as? UiState.Success)?.data
+                        .orEmpty()
+                        .any { it.trackNumber != null },
                     onSelect = { option ->
                         detail?.browseId?.let { AppSettings.setDetailSongSort(it, option) }
                         songSortMenuOpen = false
@@ -7661,6 +7707,7 @@ private fun LibrarySort.localizedLabel(): String = when (this) {
 private fun FrostedSortMenu(
     hazeState: HazeState,
     selected: SongSort,
+    offerTrackNumber: Boolean,
     onSelect: (SongSort) -> Unit,
     onFlipDateDirection: () -> Unit,
     onDismiss: () -> Unit,
@@ -7702,6 +7749,7 @@ private fun FrostedSortMenu(
         }
         SongSort.entries
             .filter { it != SongSort.DATE_ADDED_ASC && it != SongSort.DATE_ADDED_DESC }
+            .filter { offerTrackNumber || it != SongSort.TRACK_NUMBER }
             .forEach { option ->
                 FrostedMenuRow(
                     label = option.localizedLabel(),
@@ -7841,6 +7889,7 @@ private fun FrostedMenuRow(
 
 @Composable
 private fun SongSort.localizedLabel(): String = when (this) {
+    SongSort.TRACK_NUMBER -> stringResource(R.string.sort_track_number)
     SongSort.DEFAULT -> stringResource(R.string.sort_default)
     SongSort.TITLE_ASC -> stringResource(R.string.sort_title_ascending)
     SongSort.TITLE_DESC -> stringResource(R.string.sort_title_descending)
@@ -7992,6 +8041,56 @@ private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 private object PlayerSheetShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Rectangle(Rect(0f, -size.height, size.width, size.height))
+}
+
+/** Duration of the smooth scroll-to-top animation in milliseconds. */
+private const val SCROLL_TO_TOP_DURATION_MS = 550
+
+/** Number of items above which we treat a list as "far" and do a bounded jump near the top. */
+private const val FAR_LIST_THRESHOLD = 15
+
+/**
+ * Smoothly scroll a LazyList back to the top with eased deceleration.
+ *
+ * For near lists (≤ FAR_LIST_THRESHOLD items above), animates the full estimated distance then
+ * finishes at exactly index 0. For far lists, does a bounded jump near the top first, then
+ * animates the remaining short distance — avoiding long-distance scroll inconsistencies.
+ */
+private suspend fun LazyListState.scrollToTopEased() {
+    val firstIndex = this.firstVisibleItemIndex
+    val scrollOffset = this.firstVisibleItemScrollOffset
+    if (firstIndex == 0 && scrollOffset == 0) return // already at top
+
+    val visibleItems = this.layoutInfo.visibleItemsInfo
+    if (visibleItems.isEmpty()) return // empty list guard
+
+    val avgHeight: Float = visibleItems.sumOf { it.size }.toFloat() / visibleItems.size
+    val estimatedDistance: Float = avgHeight * firstIndex + scrollOffset
+
+    if (firstIndex > FAR_LIST_THRESHOLD) {
+        // Far list: jump to a bounded index near the top, then animate the remainder.
+        val targetIndex = firstIndex - FAR_LIST_THRESHOLD.coerceAtMost(firstIndex)
+        this.scrollToItem(targetIndex)
+        kotlinx.coroutines.delay(16L) // layout settle after scrollToItem
+        val remainingOffset: Float = this.firstVisibleItemScrollOffset.toFloat() +
+            (visibleItems.getOrNull(0)?.size?.toFloat() ?: 0f)
+        if (remainingOffset > 0) {
+            this.animateScrollBy(
+                value = -remainingOffset,
+                animationSpec = tween(SCROLL_TO_TOP_DURATION_MS, easing = FastOutSlowInEasing),
+            )
+        }
+    } else if (estimatedDistance > 0) {
+        // Near distance: animate the full estimated distance.
+        this.animateScrollBy(
+            value = -estimatedDistance,
+            animationSpec = tween(SCROLL_TO_TOP_DURATION_MS, easing = FastOutSlowInEasing),
+        )
+    }
+    // Finish at exactly index 0 with a short settling scroll.
+    if (this.firstVisibleItemIndex != 0 || this.firstVisibleItemScrollOffset != 0) {
+        this.animateScrollToItem(0)
+    }
 }
 
 private const val TAB_HOME = 0
