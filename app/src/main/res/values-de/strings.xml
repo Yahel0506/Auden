@@ -2710,4 +2710,5 @@
     <string name="replay_year_summary_minutes">Gehörte Minuten</string>
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
+    <string name="profile_crop_title">Foto anpassen</string>
 </resources>
