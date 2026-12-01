@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import coil3.PlatformContext
+import coil3.memory.MemoryCache
+import com.music.bitchord.data.model.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA
 import coil3.compose.LocalPlatformContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
@@ -92,8 +94,36 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
  *
  * Everything here is keyed on the cover's [url] — see [rememberPlayerArtwork].
  */
+/**
+ * The full-size cover request. Coil leaves size out of the memory-cache key, and the blur and palette reads
+ * load the same URL at thumbnail sizes; under a URL-only key their small decode could replace the full one,
+ * and the next track's hold-over placeholder came up pixelated. The extra keeps the full-size decode in its
+ * own slot.
+ */
+internal fun playerCoverRequest(context: PlatformContext, artworkUrl: String?): ImageRequest.Builder =
+    ImageRequest.Builder(context).data(artworkUrl).size(ART_PX)
+        .memoryCacheKeyExtra(PLAYER_ART_MEMORY_CACHE_KEY_EXTRA, ART_PX.toString())
+
 @Stable
-internal class PlayerArtwork(val url: String?, private val context: PlatformContext) {
+internal class PlayerArtwork(
+    val url: String?,
+    private val context: PlatformContext,
+    /** The last track's cover, drawn in this one's place until it loads — see [lastCover]. */
+    private val holdOver: MemoryCache.Key? = null,
+) {
+    /** This cover's memory-cache entry, once it has been drawn. */
+    private var shown: MemoryCache.Key? = null
+
+    /**
+     * What the next cover should stand on while it loads: this one, or, if it never got as far as the
+     * screen — a track skipped straight past — the one it was standing on itself.
+     *
+     * Without it every new cover started from an empty painter, and the placeholder tile's music note showed
+     * between two perfectly good covers for as long as the decode took. That is longest for local files: a
+     * MediaStore album-art URI has no disk cache to come from.
+     */
+    val lastCover: MemoryCache.Key? get() = shown ?: holdOver
+
     /**
      * Whether the cover is on screen. Keyed on the artwork rather than on the
      * track, because that is what it actually describes and because only Coil
@@ -139,9 +169,9 @@ internal class PlayerArtwork(val url: String?, private val context: PlatformCont
      */
     val request: ImageRequest by derivedStateOf {
         val attempt = attempt
-        ImageRequest.Builder(context)
-            .data(url)
-            .size(ART_PX)
+        playerCoverRequest(context, url)
+            // Not part of the cache key, so the hold-over never splits the entry.
+            .placeholderMemoryCacheKey(holdOver)
             // What makes a retry a new request as far as Coil's model comparison
             // is concerned. Only from the second go onwards, so the ordinary
             // request stays byte-identical to the one the mesh and the palette
@@ -154,6 +184,7 @@ internal class PlayerArtwork(val url: String?, private val context: PlatformCont
     /** Fed from each painter drawing [request]. */
     fun onState(state: AsyncImagePainter.State) {
         loaded = state is AsyncImagePainter.State.Success
+        if (state is AsyncImagePainter.State.Success) shown = state.result.memoryCacheKey
         // Only the failure is latched, and only upwards: the retry that clears
         // it is [failed]'s own effect, and clearing it from a Loading state here
         // would cancel that effect's wait every time the painter passed back
@@ -172,7 +203,10 @@ internal class PlayerArtwork(val url: String?, private val context: PlatformCont
 internal fun rememberPlayerArtwork(remoteArt: String?): PlayerArtwork {
     val context = LocalPlatformContext.current
     val artUrl = remoteArt?.artworkAt(ART_PX)
-    val art = remember(artUrl) { PlayerArtwork(artUrl, context) }
+    val last = remember { arrayOfNulls<PlayerArtwork>(1) }
+    val art = remember(artUrl) {
+        PlayerArtwork(artUrl, context, last[0]?.lastCover).also { last[0] = it }
+    }
     LaunchedEffect(artUrl, art.failed) {
         // A track with no artwork at all fails immediately and would fail
         // identically three more times: there is no request to make, so there is
