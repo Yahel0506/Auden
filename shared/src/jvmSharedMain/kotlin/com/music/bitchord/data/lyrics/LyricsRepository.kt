@@ -204,20 +204,8 @@ object LyricsRepository {
         }
 
         try {
-            var lineSynced: Result? = null
-            val search = suspend {
-                var answer: Result? = null
-                for ((source, job) in racing) {
-                    // If we already found a line-synced or better result, skip Genius completely
-                    if (lineSynced != null && source == LyricsSource.GENIUS) continue
-
-                    val found = runCatching { job.await() }.getOrNull() ?: continue
-                    if (found.lines.any { it.isWordSynced }) { answer = found; break }
-                    if (!prioritizeSyllableSync && found.lines.any { it.timeMs > 0 }) { answer = found; break }
-                    if (lineSynced == null) lineSynced = found
-                }
-                answer ?: lineSynced
-            }
+            val ranked = racing.map { (source, job) -> source to suspend { job.await() } }
+            val search = suspend { pick(ranked, prioritizeSyllableSync) }
             if (settleAfterMs == null) return@coroutineScope search()
             withTimeoutOrNull(settleAfterMs) { search() } ?: settled(racing)
         } finally {
@@ -237,6 +225,36 @@ object LyricsRepository {
         return done.firstOrNull { r -> r.lines.any { it.isWordSynced } }
             ?: done.firstOrNull { r -> r.lines.any { it.timeMs > 0 } }
             ?: done.firstOrNull()
+    }
+
+    /**
+     * The first word-synced result in [racing] order; failing that, the first
+     * line-synced one; failing that, the first plain one. Without
+     * [prioritizeSyllableSync], the first timed result wins outright.
+     *
+     * Plain and line-synced are kept apart: a plain result that happened to
+     * arrive first must not shadow a line-synced one further down the order.
+     */
+    internal suspend fun pick(
+        racing: List<Pair<LyricsSource, suspend () -> Result?>>,
+        prioritizeSyllableSync: Boolean,
+    ): Result? {
+        var lineSynced: Result? = null
+        var plain: Result? = null
+        for ((source, await) in racing) {
+            // If we already found a line-synced or better result, skip Genius completely
+            if ((lineSynced ?: plain) != null && source == LyricsSource.GENIUS) continue
+
+            val found = runCatching { await() }.getOrNull() ?: continue
+            if (found.lines.any { it.isWordSynced }) return found
+            if (found.lines.any { it.timeMs > 0 }) {
+                if (!prioritizeSyllableSync) return found
+                if (lineSynced == null) lineSynced = found
+            } else if (plain == null) {
+                plain = found
+            }
+        }
+        return lineSynced ?: plain
     }
 
     private suspend fun fetch(
@@ -273,9 +291,11 @@ object LyricsRepository {
             LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist).art()
             LyricsSource.GENIUS -> Genius.lyrics(title, artist).art()
         }
-        if (found == null || found.lines.isEmpty()) LyricsLog.w(source.label, "No lyrics returned")
-        else LyricsLog.s(source.label, "Returned ${found.lines.size} lines")
-        return found
+        // An instrumental's "pure music, please enjoy" is no lyrics, whoever relays it.
+        val kept = found?.takeUnless { KuGou.isInstrumentalNotice(it.lines) }
+        if (kept == null || kept.lines.isEmpty()) LyricsLog.w(source.label, "No lyrics returned")
+        else LyricsLog.s(source.label, "Returned ${kept.lines.size} lines")
+        return kept
     }
 
     /**

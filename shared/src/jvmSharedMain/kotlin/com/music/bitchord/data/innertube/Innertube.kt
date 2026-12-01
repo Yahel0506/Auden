@@ -98,6 +98,21 @@ object Innertube {
     private const val WEB_REMIX_VERSION = "1.20250101.01.00"
     private const val WEB_REMIX_CLIENT_ID = "67"
 
+    /**
+     * The plain youtube.com client, for [webNext] only. Kept in step with the
+     * WEB entry in [PlayerClient]; `next` is lenient about an old version.
+     */
+    private const val WEB_CLIENT_VERSION = "2.20260708.00.00"
+    private const val WEB_CLIENT_ID = "1"
+
+    /**
+     * The Android Music client, which is the only one YouTube serves its timed
+     * lyrics to — see [browseMobile]. Everything else in the app keeps asking
+     * as the web client.
+     */
+    private const val ANDROID_MUSIC_CLIENT_ID = "21"
+    private const val ANDROID_MUSIC_VERSION = "7.21.50"
+
     private const val TAG = "BitChord"
 
     /** Session cookie captured by the login WebView; null = browse as guest. */
@@ -536,8 +551,41 @@ object Innertube {
     // read (import, the account's own lists) is never quietly answered for
     // nobody; such a read coming back empty would look like an empty library.
 
-    suspend fun browse(browseId: String, params: String? = null, anonymous: Boolean = false): JsonObject =
-        postMusic("browse", anonymous = anonymous) {
+    /**
+     * @param language an `hl` to ask in instead of the app's own — for a caller that needs YouTube's
+     *   titles in one fixed language to read them, rather than to show them.
+     */
+    suspend fun browse(
+        browseId: String,
+        params: String? = null,
+        anonymous: Boolean = false,
+        language: String? = null,
+    ): JsonObject =
+        postMusic("browse", anonymous = anonymous, language = language) {
+            put("browseId", browseId)
+            params?.let { put("params", it) }
+        }
+
+    /**
+     * The same page as [browse], asked as the Android Music client.
+     *
+     * YouTube Music only hands out its timed lyrics to the mobile clients: the
+     * web client is answered with the plain `musicDescriptionShelfRenderer`,
+     * while the phone gets an `elementRenderer` carrying `timedLyricsModel`.
+     * The lyrics tab's own page is the only thing this is needed for, so it
+     * stays a separate call rather than changing the identity of the rest.
+     *
+     * Anonymous on purpose: lyrics are not tied to an account, and an Android
+     * client context paired with a web session's cookie is not a combination
+     * Google recognises.
+     */
+    suspend fun browseMobile(browseId: String, params: String? = null): JsonObject =
+        postMusic(
+            "browse",
+            anonymous = true,
+            clientId = ANDROID_MUSIC_CLIENT_ID,
+            clientName = "ANDROID_MUSIC",
+        ) {
             put("browseId", browseId)
             params?.let { put("params", it) }
         }
@@ -617,6 +665,48 @@ object Innertube {
         put("videoId", videoId)
         put("playlistId", "RDAMVM$videoId")
         put("isAudioOnly", true)
+    }
+
+    /**
+     * youtube.com's own `next` answer for [videoId], asked as the plain WEB
+     * client rather than YouTube Music.
+     *
+     * Only for what YouTube Music's answer leaves out: the "Most replayed"
+     * heat markers the Replay year story uses to start each song on its best
+     * part. Same video, same timeline, but only youtube.com's watch page
+     * carries the curve.
+     *
+     * Anonymous on purpose. No cookie, no visitor id, no account: which part
+     * of a song the world replays is not something the listener's account has
+     * any say in, and asking under it would put a watch-page visit on their
+     * history for every song in the story. One retry rather than the usual
+     * two, because a miss here only costs a clip starting at a guessed point,
+     * and the answer is around half a megabyte.
+     */
+    suspend fun webNext(videoId: String): JsonObject = withRetry(attempts = 2) {
+        client.post("$YOUTUBE_ORIGIN/youtubei/v1/next") {
+            contentType(ContentType.Application.Json)
+            parameter("prettyPrint", "false")
+            header("User-Agent", WEB_USER_AGENT)
+            header("Origin", YOUTUBE_ORIGIN)
+            header("Referer", "$YOUTUBE_ORIGIN/")
+            header("X-YouTube-Client-Name", WEB_CLIENT_ID)
+            header("X-YouTube-Client-Version", WEB_CLIENT_VERSION)
+            header("Accept-Language", acceptLanguageHeader)
+            setBody(
+                buildJsonObject {
+                    putJsonObject("context") {
+                        putJsonObject("client") {
+                            put("clientName", "WEB")
+                            put("clientVersion", WEB_CLIENT_VERSION)
+                            put("hl", currentLanguage)
+                            put("gl", currentRegion)
+                        }
+                    }
+                    put("videoId", videoId)
+                },
+            )
+        }.body<JsonObject>()
     }
 
     /**
@@ -1140,8 +1230,14 @@ object Innertube {
          * it in the same process is unaffected.
          */
         anonymous: Boolean = false,
+        /** Which client to ask as; the web one unless a caller needs another. */
+        clientId: String = WEB_REMIX_CLIENT_ID,
+        clientName: String = "WEB_REMIX",
+        /** The `hl` to ask in; the app's own language when null. */
+        language: String? = null,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
+        val hl = language ?: currentLanguage
         // Read once: every header below answers to the same session, even if
         // the listener signs in or out while the request is being retried.
         val account = if (anonymous) null else cookie
@@ -1151,14 +1247,14 @@ object Innertube {
         // implemented by whichever screen happened to open.
         if (account != null) ensureSessionScope()
         val session = if (account != null) scope else null
-        val clientVersion = webRemixVersion
+        val clientVersion = if (clientId == WEB_REMIX_CLIENT_ID) webRemixVersion else ANDROID_MUSIC_VERSION
         val response = withRetry {
             val visitor = if (anonymous) anonymousVisitor() else visitorData
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)
                 parameter("prettyPrint", "false")
-                parameter("hl", currentLanguage)
-                header("Accept-Language", acceptLanguageHeader)
+                parameter("hl", hl)
+                header("Accept-Language", language ?: acceptLanguageHeader)
                 query.forEach { (key, value) -> parameter(key, value) }
                 header("X-Origin", MUSIC_ORIGIN)
                 header("Origin", MUSIC_ORIGIN)
@@ -1166,7 +1262,7 @@ object Innertube {
                 // Stats pings are only honoured for a session Google recognises
                 // as a real client, so identify as one here too — the visitor
                 // id is minted on the first call and reused for the session.
-                header("X-YouTube-Client-Name", WEB_REMIX_CLIENT_ID)
+                header("X-YouTube-Client-Name", clientId)
                 header("X-YouTube-Client-Version", clientVersion)
                 visitor?.let { header("X-Goog-Visitor-Id", it) }
                 account?.let { c ->
@@ -1182,9 +1278,9 @@ object Innertube {
                     buildJsonObject {
                         putJsonObject("context") {
                             putJsonObject("client") {
-                                put("clientName", "WEB_REMIX")
+                                put("clientName", clientName)
                                 put("clientVersion", clientVersion)
-                                put("hl", currentLanguage)
+                                put("hl", hl)
                                 region?.let { put("gl", it) }
                                 visitor?.let { put("visitorData", it) }
                             }
