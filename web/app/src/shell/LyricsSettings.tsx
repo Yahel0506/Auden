@@ -17,15 +17,13 @@ const moveButton = 'grid size-[26px] place-items-center rounded-[6px] text-secon
 
 /**
  * Lyric providers, as the desktop's settings have them: switch each on or
- * off, put them in order, prefer syllable timing, and the PaxSenix key. Plus
- * the one thing only the web needs: letting the extension reach the hosts a
- * page can't.
+ * off, put them in order, and prefer syllable timing. Plus the one thing only
+ * the web needs: letting the extension reach the hosts a page can't.
  */
 export function LyricsSettings({ onClose }: { onClose: () => void }) {
-  const { order, disabled, preferSyllables, paxsenixKey, extras, setEnabled, move, setPreferSyllables, setPaxsenixKey, setExtra, reset } =
+  const { order, disabled, preferSyllables, extras, setEnabled, move, setPreferSyllables, setExtra, reset } =
     useLyricsSettings();
   const [granted, setGranted] = useState<string[] | null>(null);
-  const [key, setKey] = useState(paxsenixKey);
 
   useEffect(() => {
     const check = () =>
@@ -122,17 +120,6 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
           ) : (
             <p className={note}>{translateUi("lyrics_settings.all_providers_are_reachable")}</p>
           )}
-
-          <h3 className={section}>{translateUi("lyrics_settings.paxsenix_key")}</h3>
-          <input
-            className="w-full rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary"
-            type="password"
-            placeholder={translateUi("lyrics_settings.for_paxsenix_spotify_and_musixmatch")}
-            value={key}
-            onChange={(e) => setKey(e.currentTarget.value)}
-            onBlur={() => setPaxsenixKey(key)}
-            autoComplete="off"
-          />
 
           <button className="mt-[18px] type-callout-emphasized text-key" onClick={reset}>{translateUi("lyrics_settings.restore_defaults")}</button>
         </div>

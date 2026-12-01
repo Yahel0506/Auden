@@ -9,16 +9,12 @@ describe('stored lyrics provider names', () => {
       ['bini', 'BINI_LYRICS'],
       ['better-lyrics', 'BETTER_LYRICS'],
       ['better-lyrics-portato', 'BETTER_LYRICS_PORTATO'],
-      ['paxsenix', 'PAXSENIX'],
-      ['paxsenix-spotify', 'PAXSENIX_SPOTIFY'],
-      ['paxsenix-musixmatch', 'PAXSENIX_MUSIXMATCH'],
       ['lyrics-plus', 'LYRICS_PLUS'],
       ['unison', 'UNISON'],
       ['youtube-captions', 'YOUTUBE_TRANSCRIPT'],
       ['youtube-music', 'YOUTUBE_MUSIC'],
       ['kugou', 'KUGOU'],
       ['lrclib', 'LRCLIB'],
-      ['musixmatch', 'MUSIXMATCH'],
       ['genius', 'GENIUS'],
     ]);
   });
