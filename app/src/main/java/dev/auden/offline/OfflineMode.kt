@@ -69,10 +69,13 @@ object OfflineMode {
             awaitClose {}
             return@callbackFlow
         }
-        fun current(): Boolean = runCatching {
-            manager.getNetworkCapabilities(manager.activeNetwork)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        }.getOrDefault(true)
+        // No active network (airplane mode) is "down"; only a failure to ask at all is trusted to the probe.
+        fun current(): Boolean {
+            val network = runCatching { manager.activeNetwork }.getOrDefault(null) ?: return false
+            return runCatching {
+                manager.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }.getOrDefault(true)
+        }
         trySend(current())
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(current()) }
