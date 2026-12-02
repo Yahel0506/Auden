@@ -3,6 +3,7 @@ package com.music.bitchord
 import com.music.bitchord.data.connect.ClientMessage
 import com.music.bitchord.data.connect.Command
 import com.music.bitchord.data.connect.CommandAction
+import com.music.bitchord.data.connect.ConnectLimits
 import com.music.bitchord.data.connect.ConnectDevice
 import com.music.bitchord.data.connect.ConnectLocal
 import com.music.bitchord.data.connect.ConnectManager
@@ -449,7 +450,7 @@ class ConnectManagerTest {
     }
 
     @Test
-    fun publishing_isDebounced_andBeatsEveryThreeSecondsOnlyWhilePlaying() = runTest {
+    fun publishing_isDebounced_andBeatsOnlySlowlyAndOnlyWhilePlaying() = runTest {
         val r = Rig(this)
         r.join()
         r.manager.onLocalChanged()
@@ -462,8 +463,8 @@ class ConnectManagerTest {
         r.sent.clear()
 
         val start = currentTime
-        advanceTimeBy(3_000 * 3 + 10)
-        assertEquals("one beat per 3 s while playing", 3, r.sent.count { it is ClientMessage.State })
+        advanceTimeBy(ConnectLimits.STATE_HEARTBEAT_MS * 3 + 10)
+        assertEquals("one slow beat per interval while playing", 3, r.sent.count { it is ClientMessage.State })
         assertTrue(currentTime > start)
 
         r.sent.clear()

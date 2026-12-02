@@ -78,17 +78,17 @@ The model is the one Cast and the watch speaker already use (`RemoteSpeaker`): *
   and publishes within the 120 ms debounce. Commands from remotes (`playNext addToQueue remove move clearUpcoming`) are applied to the ExoPlayer below the
   session wrapper (never reaching a party; a party queue ignores them), rows addressed through the last published window.
 
-## Protocol summary (`protocol.ts` is the source of truth; v1)
+## Protocol summary (`protocol.ts` is the source of truth; v2, v1 clients still accepted)
 
 All JSON is camelCase with a `type` field; optional fields may be absent. First frame must be
-`{"type":"hello","v":1,"device":{"deviceId","name","platform":"web|android|tv|watch|pc"}}`. The keep-alive is the plain text
+`{"type":"hello","v":2,"device":{"deviceId","name","platform":"web|android|tv|watch|pc"}}`. The keep-alive is the plain text
 frame `ping`, answered by the plain text frame `pong`, every 25 s; 70 s without any frame and the socket is dead.
 Native apps send no `Origin` header.
 
 | client -> server | meaning |
 |---|---|
 | `hello` | first frame |
-| `state {state}` | the active device's playback state (debounced 120 ms on change, every 3 s while playing) |
+| `state {state}` | the active device's playback state (debounced 120 ms, only on a real change; every 120 s while playing as a drift correction) |
 | `claim {state}` | "I am starting playback here": become active, previous one is released |
 | `transfer {to, play}` | hand playback to `to` |
 | `command {to?, command}` | remote control (`play pause toggle next previous seek volume shuffle repeat jump`) and queue edits (`playNext addToQueue remove move clearUpcoming`) |
@@ -205,3 +205,19 @@ platform `BuildConfig.CONNECT_PLATFORM` (`android` for the phone build, `tv` for
 10. Turn the setting off on the phone: no device list, no mirror (the queue stays as a normal paused queue). Sign out: same.
 11. Check scrobbling/history on the phone while the web plays: nothing is recorded by the phone, and AutoPlay does not add songs from the phone.
 12. Build with `CONNECT_SERVER` pointing to a staging Worker to test without touching the deployed room.
+
+## Cost control (protocol 2)
+
+Cloudflare's free plan caps Durable Objects at 100k requests/day and 100k SQLite rows written/day. Until v2.0 the active
+device re-sent the whole state every 3 s (1200 frames/h, each a request + a full-room storage write + a relay), which kept the
+object awake all day and reached both caps (analytics 26-30 Nov: ~101k rows written, ~110-130k requests/day).
+Now:
+
+* The active device publishes only on a real change (song, queue, play/pause, seek, volume, shuffle, repeat) plus one
+  `state` every `STATE_HEARTBEAT_MS` (120 s) while playing; everybody else extrapolates the playhead (`playheadMs`).
+* The server drops a `state` that changes nothing but the playhead within `POSITION_DRIFT_MS` of where the clock puts it
+  (so protocol 1 clients, still heartbeating every 3 s, cost a request but no storage write and no relay).
+* The room is cached in the object's memory (one storage read per wake-up) and written only when a step returns a new
+  object; a repeated hello or a close that changes nothing writes nothing; the alarm is only re-armed when it changes.
+* `ping`/`pong` is auto-answered by the runtime (`setWebSocketAutoResponse`) without waking the object; it hibernates between frames.
+* The server accepts protocol 1..2; clients send 2.
