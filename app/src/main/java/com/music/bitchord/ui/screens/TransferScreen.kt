@@ -88,13 +88,16 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun TransferPage(
     ytConnected: Boolean,
+    ytChannelName: String?,
+    onSwitchYtAccount: () -> Unit,
+    onSignOutYt: () -> Unit,
     onConnectYt: () -> Unit,
     onConnectSpotify: () -> Unit,
     onOpenImportFlow: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     val spotify by com.music.bitchord.data.settings.AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-    TransferScreen(ytConnected, spotify.isNotBlank(), onConnectYt, onConnectSpotify, onOpenImportFlow, contentPadding)
+    TransferScreen(ytConnected, spotify.isNotBlank(), onConnectYt, onConnectSpotify, onOpenImportFlow, contentPadding, ytChannelName = ytChannelName, onSwitchYtAccount = onSwitchYtAccount, onSignOutYt = onSignOutYt)
 }
 
 /**
@@ -111,6 +114,9 @@ fun TransferScreen(
     onOpenImportFlow: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    ytChannelName: String? = null,
+    onSwitchYtAccount: () -> Unit = {},
+    onSignOutYt: () -> Unit = {},
 ) {
     val state by TransferSession.state.collectAsStateWithLifecycle()
     // Leaving the page puts a finished or half-chosen session away; a running import goes on without it.
@@ -131,7 +137,7 @@ fun TransferScreen(
     ) {
         SettingsPageTitle(stringResource(R.string.transfer_title))
         when (val s = state) {
-            TransferSession.State.Idle -> Sources(ytConnected, spotifyConnected, onConnectYt, onConnectSpotify, onOpenImportFlow)
+            TransferSession.State.Idle -> Sources(ytConnected, spotifyConnected, onConnectYt, onConnectSpotify, onOpenImportFlow, ytChannelName, onSwitchYtAccount, onSignOutYt, com.music.bitchord.ui.components.rememberOffline())
             is TransferSession.State.Loading -> Message(stringResource(R.string.transfer_loading), busy = true)
             // Its message is here; the button to try again is the one pinned at the foot (see TransferActionBar).
             is TransferSession.State.Failed -> Message(stringResource(R.string.transfer_failed))
@@ -157,11 +163,18 @@ private fun Sources(
     onConnectYt: () -> Unit,
     onConnectSpotify: () -> Unit,
     onOpenImportFlow: () -> Unit,
+    ytChannelName: String?,
+    onSwitchYtAccount: () -> Unit,
+    onSignOutYt: () -> Unit,
+    offline: Boolean,
 ) {
     val likes by TransferMigrations.accountLikes.collectAsStateWithLifecycle()
     val connected = stringResource(R.string.transfer_connected)
     val connect = stringResource(R.string.transfer_connect)
-    SettingsGroup(
+    // Reading another service's library needs the internet; a file on the device does not.
+    if (offline) {
+        Message(stringResource(R.string.offline_unavailable_sub))
+    } else SettingsGroup(
         header = stringResource(R.string.transfer_sources_header),
         footer = stringResource(R.string.transfer_footer),
         topSpacing = 0.dp,
@@ -172,6 +185,18 @@ private fun Sources(
             subtitle = if (ytConnected) connected else connect,
             onClick = { if (ytConnected) TransferSession.open(Service.YT_MUSIC) else onConnectYt() },
         )
+        if (ytConnected) {
+            // Which of the YouTube Music account's profiles is read from, and the way out of the session.
+            FullWidthDivider()
+            SettingsRow(
+                icon = SfIcons.SwitchAccount,
+                title = stringResource(R.string.listen_as),
+                subtitle = ytChannelName ?: stringResource(R.string.default_youtube_profile),
+                onClick = onSwitchYtAccount,
+            )
+            FullWidthDivider()
+            DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOutYt)
+        }
         FullWidthDivider()
         SettingsRow(
             iconPainter = painterResource(Res.drawable.spotify_logo),
@@ -179,6 +204,16 @@ private fun Sources(
             subtitle = if (spotifyConnected) connected else connect,
             onClick = { if (spotifyConnected) TransferSession.open(Service.SPOTIFY) else onConnectSpotify() },
         )
+        if (spotifyConnected) {
+            FullWidthDivider()
+            DestructiveRow(
+                label = stringResource(R.string.spotify_disconnect),
+                onClick = {
+                    com.music.bitchord.auth.clearSpotifyWebSession()
+                    com.music.bitchord.data.settings.AppSettings.setSpotifySpdcToken("")
+                },
+            )
+        }
         // The services read through their web players: signing in is a sheet over this page, and what it connects goes
         // straight on to the chooser.
         val webConnected by dev.auden.transfer.services.ServiceConnect.connected.collectAsStateWithLifecycle()
@@ -189,6 +224,13 @@ private fun Sources(
             subtitle = if (Service.APPLE_MUSIC in webConnected) connected else connect,
             onClick = { openWebService(Service.APPLE_MUSIC) },
         )
+        if (Service.APPLE_MUSIC in webConnected) {
+            FullWidthDivider()
+            DestructiveRow(
+                label = stringResource(R.string.disconnect_service, stringResource(R.string.apple_music)),
+                onClick = { dev.auden.transfer.services.ServiceConnect.disconnect(Service.APPLE_MUSIC) },
+            )
+        }
         FullWidthDivider()
         SettingsRow(
             icon = com.music.bitchord.ui.icons.ServiceGlyphs.Tidal,
@@ -196,6 +238,13 @@ private fun Sources(
             subtitle = if (Service.TIDAL in webConnected) connected else connect,
             onClick = { openWebService(Service.TIDAL) },
         )
+        if (Service.TIDAL in webConnected) {
+            FullWidthDivider()
+            DestructiveRow(
+                label = stringResource(R.string.disconnect_service, stringResource(R.string.tidal)),
+                onClick = { dev.auden.transfer.services.ServiceConnect.disconnect(Service.TIDAL) },
+            )
+        }
     }
     when (val l = likes) {
         is TransferMigrations.LikesState.Running -> Message(stringResource(R.string.transfer_likes_running), busy = true)

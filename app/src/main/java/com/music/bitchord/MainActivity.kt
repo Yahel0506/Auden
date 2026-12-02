@@ -238,10 +238,8 @@ import com.music.bitchord.ui.screens.rememberFolderItems
 import com.music.bitchord.ui.screens.LibraryBackupBanner
 import com.music.bitchord.ui.screens.LibraryReplayEntry
 import com.music.bitchord.ui.screens.LibraryReplayEntry
-import com.music.bitchord.ui.screens.rememberSpotifyShelf
 import com.music.bitchord.ui.screens.libraryAlbumItems
 import com.music.bitchord.ui.screens.libraryDeviceItems
-import com.music.bitchord.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.bitchord.ui.screens.libraryLinks
 import com.music.bitchord.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.bitchord.ui.screens.DjScreen
@@ -255,7 +253,6 @@ import com.music.bitchord.ui.screens.SourceEditorAlert
 import com.music.bitchord.ui.screens.SourcesScreen
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
-import com.music.bitchord.ui.screens.SpotifyLibraryScreen
 import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.LinkRequest
@@ -793,6 +790,17 @@ private fun BitChordApp(
     /** Which story card the share sheet is for, or null for the whole Replay. */
     var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
+    // Offline mode, detected on its own: what needs the internet is not offered while it is on.
+    val offlineNow = com.music.bitchord.ui.components.rememberOffline()
+    // Back online, everything that was left to the device is read again.
+    var wasOffline by remember { mutableStateOf(offlineNow) }
+    LaunchedEffect(offlineNow) {
+        if (wasOffline && !offlineNow) {
+            viewModel.loadHome()
+            viewModel.loadLibrary()
+        }
+        wasOffline = offlineNow
+    }
 
     // Hosted here rather than inside SourcesScreen so its frosted card has
     // something to blur: that screen is drawn inside the `hazeSource` subtree,
@@ -1430,7 +1438,9 @@ private fun BitChordApp(
         queueNotice = QueueActionNotice(queueNoticeId, message)
     }
     // Straight into the DJ's player, which waits for the first words: no notice, no menu to get past.
-    val startDj: () -> Unit = {
+    val startDj: () -> Unit = startDj@{
+        // The DJ needs the internet (its voice and its words): offline it is not started.
+        if (dev.auden.offline.OfflineMode.isOffline) return@startDj
         showNowPlaying = true
         DjSession.start(context, "")
     }
@@ -2707,10 +2717,6 @@ private fun BitChordApp(
     }
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
-            if (id == SPOTIFY_BROWSE_ID) {
-                navigator.push(AppRoute.Spotify)
-                return@let
-            }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
             }
@@ -3460,16 +3466,9 @@ private fun BitChordApp(
                 onDismiss = { showAccountSheet = false },
                 accountName = auden.name,
                 accountPhoto = auden.photo,
-                signedIn = signedIn,
-                activeProfileName = googleAccounts.firstOrNull { it.accountId == activeAccountId }
-                    ?.profiles?.firstOrNull { it.profileId == activeProfileId }?.name,
                 partyCode = partyForSheet.code,
                 onAccount = { navigator.push(AppRoute.AccountScrobbling) },
                 onTransfer = { navigator.push(AppRoute.Transfer) },
-                onProfiles = {
-                    viewModel.loadChannels()
-                    showAccountSelector = true
-                },
                 onStatistics = {
                     replayLandingPage = ReplayStoryPage.INTRO
                     navigator.push(AppRoute.Replay)
@@ -3478,8 +3477,6 @@ private fun BitChordApp(
                 onSettings = { navigator.push(AppRoute.Settings) },
                 version = "v" + BuildConfig.VERSION_NAME.substringBefore('-'),
                 onAbout = { showWhatsNew = true },
-                // Over the sheet, so the alert blurs the sheet.
-                overlay = { if (showAccountSelector) profileAlert() },
                 progress = sheetProgress,
                 backEnabled = !stackedOnSheet,
             )
@@ -3663,7 +3660,9 @@ private fun BitChordApp(
                                 )
                             }
                         } else if (pageRoute == AppRoute.Dj) {
-                            DjScreen(
+                            if (offlineNow) {
+                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
+                            } else DjScreen(
                                 listState = djListState,
                                 contentPadding = titledListPadding,
                                 onOpenPlayer = { showNowPlaying = true },
@@ -3703,31 +3702,6 @@ private fun BitChordApp(
                                 listState = replayListState,
                                 landingPage = replayLandingPage,
                             )
-                        } else if (pageRoute == AppRoute.Spotify) {
-                            SpotifyLibraryScreen(
-                                onOpenPlaylist = { playlist ->
-                                    viewModel.openDetail(
-                                        browseId = SPOTIFY_PAGE_PREFIX + playlist.id,
-                                        title = playlist.name,
-                                        subtitle = playlist.owner ?: context.getString(R.string.spotify),
-                                        thumbnailUrl = playlist.imageUrl,
-                                        type = BrowseType.PLAYLIST,
-                                    )
-                                },
-                                onOpenAlbum = { album ->
-                                    viewModel.openSpotifyAlbum(album) {
-                                        Toast.makeText(context, context.getString(R.string.spotify_open_missing), Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                onOpenArtist = { artist ->
-                                    viewModel.openSpotifyArtist(artist) {
-                                        Toast.makeText(context, context.getString(R.string.spotify_open_missing), Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                onOpenLogin = { showSpotifyLogin = true },
-                                onOpenTokenSetup = { showSpotifyCanvasAuth = true },
-                                contentPadding = listPadding,
-                            )
                         } else if (pageRoute == AppRoute.Discord) {
                             DiscordScreen(
                                 song = player.song,
@@ -3739,27 +3713,20 @@ private fun BitChordApp(
                             )
                         } else if (pageRoute == AppRoute.AccountScrobbling) {
                             AccountAndScrobblingScreen(
-                                signedIn = signedIn,
-                                account = account,
-                                channelName = selectedChannelName,
-                                onSignIn = {
-                                    navigator.clear()
-                                    webSession = WebSessionMode.SIGN_IN
-                                },
-                                onSwitchChannel = {
-                                    viewModel.loadChannels()
-                                    showAccountSelector = true
-                                },
-                                onSignOut = { viewModel.signOut() },
                                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                                 onOpenLastfmLogin = { showLastfmLogin = true },
                                 onOpenDiscord = { navigator.push(AppRoute.Discord) },
-                                onOpenSpotify = { navigator.push(AppRoute.Spotify) },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Transfer) {
                             TransferPage(
                                 ytConnected = signedIn,
+                                ytChannelName = selectedChannelName,
+                                onSwitchYtAccount = {
+                                    viewModel.loadChannels()
+                                    showAccountSelector = true
+                                },
+                                onSignOutYt = { viewModel.signOut() },
                                 onConnectYt = {
                                     navigator.clear()
                                     webSession = WebSessionMode.SIGN_IN
@@ -3787,6 +3754,9 @@ private fun BitChordApp(
                             WearOsScreen(contentPadding = listPadding)
                         } else if (pageRoute.isDriveRoute()) {
                             DriveBackupPages(pageRoute, navigator, listPadding)
+                        } else if (pageRoute == AppRoute.ListenTogether && offlineNow) {
+                            // Listening together is the internet; it is back by itself with the connection.
+                            com.music.bitchord.ui.components.OfflineNotice(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
                                 signedIn = signedIn,
@@ -3832,6 +3802,11 @@ private fun BitChordApp(
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
                                 signedIn = signedIn,
+                                channelName = selectedChannelName,
+                                onSwitchYtAccount = {
+                                    viewModel.loadChannels()
+                                    showAccountSelector = true
+                                },
                                 account = account,
                                 onSignIn = {
                                     navigator.clear()
@@ -4183,7 +4158,9 @@ private fun BitChordApp(
                                     }
                                 },
                             )
-                            TAB_EXPLORE -> selectedMoodGenre?.let { category ->
+                            TAB_EXPLORE -> if (offlineNow) {
+                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
+                            } else selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
                                     title = category.title,
                                     state = moodGenreShelves,
@@ -4226,7 +4203,9 @@ private fun BitChordApp(
                                 pullState = explorePull,
                                 contentPadding = titledListPadding,
                             )
-                            TAB_SEARCH -> SearchScreen(
+                            TAB_SEARCH -> if (offlineNow) {
+                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
+                            } else SearchScreen(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 filter = filter,
@@ -4482,9 +4461,6 @@ private fun BitChordApp(
                                     ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id)
                                 },
                                 topPicks = topPicks.orEmpty(),
-                                spotifyTitle = stringResource(R.string.from_spotify),
-                                spotifyPlaylists = emptyList(),
-                                onOpenSpotify = { navigator.push(AppRoute.Spotify) },
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.
                                 deviceItems = deviceItemsNow,
@@ -4649,7 +4625,6 @@ private fun BitChordApp(
 
                 FrostedTopBar(
                     title = when (route) {
-                        AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
@@ -5095,7 +5070,9 @@ private fun BitChordApp(
                 // The DJ's button in the middle of the bar: a button, not a page. The rest of the app counts
                 // its four tabs as it always has, so the bars are handed this list with the DJ slotted in at
                 // the middle and the selection and the taps translated across.
-                val showDjTab by AppSettings.showDjTab.collectAsStateWithLifecycle()
+                val showDjTabSetting by AppSettings.showDjTab.collectAsStateWithLifecycle()
+                // The DJ's button goes while offline: it needs the internet.
+                val showDjTab = showDjTabSetting && !offlineNow
                 val djLabel = stringResource(R.string.dj_nav_tab)
                 val navTabs = remember(tabs, showDjTab, djLabel) {
                     if (showDjTab) {
@@ -7201,8 +7178,8 @@ private fun BitChordApp(
 
             // The account sheet, over the page and its bars; with a screen stacked on it, it is under that screen instead.
             if (sheetInOverlay) accountSheetHost()
-            // The profile alert from Account and integrations, with no sheet up: over the page as any other.
-            if (showAccountSelector && !showAccountSheet) profileAlert()
+            // The YouTube Music account picker, from Transfer and from Audio quality: over the page as any other.
+            if (showAccountSelector) profileAlert()
 
             BackHandler(enabled = LibraryEditing.mode != LibraryEditMode.NONE) { LibraryEditing.mode = LibraryEditMode.NONE }
 
@@ -7992,7 +7969,7 @@ private fun AppRoute?.isSettingsRoute(): Boolean =
 /** The pages of the Library's sections — a shelf in full, the downloads, the history — and the device's folders. */
 private fun AppRoute?.isLibrarySectionRoute(): Boolean =
     this is AppRoute.LibraryShowAll || this is AppRoute.LibraryOther || this == AppRoute.Downloads ||
-        this == AppRoute.History || this == AppRoute.Spotify
+        this == AppRoute.History
 
 /** Pages that are stacked on the one they were opened from: the settings, and the Library's sections. */
 private fun AppDestination.isSettingsPage(): Boolean {

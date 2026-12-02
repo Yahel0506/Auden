@@ -28,7 +28,6 @@ sealed interface AppRoute {
     data object Replay : AppRoute
     data object History : AppRoute
     data object Discord : AppRoute
-    data object Spotify : AppRoute
     data object Downloads : AppRoute
 
     /** Auden DJ's page: starting a set, and the sets the DJ prepares. Opened from the navigation bar's DJ button. */

@@ -256,6 +256,9 @@ fun SettingsScreen(
     /** The window's width, for the gates that depend on it. */
     windowWidth: Dp,
     signedIn: Boolean,
+    /** The YouTube Music profile the app listens as, for its row under Audio quality. */
+    channelName: String?,
+    onSwitchYtAccount: () -> Unit,
     account: Account?,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
@@ -295,6 +298,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
 
+    val youtubePremiumAudio by AppSettings.youtubePremiumAudio.collectAsStateWithLifecycle()
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
@@ -614,6 +618,38 @@ fun SettingsScreen(
         // above lists that as the module's own row now. Lossless itself is no
         // longer a setting at all — see
         // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
+        // YouTube Music's own options live here and in Transfer, not in the account: which of its profiles the app
+        // listens as, and whether the signed-in session may reach Premium's higher Opus rung.
+        if (shows(SettingsCategory.AUDIO_QUALITY) && signedIn) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.transfer_yt_music),
+        ) {
+            val listenAsTitle = stringResource(R.string.listen_as)
+            row(listenAsTitle, "youtube", "account", "profile", "channel") {
+                SettingsRow(
+                    icon = SfIcons.SwitchAccount,
+                    title = listenAsTitle,
+                    subtitle = channelName ?: stringResource(R.string.default_youtube_profile),
+                    onClick = onSwitchYtAccount,
+                )
+            }
+            val premiumTitle = stringResource(R.string.youtube_premium_audio)
+            row(premiumTitle, "youtube", "premium", "opus", divided = false) {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = premiumTitle,
+                    subtitle = stringResource(R.string.youtube_premium_audio_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = youtubePremiumAudio,
+                            onCheckedChange = AppSettings::setYoutubePremiumAudio,
+                        )
+                    },
+                    onClick = { AppSettings.setYoutubePremiumAudio(!youtubePremiumAudio) },
+                )
+            }
+        }
+
         if (shows(SettingsCategory.AUDIO_QUALITY)) SearchableSettingsGroup(
         search,
         header = stringResource(R.string.settings_block_aq_streaming),

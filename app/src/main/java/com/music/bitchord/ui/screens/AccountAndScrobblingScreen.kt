@@ -42,16 +42,9 @@ import kotlin.math.roundToInt
 
 @Composable
 fun AccountAndScrobblingScreen(
-    signedIn: Boolean,
-    account: Account?,
-    channelName: String?,
-    onSignIn: () -> Unit,
-    onSwitchChannel: () -> Unit,
-    onSignOut: () -> Unit,
     onOpenListenBrainzLogin: () -> Unit,
     onOpenLastfmLogin: () -> Unit,
     onOpenDiscord: () -> Unit,
-    onOpenSpotify: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -70,8 +63,6 @@ fun AccountAndScrobblingScreen(
     val discordToken by AppSettings.discordToken.collectAsStateWithLifecycle()
     val discordUsername by AppSettings.discordUsername.collectAsStateWithLifecycle()
     val discordRpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
-    val spotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-    val youtubePremiumAudio by AppSettings.youtubePremiumAudio.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -84,95 +75,6 @@ fun AccountAndScrobblingScreen(
         // Who is listening, as Auden knows them: the account here is the Auden profile, not a service's.
         AudenProfileCard()
         ProfileEditGroup()
-
-        // Where music comes from: YouTube Music and Spotify, each one a connection like the other. What a connected
-        // one offers (the profile it listens as, signing out) is a row under it.
-        SettingsGroup(
-            header = stringResource(R.string.connections),
-            footer = stringResource(R.string.spotify_connect_subtitle),
-        ) {
-            SettingsRow(
-                iconPainter = painterResource(Res.drawable.ytmusic_logo),
-                title = stringResource(R.string.transfer_yt_music),
-                subtitle = when {
-                    !signedIn -> stringResource(R.string.tap_to_connect)
-                    account?.name != null -> stringResource(R.string.connected_as, account.name)
-                    else -> stringResource(R.string.connected)
-                },
-                onClick = if (signedIn) onSwitchChannel else onSignIn,
-            )
-            if (signedIn) {
-                FullWidthDivider()
-                SettingsRow(
-                    icon = SfIcons.SwitchAccount,
-                    title = stringResource(R.string.listen_as),
-                    subtitle = channelName ?: stringResource(R.string.default_youtube_profile),
-                    onClick = onSwitchChannel,
-                )
-                // Under the service, and only while it is connected: it is a claim about the account, and only a
-                // signed-in Premium session is offered the higher Opus rung.
-                FullWidthDivider()
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = stringResource(R.string.youtube_premium_audio),
-                    subtitle = stringResource(R.string.youtube_premium_audio_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = youtubePremiumAudio,
-                            onCheckedChange = AppSettings::setYoutubePremiumAudio,
-                        )
-                    },
-                    onClick = { AppSettings.setYoutubePremiumAudio(!youtubePremiumAudio) },
-                )
-                FullWidthDivider()
-                DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOut)
-            }
-            FullWidthDivider()
-            SettingsRow(
-                iconPainter = painterResource(Res.drawable.spotify_logo),
-                title = stringResource(R.string.spotify),
-                subtitle = stringResource(
-                    if (spotifyConnected.isNotBlank()) R.string.connected else R.string.tap_to_connect,
-                ),
-                onClick = onOpenSpotify,
-            )
-            if (spotifyConnected.isNotBlank()) {
-                FullWidthDivider()
-                DestructiveRow(
-                    label = stringResource(R.string.spotify_disconnect),
-                    onClick = {
-                        clearSpotifyWebSession()
-                        AppSettings.setSpotifySpdcToken("")
-                    },
-                )
-            }
-            // Apple Music and Tidal, read through their web players: the session lasts while the app runs.
-            val webConnected by dev.auden.transfer.services.ServiceConnect.connected.collectAsStateWithLifecycle()
-            listOf(
-                Triple(dev.auden.library.Service.APPLE_MUSIC, R.string.apple_music, null),
-                Triple(dev.auden.library.Service.TIDAL, R.string.tidal, com.music.bitchord.ui.icons.ServiceGlyphs.Tidal),
-            ).forEach { (service, label, glyph) ->
-                val on = service in webConnected
-                FullWidthDivider()
-                SettingsRow(
-                    // Apple Music's own mark, in white like the other services' logos; Tidal's is drawn as a glyph.
-                    icon = glyph,
-                    iconPainter = if (glyph == null) androidx.compose.ui.res.painterResource(R.drawable.apple_music_logo) else null,
-                    title = stringResource(label),
-                    subtitle = stringResource(if (on) R.string.connected else R.string.tap_to_connect),
-                    onClick = {
-                        if (!on) dev.auden.transfer.services.ServiceConnect.request(service, thenTransfer = false)
-                    },
-                )
-                if (on) {
-                    FullWidthDivider()
-                    DestructiveRow(
-                        label = stringResource(R.string.disconnect_service, stringResource(label)),
-                        onClick = { dev.auden.transfer.services.ServiceConnect.disconnect(service) },
-                    )
-                }
-            }
-        }
 
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
