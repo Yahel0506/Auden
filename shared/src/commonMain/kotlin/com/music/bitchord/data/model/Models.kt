@@ -505,6 +505,11 @@ data class ShelfItem(
     val platform: String? = null,
     /** An artist the Library holds, drawn as their picture in a circle even when it has no page to open. */
     val isArtist: Boolean = false,
+    /**
+     * When the library took this in or last changed it, in ms: what a Library section is ordered by, newest first.
+     * 0 where nothing is known (a downloaded release), which stands after everything dated.
+     */
+    val addedAt: Long = 0L,
 ) {
     companion object {
         const val PLATFORM_SPOTIFY = "spotify"

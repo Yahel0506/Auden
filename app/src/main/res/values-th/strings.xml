@@ -2711,4 +2711,6 @@
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
     <string name="profile_crop_title">ปรับรูปภาพ</string>
+    <string name="library_view_list">รายการ</string>
+    <string name="library_view_grid">ตาราง</string>
 </resources>

@@ -2785,4 +2785,6 @@
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
     <string name="profile_crop_title">Dopasuj zdjęcie</string>
+    <string name="library_view_list">Lista</string>
+    <string name="library_view_grid">Siatka</string>
 </resources>

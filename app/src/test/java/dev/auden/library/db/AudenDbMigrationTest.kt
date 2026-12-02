@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import dev.auden.library.LibraryKind
 import java.io.File
 
 /**
@@ -92,6 +93,76 @@ class AudenDbMigrationTest {
         // The new tables are there, and empty: existing copies get no snapshot.
         assertEquals(emptyList<PlaylistOriginEntity>(), backup.playlistOrigins())
         assertEquals(emptyList<FollowedArtistEntity>(), backup.followedArtists())
+    }
+
+    /** 9 -> 10: what was saved before is converted once — albums become albums, the rest stay playlists — and nothing is lost. */
+    @Test
+    fun v9DatabaseMigratesToV10ConvertingAlbumsAndKeepingEveryRow() = runBlocking {
+        fun list(id: String, title: String, source: String?) =
+            "INSERT INTO playlist (id, title, createdAt, updatedAt, pinned, sourceId) VALUES ('$id', '$title', 1, 2, 0, ${source?.let { "'$it'" } ?: "NULL"})"
+        fun track(id: Int, album: String?) =
+            "INSERT INTO track (id, videoId, title, artist, album, isVideo, origin, addedAt) VALUES ($id, 'v$id', 'T$id', 'A', ${album?.let { "'$it'" } ?: "NULL"}, 0, 'YTM', 1)"
+        fun entry(list: String, track: Int, position: Int) =
+            "INSERT INTO playlist_entry (playlistId, trackId, position) VALUES ('$list', $track, $position)"
+        createAt(
+            9,
+            listOf(
+                list("ytAlbum", "Alb", "MPREb_abc"),
+                list("ytAlbumPlaylist", "Alb2", "OLAK5uy_xyz"),
+                list("ytAlbumVl", "Alb3", "VLOLAK5uy_xyz"),
+                list("spAlbum", "Alb4", "spotify:album:123"),
+                list("deezerAlbum", "Alb5", "deezer:album:9"),
+                list("ytPlaylist", "Mix", "PL123"),
+                list("spPlaylist", "Mix2", "spotify:playlist:abc"),
+                list("liked", "Liked", "LM"),
+                list("mine", "Mine", null),
+                // A pasted YouTube Music album link used to be saved with no source: every song names the list's own title.
+                list("lostAlbum", "Lost Album", null),
+                // The same songs under a different title are somebody's playlist.
+                list("notAlbum", "Road trip", null),
+                list("single", "One song", null),
+                track(1, "Lost Album"), track(2, "lost album "), track(3, "Other"), track(4, "One song"), track(5, null),
+                entry("lostAlbum", 1, 0), entry("lostAlbum", 2, 1),
+                entry("notAlbum", 1, 0), entry("notAlbum", 2, 1),
+                entry("single", 4, 0),
+                entry("mine", 1, 0), entry("mine", 3, 1),
+            ),
+        )
+
+        val database = open()
+        val kinds = database.backup().playlists().associate { it.id to it.kind }
+
+        assertEquals(12, kinds.size)
+        listOf("ytAlbum", "ytAlbumPlaylist", "ytAlbumVl", "spAlbum", "deezerAlbum", "lostAlbum").forEach {
+            assertEquals("$it should be an album", LibraryKind.ALBUM, kinds[it])
+        }
+        listOf("ytPlaylist", "spPlaylist", "liked", "mine", "notAlbum", "single").forEach {
+            assertEquals("$it should stay a playlist", LibraryKind.PLAYLIST, kinds[it])
+        }
+        // Songs and entries are untouched.
+        assertEquals(5, database.backup().tracks().size)
+        assertEquals(7, database.backup().entries().size)
+    }
+
+    /** The SQL of the migration and [LibraryKind.of] (used for every list saved from now on) say the same thing. */
+    @Test
+    fun migrationSqlAndLibraryKindAgree() = runBlocking {
+        val sources = listOf(
+            "MPREb_1", "OLAK5uy_1", "VLMPREb_1", "VLOLAK5uy_1", "spotify:album:1", "apple:album:1", "tidal:album:1", "deezer:album:1",
+            "PL1", "VLPL1", "LM", "VLLM", "spotify:playlist:1", "spotify:playlist:liked", "apple:playlist:1", "tidal:playlist:1", "deezer:playlist:1", "UC1", "spotify:album:",
+        )
+        createAt(9, sources.mapIndexed { i, source ->
+            "INSERT INTO playlist (id, title, createdAt, updatedAt, pinned, sourceId) VALUES ('p$i', 't$i', 1, 1, 0, '$source')"
+        })
+        val kinds = open().backup().playlists().associate { it.sourceId to it.kind }
+        sources.forEach { assertEquals("kind of $it", LibraryKind.of(it), kinds[it]) }
+    }
+
+    @Test
+    fun anEntityWrittenWithoutAKindIsAPlaylist() = runBlocking {
+        val database = open()
+        database.playlists().upsert(PlaylistEntity("p", "Mine"))
+        assertEquals(LibraryKind.PLAYLIST, database.playlists().byId("p")?.kind)
     }
 
     @Test

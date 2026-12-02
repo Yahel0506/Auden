@@ -64,7 +64,7 @@ object LocalPlaylists {
     suspend fun reload(database: AudenDb? = db) {
         if (database == null) return
         val rows = database.playlistWrites().all()
-        _playlists.value = rows.map { LocalPlaylist(it.id, it.title, database.playlists().tracksOf(it.id).map(TrackEntity::toSong), it.sourceId, it.coverUrl) }
+        _playlists.value = rows.map { LocalPlaylist(it.id, it.title, database.playlists().tracksOf(it.id).map(TrackEntity::toSong), it.sourceId, it.coverUrl, it.kind, it.createdAt, it.updatedAt) }
         firstLoad.complete(Unit)
     }
 
@@ -83,8 +83,11 @@ object LocalPlaylists {
         sourceId: String? = null,
         coverUrl: String? = null,
         origin: ImportedOrigin? = null,
+        /** [LibraryKind.PLAYLIST] or [LibraryKind.ALBUM]; read off [sourceId] when not said. */
+        kind: String = LibraryKind.of(sourceId),
     ): LocalPlaylist {
-        val playlist = LocalPlaylist(ID_PREFIX + System.currentTimeMillis(), title, songs.distinctBy { it.videoId }, sourceId, coverUrl)
+        val now = System.currentTimeMillis()
+        val playlist = LocalPlaylist(ID_PREFIX + now, title, songs.distinctBy { it.videoId }, sourceId, coverUrl, kind, now, now)
         _playlists.value = listOf(playlist) + _playlists.value
         persist(playlist, insert = true, origin = origin?.takeIf { sourceId != null })
         return playlist
@@ -153,7 +156,7 @@ object LocalPlaylists {
             written = null
             val current = list.firstOrNull { it.id == clean } ?: return@update list
             val (songs, recorded) = update(current) ?: return@update list
-            val next = current.copy(songs = songs)
+            val next = current.copy(songs = songs, updatedAt = System.currentTimeMillis())
             before = current
             written = next
             origin = recorded
@@ -201,9 +204,10 @@ object LocalPlaylists {
 
     fun rename(id: String, title: String) {
         val playlist = get(id) ?: return
-        _playlists.value = _playlists.value.map { if (it.id == playlist.id) it.copy(title = title) else it }
+        val now = System.currentTimeMillis()
+        _playlists.value = _playlists.value.map { if (it.id == playlist.id) it.copy(title = title, updatedAt = now) else it }
         val database = db ?: return
-        scope.launch { writeLock.withLock { database.playlistWrites().rename(playlist.id, title, System.currentTimeMillis()) } }
+        scope.launch { writeLock.withLock { database.playlistWrites().rename(playlist.id, title, now) } }
     }
 
     /**
@@ -258,8 +262,9 @@ object LocalPlaylists {
 
     private fun replace(updated: LocalPlaylist) {
         val before = _playlists.value.firstOrNull { it.id == updated.id }
-        _playlists.value = _playlists.value.map { if (it.id == updated.id) updated else it }
-        persist(updated, insert = false)
+        val stamped = updated.copy(updatedAt = System.currentTimeMillis())
+        _playlists.value = _playlists.value.map { if (it.id == updated.id) stamped else it }
+        persist(stamped, insert = false)
         if (before != null) {
             val had = before.songs.mapTo(HashSet()) { it.videoId }
             if (updated.songs.any { it.videoId !in had }) onSongsAdded?.invoke(updated.id)
@@ -272,7 +277,7 @@ object LocalPlaylists {
         return scope.launch {
             writeLock.withLock {
                 val now = System.currentTimeMillis()
-                if (insert) database.playlists().upsert(PlaylistEntity(playlist.id, playlist.title, now, now, sourceId = playlist.sourceId, coverUrl = playlist.coverUrl))
+                if (insert) database.playlists().upsert(PlaylistEntity(playlist.id, playlist.title, now, now, sourceId = playlist.sourceId, coverUrl = playlist.coverUrl, kind = playlist.kind))
                 else database.playlists().byId(playlist.id)?.let { database.playlists().upsert(it.copy(updatedAt = now, coverUrl = playlist.coverUrl)) }
                 val originRow = origin?.let {
                     PlaylistOriginEntity(playlist.id, it.snapshot?.let(PlaylistSnapshot::encode), it.syncedAt, it.originTitle)

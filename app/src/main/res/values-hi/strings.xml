@@ -2711,4 +2711,6 @@
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
     <string name="profile_crop_title">फ़ोटो समायोजित करें</string>
+    <string name="library_view_list">सूची</string>
+    <string name="library_view_grid">ग्रिड</string>
 </resources>

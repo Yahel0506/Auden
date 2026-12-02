@@ -2655,4 +2655,6 @@
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
     <string name="profile_crop_title">Regola la foto</string>
+    <string name="library_view_list">Elenco</string>
+    <string name="library_view_grid">Griglia</string>
 </resources>

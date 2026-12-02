@@ -2707,4 +2707,6 @@
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
     <string name="profile_crop_title">調整相片</string>
+    <string name="library_view_list">清單</string>
+    <string name="library_view_grid">網格</string>
 </resources>

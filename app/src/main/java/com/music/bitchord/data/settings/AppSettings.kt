@@ -769,6 +769,12 @@ object AppSettings {
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
+
+    /**
+     * List or grid for every Library section (Playlists, Artists, Albums, Podcasts), one choice for all of them so
+     * the sections look alike; a list until the listener picks the grid.
+     */
+    val librarySectionViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
 
@@ -1184,7 +1190,7 @@ object AppSettings {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() })
+                RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() }, o.optLong("at", 0L))
             }
         }.getOrDefault(emptyList())
         libraryLinkOrder.value = prefs.getString(KEY_LIBRARY_LINK_ORDER, null)?.split(",")?.filter { it.isNotBlank() }.orEmpty()
@@ -1259,6 +1265,7 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        librarySectionViewType.value = readLibraryViewType(KEY_LIBRARY_SECTION_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
             ?: LibrarySort.DEFAULT
@@ -1750,17 +1757,19 @@ object AppSettings {
     }
 
     /** Puts [source] first among what was played lately, once. */
-    fun recordRecentSource(source: RecentSource) {
+    fun recordRecentSource(played: RecentSource) {
+        // Dated when it is played, so Recents can be mixed with what was saved (see LibraryOrder.recents).
+        val source = if (played.at > 0) played else played.copy(at = System.currentTimeMillis())
         // Already first with a picture, and the one it has: nothing to write. (A different one — an artist's own,
         // where a song's cover was kept before — replaces it.)
         recentSources.value.firstOrNull()?.let { first ->
-            if (first.id == source.id && first.thumbnailUrl != null && (source.thumbnailUrl == null || source.thumbnailUrl == first.thumbnailUrl)) return
+            if (first.id == source.id && first.at > 0 && source.at - first.at < 5 * 60_000L && first.thumbnailUrl != null && (source.thumbnailUrl == null || source.thumbnailUrl == first.thumbnailUrl)) return
         }
         val updated = (listOf(source) + recentSources.value.filter { it.id != source.id }).take(MAX_RECENT_SOURCES)
         recentSources.value = updated
         val array = org.json.JSONArray()
         updated.forEach { r ->
-            array.put(org.json.JSONObject().put("id", r.id).put("title", r.title).put("thumb", r.thumbnailUrl.orEmpty()))
+            array.put(org.json.JSONObject().put("id", r.id).put("title", r.title).put("thumb", r.thumbnailUrl.orEmpty()).put("at", r.at))
         }
         prefs.edit().putString(KEY_RECENT_SOURCES, array.toString()).apply()
     }
@@ -2297,6 +2306,11 @@ object AppSettings {
         prefs.edit().putString(KEY_LOCAL_MUSIC_VIEW_TYPE, value.name).apply()
     }
 
+    fun setLibrarySectionViewType(value: LibraryViewType) {
+        librarySectionViewType.value = value
+        prefs.edit().putString(KEY_LIBRARY_SECTION_VIEW_TYPE, value.name).apply()
+    }
+
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
@@ -2674,6 +2688,7 @@ object AppSettings {
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
+    private const val KEY_LIBRARY_SECTION_VIEW_TYPE = "library_section_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
     private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
     private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
@@ -2734,4 +2749,4 @@ object AppSettings {
 
 
 /** Somewhere music was played from: its page's id, its name, and the cover of the track that was playing. */
-data class RecentSource(val id: String, val title: String, val thumbnailUrl: String?)
+data class RecentSource(val id: String, val title: String, val thumbnailUrl: String?, val at: Long = 0L)

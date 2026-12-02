@@ -2695,4 +2695,6 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="library_view_list">Lista</string>
+    <string name="library_view_grid">Cuadrícula</string>
 </resources>

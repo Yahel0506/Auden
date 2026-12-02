@@ -2779,4 +2779,6 @@
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
     <string name="profile_crop_title">Настроить фото</string>
+    <string name="library_view_list">Список</string>
+    <string name="library_view_grid">Сетка</string>
 </resources>

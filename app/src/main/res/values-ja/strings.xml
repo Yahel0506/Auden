@@ -2706,4 +2706,6 @@
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
     <string name="profile_crop_title">写真を調整</string>
+    <string name="library_view_list">リスト</string>
+    <string name="library_view_grid">グリッド</string>
 </resources>

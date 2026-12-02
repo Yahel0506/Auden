@@ -2717,4 +2717,6 @@
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
     <string name="profile_crop_title">Ajuster la photo</string>
+    <string name="library_view_list">Liste</string>
+    <string name="library_view_grid">Grille</string>
 </resources>

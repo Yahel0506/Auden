@@ -2721,4 +2721,6 @@
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
     <string name="profile_crop_title">התאמת התמונה</string>
+    <string name="library_view_list">רשימה</string>
+    <string name="library_view_grid">רשת</string>
 </resources>

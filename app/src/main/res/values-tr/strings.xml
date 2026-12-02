@@ -2668,4 +2668,6 @@
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
     <string name="profile_crop_title">Fotoğrafı ayarla</string>
+    <string name="library_view_list">Liste</string>
+    <string name="library_view_grid">Izgara</string>
 </resources>
