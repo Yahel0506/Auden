@@ -2655,4 +2655,12 @@
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
     <string name="profile_crop_title">Regola la foto</string>
+    <string name="offline_mode">Modalità offline</string>
+    <string name="offline_mode_subtitle">Riproduce solo ciò che è su questo dispositivo. Si attiva da sola anche quando non c\'è connessione.</string>
+    <string name="offline_status_manual">Attiva per tua scelta</string>
+    <string name="offline_status_no_network">Nessuna connessione</string>
+    <string name="offline_status_unreachable">Internet non raggiungibile</string>
+    <string name="offline_unavailable_title">Non disponibile offline</string>
+    <string name="offline_unavailable_sub">Serve una connessione a internet e torna da sola quando sei online.</string>
+    <string name="offline_banner">Sei offline. Vedi ciò che è su questo dispositivo.</string>
 </resources>

@@ -2668,4 +2668,12 @@
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
     <string name="profile_crop_title">Fotoğrafı ayarla</string>
+    <string name="offline_mode">Çevrimdışı mod</string>
+    <string name="offline_mode_subtitle">Yalnızca bu cihazdaki müziği çalar. Bağlantı olmadığında kendiliğinden de açılır.</string>
+    <string name="offline_status_manual">Senin tercihinle açık</string>
+    <string name="offline_status_no_network">Bağlantı yok</string>
+    <string name="offline_status_unreachable">İnternete ulaşılamıyor</string>
+    <string name="offline_unavailable_title">Çevrimdışıyken kullanılamaz</string>
+    <string name="offline_unavailable_sub">Bunun için internet gerekir; çevrimiçi olunca kendiliğinden geri gelir.</string>
+    <string name="offline_banner">Çevrimdışısın. Bu cihazdaki içerik gösteriliyor.</string>
 </resources>

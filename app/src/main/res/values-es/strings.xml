@@ -2695,4 +2695,12 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="offline_mode">Modo sin conexión</string>
+    <string name="offline_mode_subtitle">Reproduce solo lo que hay en este dispositivo. También se activa solo cuando no hay conexión.</string>
+    <string name="offline_status_manual">Activado por tu elección</string>
+    <string name="offline_status_no_network">Sin conexión</string>
+    <string name="offline_status_unreachable">No se puede llegar a internet</string>
+    <string name="offline_unavailable_title">No disponible sin conexión</string>
+    <string name="offline_unavailable_sub">Esto necesita internet y vuelve solo cuando estés conectado.</string>
+    <string name="offline_banner">Estás sin conexión. Se muestra lo que hay en este dispositivo.</string>
 </resources>

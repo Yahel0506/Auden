@@ -2564,4 +2564,12 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="offline_mode">Offline mode</string>
+    <string name="offline_mode_subtitle">Play only what is on this device. It also turns on by itself when there is no connection.</string>
+    <string name="offline_status_manual">On by your choice</string>
+    <string name="offline_status_no_network">No connection</string>
+    <string name="offline_status_unreachable">Can\'t reach the internet</string>
+    <string name="offline_unavailable_title">Not available offline</string>
+    <string name="offline_unavailable_sub">This needs an internet connection and comes back by itself when you are online.</string>
+    <string name="offline_banner">You\'re offline. Showing what is on this device.</string>
 </resources>

@@ -2721,4 +2721,12 @@
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
     <string name="profile_crop_title">התאמת התמונה</string>
+    <string name="offline_mode">מצב לא מקוון</string>
+    <string name="offline_mode_subtitle">מנגן רק את מה שנמצא במכשיר הזה. הוא גם נדלק מעצמו כשאין חיבור.</string>
+    <string name="offline_status_manual">הופעל על ידך</string>
+    <string name="offline_status_no_network">אין חיבור</string>
+    <string name="offline_status_unreachable">אין גישה לאינטרנט</string>
+    <string name="offline_unavailable_title">לא זמין במצב לא מקוון</string>
+    <string name="offline_unavailable_sub">זה דורש חיבור לאינטרנט וחוזר מעצמו כשתהיה מחובר.</string>
+    <string name="offline_banner">אתה לא מחובר. מוצג מה שנמצא במכשיר הזה.</string>
 </resources>

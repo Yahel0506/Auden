@@ -390,6 +390,9 @@ object AppSettings {
      */
     val youtubePremiumAudio = MutableStateFlow(false)
 
+    /** Offline mode turned on by hand from the account sheet, whether or not there is a connection. See `OfflineMode`. */
+    val offlineForced = MutableStateFlow(false)
+
     /**
      * Treats addons that declare `checkValidLossless` as if a lossless output
      * were connected, whatever Auden detects. For hardware Android reports in
@@ -1119,6 +1122,7 @@ object AppSettings {
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
+        offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         assumeLosslessOutput.value = prefs.getBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, false)
         com.music.bitchord.playback.audio.LosslessOutput.setAssumed(assumeLosslessOutput.value)
@@ -1466,6 +1470,11 @@ object AppSettings {
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
+    }
+
+    fun setOfflineForced(value: Boolean) {
+        offlineForced.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_FORCED, value).apply()
     }
 
     fun setYoutubePremiumAudio(value: Boolean) {
@@ -2584,6 +2593,7 @@ object AppSettings {
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
+    private const val KEY_OFFLINE_FORCED = "offline_forced"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_ASSUME_LOSSLESS_OUTPUT = "assume_lossless_output"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"

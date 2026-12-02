@@ -2711,4 +2711,12 @@
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
     <string name="profile_crop_title">Foto anpassen</string>
+    <string name="offline_mode">Offline-Modus</string>
+    <string name="offline_mode_subtitle">Spielt nur ab, was auf diesem Gerät ist. Schaltet sich auch von selbst ein, wenn keine Verbindung besteht.</string>
+    <string name="offline_status_manual">Von dir eingeschaltet</string>
+    <string name="offline_status_no_network">Keine Verbindung</string>
+    <string name="offline_status_unreachable">Internet nicht erreichbar</string>
+    <string name="offline_unavailable_title">Offline nicht verfügbar</string>
+    <string name="offline_unavailable_sub">Dafür wird eine Internetverbindung benötigt. Es ist von selbst wieder da, sobald du online bist.</string>
+    <string name="offline_banner">Du bist offline. Es wird gezeigt, was auf diesem Gerät ist.</string>
 </resources>

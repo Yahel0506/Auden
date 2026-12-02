@@ -2717,4 +2717,12 @@
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
     <string name="profile_crop_title">Ajuster la photo</string>
+    <string name="offline_mode">Mode hors connexion</string>
+    <string name="offline_mode_subtitle">Ne lit que ce qui se trouve sur cet appareil. Il s\'active aussi tout seul quand il n\'y a pas de connexion.</string>
+    <string name="offline_status_manual">Activé par vous</string>
+    <string name="offline_status_no_network">Pas de connexion</string>
+    <string name="offline_status_unreachable">Internet inaccessible</string>
+    <string name="offline_unavailable_title">Indisponible hors connexion</string>
+    <string name="offline_unavailable_sub">Cela nécessite une connexion internet et revient tout seul dès que vous êtes en ligne.</string>
+    <string name="offline_banner">Vous êtes hors connexion. Voici ce qui se trouve sur cet appareil.</string>
 </resources>

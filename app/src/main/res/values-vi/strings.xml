@@ -2645,4 +2645,12 @@
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
     <string name="profile_crop_title">Chỉnh ảnh</string>
+    <string name="offline_mode">Chế độ ngoại tuyến</string>
+    <string name="offline_mode_subtitle">Chỉ phát những gì có trên thiết bị này. Cũng tự bật khi không có kết nối.</string>
+    <string name="offline_status_manual">Bật theo lựa chọn của bạn</string>
+    <string name="offline_status_no_network">Không có kết nối</string>
+    <string name="offline_status_unreachable">Không thể truy cập internet</string>
+    <string name="offline_unavailable_title">Không khả dụng khi ngoại tuyến</string>
+    <string name="offline_unavailable_sub">Tính năng này cần internet và sẽ tự quay lại khi bạn trực tuyến.</string>
+    <string name="offline_banner">Bạn đang ngoại tuyến. Hiển thị những gì có trên thiết bị này.</string>
 </resources>

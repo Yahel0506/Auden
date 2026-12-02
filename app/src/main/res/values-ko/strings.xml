@@ -2545,4 +2545,12 @@
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
     <string name="profile_crop_title">사진 조정</string>
+    <string name="offline_mode">오프라인 모드</string>
+    <string name="offline_mode_subtitle">이 기기에 있는 것만 재생합니다. 연결이 없으면 자동으로도 켜집니다.</string>
+    <string name="offline_status_manual">직접 켬</string>
+    <string name="offline_status_no_network">연결 없음</string>
+    <string name="offline_status_unreachable">인터넷에 연결할 수 없음</string>
+    <string name="offline_unavailable_title">오프라인에서는 사용할 수 없음</string>
+    <string name="offline_unavailable_sub">인터넷 연결이 필요하며, 온라인이 되면 자동으로 돌아옵니다.</string>
+    <string name="offline_banner">오프라인입니다. 이 기기에 있는 항목을 표시합니다.</string>
 </resources>

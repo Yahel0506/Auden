@@ -2705,4 +2705,12 @@
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
     <string name="profile_crop_title">Sesuaikan foto</string>
+    <string name="offline_mode">Mode offline</string>
+    <string name="offline_mode_subtitle">Hanya memutar yang ada di perangkat ini. Juga aktif sendiri saat tidak ada koneksi.</string>
+    <string name="offline_status_manual">Aktif atas pilihanmu</string>
+    <string name="offline_status_no_network">Tidak ada koneksi</string>
+    <string name="offline_status_unreachable">Tidak dapat menjangkau internet</string>
+    <string name="offline_unavailable_title">Tidak tersedia saat offline</string>
+    <string name="offline_unavailable_sub">Ini memerlukan internet dan kembali sendiri saat kamu online.</string>
+    <string name="offline_banner">Kamu sedang offline. Menampilkan yang ada di perangkat ini.</string>
 </resources>

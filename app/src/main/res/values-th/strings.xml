@@ -2711,4 +2711,12 @@
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
     <string name="profile_crop_title">ปรับรูปภาพ</string>
+    <string name="offline_mode">โหมดออฟไลน์</string>
+    <string name="offline_mode_subtitle">เล่นเฉพาะสิ่งที่อยู่ในอุปกรณ์นี้ และเปิดเองเมื่อไม่มีการเชื่อมต่อ</string>
+    <string name="offline_status_manual">เปิดตามที่คุณเลือก</string>
+    <string name="offline_status_no_network">ไม่มีการเชื่อมต่อ</string>
+    <string name="offline_status_unreachable">เข้าถึงอินเทอร์เน็ตไม่ได้</string>
+    <string name="offline_unavailable_title">ใช้ไม่ได้เมื่อออฟไลน์</string>
+    <string name="offline_unavailable_sub">ต้องใช้อินเทอร์เน็ต และจะกลับมาเองเมื่อคุณออนไลน์</string>
+    <string name="offline_banner">คุณออฟไลน์อยู่ กำลังแสดงสิ่งที่อยู่ในอุปกรณ์นี้</string>
 </resources>

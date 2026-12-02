@@ -2779,4 +2779,12 @@
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
     <string name="profile_crop_title">Настроить фото</string>
+    <string name="offline_mode">Офлайн-режим</string>
+    <string name="offline_mode_subtitle">Воспроизводится только то, что есть на этом устройстве. Включается и сам, когда нет соединения.</string>
+    <string name="offline_status_manual">Включён вами</string>
+    <string name="offline_status_no_network">Нет подключения</string>
+    <string name="offline_status_unreachable">Нет доступа к интернету</string>
+    <string name="offline_unavailable_title">Недоступно офлайн</string>
+    <string name="offline_unavailable_sub">Для этого нужен интернет; всё вернётся само, когда вы будете онлайн.</string>
+    <string name="offline_banner">Вы офлайн. Показано то, что есть на этом устройстве.</string>
 </resources>

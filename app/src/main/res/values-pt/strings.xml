@@ -2721,4 +2721,12 @@
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
     <string name="profile_crop_title">Ajustar foto</string>
+    <string name="offline_mode">Modo offline</string>
+    <string name="offline_mode_subtitle">Reproduz apenas o que está neste dispositivo. Também ativa sozinho quando não há ligação.</string>
+    <string name="offline_status_manual">Ativado por sua escolha</string>
+    <string name="offline_status_no_network">Sem ligação</string>
+    <string name="offline_status_unreachable">Não é possível aceder à internet</string>
+    <string name="offline_unavailable_title">Indisponível offline</string>
+    <string name="offline_unavailable_sub">Isto precisa de internet e volta sozinho quando estiver online.</string>
+    <string name="offline_banner">Está offline. A mostrar o que está neste dispositivo.</string>
 </resources>

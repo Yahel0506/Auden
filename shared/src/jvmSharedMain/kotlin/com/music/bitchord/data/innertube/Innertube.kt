@@ -483,7 +483,15 @@ object Innertube {
     /** Internal rather than private for one reason: `AccountScopeTest` reads the requests it builds. */
     internal val client = HttpClient(OkHttp) {
         // Same OkHttp instance ExoPlayer streams through — see Http.
-        engine { preconfigured = com.music.bitchord.data.Http.client }
+        // Offline mode refuses the request before a connection is tried: see [NetworkGate].
+        engine {
+            preconfigured = com.music.bitchord.data.Http.client.newBuilder()
+                .addInterceptor { chain ->
+                    if (com.music.bitchord.data.NetworkGate.offline()) throw com.music.bitchord.data.OfflineException()
+                    chain.proceed(chain.request())
+                }
+                .build()
+        }
         install(ContentNegotiation) { json(json) }
         // Without this the only bound is OkHttp's own read timeout, and the
         // failure it raises reads as "Socket timeout has expired […]
@@ -530,6 +538,9 @@ object Innertube {
                 // ceiling was added to prevent. Give up on this client and let
                 // the caller move to the next one.
                 Log.d(TAG, "not retrying, request timed out: ${e.message}")
+                throw e
+            } catch (e: com.music.bitchord.data.OfflineException) {
+                // Offline mode: asking again changes nothing until the connection is back.
                 throw e
             } catch (e: IOException) {
                 Log.d(TAG, "retrying: ${e.message}")

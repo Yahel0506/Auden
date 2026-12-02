@@ -2705,4 +2705,12 @@
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
     <string name="profile_crop_title">调整照片</string>
+    <string name="offline_mode">离线模式</string>
+    <string name="offline_mode_subtitle">仅播放此设备上的内容。没有网络连接时也会自动开启。</string>
+    <string name="offline_status_manual">已手动开启</string>
+    <string name="offline_status_no_network">无网络连接</string>
+    <string name="offline_status_unreachable">无法连接互联网</string>
+    <string name="offline_unavailable_title">离线时不可用</string>
+    <string name="offline_unavailable_sub">此功能需要联网，恢复在线后会自动恢复。</string>
+    <string name="offline_banner">你处于离线状态，正在显示此设备上的内容。</string>
 </resources>

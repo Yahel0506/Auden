@@ -2785,4 +2785,12 @@
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
     <string name="profile_crop_title">Dopasuj zdjęcie</string>
+    <string name="offline_mode">Tryb offline</string>
+    <string name="offline_mode_subtitle">Odtwarza tylko to, co jest na tym urządzeniu. Włącza się też sam, gdy nie ma połączenia.</string>
+    <string name="offline_status_manual">Włączony przez Ciebie</string>
+    <string name="offline_status_no_network">Brak połączenia</string>
+    <string name="offline_status_unreachable">Brak dostępu do internetu</string>
+    <string name="offline_unavailable_title">Niedostępne offline</string>
+    <string name="offline_unavailable_sub">To wymaga internetu i wróci samo, gdy będziesz online.</string>
+    <string name="offline_banner">Jesteś offline. Widzisz to, co jest na tym urządzeniu.</string>
 </resources>
