@@ -2787,4 +2787,9 @@
     <string name="offline_unavailable_title">Недоступно офлайн</string>
     <string name="offline_unavailable_sub">Для этого нужен интернет; всё вернётся само, когда вы будете онлайн.</string>
     <string name="offline_banner">Вы офлайн. Показано то, что есть на этом устройстве.</string>
+    <string name="unlink_streaming">Отвязать от версии в стриминге</string>
+    <string name="unlink_streaming_confirm">Отвязать их друг от друга? Файл останется локальным треком, а трек из стриминга — как был.</string>
+    <string name="unlink_confirm_action">Отвязать</string>
+    <string name="unlink_done">Отвязано от версии в стриминге.</string>
+    <string name="unlink_undo">Отменить</string>
 </resources>

@@ -2719,4 +2719,9 @@
     <string name="offline_unavailable_title">Offline nicht verfügbar</string>
     <string name="offline_unavailable_sub">Dafür wird eine Internetverbindung benötigt. Es ist von selbst wieder da, sobald du online bist.</string>
     <string name="offline_banner">Du bist offline. Es wird gezeigt, was auf diesem Gerät ist.</string>
+    <string name="unlink_streaming">Von Streaming-Version trennen</string>
+    <string name="unlink_streaming_confirm">Diese beiden trennen? Die Datei bleibt ein lokaler Song, der gestreamte Song bleibt unverändert.</string>
+    <string name="unlink_confirm_action">Trennen</string>
+    <string name="unlink_done">Von der Streaming-Version getrennt.</string>
+    <string name="unlink_undo">Rückgängig</string>
 </resources>

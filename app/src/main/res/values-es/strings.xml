@@ -2703,4 +2703,9 @@
     <string name="offline_unavailable_title">No disponible sin conexión</string>
     <string name="offline_unavailable_sub">Esto necesita internet y vuelve solo cuando estés conectado.</string>
     <string name="offline_banner">Estás sin conexión. Se muestra lo que hay en este dispositivo.</string>
+    <string name="unlink_streaming">Desvincular de la versión en streaming</string>
+    <string name="unlink_streaming_confirm">¿Desvincular estas dos? El archivo sigue siendo una canción local y la de streaming queda como estaba.</string>
+    <string name="unlink_confirm_action">Desvincular</string>
+    <string name="unlink_done">Desvinculada de la versión en streaming.</string>
+    <string name="unlink_undo">Deshacer</string>
 </resources>

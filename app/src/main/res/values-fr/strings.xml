@@ -2725,4 +2725,9 @@
     <string name="offline_unavailable_title">Indisponible hors connexion</string>
     <string name="offline_unavailable_sub">Cela nécessite une connexion internet et revient tout seul dès que vous êtes en ligne.</string>
     <string name="offline_banner">Vous êtes hors connexion. Voici ce qui se trouve sur cet appareil.</string>
+    <string name="unlink_streaming">Dissocier de la version en streaming</string>
+    <string name="unlink_streaming_confirm">Dissocier les deux ? Le fichier reste un titre local et le titre en streaming reste tel quel.</string>
+    <string name="unlink_confirm_action">Dissocier</string>
+    <string name="unlink_done">Dissocié de la version en streaming.</string>
+    <string name="unlink_undo">Annuler</string>
 </resources>

@@ -2719,4 +2719,9 @@
     <string name="offline_unavailable_title">ऑफ़लाइन उपलब्ध नहीं</string>
     <string name="offline_unavailable_sub">इसके लिए इंटरनेट चाहिए; ऑनलाइन होते ही यह अपने आप लौट आएगा।</string>
     <string name="offline_banner">आप ऑफ़लाइन हैं। इस डिवाइस पर जो है वही दिखाया जा रहा है।</string>
+    <string name="unlink_streaming">स्ट्रीमिंग वर्शन से अलग करें</string>
+    <string name="unlink_streaming_confirm">इन दोनों को अलग करें? फ़ाइल लोकल गाना रहेगी और स्ट्रीम वाला गाना जैसा है वैसा रहेगा।</string>
+    <string name="unlink_confirm_action">अलग करें</string>
+    <string name="unlink_done">स्ट्रीमिंग वर्शन से अलग किया गया।</string>
+    <string name="unlink_undo">पूर्ववत करें</string>
 </resources>

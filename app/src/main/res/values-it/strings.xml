@@ -2663,4 +2663,9 @@
     <string name="offline_unavailable_title">Non disponibile offline</string>
     <string name="offline_unavailable_sub">Serve una connessione a internet e torna da sola quando sei online.</string>
     <string name="offline_banner">Sei offline. Vedi ciò che è su questo dispositivo.</string>
+    <string name="unlink_streaming">Scollega dalla versione in streaming</string>
+    <string name="unlink_streaming_confirm">Scollegare i due? Il file resta un brano locale e il brano in streaming resta com\'è.</string>
+    <string name="unlink_confirm_action">Scollega</string>
+    <string name="unlink_done">Scollegato dalla versione in streaming.</string>
+    <string name="unlink_undo">Annulla</string>
 </resources>

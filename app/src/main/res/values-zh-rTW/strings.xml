@@ -2713,4 +2713,9 @@
     <string name="offline_unavailable_title">離線時無法使用</string>
     <string name="offline_unavailable_sub">此功能需要連網，恢復連線後會自動恢復。</string>
     <string name="offline_banner">你目前處於離線狀態，正在顯示此裝置上的內容。</string>
+    <string name="unlink_streaming">取消與串流版本的關聯</string>
+    <string name="unlink_streaming_confirm">取消這兩首的關聯？檔案仍是本機歌曲，串流歌曲維持不變。</string>
+    <string name="unlink_confirm_action">取消關聯</string>
+    <string name="unlink_done">已取消與串流版本的關聯。</string>
+    <string name="unlink_undo">復原</string>
 </resources>

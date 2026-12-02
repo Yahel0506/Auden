@@ -2553,4 +2553,9 @@
     <string name="offline_unavailable_title">오프라인에서는 사용할 수 없음</string>
     <string name="offline_unavailable_sub">인터넷 연결이 필요하며, 온라인이 되면 자동으로 돌아옵니다.</string>
     <string name="offline_banner">오프라인입니다. 이 기기에 있는 항목을 표시합니다.</string>
+    <string name="unlink_streaming">스트리밍 버전과 연결 해제</string>
+    <string name="unlink_streaming_confirm">둘의 연결을 해제할까요? 파일은 로컬 곡으로 남고 스트리밍 곡은 그대로 유지됩니다.</string>
+    <string name="unlink_confirm_action">연결 해제</string>
+    <string name="unlink_done">스트리밍 버전과 연결을 해제했습니다.</string>
+    <string name="unlink_undo">실행 취소</string>
 </resources>

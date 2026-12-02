@@ -2572,4 +2572,9 @@
     <string name="offline_unavailable_title">Not available offline</string>
     <string name="offline_unavailable_sub">This needs an internet connection and comes back by itself when you are online.</string>
     <string name="offline_banner">You\'re offline. Showing what is on this device.</string>
+    <string name="unlink_streaming">Unlink from streaming version</string>
+    <string name="unlink_streaming_confirm">Unlink these two? The file stays a local song and the streamed song stays as it is.</string>
+    <string name="unlink_confirm_action">Unlink</string>
+    <string name="unlink_done">Unlinked from the streaming version.</string>
+    <string name="unlink_undo">Undo</string>
 </resources>

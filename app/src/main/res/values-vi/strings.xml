@@ -2653,4 +2653,9 @@
     <string name="offline_unavailable_title">Không khả dụng khi ngoại tuyến</string>
     <string name="offline_unavailable_sub">Tính năng này cần internet và sẽ tự quay lại khi bạn trực tuyến.</string>
     <string name="offline_banner">Bạn đang ngoại tuyến. Hiển thị những gì có trên thiết bị này.</string>
+    <string name="unlink_streaming">Hủy liên kết với bản streaming</string>
+    <string name="unlink_streaming_confirm">Hủy liên kết hai bài này? Tệp vẫn là bài hát cục bộ và bài streaming giữ nguyên.</string>
+    <string name="unlink_confirm_action">Hủy liên kết</string>
+    <string name="unlink_done">Đã hủy liên kết với bản streaming.</string>
+    <string name="unlink_undo">Hoàn tác</string>
 </resources>

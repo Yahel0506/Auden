@@ -1,5 +1,6 @@
 package dev.auden.library
 
+import dev.auden.library.links.LocalLinks
 import android.content.ContentUris
 import android.content.Context
 import android.os.Build
@@ -57,6 +58,7 @@ object LibraryIndexer {
             val db = AudenDb.get(context)
             val songs = LocalMediaRepository.getLocalMusic(context).filter { it.localUri?.startsWith("content:") == true }
             val extras = readExtras(context)
+            LocalLinks.init(context)
             val known = db.tracks().localRefs().associateBy { it.localUri }
             val listed = songs.mapTo(HashSet()) { it.localUri!! }
 
@@ -82,7 +84,7 @@ object LibraryIndexer {
                         existing == null -> {
                             // Same song already known from streaming: link the file to that row.
                             val linked = song.videoId.takeIf { !it.startsWith("content:") }?.let { db.tracks().byVideoId(it) }
-                            if (linked != null && linked.localUri == null) {
+                            if (linked != null && linked.localUri == null && !LocalLinks.isUnlinked(linked.videoId, uri)) {
                                 // The streamed song keeps its own cover: the file's is a MediaStore address that dies with the file.
                                 db.tracks().update(
                                     entity.copy(
@@ -99,7 +101,8 @@ object LibraryIndexer {
                             db.tracks().byId(existing.id)?.let { old ->
                                 db.tracks().update(
                                     entity.copy(
-                                        id = old.id, addedAt = old.addedAt, videoId = old.videoId ?: entity.videoId,
+                                        id = old.id, addedAt = old.addedAt,
+                                        videoId = old.videoId ?: entity.videoId?.takeUnless { LocalLinks.isUnlinked(it, uri) },
                                         spotifyId = old.spotifyId, isrc = old.isrc,
                                         identStatus = old.identStatus, identSource = old.identSource,
                                         suggestedVideoId = old.suggestedVideoId, suggestedTitle = old.suggestedTitle,
@@ -116,7 +119,7 @@ object LibraryIndexer {
                 streamable.chunked(500).forEach { db.tracks().detachFiles(it) }
                 vanished.chunked(500).forEach { db.tracks().delete(it) }
             }
-            dev.auden.library.links.LocalLinks.rebuild(context)
+            LocalLinks.rebuild(context)
             LibraryCovers.repairAsync(context)
             State.Done(added, changed, gone.size).also {
                 _state.value = it

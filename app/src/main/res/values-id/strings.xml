@@ -2713,4 +2713,9 @@
     <string name="offline_unavailable_title">Tidak tersedia saat offline</string>
     <string name="offline_unavailable_sub">Ini memerlukan internet dan kembali sendiri saat kamu online.</string>
     <string name="offline_banner">Kamu sedang offline. Menampilkan yang ada di perangkat ini.</string>
+    <string name="unlink_streaming">Putuskan dari versi streaming</string>
+    <string name="unlink_streaming_confirm">Putuskan keduanya? File tetap menjadi lagu lokal dan lagu streaming tetap seperti semula.</string>
+    <string name="unlink_confirm_action">Putuskan</string>
+    <string name="unlink_done">Dipisahkan dari versi streaming.</string>
+    <string name="unlink_undo">Urungkan</string>
 </resources>

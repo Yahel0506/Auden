@@ -2793,4 +2793,9 @@
     <string name="offline_unavailable_title">Niedostępne offline</string>
     <string name="offline_unavailable_sub">To wymaga internetu i wróci samo, gdy będziesz online.</string>
     <string name="offline_banner">Jesteś offline. Widzisz to, co jest na tym urządzeniu.</string>
+    <string name="unlink_streaming">Odłącz od wersji streamingowej</string>
+    <string name="unlink_streaming_confirm">Odłączyć te dwa utwory? Plik pozostanie utworem lokalnym, a utwór ze streamingu bez zmian.</string>
+    <string name="unlink_confirm_action">Odłącz</string>
+    <string name="unlink_done">Odłączono od wersji streamingowej.</string>
+    <string name="unlink_undo">Cofnij</string>
 </resources>

@@ -2714,4 +2714,9 @@
     <string name="offline_unavailable_title">オフラインでは使えません</string>
     <string name="offline_unavailable_sub">インターネット接続が必要です。オンラインに戻ると自動で使えるようになります。</string>
     <string name="offline_banner">オフラインです。このデバイスにあるものを表示しています。</string>
+    <string name="unlink_streaming">ストリーミング版とのリンクを解除</string>
+    <string name="unlink_streaming_confirm">この2つのリンクを解除しますか？ファイルはローカル曲のまま、ストリーミング曲もそのままです。</string>
+    <string name="unlink_confirm_action">解除</string>
+    <string name="unlink_done">ストリーミング版とのリンクを解除しました。</string>
+    <string name="unlink_undo">元に戻す</string>
 </resources>
