@@ -6,7 +6,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.execSQL
 
 /**
  * Auden's own library database. Everything that needs to be queried (tracks,
@@ -26,10 +28,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlaylistOriginEntity::class,
         FollowedArtistEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     // 8 -> 9 only adds two tables (where imported playlists came from, followed artists); Room writes and
-    // checks it against the exported schemas.
+    // checks it against the exported schemas. 9 -> 10 also converts data, so it is written by hand below.
     autoMigrations = [AutoMigration(from = 8, to = 9)],
 )
 abstract class AudenDb : RoomDatabase() {
@@ -50,9 +52,9 @@ abstract class AudenDb : RoomDatabase() {
                 .also { instance = it }
         }
 
-        /** Every hand-written migration (8 -> 9 and on are automatic); shared with the migration test. */
+        /** Every hand-written migration (8 -> 9 is automatic); shared with the migration test. */
         internal fun configure(builder: Builder<AudenDb>): Builder<AudenDb> =
-            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_9_10)
 
         /** Adds the file-level columns the library indexer fills. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -112,5 +114,36 @@ abstract class AudenDb : RoomDatabase() {
                 db.execSQL("ALTER TABLE playlist ADD COLUMN coverUrl TEXT")
             }
         }
+
+        /**
+         * The library becomes Auden's own: every list says what it is (`kind`) instead of leaving that to be read off a
+         * service's id, and what was saved before is converted here, once. Never downgraded.
+         *
+         * An album is a list whose source id is an album's — a Spotify, Apple Music, Tidal or Deezer one, or a
+         * YouTube Music `MPREb…` page or the `OLAK5uy…` playlist behind it (with or without `VL`) — or, where the
+         * save lost its source (a pasted YouTube Music album link used to be kept with none), a list of two or
+         * more songs that all name one album, the list's own title. Everything else stays a playlist.
+         */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) = MIGRATION_9_10_SQL.forEach(db::execSQL)
+
+            // The same, for the driver-based build the migration test opens the database with.
+            override fun migrate(connection: SQLiteConnection) = MIGRATION_9_10_SQL.forEach { connection.execSQL(it) }
+        }
+
+        private val MIGRATION_9_10_SQL = listOf(
+            "ALTER TABLE playlist ADD COLUMN kind TEXT NOT NULL DEFAULT 'PLAYLIST'",
+            ALBUMS_BY_SOURCE_SQL,
+            ALBUMS_BY_SONGS_SQL,
+        )
+
+        internal const val ALBUMS_BY_SOURCE_SQL = "UPDATE playlist SET kind = 'ALBUM' WHERE " +
+            "sourceId GLOB 'spotify:album:?*' OR sourceId GLOB 'apple:album:?*' OR sourceId GLOB 'tidal:album:?*' OR sourceId GLOB 'deezer:album:?*' OR " +
+            "(sourceId NOT LIKE '%:%' AND (sourceId GLOB 'MPREb*' OR sourceId GLOB 'OLAK5uy*' OR sourceId GLOB 'VLMPREb*' OR sourceId GLOB 'VLOLAK5uy*'))"
+
+        internal const val ALBUMS_BY_SONGS_SQL = "UPDATE playlist SET kind = 'ALBUM' WHERE sourceId IS NULL AND kind = 'PLAYLIST' AND id IN (" +
+            "SELECT p.id FROM playlist p JOIN playlist_entry e ON e.playlistId = p.id JOIN track t ON t.id = e.trackId " +
+            "GROUP BY p.id HAVING COUNT(*) >= 2 AND MIN(t.album IS NOT NULL) = 1 AND MIN(lower(trim(t.album))) = MAX(lower(trim(t.album))) " +
+            "AND MIN(lower(trim(t.album))) = lower(trim(p.title)))"
     }
 }

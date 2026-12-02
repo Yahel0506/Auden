@@ -2577,4 +2577,6 @@
     <string name="unlink_confirm_action">Unlink</string>
     <string name="unlink_done">Unlinked from the streaming version.</string>
     <string name="unlink_undo">Undo</string>
+    <string name="library_view_list">List</string>
+    <string name="library_view_grid">Grid</string>
 </resources>

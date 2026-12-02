@@ -2724,4 +2724,6 @@
     <string name="unlink_confirm_action">เลิกเชื่อมโยง</string>
     <string name="unlink_done">เลิกเชื่อมโยงกับเวอร์ชันสตรีมมิงแล้ว</string>
     <string name="unlink_undo">เลิกทำ</string>
+    <string name="library_view_list">รายการ</string>
+    <string name="library_view_grid">ตาราง</string>
 </resources>

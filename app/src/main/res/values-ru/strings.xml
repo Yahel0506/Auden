@@ -2792,4 +2792,6 @@
     <string name="unlink_confirm_action">Отвязать</string>
     <string name="unlink_done">Отвязано от версии в стриминге.</string>
     <string name="unlink_undo">Отменить</string>
+    <string name="library_view_list">Список</string>
+    <string name="library_view_grid">Сетка</string>
 </resources>

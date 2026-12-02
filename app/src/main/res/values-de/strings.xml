@@ -2724,4 +2724,6 @@
     <string name="unlink_confirm_action">Trennen</string>
     <string name="unlink_done">Von der Streaming-Version getrennt.</string>
     <string name="unlink_undo">Rückgängig</string>
+    <string name="library_view_list">Liste</string>
+    <string name="library_view_grid">Raster</string>
 </resources>

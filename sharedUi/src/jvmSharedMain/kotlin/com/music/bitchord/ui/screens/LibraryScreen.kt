@@ -10,8 +10,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import com.music.bitchord.ui.components.cardCoverSharedElement
-import com.music.bitchord.sharedui.resources.spotify_logo
-import com.music.bitchord.sharedui.resources.ytmusic_logo
 import com.music.bitchord.sharedui.resources.library_search
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -35,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -79,6 +78,7 @@ import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.LibraryPage
 import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.data.settings.LibraryViewType
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.settings.LibrarySort
@@ -515,8 +515,10 @@ fun LibraryGridPage(
 }
 
 /**
- * A Library section as a list — the cover at the start, the name with the mark of where it comes from, a chevron — under
- * its heading and a search field, the lists of every source together. A star marks the pinned ones.
+ * A Library section — as a list (the cover at the start, the name, a chevron) or, when [viewType] is
+ * [LibraryViewType.GRID], as the cards of "Show all" — under its heading and a search field. Newest first, whatever
+ * the source of each (the library is Auden's own, so no row carries a mark of where it came from); a star marks the
+ * pinned ones.
  */
 @Composable
 fun LibraryListPage(
@@ -527,61 +529,93 @@ fun LibraryListPage(
     modifier: Modifier = Modifier,
     /** Said under the search when the section holds nothing yet; null says nothing. */
     emptyMessage: String? = null,
+    viewType: LibraryViewType = LibraryViewType.LIST,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val librarySort by AppUi.host.librarySort.collectAsStateWithLifecycle()
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val sorted = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     val shown = sorted.items.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+    val titleRow: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = TAB_TITLE_GAP)
+                .height(TAB_TITLE_ROW_HEIGHT)
+                .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = shelf.title,
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    val searchRow: @Composable () -> Unit = {
+        com.music.bitchord.ui.components.SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            onSubmit = {},
+            placeholder = stringResource(Res.string.library_search),
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+        )
+    }
+    val emptyRow: @Composable () -> Unit = {
+        Text(
+            text = emptyMessage.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 18.dp),
+        )
+    }
     CompositionLocalProvider(
         LocalMarkNowPlaying provides true,
         com.music.bitchord.ui.components.LocalRoundArtists provides true,
     ) {
-        LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
-            item(key = "title") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = TAB_TITLE_GAP)
-                        .height(TAB_TITLE_ROW_HEIGHT)
-                        .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
-                    contentAlignment = Alignment.CenterStart,
+        if (viewType == LibraryViewType.GRID) {
+            BoxWithConstraints(modifier.fillMaxSize()) {
+                val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(grid.columns),
+                    contentPadding = contentPadding,
+                    horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Text(
-                        text = shelf.title,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    item(key = "title", span = { GridItemSpan(maxLineSpan) }) { titleRow() }
+                    item(key = "search", span = { GridItemSpan(maxLineSpan) }) { searchRow() }
+                    if (shelf.items.isEmpty() && emptyMessage != null) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { emptyRow() }
+                    }
+                    items(shown, key = { it.browseId ?: it.title }) { item ->
+                        ShelfCard(
+                            coverSection = "grid",
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = { onItemLongPress(item) },
+                            modifier = Modifier.padding(horizontal = PAGE_GUTTER / 2).fillMaxWidth(),
+                            isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                        )
+                    }
                 }
             }
-            item(key = "search") {
-                com.music.bitchord.ui.components.SearchField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    onSubmit = {},
-                    placeholder = stringResource(Res.string.library_search),
-                    modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
-                )
-            }
-            if (shelf.items.isEmpty() && emptyMessage != null) {
-                item(key = "empty") {
-                    Text(
-                        text = emptyMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 18.dp),
+        } else {
+            LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
+                item(key = "title") { titleRow() }
+                item(key = "search") { searchRow() }
+                if (shelf.items.isEmpty() && emptyMessage != null) {
+                    item(key = "empty") { emptyRow() }
+                }
+                items(shown, key = { it.browseId ?: it.title }) { item ->
+                    LibraryListRow(
+                        item = item,
+                        pinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                        onClick = { onItemClick(item) },
+                        onLongPress = { onItemLongPress(item) },
                     )
                 }
-            }
-            items(shown, key = { it.browseId ?: it.title }) { item ->
-                LibraryListRow(
-                    item = item,
-                    pinned = item.browseId != null && item.browseId in pinnedPlaylists,
-                    onClick = { onItemClick(item) },
-                    onLongPress = { onItemLongPress(item) },
-                )
             }
         }
     }
@@ -661,8 +695,6 @@ private fun LibraryListRow(
                     Spacer(Modifier.width(8.dp))
                     NowPlayingBars(playing = nowPlaying.playing, color = accentColor())
                 }
-                Spacer(Modifier.width(8.dp))
-                SourceMark(item.platform)
             }
             Icon(
                 imageVector = BitChordIcons.ChevronRight,
@@ -676,23 +708,6 @@ private fun LibraryListRow(
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outline,
         )
-    }
-}
-
-/** Where a list comes from, as a small mark: Spotify's, YouTube Music's, or — for what has no service — a phone. */
-@Composable
-private fun SourceMark(platform: String?) {
-    when (platform) {
-        ShelfItem.PLATFORM_SPOTIFY -> Icon(painterResource(Res.drawable.spotify_logo), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        ShelfItem.PLATFORM_YT_MUSIC -> Icon(painterResource(Res.drawable.ytmusic_logo), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        else -> {
-            // This device: a phone, drawn.
-            Box(
-                Modifier
-                    .size(width = 10.dp, height = 15.dp)
-                    .border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(3.dp)),
-            )
-        }
     }
 }
 

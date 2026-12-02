@@ -2724,4 +2724,6 @@
     <string name="unlink_confirm_action">अलग करें</string>
     <string name="unlink_done">स्ट्रीमिंग वर्शन से अलग किया गया।</string>
     <string name="unlink_undo">पूर्ववत करें</string>
+    <string name="library_view_list">सूची</string>
+    <string name="library_view_grid">ग्रिड</string>
 </resources>

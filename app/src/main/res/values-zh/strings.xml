@@ -2718,4 +2718,6 @@
     <string name="unlink_confirm_action">取消关联</string>
     <string name="unlink_done">已取消与流媒体版本的关联。</string>
     <string name="unlink_undo">撤销</string>
+    <string name="library_view_list">列表</string>
+    <string name="library_view_grid">网格</string>
 </resources>

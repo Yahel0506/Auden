@@ -2720,4 +2720,6 @@
     <string name="unlink_confirm_action">取消關聯</string>
     <string name="unlink_done">已取消與串流版本的關聯。</string>
     <string name="unlink_undo">復原</string>
+    <string name="library_view_list">清單</string>
+    <string name="library_view_grid">網格</string>
 </resources>

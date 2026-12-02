@@ -12,6 +12,12 @@ data class LocalPlaylist(
     val sourceId: String? = null,
     /** The cover the cloud page this was saved from had, if any; wins over a mosaic of the songs' covers. */
     val coverUrl: String? = null,
+    /** `PLAYLIST` or `ALBUM`: what the library keeps this list as (see `dev.auden.library.LibraryKind`). */
+    val kind: String = "PLAYLIST",
+    /** When it was added to the library, in ms; 0 when unknown. */
+    val addedAt: Long = 0,
+    /** When it last changed (songs, name, cover, refresh), in ms; never before [addedAt]. */
+    val updatedAt: Long = addedAt,
 ) {
     val browseId: String get() = "local:playlist:$id"
 }

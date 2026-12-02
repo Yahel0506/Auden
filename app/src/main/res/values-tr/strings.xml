@@ -2681,4 +2681,6 @@
     <string name="unlink_confirm_action">Bağlantıyı kaldır</string>
     <string name="unlink_done">Akış sürümüyle bağlantı kaldırıldı.</string>
     <string name="unlink_undo">Geri al</string>
+    <string name="library_view_list">Liste</string>
+    <string name="library_view_grid">Izgara</string>
 </resources>

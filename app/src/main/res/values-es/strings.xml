@@ -2708,4 +2708,6 @@
     <string name="unlink_confirm_action">Desvincular</string>
     <string name="unlink_done">Desvinculada de la versión en streaming.</string>
     <string name="unlink_undo">Deshacer</string>
+    <string name="library_view_list">Lista</string>
+    <string name="library_view_grid">Cuadrícula</string>
 </resources>

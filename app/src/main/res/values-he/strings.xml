@@ -2734,4 +2734,6 @@
     <string name="unlink_confirm_action">נתק</string>
     <string name="unlink_done">נותק מהגרסה בסטרימינג.</string>
     <string name="unlink_undo">בטל</string>
+    <string name="library_view_list">רשימה</string>
+    <string name="library_view_grid">רשת</string>
 </resources>

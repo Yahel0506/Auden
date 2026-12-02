@@ -2734,4 +2734,6 @@
     <string name="unlink_confirm_action">Desvincular</string>
     <string name="unlink_done">Desvinculada da versão em streaming.</string>
     <string name="unlink_undo">Desfazer</string>
+    <string name="library_view_list">Lista</string>
+    <string name="library_view_grid">Grade</string>
 </resources>

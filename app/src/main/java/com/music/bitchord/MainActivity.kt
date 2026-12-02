@@ -1287,6 +1287,10 @@ private fun BitChordApp(
     val webdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val librarySort by AppSettings.librarySort.collectAsStateWithLifecycle()
+    val followedArtistIds by dev.auden.library.FollowedArtists.followedIds(LocalContext.current)
+        .collectAsStateWithLifecycle(emptySet())
+    val followedArtistCards by dev.auden.library.FollowedArtists.items(LocalContext.current)
+        .collectAsStateWithLifecycle(emptyList())
     // The releases those files were asked for as — read here rather than in the
     // page so the Downloads folder recomposes when one is added, the same way it
     // does when a file is.
@@ -1335,29 +1339,16 @@ private fun BitChordApp(
     }
     val localPlaylistItems = localPlaylists.map { playlist ->
         coverRevision
-        // A copy saved from Spotify or YouTube Music says which, with its logo; one
-        // made on the device has no origin and stays "On this device".
-        val source = playlist.sourceId
-        val platform = when {
-            source == null -> null
-            source.startsWith(SPOTIFY_PAGE_PREFIX) -> ShelfItem.PLATFORM_SPOTIFY
-            else -> ShelfItem.PLATFORM_YT_MUSIC
-        }
+        // The library is Auden's own: a list brought from Spotify or YouTube Music is just a list here, with no
+        // mark of where it came from (that stays a hidden hint, for "Update from its source").
         ShelfItem(
             title = playlist.title,
-            platform = platform,
-            subtitle = when (platform) {
-                null -> stringResource(R.string.local_playlist_subtitle, playlist.songs.size)
-                else -> stringResource(
-                    R.string.local_playlist_synced,
-                    playlist.songs.size,
-                    "\uFFFC",
-                )
-            },
+            subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
             thumbnailUrl = dev.auden.library.PlaylistCovers.coverFor(context, playlist)
                 ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
+            addedAt = playlist.updatedAt,
         )
     }
     // What a browse id is recorded under in Downloads.collections, when it names
@@ -3657,6 +3648,7 @@ private fun BitChordApp(
                                     // Clear of the top bar's buttons and the blur under them: a pushed page's title starts below them.
                                     contentPadding = listPadding,
                                     emptyMessage = stringResource(R.string.library_section_empty),
+                                    viewType = AppSettings.librarySectionViewType.collectAsStateWithLifecycle().value,
                                 )
                             }
                         } else if (pageRoute == AppRoute.Dj) {
@@ -3950,7 +3942,11 @@ private fun BitChordApp(
                             // This page's songs being rearranged, drawn in place of its list.
                             val reordering = reorderTarget?.takeIf { it.browseId == page.browseId }
                             DetailScreen(
-                                page = page,
+                                page = if (page.type == BrowseType.ARTIST) {
+                                    page.copy(subscription = com.music.bitchord.data.model.SubscriptionState(page.browseId, page.browseId in followedArtistIds))
+                                } else {
+                                    page
+                                },
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 listState = pageDetailListState,
@@ -4027,10 +4023,21 @@ private fun BitChordApp(
                                 },
                                 savedOnDevice = localPlaylists.any { it.sourceId == page.browseId.removePrefix("VL") },
                                 savingOnDevice = page.browseId.removePrefix("VL") in savingToDevice,
-                                // Same rule for the artist page's subscribe circle:
-                                // a channel subscription is the account's, so a
-                                // guest is never shown the button.
-                                onToggleSubscription = if (signedIn) {
+                                // The artist page's star follows the artist in Auden's own library: it needs no account.
+                                // Where an account's channel subscription is on offer too it is kept in step, never the
+                                // other way round — the star shows what Auden holds.
+                                onToggleSubscription = if (page.type == BrowseType.ARTIST) {
+                                    {
+                                        val followed = page.browseId in followedArtistIds
+                                        scope.launch {
+                                            if (followed) dev.auden.library.FollowedArtists.unfollow(context, page.browseId)
+                                            else dev.auden.library.FollowedArtists.follow(context, page.browseId, page.title, page.thumbnailUrl)
+                                        }
+                                        if (signedIn && page.subscription?.subscribed == followed) {
+                                            viewModel.toggleSubscription(page.browseId)
+                                        }
+                                    }
+                                } else if (signedIn) {
                                     { viewModel.toggleSubscription(page.browseId) }
                                 } else {
                                     null
@@ -4399,7 +4406,7 @@ private fun BitChordApp(
                                 }
                                 // An album brought over or downloaded is in the Albums section, not among the playlists.
                                 val albumCopies = localPlaylists.filter {
-                                    dev.auden.library.PlaylistOrigin.of(it.sourceId)?.kind == dev.auden.library.OriginKind.ALBUM
+                                    dev.auden.library.LibraryKind.isAlbum(it.kind)
                                 }.mapTo(HashSet()) { it.browseId }
                                 val deviceItemsBase = libraryDeviceItems(notCopied.filter { it.playlist }) +
                                     offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
@@ -4457,9 +4464,15 @@ private fun BitChordApp(
                                         onLibraryItemClick(item)
                                     },
                                 ),
-                                recents = AppSettings.recentSources.collectAsStateWithLifecycle().value.map { r ->
-                                    ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id)
-                                },
+                                // What was played and what was saved, one row, by the date of whichever happened last.
+                                recents = dev.auden.library.LibraryOrder.recents(
+                                    played = AppSettings.recentSources.collectAsStateWithLifecycle().value.map { r ->
+                                        ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id, addedAt = r.at)
+                                    },
+                                    saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
+                                        followedArtistCards.filter { it.browseId != null },
+                                    limit = 12,
+                                ),
                                 topPicks = topPicks.orEmpty(),
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.
@@ -4841,6 +4854,32 @@ private fun BitChordApp(
                             // the one thing a playlist or album card carries: a
                             // title.
                             if (route is AppRoute.LibraryShowAll) {
+                                // List | grid, the list on the left and the one a section opens on; one choice for every section.
+                                val sectionView by AppSettings.librarySectionViewType.collectAsStateWithLifecycle()
+                                Row(
+                                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    listOf(
+                                        Triple(com.music.bitchord.data.settings.LibraryViewType.LIST, BitChordIcons.ListView, R.string.library_view_list),
+                                        Triple(com.music.bitchord.data.settings.LibraryViewType.GRID, BitChordIcons.GridView, R.string.library_view_grid),
+                                    ).forEach { (type, icon, label) ->
+                                        val selected = type == sectionView
+                                        IconButton(
+                                            onClick = { AppSettings.setLibrarySectionViewType(type) },
+                                            modifier = Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(
+                                                if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = .14f) else Color.Transparent,
+                                            ),
+                                        ) {
+                                            Icon(
+                                                icon,
+                                                contentDescription = stringResource(label),
+                                                tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                }
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(
@@ -6551,6 +6590,9 @@ private fun BitChordApp(
                                     if (destination == PlaylistDestination.DEVICE) PlaylistPrivacy.DEVICE else privacy,
                                     songs.map { it.videoId },
                                     songs,
+                                    // The page it came from, kept as the copy's hidden source: an album link is saved as an
+                                    // album (not a playlist), and the same link again tops the copy up instead of doubling it.
+                                    sourceId = dev.auden.library.CloudSaver.sourceId(browseId),
                                 ) { id, pTitle, _ ->
                                     showQueueNotice(context.getString(R.string.spotify_import_done, pTitle))
                                     id?.let { viewModel.openDetail(it, pTitle, "${songs.size} songs", songs.firstOrNull()?.thumbnailUrl) }
@@ -6715,8 +6757,10 @@ private fun BitChordApp(
                 // Every playlist and folder has it: the files among its songs are
                 // checked, and a song that only streams is left alone.
                 onRepairMetadata = act { songs -> MetadataRepair.start(context, songs) },
+                // Always offered on a list that was brought in, whatever its source: when that source cannot be read
+                // (an album Spotify lists no songs for, a signed-out service) the dialog says why.
                 onRefreshFromOrigin = syncLocalId?.takeIf {
-                    dev.auden.transfer.PlaylistRefresher.canRefresh(dev.auden.library.LocalPlaylists.get(it)?.sourceId)
+                    dev.auden.library.LocalPlaylists.get(it)?.sourceId != null
                 }?.let { id ->
                     {
                         browseActions = null
@@ -8132,7 +8176,7 @@ private fun likedMusicShelfItem(signedIn: Boolean, libraryState: UiState<*>, tit
         thumbnailUrl = page.likedSongs.firstOrNull()?.thumbnailUrl,
         videoId = null,
         browseId = com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC,
-        platform = ShelfItem.PLATFORM_YT_MUSIC,
+        addedAt = dev.auden.library.LibraryOrder.ALWAYS_FIRST,
     )
 }
 

@@ -2718,4 +2718,6 @@
     <string name="unlink_confirm_action">Putuskan</string>
     <string name="unlink_done">Dipisahkan dari versi streaming.</string>
     <string name="unlink_undo">Urungkan</string>
+    <string name="library_view_list">Daftar</string>
+    <string name="library_view_grid">Kisi</string>
 </resources>

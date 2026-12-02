@@ -2668,4 +2668,6 @@
     <string name="unlink_confirm_action">Scollega</string>
     <string name="unlink_done">Scollegato dalla versione in streaming.</string>
     <string name="unlink_undo">Annulla</string>
+    <string name="library_view_list">Elenco</string>
+    <string name="library_view_grid">Griglia</string>
 </resources>

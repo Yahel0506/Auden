@@ -2730,4 +2730,6 @@
     <string name="unlink_confirm_action">Dissocier</string>
     <string name="unlink_done">Dissocié de la version en streaming.</string>
     <string name="unlink_undo">Annuler</string>
+    <string name="library_view_list">Liste</string>
+    <string name="library_view_grid">Grille</string>
 </resources>

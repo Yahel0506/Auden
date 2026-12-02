@@ -293,6 +293,10 @@ class PlaylistRefresher(
             origin.service == Service.SPOTIFY && origin.kind == OriginKind.ALBUM -> RefreshError.NoListing
             // YouTube Music lists can be public, so they are tried without an account; Spotify needs one.
             origin.service == Service.SPOTIFY && !connected(Service.SPOTIFY) -> RefreshError.NotConnected(Service.SPOTIFY)
+            // "Update from its source" is offered on every imported list; these two are only read while their session is
+            // open, so without one it says to connect them (see [canRefresh]).
+            (origin.service == Service.APPLE_MUSIC || origin.service == Service.TIDAL) && !connected(origin.service) ->
+                RefreshError.NotConnected(origin.service)
             else -> null
         }
     }

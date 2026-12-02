@@ -2658,4 +2658,6 @@
     <string name="unlink_confirm_action">Hủy liên kết</string>
     <string name="unlink_done">Đã hủy liên kết với bản streaming.</string>
     <string name="unlink_undo">Hoàn tác</string>
+    <string name="library_view_list">Danh sách</string>
+    <string name="library_view_grid">Lưới</string>
 </resources>

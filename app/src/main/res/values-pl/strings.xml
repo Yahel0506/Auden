@@ -2798,4 +2798,6 @@
     <string name="unlink_confirm_action">Odłącz</string>
     <string name="unlink_done">Odłączono od wersji streamingowej.</string>
     <string name="unlink_undo">Cofnij</string>
+    <string name="library_view_list">Lista</string>
+    <string name="library_view_grid">Siatka</string>
 </resources>

@@ -2719,4 +2719,6 @@
     <string name="unlink_confirm_action">解除</string>
     <string name="unlink_done">ストリーミング版とのリンクを解除しました。</string>
     <string name="unlink_undo">元に戻す</string>
+    <string name="library_view_list">リスト</string>
+    <string name="library_view_grid">グリッド</string>
 </resources>
