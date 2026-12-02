@@ -2779,4 +2779,9 @@
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
     <string name="profile_crop_title">Настроить фото</string>
+    <string name="unlink_streaming">Отвязать от версии в стриминге</string>
+    <string name="unlink_streaming_confirm">Отвязать их друг от друга? Файл останется локальным треком, а трек из стриминга — как был.</string>
+    <string name="unlink_confirm_action">Отвязать</string>
+    <string name="unlink_done">Отвязано от версии в стриминге.</string>
+    <string name="unlink_undo">Отменить</string>
 </resources>

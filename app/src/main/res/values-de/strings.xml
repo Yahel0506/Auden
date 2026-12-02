@@ -2711,4 +2711,9 @@
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
     <string name="profile_crop_title">Foto anpassen</string>
+    <string name="unlink_streaming">Von Streaming-Version trennen</string>
+    <string name="unlink_streaming_confirm">Diese beiden trennen? Die Datei bleibt ein lokaler Song, der gestreamte Song bleibt unverändert.</string>
+    <string name="unlink_confirm_action">Trennen</string>
+    <string name="unlink_done">Von der Streaming-Version getrennt.</string>
+    <string name="unlink_undo">Rückgängig</string>
 </resources>

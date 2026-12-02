@@ -2711,4 +2711,9 @@
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
     <string name="profile_crop_title">ปรับรูปภาพ</string>
+    <string name="unlink_streaming">เลิกเชื่อมโยงกับเวอร์ชันสตรีมมิง</string>
+    <string name="unlink_streaming_confirm">เลิกเชื่อมโยงทั้งสองหรือไม่ ไฟล์จะยังเป็นเพลงในเครื่อง และเพลงสตรีมมิงจะคงเดิม</string>
+    <string name="unlink_confirm_action">เลิกเชื่อมโยง</string>
+    <string name="unlink_done">เลิกเชื่อมโยงกับเวอร์ชันสตรีมมิงแล้ว</string>
+    <string name="unlink_undo">เลิกทำ</string>
 </resources>

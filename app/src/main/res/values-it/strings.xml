@@ -2655,4 +2655,9 @@
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
     <string name="profile_crop_title">Regola la foto</string>
+    <string name="unlink_streaming">Scollega dalla versione in streaming</string>
+    <string name="unlink_streaming_confirm">Scollegare i due? Il file resta un brano locale e il brano in streaming resta com\'è.</string>
+    <string name="unlink_confirm_action">Scollega</string>
+    <string name="unlink_done">Scollegato dalla versione in streaming.</string>
+    <string name="unlink_undo">Annulla</string>
 </resources>

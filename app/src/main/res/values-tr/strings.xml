@@ -2668,4 +2668,9 @@
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
     <string name="profile_crop_title">Fotoğrafı ayarla</string>
+    <string name="unlink_streaming">Akış sürümüyle bağlantıyı kaldır</string>
+    <string name="unlink_streaming_confirm">İkisinin bağlantısı kaldırılsın mı? Dosya yerel şarkı olarak kalır, akıştaki şarkı olduğu gibi durur.</string>
+    <string name="unlink_confirm_action">Bağlantıyı kaldır</string>
+    <string name="unlink_done">Akış sürümüyle bağlantı kaldırıldı.</string>
+    <string name="unlink_undo">Geri al</string>
 </resources>

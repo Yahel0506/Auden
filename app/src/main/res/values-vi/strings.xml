@@ -2645,4 +2645,9 @@
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
     <string name="profile_crop_title">Chỉnh ảnh</string>
+    <string name="unlink_streaming">Hủy liên kết với bản streaming</string>
+    <string name="unlink_streaming_confirm">Hủy liên kết hai bài này? Tệp vẫn là bài hát cục bộ và bài streaming giữ nguyên.</string>
+    <string name="unlink_confirm_action">Hủy liên kết</string>
+    <string name="unlink_done">Đã hủy liên kết với bản streaming.</string>
+    <string name="unlink_undo">Hoàn tác</string>
 </resources>

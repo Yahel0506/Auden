@@ -2695,4 +2695,9 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="unlink_streaming">Desvincular de la versión en streaming</string>
+    <string name="unlink_streaming_confirm">¿Desvincular estas dos? El archivo sigue siendo una canción local y la de streaming queda como estaba.</string>
+    <string name="unlink_confirm_action">Desvincular</string>
+    <string name="unlink_done">Desvinculada de la versión en streaming.</string>
+    <string name="unlink_undo">Deshacer</string>
 </resources>

@@ -26,13 +26,14 @@ class LocalMatchIndex(tracks: List<TrackEntity>) {
     val size: Int = byTitle.values.sumOf { it.size }
 
     /** Every file that is [song], itself included when [song] is a file in the index. */
-    fun matches(song: Song): List<TrackEntity> {
+    fun matches(song: Song, unlinked: (videoId: String, uri: String) -> Boolean = { _, _ -> false }): List<TrackEntity> {
         // Files already identified as this song, whatever their own title says.
         val identified = byVideoId[song.videoId].orEmpty()
         val byMetadata = byTitle[PlaylistMatcher.normalize(song.title)].orEmpty().filter { track ->
             SongIdentity.same(song, track.asSong())
         }
-        return (identified + byMetadata).distinctBy { it.id }
+        // A pair the listener unlinked stays unlinked, however well the metadata agrees.
+        return (identified + byMetadata).distinctBy { it.id }.filterNot { unlinked(song.videoId, it.localUri.orEmpty()) }
     }
 
     private fun TrackEntity.asSong() = Song(

@@ -4,6 +4,11 @@ import android.content.Context
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.Downloads
 import dev.auden.library.db.AudenDb
+import dev.auden.library.db.IdentSource
+import dev.auden.library.db.IdentStatus
+import dev.auden.library.db.TrackEntity
+import dev.auden.library.db.TrackOrigin
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,10 +66,89 @@ object LocalLinks {
     }
     private val _revision = MutableStateFlow(0)
 
+    /** Pairs the listener unlinked. Loaded on first use (see [init]); empty and unsaved until then. */
+    @Volatile private var unlinked = UnlinkedPairs(null)
+
+    /** Opens the persisted vetoes. Cheap and idempotent: call it before anything asks for a link. */
+    @Synchronized fun init(context: Context) {
+        if (unlinkedFile != null) return
+        unlinkedFile = File(context.applicationContext.filesDir, UNLINKED_FILE)
+        unlinked = UnlinkedPairs(unlinkedFile)
+    }
+    private var unlinkedFile: File? = null
+
+    /** The listener said [videoId] and the file at [uri] are not the same recording. */
+    fun isUnlinked(videoId: String?, uri: String?): Boolean = unlinked.contains(videoId, uri)
+
+    /** What it takes to put an [unlink] back. */
+    class UnlinkUndo internal constructor(
+        internal val videoId: String,
+        internal val uri: String,
+        internal val original: TrackEntity?,
+        internal val createdId: Long?,
+    )
+
+    /** The streamed id a file in the library is currently identified as, if any. */
+    suspend fun linkedVideoId(context: Context, uri: String): String? = withContext(Dispatchers.IO) {
+        AudenDb.get(context).tracks().byLocalUri(uri)?.videoId?.takeIf { !it.startsWith("content:") && !isUnlinked(it, uri) }
+    }
+
+    /**
+     * Undoes the relation between the streamed song [videoId] and the file at [uri], for good: the pair is vetoed,
+     * so neither the metadata matcher, the identifier nor the indexer relates them again.
+     *
+     * The file becomes a local-only song and the streamed song stays as it was, with its likes, playlists and
+     * history: when one library row held both, the row stays the streamed song's and the file moves to a row of its
+     * own. Returns what [relink] needs to put it back.
+     */
+    suspend fun unlink(context: Context, videoId: String, uri: String): UnlinkUndo = withContext(Dispatchers.IO) {
+        init(context)
+        val tracks = AudenDb.get(context).tracks()
+        unlinked.add(videoId, uri)
+        var original: TrackEntity? = null
+        var created: Long? = null
+        val row = tracks.byLocalUri(uri)
+        if (row != null && row.videoId == videoId) {
+            original = row
+            if (row.origin == TrackOrigin.LOCAL) {
+                tracks.update(
+                    row.copy(
+                        videoId = null, identStatus = IdentStatus.REJECTED, identSource = null,
+                        suggestedVideoId = null, suggestedTitle = null, suggestedArtist = null,
+                        identifiedAt = System.currentTimeMillis(),
+                    ),
+                )
+            } else {
+                // One row is both the streamed song and the file: the streamed song keeps the row.
+                created = tracks.insert(
+                    row.copy(
+                        id = 0, videoId = null, origin = TrackOrigin.LOCAL, identStatus = IdentStatus.REJECTED,
+                        identSource = null, suggestedVideoId = null, suggestedTitle = null, suggestedArtist = null,
+                        thumbnailUrl = row.thumbnailUrl?.takeIf { it.startsWith("content:") },
+                    ),
+                )
+                tracks.detachFiles(listOf(row.id))
+            }
+        }
+        rebuild(context)
+        UnlinkUndo(videoId, uri, original, created)
+    }
+
+    /** Puts an [unlink] back: the veto is lifted and the rows are as they were. */
+    suspend fun relink(context: Context, undo: UnlinkUndo) = withContext(Dispatchers.IO) {
+        init(context)
+        val tracks = AudenDb.get(context).tracks()
+        unlinked.remove(undo.videoId, undo.uri)
+        undo.createdId?.let { tracks.delete(listOf(it)) }
+        undo.original?.let { tracks.update(it) }
+        rebuild(context)
+    }
+
     /** Bumps whenever the library index is rebuilt, so lists can re-check their rows. */
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
     suspend fun rebuild(context: Context) = withContext(Dispatchers.IO) {
+        init(context)
         val tracks = AudenDb.get(context).tracks().all()
         index = LocalMatchIndex(tracks)
         android.util.Log.i("LocalLinks", "indexed ${index?.size} local tracks for matching")
@@ -77,7 +161,7 @@ object LocalLinks {
         if (song.videoId.isBlank() && song.localUri == null) return emptyList()
         val own = ownDownload(song)
         val found = cache.getOrPut(song.videoId) {
-            index?.matches(song).orEmpty().map { track ->
+            index?.matches(song, unlinked::contains).orEmpty().map { track ->
                 LocalCopy(
                     uri = track.localUri!!,
                     path = track.path,
@@ -137,4 +221,6 @@ object LocalLinks {
             downloadedByApp = true,
         )
     }
+
+    private const val UNLINKED_FILE = "unlinked_pairs.txt"
 }

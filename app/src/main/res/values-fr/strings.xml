@@ -2717,4 +2717,9 @@
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
     <string name="profile_crop_title">Ajuster la photo</string>
+    <string name="unlink_streaming">Dissocier de la version en streaming</string>
+    <string name="unlink_streaming_confirm">Dissocier les deux ? Le fichier reste un titre local et le titre en streaming reste tel quel.</string>
+    <string name="unlink_confirm_action">Dissocier</string>
+    <string name="unlink_done">Dissocié de la version en streaming.</string>
+    <string name="unlink_undo">Annuler</string>
 </resources>

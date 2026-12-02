@@ -2564,4 +2564,9 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="unlink_streaming">Unlink from streaming version</string>
+    <string name="unlink_streaming_confirm">Unlink these two? The file stays a local song and the streamed song stays as it is.</string>
+    <string name="unlink_confirm_action">Unlink</string>
+    <string name="unlink_done">Unlinked from the streaming version.</string>
+    <string name="unlink_undo">Undo</string>
 </resources>

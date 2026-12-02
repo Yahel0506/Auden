@@ -2721,4 +2721,9 @@
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
     <string name="profile_crop_title">התאמת התמונה</string>
+    <string name="unlink_streaming">נתק מהגרסה בסטרימינג</string>
+    <string name="unlink_streaming_confirm">לנתק את השניים? הקובץ יישאר שיר מקומי והשיר בסטרימינג יישאר כמו שהוא.</string>
+    <string name="unlink_confirm_action">נתק</string>
+    <string name="unlink_done">נותק מהגרסה בסטרימינג.</string>
+    <string name="unlink_undo">בטל</string>
 </resources>

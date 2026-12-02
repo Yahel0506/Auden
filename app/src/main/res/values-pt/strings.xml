@@ -2721,4 +2721,9 @@
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
     <string name="profile_crop_title">Ajustar foto</string>
+    <string name="unlink_streaming">Desvincular da versão em streaming</string>
+    <string name="unlink_streaming_confirm">Desvincular as duas? O arquivo continua sendo uma música local e a de streaming permanece como está.</string>
+    <string name="unlink_confirm_action">Desvincular</string>
+    <string name="unlink_done">Desvinculada da versão em streaming.</string>
+    <string name="unlink_undo">Desfazer</string>
 </resources>

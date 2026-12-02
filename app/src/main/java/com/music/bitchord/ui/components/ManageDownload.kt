@@ -69,17 +69,55 @@ internal fun ManageDownloadPage(
     val revision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
     val saved by com.music.bitchord.download.Downloads.saved.collectAsStateWithLifecycle()
     val copies = remember(song.videoId, saved[song.videoId], revision) { dev.auden.library.links.LocalLinks.copiesOf(song) }
-    // Nothing left to manage once the last file is gone.
-    androidx.compose.runtime.LaunchedEffect(copies.isEmpty(), saved[song.videoId]) {
-        if (copies.isEmpty() && saved[song.videoId] == null) onBack()
+    // Unlinking a file from the streamed version: asked once, then done with an undo that stays on the page.
+    var confirming by remember { mutableStateOf<String?>(null) }
+    var undo by remember { mutableStateOf<dev.auden.library.links.LocalLinks.UnlinkUndo?>(null) }
+    // A file the library has identified as a streamed song is what a local song can be unlinked from.
+    val localLinkedId by androidx.compose.runtime.produceState<String?>(null, song.localUri, revision) {
+        value = song.localUri?.let { dev.auden.library.links.LocalLinks.linkedVideoId(context, it) }
+    }
+    // Nothing left to manage once the last file is gone — except an unlink that can still be undone.
+    androidx.compose.runtime.LaunchedEffect(copies.isEmpty(), saved[song.videoId], undo) {
+        if (copies.isEmpty() && saved[song.videoId] == null && undo == null) onBack()
     }
     MenuPageHeader(stringResource(R.string.manage_download), song.title, onBack)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        undo?.let { pending ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(palette.elevated).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.unlink_done), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = palette.onBackground,
+                )
+                Text(
+                    stringResource(R.string.unlink_undo),
+                    style = MaterialTheme.typography.titleMedium, color = palette.accent,
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple {
+                        undo = null
+                        scope.launch { dev.auden.library.links.LocalLinks.relink(context, pending) }
+                    }.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
         copies.forEach { copy ->
+            val streamId = if (copy.downloadedByApp) null else if (song.localUri == null) song.videoId.takeIf { it.isNotBlank() }
+            else if (copy.uri == song.localUri) localLinkedId else null
             DownloadCopyCard(
+                confirmingUnlink = confirming == copy.uri,
+                onUnlink = streamId?.let { id ->
+                    { confirming = copy.uri }
+                },
+                onCancelUnlink = { confirming = null },
+                onConfirmUnlink = {
+                    val id = streamId ?: return@DownloadCopyCard
+                    confirming = null
+                    scope.launch { undo = dev.auden.library.links.LocalLinks.unlink(context, id, copy.uri) }
+                },
                 copy = copy,
                 playing = playingUri != null && playingUri == copy.uri,
                 palette = palette,
@@ -101,6 +139,10 @@ private fun DownloadCopyCard(
     playing: Boolean,
     palette: ArtworkPalette,
     onDelete: (() -> Unit)?,
+    onUnlink: (() -> Unit)? = null,
+    confirmingUnlink: Boolean = false,
+    onConfirmUnlink: () -> Unit = {},
+    onCancelUnlink: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(14.dp)
@@ -166,6 +208,37 @@ private fun DownloadCopyCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
+        onUnlink?.let { start ->
+            Spacer(Modifier.height(10.dp))
+            if (confirmingUnlink) {
+                Text(
+                    text = stringResource(R.string.unlink_streaming_confirm),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onBackground,
+                )
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.unlink_confirm_action),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(onConfirmUnlink).padding(vertical = 4.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.onBackgroundVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(onCancelUnlink).padding(vertical = 4.dp),
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.unlink_streaming),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.accent,
+                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(start).padding(vertical = 4.dp),
+                )
+            }
+        }
         onDelete?.let {
             Spacer(Modifier.height(10.dp))
             Text(

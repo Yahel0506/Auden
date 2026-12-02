@@ -2706,4 +2706,9 @@
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
     <string name="profile_crop_title">写真を調整</string>
+    <string name="unlink_streaming">ストリーミング版とのリンクを解除</string>
+    <string name="unlink_streaming_confirm">この2つのリンクを解除しますか？ファイルはローカル曲のまま、ストリーミング曲もそのままです。</string>
+    <string name="unlink_confirm_action">解除</string>
+    <string name="unlink_done">ストリーミング版とのリンクを解除しました。</string>
+    <string name="unlink_undo">元に戻す</string>
 </resources>

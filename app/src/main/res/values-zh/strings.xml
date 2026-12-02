@@ -2705,4 +2705,9 @@
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
     <string name="profile_crop_title">调整照片</string>
+    <string name="unlink_streaming">取消与流媒体版本的关联</string>
+    <string name="unlink_streaming_confirm">取消这两首的关联？文件仍是本地歌曲，流媒体歌曲保持不变。</string>
+    <string name="unlink_confirm_action">取消关联</string>
+    <string name="unlink_done">已取消与流媒体版本的关联。</string>
+    <string name="unlink_undo">撤销</string>
 </resources>

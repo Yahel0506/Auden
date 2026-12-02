@@ -2707,4 +2707,9 @@
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
     <string name="profile_crop_title">調整照片</string>
+    <string name="unlink_streaming">取消與串流版本的關聯</string>
+    <string name="unlink_streaming_confirm">取消這兩首的關聯？檔案仍是本機歌曲，串流歌曲維持不變。</string>
+    <string name="unlink_confirm_action">取消關聯</string>
+    <string name="unlink_done">已取消與串流版本的關聯。</string>
+    <string name="unlink_undo">復原</string>
 </resources>
