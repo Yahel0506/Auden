@@ -1507,11 +1507,13 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
     val clock = LocalSlideClock.current
     val summary = year.data.summary
     val artist = summary.artists.firstOrNull()
+    val albums = summary.albums.take(5)
+    val compact = albums.isNotEmpty()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Cover(
             url = artist?.artworkUrl ?: summary.songs.firstOrNull()?.song?.thumbnailUrl,
             fallbackText = artist?.title.orEmpty(),
-            size = 112.dp,
+            size = if (compact) 80.dp else 112.dp,
             shape = if (artist != null) CircleShape else RoundedCornerShape(8.dp),
             px = CARD_ART_PX,
             elevated = true,
@@ -1520,11 +1522,11 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
         Spacer(Modifier.width(16.dp))
         Text(
             stringResource(R.string.replay_year_summary_title, year.year.toString()),
-            style = huge(44.sp).copy(letterSpacing = (-1.5).sp),
+            style = huge(if (compact) 38.sp else 44.sp).copy(letterSpacing = (-1.5).sp),
             modifier = Modifier.enter(clock, 450),
         )
     }
-    Spacer(Modifier.height(26.dp))
+    Spacer(Modifier.height(if (compact) 16.dp else 26.dp))
     Row(Modifier.fillMaxWidth()) {
         SummaryColumn(
             stringResource(R.string.replay_year_summary_artists),
@@ -1532,6 +1534,7 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
             start = 700,
             accent = accent,
             modifier = Modifier.weight(1f),
+            compact = compact,
         )
         Spacer(Modifier.width(14.dp))
         SummaryColumn(
@@ -1540,6 +1543,18 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
             start = 950,
             accent = accent,
             modifier = Modifier.weight(1f),
+            compact = compact,
+        )
+    }
+    if (compact) {
+        Spacer(Modifier.height(12.dp))
+        SummaryColumn(
+            stringResource(R.string.top_albums),
+            albums.map { it.title },
+            start = 1_200,
+            accent = accent,
+            modifier = Modifier.fillMaxWidth(),
+            compact = true,
         )
     }
     Spacer(Modifier.weight(1f))
@@ -1553,8 +1568,9 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
 }
 
 @Composable
-private fun SummaryColumn(title: String, names: List<String>, start: Long, accent: Color, modifier: Modifier) {
+private fun SummaryColumn(title: String, names: List<String>, start: Long, accent: Color, modifier: Modifier, compact: Boolean) {
     val clock = LocalSlideClock.current
+    val rowSize = if (compact) 15.sp else 17.sp
     Column(modifier) {
         Text(
             title,
@@ -1562,18 +1578,18 @@ private fun SummaryColumn(title: String, names: List<String>, start: Long, accen
             color = Color.White.copy(alpha = 0.7f),
             modifier = Modifier.enter(clock, start),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
         names.forEachIndexed { index, name ->
-            Row(Modifier.padding(vertical = 3.dp).enter(clock, start + 120L + index * 110L, fromY = 18.dp)) {
+            Row(Modifier.padding(vertical = if (compact) 1.dp else 3.dp).enter(clock, start + 120L + index * 110L, fromY = 18.dp)) {
                 Text(
                     "${index + 1}",
-                    style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.W900),
+                    style = TextStyle(fontSize = rowSize, fontWeight = FontWeight.W900),
                     color = accent,
                     modifier = Modifier.width(20.dp),
                 )
                 Text(
                     name,
-                    style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.W700),
+                    style = TextStyle(fontSize = rowSize, fontWeight = FontWeight.W700),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
