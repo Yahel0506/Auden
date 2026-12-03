@@ -58,6 +58,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "ReplayBackdrop"
@@ -80,12 +81,26 @@ private const val TAG = "ReplayBackdrop"
 class ReplayBackdropFilm(
     private val context: Context,
     /** The picture each card shows, in order: what its colours are taken from. */
-    private val pictures: List<String?>,
+    val pictures: List<String?>,
     /** The screen's height over its width, so the film is the screen's shape. */
     aspect: Float,
 ) {
     val width = FILM_WIDTH
     val height = ((FILM_WIDTH * aspect / 16f).toInt() * 16).coerceIn(FILM_WIDTH, FILM_WIDTH * 3)
+
+    /** How much of the film is made, 0..1. */
+    var progress by androidx.compose.runtime.mutableFloatStateOf(0f)
+        private set
+
+    /** Whether the whole film is made (or cannot be, on a phone without AGSL): the story waits for this. */
+    var done by mutableStateOf(false)
+        private set
+
+    private fun tally(dir: File, count: Int) {
+        val total = count * 2 + (count - 1).coerceAtLeast(0) * 2
+        val made = (dir.listFiles()?.count { it.name.endsWith(".mp4") || it.name.endsWith(".png") } ?: 0) - 0
+        progress = (made.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+    }
 
     /** Each card's still, once made. */
     val stills = mutableStateMapOf<Int, ImageBitmap>()
@@ -93,48 +108,88 @@ class ReplayBackdropFilm(
     /** Each card's swaying loop, as a file URI, once made. */
     val loops = mutableStateMapOf<Int, String>()
 
+    /** Whether the filming under way is still wanted: false once the story that asked for it has closed. */
+    @Volatile private var filmingActive: () -> Boolean = { true }
+
     /** Each step's clip, as a file URI, once made: (from, to). */
     val clips = mutableStateMapOf<Pair<Int, Int>, String>()
 
     /** Films everything not filmed yet: the stills first, then the steps in the order they will be needed. */
     suspend fun make() {
-        if (Build.VERSION.SDK_INT < 33) return
-        val looks = withContext(kotlinx.coroutines.Dispatchers.IO) { pictures.mapIndexed { i, url -> lookFor(i, url) } }
-        val dir = directoryFor(looks)
+        if (Build.VERSION.SDK_INT < 33) {
+            done = true
+            return
+        }
+        // Keyed by the cards' pictures, not by the colours worked out from them: a picture that is slow to load one time
+        // would otherwise give other colours, another key, and the whole film made again. The colours are worked out
+        // once and kept with the film.
+        val dir = withContext(kotlinx.coroutines.Dispatchers.IO) { directoryFor(pictures) }
+        val looks = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            readLooks(dir) ?: pictures.mapIndexed { i, url -> lookFor(i, url) }.also { writeLooks(dir, it) }
+        }
+        // What was filmed before is there at once: read straight off the disk, without waiting on the filming thread,
+        // which may still be busy with something else.
+        withContext(kotlinx.coroutines.Dispatchers.IO) { loadFilmed(dir, looks.size) }
         withContext(filming) {
-            runCatching { makeAll(dir, looks) }.onFailure { Log.w(TAG, "filming failed: $it") }
+            val job = coroutineContext[kotlinx.coroutines.Job]
+            // Asked between clips and between frames, so filming made obsolete lets the thread go at once.
+            val active = { job?.isActive != false }
+            runCatching { makeAll(dir, looks, active) }.onFailure { Log.w(TAG, "filming failed: $it") }
+        }
+        // Whatever happened, the story is not held back past this: a film that failed is played as far as it got.
+        done = true
+        progress = 1f
+    }
+
+    private fun loadFilmed(dir: File, count: Int) {
+        for (i in 0 until count) {
+            File(dir, "still_$i.png").takeIf { it.exists() }?.let { f ->
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath)?.let { stills[i] = it.asImageBitmap() }
+            }
+            File(dir, "loop_$i.mp4").takeIf { it.exists() }?.let { loops[i] = it.toURI().toString() }
+            for (j in listOf(i - 1, i + 1)) {
+                File(dir, "step_${i}_$j.mp4").takeIf { it.exists() }?.let { clips[i to j] = it.toURI().toString() }
+            }
         }
     }
 
     @RequiresApi(33)
-    private suspend fun makeAll(dir: File, looks: List<Look>) {
+    private fun makeAll(dir: File, looks: List<Look>, active: () -> Boolean) {
+        filmingActive = active
         val shader = RuntimeShader(CHROME_AGSL)
         looks.indices.forEach { i ->
+            if (!active()) return
             val file = File(dir, "still_$i.png")
+            if (file.exists() && i in stills) return@forEach
             if (!file.exists()) renderStill(shader, looks[i], file)
             android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.let { stills[i] = it.asImageBitmap() }
+            tally(dir, looks.size)
         }
         // In the order they are needed: a card's loop, the step on to the next, that one's loop, and so on; the steps
         // back last.
         fun clip(name: String, render: (File) -> Boolean): String? {
             val file = File(dir, name)
-            if (!file.exists()) {
+            if (!file.exists() && active()) {
                 val tmp = File(dir, "$name.tmp")
                 if (render(tmp)) tmp.renameTo(file) else tmp.delete()
             }
             return file.takeIf { it.exists() }?.toURI()?.toString()
         }
-        for (i in looks.indices) {
-            clip("loop_$i.mp4") { renderLoop(shader, looks[i], it) }?.let { loops[i] = it }
-            if (i + 1 < looks.size) {
-                clip("step_${i}_${i + 1}.mp4") { renderStep(shader, looks[i], looks[i + 1], forward = true, out = it) }
-                    ?.let { clips[i to i + 1] = it }
-            }
+        // The steps first, both ways, in the order the story reaches them; then the cards' loops.
+        for (i in 0 until looks.size - 1) {
+            if (!active()) return
+            clip("step_${i}_${i + 1}.mp4") { renderStep(shader, looks[i], looks[i + 1], forward = true, out = it) }
+                ?.let { clips[i to i + 1] = it }
+            tally(dir, looks.size)
+            if (!active()) return
+            clip("step_${i + 1}_$i.mp4") { renderStep(shader, looks[i + 1], looks[i], forward = false, out = it) }
+                ?.let { clips[i + 1 to i] = it }
+            tally(dir, looks.size)
         }
-        for (i in looks.indices.reversed()) {
-            if (i == 0) continue
-            clip("step_${i}_${i - 1}.mp4") { renderStep(shader, looks[i], looks[i - 1], forward = false, out = it) }
-                ?.let { clips[i to i - 1] = it }
+        for (i in looks.indices) {
+            if (!active()) return
+            clip("loop_$i.mp4") { renderLoop(shader, looks[i], it) }?.let { loops[i] = it }
+            tally(dir, looks.size)
         }
     }
 
@@ -184,15 +239,30 @@ class ReplayBackdropFilm(
         return lit(first) to lit(second)
     }
 
-    private fun directoryFor(looks: List<Look>): File {
+    private fun directoryFor(pictures: List<String?>): File {
         val key = MessageDigest.getInstance("SHA-1").digest(
-            (listOf("v$VERSION", "${width}x$height") + looks.map { "${it.a.toArgb()},${it.b.toArgb()},${it.phase},${it.level}" })
-                .joinToString("|").toByteArray(),
+            (listOf("v$VERSION", "${width}x$height") + pictures.map { it.orEmpty() }).joinToString("|").toByteArray(),
         ).joinToString("") { "%02x".format(it) }.take(20)
         val root = File(context.filesDir, "replay_backdrop")
-        // Only the one set is kept: a year with new colours films anew and the old set goes.
+        // Only the one set is kept: a year with other cards films anew and the old set goes.
         root.listFiles()?.filter { it.name != key }?.forEach { it.deleteRecursively() }
         return File(root, key).also { it.mkdirs() }
+    }
+
+    /** The colours the film was made in, as kept beside it: one card a line. Null when there are none yet. */
+    private fun readLooks(dir: File): List<Look>? = runCatching {
+        val lines = File(dir, LOOKS_FILE).takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() } ?: return null
+        if (lines.size != pictures.size) return null
+        lines.map { line ->
+            val (a, b, phase, level) = line.split(',')
+            Look(Color(a.toLong().toInt()), Color(b.toLong().toInt()), phase.toFloat(), level.toFloat())
+        }
+    }.getOrNull()
+
+    private fun writeLooks(dir: File, looks: List<Look>) {
+        runCatching {
+            File(dir, LOOKS_FILE).writeText(looks.joinToString("\n") { "${it.a.toArgb()},${it.b.toArgb()},${it.phase},${it.level}" })
+        }
     }
 
     // ── Filming ──
@@ -245,7 +315,7 @@ class ReplayBackdropFilm(
     /** One step's clip. The ripple rises and dies within it, so its first and last frames are the two stills. */
     @RequiresApi(33)
     private fun renderStep(shader: RuntimeShader, a: Look, b: Look, forward: Boolean, out: File): Boolean =
-        encode(out, STEP_FRAMES + 1) { k, canvas ->
+        encode(out, STEP_FRAMES + 1, FPS) { k, canvas ->
             val x = k / STEP_FRAMES.toFloat()
             // Slow out of the old shape, quick across, slow into the new: the way a liquid settles.
             val m = x * x * x * (x * (x * 6f - 15f) + 10f)
@@ -259,17 +329,17 @@ class ReplayBackdropFilm(
      */
     @RequiresApi(33)
     private fun renderLoop(shader: RuntimeShader, look: Look, out: File): Boolean =
-        encode(out, LOOP_FRAMES) { k, canvas ->
+        encode(out, LOOP_FRAMES, LOOP_FPS) { k, canvas ->
             frame(shader, canvas, look, look, 0f, 0f, true, 0f, sway = (2.0 * Math.PI * k / LOOP_FRAMES).toFloat())
         }
 
     /** Encodes [frames] frames, each drawn by [draw], to an MP4 at [out]. */
     @RequiresApi(33)
-    private fun encode(out: File, frames: Int, draw: (Int, Canvas) -> Unit): Boolean {
+    private fun encode(out: File, frames: Int, fps: Int, draw: (Int, Canvas) -> Unit): Boolean {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
-            setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -298,7 +368,7 @@ class ReplayBackdropFilm(
                             val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                             if (data != null && info.size > 0 && !config && track >= 0) {
                                 // Stamped by its place in the clip, not by when it was drawn.
-                                info.presentationTimeUs = written * 1_000_000L / FPS
+                                info.presentationTimeUs = written * 1_000_000L / fps
                                 data.position(info.offset)
                                 data.limit(info.offset + info.size)
                                 muxer.writeSampleData(track, data, info)
@@ -312,11 +382,12 @@ class ReplayBackdropFilm(
                 }
             }
             for (k in 0 until frames) {
+                if (!filmingActive()) return false
                 val canvas = surface.lockHardwareCanvas()
                 try { draw(k, canvas) } finally { surface.unlockCanvasAndPost(canvas) }
                 drain(false)
                 var spins = 0
-                while (k - written > 4 && spins++ < 300) {
+                while (k - written > 12 && spins++ < 300) {
                     Thread.sleep(2)
                     drain(false)
                 }
@@ -337,17 +408,50 @@ class ReplayBackdropFilm(
     }
 
     private companion object {
-        const val VERSION = 2
+        const val VERSION = 6
+        const val LOOKS_FILE = "looks.txt"
         const val FILM_WIDTH = 544
         const val FPS = 30
         const val STEP_SECONDS = 1.6f
         const val STEP_FRAMES = 48
         const val BITRATE = 5_000_000
-        const val LOOP_SECONDS = 8
-        const val LOOP_FRAMES = LOOP_SECONDS * FPS
+        const val LOOP_SECONDS = 6
+        const val LOOP_FPS = 24
+        const val LOOP_FRAMES = LOOP_SECONDS * LOOP_FPS
 
         /** One thread for all filming: the GPU and the encoder take one clip at a time. */
         val filming = Executors.newSingleThreadExecutor { r -> Thread(r, "replay-backdrop") }.asCoroutineDispatcher()
+    }
+}
+
+/**
+ * The one film being made or kept, for the year on offer: started as soon as Home has the year, so it is made in the
+ * background long before the story is opened, and shared with the story when it is. Made again only when the cards'
+ * pictures change.
+ */
+object ReplayBackdropFilms {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+    private var current: ReplayBackdropFilm? = null
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun forYear(context: Context, year: ReplayYear): ReplayBackdropFilm {
+        val pictures = year.slides.map { year.pictureOf(it) }
+        current?.takeIf { it.pictures == pictures }?.let { return it }
+        job?.cancel()
+        val app = context.applicationContext
+        val film = ReplayBackdropFilm(app, pictures, screenAspect(app))
+        current = film
+        job = scope.launch { film.make() }
+        return film
+    }
+
+    /** The screen's full height over its width, bars and all, the same whoever asks. */
+    private fun screenAspect(context: Context): Float {
+        val wm = context.getSystemService(android.view.WindowManager::class.java)
+        val bounds = if (Build.VERSION.SDK_INT >= 30) wm.maximumWindowMetrics.bounds else null
+        val w = bounds?.width() ?: context.resources.displayMetrics.widthPixels
+        val h = bounds?.height() ?: context.resources.displayMetrics.heightPixels
+        return maxOf(w, h).toFloat() / minOf(w, h).coerceAtLeast(1)
     }
 }
 

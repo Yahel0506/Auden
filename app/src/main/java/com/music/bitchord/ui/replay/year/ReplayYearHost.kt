@@ -34,8 +34,10 @@ fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
     BackHandler(enabled = sharing != null) { sharing = null }
 
     if (open) {
+        val profile = dev.auden.profile.rememberProfileDisplay()
         ReplayYearStories(
             year = year,
+            listener = profile.name.takeIf { !profile.isPlaceholder }?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
             onClose = onClose,
             onShare = { slide -> sharing = slide },
             paused = sharing != null,
@@ -75,6 +77,9 @@ class ReplayYearEntry(
 fun rememberReplayYearEntry(homeShown: Boolean, controller: MediaController?): ReplayYearEntry {
     var open by rememberSaveable { mutableStateOf(false) }
     val year = rememberReplayYear(active = homeShown || open)
+    // The story's backdrop starts filming as soon as there is a year to tell, so it is ready before the story is opened.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(year) { year?.let { ReplayBackdropFilms.forYear(context, it) } }
     val description = year?.let { stringResource(R.string.replay_year_open, it.year.toString()) }
     val badge = remember(year, description) {
         year?.let { shown ->

@@ -75,16 +75,17 @@ half4 main(float2 coord) {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 val centre = size
                                 val pad = padding
+                                val k = (lens.strength?.invoke() ?: 1f).coerceIn(0f, 1f)
                                 runtimeShaderEffect("MixMagnify", MAGNIFY, "content") {
                                     setFloatUniform("center", centre.width / 2f + pad, centre.height / 2f + pad)
-                                    setFloatUniform("zoom", lens.zoom)
+                                    setFloatUniform("zoom", 1f + (lens.zoom - 1f) * k)
                                 }
-                                lens(refractionHeight = lens.bendPx, refractionAmount = lens.bendPx * lens.amount)
+                                if (k > 0.001f) lens(refractionHeight = lens.bendPx * k, refractionAmount = lens.bendPx * lens.amount * k)
                             } else {
                                 blur(1.5f * density)
                             }
                         },
-                        highlight = { edge(lens.rim) },
+                        highlight = { edge(lens.rim * (lens.strength?.invoke() ?: 1f).coerceIn(0f, 1f)) },
                         shadow = { SHADOW },
                     ),
             )

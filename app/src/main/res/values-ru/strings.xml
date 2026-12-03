@@ -2778,6 +2778,16 @@
     <string name="replay_year_summary_minutes">Минут прослушано</string>
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
+    <string name="replay_year_ready_named">Готовы, %1$s?</string>
+    <string name="replay_year_ready">Готовы?</string>
+    <string name="replay_year_minutes_tease_title">В этом году было много музыки</string>
+    <string name="replay_year_minutes_tease_detail">Мы посчитали.</string>
+    <string name="replay_year_busiest_song_start">В тот день больше всего играло</string>
+    <string name="replay_year_personality_start">Твой тип слушателя</string>
+    <string name="replay_year_artist_tease_detail">Начинаем обратный отсчёт.</string>
+    <string name="replay_year_rank">№ %1$d</string>
+    <string name="replay_year_song_tease_start">С тобой были</string>
+    <string name="replay_year_song_tease_detail">Но одна выделялась среди всех.</string>
     <string name="profile_crop_title">Настроить фото</string>
     <string name="offline_mode">Офлайн-режим</string>
     <string name="offline_mode_subtitle">Воспроизводится только то, что есть на этом устройстве. Включается и сам, когда нет соединения.</string>

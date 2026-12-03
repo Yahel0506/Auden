@@ -1,9 +1,12 @@
 package com.music.bitchord.ui.replay.year
 
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,12 +28,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,11 +55,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.replay.ShareAction
+import com.music.bitchord.ui.replay.LocalReplayImageReadiness
+import com.music.bitchord.ui.replay.ReplayImageReadiness
 import com.music.bitchord.ui.replay.cacheForSharing
 import com.music.bitchord.ui.replay.saveToGallery
 import com.music.bitchord.ui.replay.sendIntent
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sharing a card of the year story: the card itself, as it stood when it had
@@ -68,16 +78,46 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
-    var picture by remember { mutableStateOf<Bitmap?>(null) }
-    var saved by remember { mutableStateOf(false) }
+    var picture by remember(year, slide) { mutableStateOf<Bitmap?>(null) }
+    var saved by remember(year, slide) { mutableStateOf(false) }
+    var busy by remember(year, slide) { mutableStateOf(false) }
+    var captureError by remember(year, slide) { mutableStateOf(false) }
+    var captureAttempt by remember(year, slide) { mutableStateOf(0) }
+    // The same film the story plays over: the card's backdrop is its still.
+    val film = remember(year) { ReplayBackdropFilms.forYear(context, year) }
+    val index = remember(year, slide) { year.slides.indexOf(slide) }
+    val imageReadiness = remember(year, slide, captureAttempt) { ReplayImageReadiness() }
 
-    LaunchedEffect(year, slide) {
-        // The covers on the card come from the image cache, but a frame or
-        // two late; read back too soon and they are blank tiles.
-        delay(SETTLE_MS)
-        picture = runCatching {
+    LaunchedEffect(year, slide, captureAttempt) {
+        picture = null
+        captureError = false
+        val backdropReady = withTimeoutOrNull(CAPTURE_WAIT_MS) {
+            snapshotFlow { film.stills[index] != null || film.done }.first { it }
+        }
+        if (backdropReady == null) {
+            captureError = true
+            return@LaunchedEffect
+        }
+        val drew = withTimeoutOrNull(CAPTURE_WAIT_MS) { imageReadiness.firstDraw.await() }
+        if (drew == null) {
+            captureError = true
+            return@LaunchedEffect
+        }
+        withTimeoutOrNull(CAPTURE_WAIT_MS) {
+            snapshotFlow { imageReadiness.images.all { it.value } }.first { it }
+        }
+        withFrameNanos { }
+        withFrameNanos { }
+        picture = try {
             layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-        }.getOrNull()
+                ?: error("Could not copy the replay image")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            captureError = true
+            null
+        }
+        if (picture == null) captureError = true
     }
 
     Column(
@@ -122,26 +162,41 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                 // The card at full size, shrunk to the preview; the layer it is
                 // recorded into sits inside the shrinking, so it keeps every pixel.
                 val scale = maxWidth / CARD_WIDTH.dp
-                YearCardStill(
-                    year = year,
-                    slide = slide,
-                    modifier = Modifier
-                        .requiredSize(CARD_WIDTH.dp, CARD_HEIGHT.dp)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                        .drawWithContent {
-                            layer.record { this@drawWithContent.drawContent() }
-                            drawLayer(layer)
-                        }
-                        .clipToBounds(),
-                )
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                CompositionLocalProvider(LocalReplayImageReadiness provides imageReadiness) {
+                    YearCardStill(
+                        year = year,
+                        slide = slide,
+                        film = film,
+                        modifier = Modifier
+                            .requiredSize(CARD_WIDTH.dp, CARD_HEIGHT.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .drawWithContent {
+                                layer.record {
+                                    this@drawWithContent.drawContent()
+                                    imageReadiness.firstDraw.complete(Unit)
+                                }
+                                drawLayer(layer)
+                            }
+                            .clipToBounds(),
+                    )
+                }
+                if (!captureError) CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
         }
 
         Spacer(Modifier.height(22.dp))
+
+        if (captureError) {
+            Text(
+                text = stringResource(R.string.something_went_wrong) + " · " + stringResource(R.string.retry),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable { captureAttempt++ },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
 
         val ready = picture != null
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,26 +204,56 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                 label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
                 icon = Icons.Rounded.Download,
                 accent = false,
-                enabled = ready && !saved,
+                enabled = ready && !saved && !busy,
                 modifier = Modifier.weight(1f),
             ) {
+                if (busy) return@ShareAction
                 val image = picture ?: return@ShareAction
-                scope.launch { saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}") }
+                busy = true
+                scope.launch {
+                    try {
+                        saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}")
+                        if (!saved) Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                    } finally {
+                        busy = false
+                    }
+                }
             }
             ShareAction(
                 label = stringResource(R.string.share),
                 icon = Icons.Rounded.IosShare,
                 accent = true,
-                enabled = ready,
+                enabled = ready && !busy,
                 modifier = Modifier.weight(1f),
             ) {
+                if (busy) return@ShareAction
                 val image = picture ?: return@ShareAction
+                busy = true
                 scope.launch {
-                    val uri = cacheForSharing(context, image, fileName = "replay-year.png") ?: return@launch
-                    context.startActivity(
-                        Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
-                    )
-                    onDismiss()
+                    try {
+                        val uri = cacheForSharing(
+                            context,
+                            image,
+                            fileName = "replay-year-${year.year}-${slide.name.lowercase()}.png",
+                        ) ?: run {
+                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        try {
+                            context.startActivity(
+                                Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        } catch (_: SecurityException) {
+                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        onDismiss()
+                    } finally {
+                        busy = false
+                    }
                 }
             }
         }
@@ -179,4 +264,4 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
 private const val CARD_WIDTH = 405f
 private const val CARD_HEIGHT = 720f
 
-private const val SETTLE_MS = 1_200L
+private const val CAPTURE_WAIT_MS = 6_000L

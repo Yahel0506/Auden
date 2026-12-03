@@ -36,6 +36,11 @@ class MixLens(
     val zoom: Float = 1.1f,
     val amount: Float = 0.6f,
     val rim: Float = 1f,
+    /**
+     * How strong the glass is this frame, 0..1, read where it is drawn: at 0 it neither enlarges, bends nor shows its
+     * rim, so a lens can come and go without a jump. Null is always 1.
+     */
+    val strength: (() -> Float)? = null,
 )
 
 /**

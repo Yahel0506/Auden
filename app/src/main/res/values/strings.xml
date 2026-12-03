@@ -2564,6 +2564,16 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="replay_year_ready_named">Are you ready, %1$s?</string>
+    <string name="replay_year_ready">Are you ready?</string>
+    <string name="replay_year_minutes_tease_title">You listened a lot this year</string>
+    <string name="replay_year_minutes_tease_detail">We kept count.</string>
+    <string name="replay_year_busiest_song_start">That day, what you played most was</string>
+    <string name="replay_year_personality_start">Your listener type</string>
+    <string name="replay_year_artist_tease_detail">The countdown starts now.</string>
+    <string name="replay_year_rank">No. %1$d</string>
+    <string name="replay_year_song_tease_start">Keeping you company</string>
+    <string name="replay_year_song_tease_detail">But one stood out above the rest.</string>
     <string name="offline_mode">Offline mode</string>
     <string name="offline_mode_subtitle">Play only what is on this device. It also turns on by itself when there is no connection.</string>
     <string name="offline_status_manual">On by your choice</string>

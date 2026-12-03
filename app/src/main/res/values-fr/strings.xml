@@ -2716,6 +2716,16 @@
     <string name="replay_year_summary_minutes">Minutes écoutées</string>
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
+    <string name="replay_year_ready_named">On y va, %1$s ?</string>
+    <string name="replay_year_ready">On y va ?</string>
+    <string name="replay_year_minutes_tease_title">Tu as beaucoup écouté cette année</string>
+    <string name="replay_year_minutes_tease_detail">On a tout compté.</string>
+    <string name="replay_year_busiest_song_start">Ce jour-là, tu as surtout écouté</string>
+    <string name="replay_year_personality_start">Ton profil d’écoute</string>
+    <string name="replay_year_artist_tease_detail">Que le compte à rebours commence.</string>
+    <string name="replay_year_rank">N° %1$d</string>
+    <string name="replay_year_song_tease_start">Pour t’accompagner</string>
+    <string name="replay_year_song_tease_detail">Mais une s’est démarquée.</string>
     <string name="profile_crop_title">Ajuster la photo</string>
     <string name="offline_mode">Mode hors connexion</string>
     <string name="offline_mode_subtitle">Ne lit que ce qui se trouve sur cet appareil. Il s\'active aussi tout seul quand il n\'y a pas de connexion.</string>

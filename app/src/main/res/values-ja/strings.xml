@@ -2705,6 +2705,16 @@
     <string name="replay_year_summary_minutes">再生時間（分）</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
+    <string name="replay_year_ready_named">%1$sさん、準備はいい？</string>
+    <string name="replay_year_ready">準備はいい？</string>
+    <string name="replay_year_minutes_tease_title">今年はたくさん聴きました</string>
+    <string name="replay_year_minutes_tease_detail">ちゃんと数えておきました。</string>
+    <string name="replay_year_busiest_song_start">その日いちばん聴いたのは</string>
+    <string name="replay_year_personality_start">あなたのリスナータイプ</string>
+    <string name="replay_year_artist_tease_detail">カウントダウン、スタート。</string>
+    <string name="replay_year_rank">第%1$d位</string>
+    <string name="replay_year_song_tease_start">あなたに寄り添ったのは</string>
+    <string name="replay_year_song_tease_detail">でも、ひときわ輝いた一曲がありました。</string>
     <string name="profile_crop_title">写真を調整</string>
     <string name="offline_mode">オフラインモード</string>
     <string name="offline_mode_subtitle">このデバイスにあるものだけを再生します。接続がないときは自動でもオンになります。</string>

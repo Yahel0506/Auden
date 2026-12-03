@@ -2710,6 +2710,16 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+    <string name="replay_year_ready_named">क्या आप तैयार हैं, %1$s?</string>
+    <string name="replay_year_ready">क्या आप तैयार हैं?</string>
+    <string name="replay_year_minutes_tease_title">इस साल आपने खूब सुना</string>
+    <string name="replay_year_minutes_tease_detail">हमने गिनती रखी।</string>
+    <string name="replay_year_busiest_song_start">उस दिन आपने सबसे ज़्यादा सुना</string>
+    <string name="replay_year_personality_start">आप किस तरह के श्रोता हैं</string>
+    <string name="replay_year_artist_tease_detail">उलटी गिनती शुरू।</string>
+    <string name="replay_year_rank">नंबर %1$d</string>
+    <string name="replay_year_song_tease_start">आपके साथ रहे</string>
+    <string name="replay_year_song_tease_detail">लेकिन एक सबसे अलग रहा।</string>
     <string name="profile_crop_title">फ़ोटो समायोजित करें</string>
     <string name="offline_mode">ऑफ़लाइन मोड</string>
     <string name="offline_mode_subtitle">केवल इस डिवाइस पर मौजूद संगीत चलता है। कनेक्शन न होने पर यह अपने आप भी चालू हो जाता है।</string>

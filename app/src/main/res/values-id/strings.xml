@@ -2704,6 +2704,16 @@
     <string name="replay_year_summary_minutes">Menit didengarkan</string>
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
+    <string name="replay_year_ready_named">Sudah siap, %1$s?</string>
+    <string name="replay_year_ready">Sudah siap?</string>
+    <string name="replay_year_minutes_tease_title">Kamu banyak mendengarkan tahun ini</string>
+    <string name="replay_year_minutes_tease_detail">Kami menghitungnya.</string>
+    <string name="replay_year_busiest_song_start">Hari itu, yang paling sering kamu putar</string>
+    <string name="replay_year_personality_start">Tipe pendengarmu</string>
+    <string name="replay_year_artist_tease_detail">Hitung mundur dimulai.</string>
+    <string name="replay_year_rank">No. %1$d</string>
+    <string name="replay_year_song_tease_start">Menemanimu</string>
+    <string name="replay_year_song_tease_detail">Tapi satu yang paling menonjol.</string>
     <string name="profile_crop_title">Sesuaikan foto</string>
     <string name="offline_mode">Mode offline</string>
     <string name="offline_mode_subtitle">Hanya memutar yang ada di perangkat ini. Juga aktif sendiri saat tidak ada koneksi.</string>

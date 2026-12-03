@@ -2704,6 +2704,16 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="replay_year_ready_named">准备好了吗，%1$s？</string>
+    <string name="replay_year_ready">准备好了吗？</string>
+    <string name="replay_year_minutes_tease_title">今年你听了很多</string>
+    <string name="replay_year_minutes_tease_detail">我们帮你数着呢。</string>
+    <string name="replay_year_busiest_song_start">那天你听得最多的是</string>
+    <string name="replay_year_personality_start">你的听歌类型</string>
+    <string name="replay_year_artist_tease_detail">倒计时开始。</string>
+    <string name="replay_year_rank">第 %1$d 名</string>
+    <string name="replay_year_song_tease_start">陪伴你的</string>
+    <string name="replay_year_song_tease_detail">但有一首格外突出。</string>
     <string name="profile_crop_title">调整照片</string>
     <string name="offline_mode">离线模式</string>
     <string name="offline_mode_subtitle">仅播放此设备上的内容。没有网络连接时也会自动开启。</string>

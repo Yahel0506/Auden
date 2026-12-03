@@ -2784,6 +2784,16 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+    <string name="replay_year_ready_named">Zaczynamy, %1$s?</string>
+    <string name="replay_year_ready">Zaczynamy?</string>
+    <string name="replay_year_minutes_tease_title">W tym roku było sporo słuchania</string>
+    <string name="replay_year_minutes_tease_detail">Policzyliśmy.</string>
+    <string name="replay_year_busiest_song_start">Tego dnia najczęściej grało</string>
+    <string name="replay_year_personality_start">Twój typ słuchacza</string>
+    <string name="replay_year_artist_tease_detail">Zaczynamy odliczanie.</string>
+    <string name="replay_year_rank">Nr %1$d</string>
+    <string name="replay_year_song_tease_start">Towarzyszyło ci</string>
+    <string name="replay_year_song_tease_detail">Ale jeden wyróżnił się najbardziej.</string>
     <string name="profile_crop_title">Dopasuj zdjęcie</string>
     <string name="offline_mode">Tryb offline</string>
     <string name="offline_mode_subtitle">Odtwarza tylko to, co jest na tym urządzeniu. Włącza się też sam, gdy nie ma połączenia.</string>

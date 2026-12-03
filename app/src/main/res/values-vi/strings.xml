@@ -2644,6 +2644,16 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+    <string name="replay_year_ready_named">Bạn đã sẵn sàng chưa, %1$s?</string>
+    <string name="replay_year_ready">Bạn đã sẵn sàng chưa?</string>
+    <string name="replay_year_minutes_tease_title">Năm nay bạn đã nghe rất nhiều</string>
+    <string name="replay_year_minutes_tease_detail">Chúng tôi đã đếm giúp bạn.</string>
+    <string name="replay_year_busiest_song_start">Hôm đó bạn nghe nhiều nhất</string>
+    <string name="replay_year_personality_start">Kiểu người nghe của bạn</string>
+    <string name="replay_year_artist_tease_detail">Bắt đầu đếm ngược.</string>
+    <string name="replay_year_rank">Hạng %1$d</string>
+    <string name="replay_year_song_tease_start">Đồng hành cùng bạn</string>
+    <string name="replay_year_song_tease_detail">Nhưng có một bài nổi bật hơn cả.</string>
     <string name="profile_crop_title">Chỉnh ảnh</string>
     <string name="offline_mode">Chế độ ngoại tuyến</string>
     <string name="offline_mode_subtitle">Chỉ phát những gì có trên thiết bị này. Cũng tự bật khi không có kết nối.</string>

@@ -2544,6 +2544,16 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+    <string name="replay_year_ready_named">%1$s님, 준비됐나요?</string>
+    <string name="replay_year_ready">준비됐나요?</string>
+    <string name="replay_year_minutes_tease_title">올해 정말 많이 들었어요</string>
+    <string name="replay_year_minutes_tease_detail">저희가 세어 봤어요.</string>
+    <string name="replay_year_busiest_song_start">그날 가장 많이 들은 곡은</string>
+    <string name="replay_year_personality_start">당신의 리스너 유형</string>
+    <string name="replay_year_artist_tease_detail">카운트다운을 시작할게요.</string>
+    <string name="replay_year_rank">%1$d위</string>
+    <string name="replay_year_song_tease_start">당신과 함께한</string>
+    <string name="replay_year_song_tease_detail">그중 단연 돋보인 곡이 있었어요.</string>
     <string name="profile_crop_title">사진 조정</string>
     <string name="offline_mode">오프라인 모드</string>
     <string name="offline_mode_subtitle">이 기기에 있는 것만 재생합니다. 연결이 없으면 자동으로도 켜집니다.</string>

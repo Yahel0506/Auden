@@ -2710,6 +2710,16 @@
     <string name="replay_year_summary_minutes">Gehörte Minuten</string>
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
+    <string name="replay_year_ready_named">Bist du bereit, %1$s?</string>
+    <string name="replay_year_ready">Bist du bereit?</string>
+    <string name="replay_year_minutes_tease_title">Du hast dieses Jahr viel gehört</string>
+    <string name="replay_year_minutes_tease_detail">Wir haben mitgezählt.</string>
+    <string name="replay_year_busiest_song_start">An diesem Tag lief am häufigsten</string>
+    <string name="replay_year_personality_start">Dein Hörertyp</string>
+    <string name="replay_year_artist_tease_detail">Der Countdown beginnt.</string>
+    <string name="replay_year_rank">Nr. %1$d</string>
+    <string name="replay_year_song_tease_start">Begleitet haben dich</string>
+    <string name="replay_year_song_tease_detail">Aber einer stach heraus.</string>
     <string name="profile_crop_title">Foto anpassen</string>
     <string name="offline_mode">Offline-Modus</string>
     <string name="offline_mode_subtitle">Spielt nur ab, was auf diesem Gerät ist. Schaltet sich auch von selbst ein, wenn keine Verbindung besteht.</string>

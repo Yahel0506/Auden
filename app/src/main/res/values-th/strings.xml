@@ -2710,6 +2710,16 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+    <string name="replay_year_ready_named">พร้อมหรือยัง %1$s?</string>
+    <string name="replay_year_ready">พร้อมหรือยัง?</string>
+    <string name="replay_year_minutes_tease_title">ปีนี้คุณฟังเพลงเยอะมาก</string>
+    <string name="replay_year_minutes_tease_detail">เรานับไว้ให้แล้ว</string>
+    <string name="replay_year_busiest_song_start">วันนั้นเพลงที่คุณเปิดบ่อยที่สุดคือ</string>
+    <string name="replay_year_personality_start">สไตล์การฟังของคุณ</string>
+    <string name="replay_year_artist_tease_detail">เริ่มนับถอยหลัง</string>
+    <string name="replay_year_rank">อันดับ %1$d</string>
+    <string name="replay_year_song_tease_start">อยู่เป็นเพื่อนคุณ</string>
+    <string name="replay_year_song_tease_detail">แต่มีเพลงหนึ่งที่โดดเด่นที่สุด</string>
     <string name="profile_crop_title">ปรับรูปภาพ</string>
     <string name="offline_mode">โหมดออฟไลน์</string>
     <string name="offline_mode_subtitle">เล่นเฉพาะสิ่งที่อยู่ในอุปกรณ์นี้ และเปิดเองเมื่อไม่มีการเชื่อมต่อ</string>

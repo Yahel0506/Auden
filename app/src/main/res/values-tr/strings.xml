@@ -2667,6 +2667,16 @@
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
+    <string name="replay_year_ready_named">Hazır mısın, %1$s?</string>
+    <string name="replay_year_ready">Hazır mısın?</string>
+    <string name="replay_year_minutes_tease_title">Bu yıl çok dinledin</string>
+    <string name="replay_year_minutes_tease_detail">Saydık.</string>
+    <string name="replay_year_busiest_song_start">O gün en çok dinlediğin</string>
+    <string name="replay_year_personality_start">Dinleyici tipin</string>
+    <string name="replay_year_artist_tease_detail">Geri sayım başlıyor.</string>
+    <string name="replay_year_rank">%1$d. sıra</string>
+    <string name="replay_year_song_tease_start">Sana eşlik eden</string>
+    <string name="replay_year_song_tease_detail">Ama biri hepsinden öne çıktı.</string>
     <string name="profile_crop_title">Fotoğrafı ayarla</string>
     <string name="offline_mode">Çevrimdışı mod</string>
     <string name="offline_mode_subtitle">Yalnızca bu cihazdaki müziği çalar. Bağlantı olmadığında kendiliğinden de açılır.</string>

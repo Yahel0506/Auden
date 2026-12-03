@@ -2720,6 +2720,16 @@
     <string name="replay_year_summary_minutes">דקות האזנה</string>
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
+    <string name="replay_year_ready_named">מוכנים, %1$s?</string>
+    <string name="replay_year_ready">מוכנים?</string>
+    <string name="replay_year_minutes_tease_title">השנה הקשבת המון</string>
+    <string name="replay_year_minutes_tease_detail">ספרנו.</string>
+    <string name="replay_year_busiest_song_start">באותו יום הכי השמעת את</string>
+    <string name="replay_year_personality_start">סוג המאזין שלך</string>
+    <string name="replay_year_artist_tease_detail">הספירה לאחור מתחילה.</string>
+    <string name="replay_year_rank">מס׳ %1$d</string>
+    <string name="replay_year_song_tease_start">ליוו אותך</string>
+    <string name="replay_year_song_tease_detail">אבל אחד בלט מעל כולם.</string>
     <string name="profile_crop_title">התאמת התמונה</string>
     <string name="offline_mode">מצב לא מקוון</string>
     <string name="offline_mode_subtitle">מנגן רק את מה שנמצא במכשיר הזה. הוא גם נדלק מעצמו כשאין חיבור.</string>

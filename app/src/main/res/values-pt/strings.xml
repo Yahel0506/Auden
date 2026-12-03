@@ -2720,6 +2720,16 @@
     <string name="replay_year_summary_minutes">Minutos ouvidos</string>
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
+    <string name="replay_year_ready_named">Tudo pronto, %1$s?</string>
+    <string name="replay_year_ready">Tudo pronto?</string>
+    <string name="replay_year_minutes_tease_title">Você ouviu muito este ano</string>
+    <string name="replay_year_minutes_tease_detail">A gente contou.</string>
+    <string name="replay_year_busiest_song_start">Nesse dia, o que mais tocou foi</string>
+    <string name="replay_year_personality_start">Seu tipo de ouvinte</string>
+    <string name="replay_year_artist_tease_detail">Começa a contagem regressiva.</string>
+    <string name="replay_year_rank">Nº %1$d</string>
+    <string name="replay_year_song_tease_start">Te fizeram companhia</string>
+    <string name="replay_year_song_tease_detail">Mas uma se destacou entre todas.</string>
     <string name="profile_crop_title">Ajustar foto</string>
     <string name="offline_mode">Modo offline</string>
     <string name="offline_mode_subtitle">Reproduz apenas o que está neste dispositivo. Também ativa sozinho quando não há ligação.</string>
