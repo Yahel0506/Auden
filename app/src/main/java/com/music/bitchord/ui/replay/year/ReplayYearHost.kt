@@ -1,6 +1,18 @@
 package com.music.bitchord.ui.replay.year
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -16,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
 
 /**
  * The year story and its share sheet, as the app mounts them over everything.
@@ -29,23 +44,37 @@ import androidx.compose.runtime.setValue
 fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
     var sharing by rememberSaveable { mutableStateOf<YearSlide?>(null) }
     year ?: return
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     BackHandler(enabled = open && sharing == null, onBack = onClose)
-    BackHandler(enabled = sharing != null) { sharing = null }
+    BackHandler(enabled = open && sharing != null) { sharing = null }
 
-    if (open) {
+    LaunchedEffect(open) { if (!open) sharing = null }
+    val settle = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    AnimatedVisibility(
+        visible = open,
+        modifier = Modifier.fillMaxSize(),
+        enter = if (reduceMotion) EnterTransition.None else
+            fadeIn(tween(240)) +
+                scaleIn(tween(360, easing = settle), initialScale = 0.96f) +
+                slideInVertically(tween(360, easing = settle)) { it / 28 },
+        exit = if (reduceMotion) ExitTransition.None else
+            fadeOut(tween(190)) +
+                scaleOut(tween(220, easing = settle), targetScale = 0.98f) +
+                slideOutVertically(tween(220, easing = settle)) { it / 36 },
+    ) {
         val profile = dev.auden.profile.rememberProfileDisplay()
         ReplayYearStories(
             year = year,
             listener = profile.name.takeIf { !profile.isPlaceholder }?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
             onClose = onClose,
             onShare = { slide -> sharing = slide },
-            paused = sharing != null,
+            paused = !open || sharing != null,
         )
     }
     // Its own sheet: a card of the year story is shared as that card, as it
     // stood when it finished, not as one of the ordinary Replay's posters.
-    sharing?.let { slide ->
+    sharing?.takeIf { open }?.let { slide ->
         ModalBottomSheet(
             onDismissRequest = { sharing = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
