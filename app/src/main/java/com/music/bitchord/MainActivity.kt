@@ -544,6 +544,9 @@ class MainActivity : AppCompatActivity() {
                     com.music.bitchord.ui.components.LocalSignInBannerBackground provides { m, motion ->
                         com.music.bitchord.ui.components.SignInBannerBackground(m, motion)
                     },
+                    com.music.bitchord.ui.screens.LocalReplayBannerBackground provides { m, motion ->
+                        com.music.bitchord.ui.components.SignInBannerBackground(m, motion, forceDark = true, doubled = true)
+                    },
                     com.music.bitchord.ui.components.LocalSongSelection provides AppSongSelection,
                 ) {
                 // The window's width, measured rather than asked for.

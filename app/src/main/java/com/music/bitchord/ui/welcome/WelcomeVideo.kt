@@ -25,7 +25,7 @@ import androidx.media3.exoplayer.ExoPlayer
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Modifier, square: Boolean = true) {
+fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Modifier, square: Boolean = true, startMs: Long = 0L) {
     val context = LocalContext.current
     fun item(res: Int) = MediaItem.fromUri(RawResourceDataSource.buildRawResourceUri(res))
     val player = remember {
@@ -45,6 +45,8 @@ fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Mod
                     if (currentMediaItemIndex > 2) removeMediaItems(0, currentMediaItemIndex - 1)
                 }
             })
+            // Where in the first pass it begins: a second copy of the same loop kept out of step with the first.
+            if (startMs > 0L) seekTo(0, startMs)
             prepare()
             playWhenReady = false
         }

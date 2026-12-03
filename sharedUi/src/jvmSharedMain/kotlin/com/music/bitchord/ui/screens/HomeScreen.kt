@@ -232,7 +232,14 @@ fun HomeScreen(
             contentPadding = contentPadding,
         ) {
             if (title != null) {
-                item { HomeTitle(title, festiveLogo = festiveLogo, onFestiveLogoClick = onFestiveLogoClick, replayYear = replayYear) }
+                item { HomeTitle(title, festiveLogo = festiveLogo, onFestiveLogoClick = onFestiveLogoClick) }
+            }
+            // The year story's banner, right under the name and over everything else, from the first of December
+            // to the thirty-first. It plays on through a scroll: it is a video, not a drawing to keep up.
+            if (replayYear != null) {
+                item(key = "replay-year-banner") {
+                    ReplayYearBanner(replayYear, motion = LocalArtworkMotion.current)
+                }
             }
             if (!signedIn && onSignIn != null) {
                 item {

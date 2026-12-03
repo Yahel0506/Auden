@@ -1,6 +1,7 @@
 ## Player
 
 - **Replay Year.** Your year in music as animated stories you can share, opened from Home.
+- **Replay Year banner.** From the first to the thirty-first of December, Home opens on a banner of the logo's drops, in the dark whatever the theme, with the year in large type and REPLAY over it; it replaces the small REPLAY button beside the name.
 - **Lyrics from YouTube Music.** Timed lyrics come from YouTube Music, synced lyrics are preferred over plain ones, a CJK title's romanization is matched, and the sweep holds steady through pause and resume.
 - **Musixmatch and PaxSenix are gone.** Both lyrics sources are removed after a legal notice.
 - **Outside controls act like the app's.** Next, Previous and seeking from the notification, a headset or Android Auto behave like the in-app buttons, including while casting and with shuffle on, and the app's own shuffle is what outside controls see. Next no longer likes the song, and starting a new list in Android Auto no longer crashes or resumes at the wrong song.
