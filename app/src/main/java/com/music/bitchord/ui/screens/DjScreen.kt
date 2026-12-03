@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -206,7 +207,11 @@ fun DjScreen(
         }
         if (songs.isEmpty()) return
         val name = entry.title.ifBlank { context.getString(R.string.dj_home_title) }
-        dev.auden.library.LocalPlaylists.create(name, songs)
+        val made = dev.auden.library.LocalPlaylists.create(name, songs)
+        // Its own cover, like Replay's and the daily lists': the sleeves of its first songs under a glass frame.
+        kotlinx.coroutines.MainScope().launch {
+            runCatching { dev.auden.library.GeneratedCovers.ensure(context, made.id, dev.auden.library.GeneratedCovers.sessionRecipe(songs.mapNotNull { it.thumbnailUrl }.distinct().take(9))) }
+        }
         android.widget.Toast.makeText(context, context.getString(R.string.dj_session_playlist_saved, name), android.widget.Toast.LENGTH_SHORT).show()
     }
 

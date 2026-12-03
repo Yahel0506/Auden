@@ -2176,7 +2176,7 @@
     <string name="mix_because">Porque te gusta %1$s</string>
     <string name="mix_rediscover">Redescubre</string>
     <string name="mix_likes">Mix de tus Me gusta</string>
-    <string name="mix_deep_cuts">A fondo: %1$s</string>
+    <string name="mix_deep_cuts">%1$s a fondo</string>
     <string name="mix_one_year_ago">Hace un año</string>
     <string name="setup_welcome_title">Te damos la bienvenida a Auden</string>
     <string name="setup_welcome_body">Tu música, a tu manera. Hagamos Auden tuyo.</string>

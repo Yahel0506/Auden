@@ -251,7 +251,7 @@
     <string name="top_pick_rediscover_sub">Las que te encantaban y dejaste de oír</string>
     <string name="top_pick_likes_mix">Mix de tus Me gusta</string>
     <string name="top_pick_likes_mix_sub">Todo lo que te gusta, recién mezclado</string>
-    <string name="top_pick_deep_cuts">A fondo: %1$s</string>
+    <string name="top_pick_deep_cuts">%1$s a fondo</string>
     <string name="top_pick_deep_cuts_sub">Lo que aún no has oído de este artista</string>
     <string name="top_pick_one_year_ago">Hace un año</string>
     <string name="top_pick_one_year_ago_sub">Lo que sonaba esta semana en %1$s</string>

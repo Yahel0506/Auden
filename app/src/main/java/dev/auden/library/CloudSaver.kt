@@ -81,7 +81,7 @@ object CloudSaver {
         notifier.reading()
         val result = runCatching {
             val copy = LocalPlaylists.bySource(source)
-            if (copy != null) refresh(app, copy) else run(app, browseId, source, title, thumbnailUrl, notifier)
+            if (copy != null && !browseId.startsWith(dev.auden.home.GeneratedMixes.PAGE_PREFIX)) refresh(app, copy) else run(app, browseId, source, title, thumbnailUrl, notifier)
         }.getOrElse { Result.Failed }
         when (result) {
             is Result.Saved -> notifier.done(result)
@@ -102,7 +102,11 @@ object CloudSaver {
         // What the copy takes in from the source, in the source's order: the snapshot a later refresh compares with.
         var listing: List<String> = emptyList()
         var cover: String? = thumbnailUrl
-        val songs: List<Song> = if (browseId.startsWith(SPOTIFY_PAGE_PREFIX)) {
+        val mix = dev.auden.home.GeneratedMixes.get(browseId)
+        val songs: List<Song> = if (mix != null) {
+            // One of the daily lists, kept: its songs as they are, under the cover it has on Home (drawn once, below).
+            mix.songs
+        } else if (browseId.startsWith(SPOTIFY_PAGE_PREFIX)) {
             val playlistId = browseId.removePrefix(SPOTIFY_PAGE_PREFIX)
             val tracks = SpotifyLibrary.tracks(playlistId) { }
             // The playlist's own image, not a song's, when the page gave none.
@@ -137,6 +141,9 @@ object CloudSaver {
         notifier?.storing(songs.size)
         val origin = ImportedOrigin(snapshot = listing, syncedAt = System.currentTimeMillis(), originTitle = title)
         val saved = LocalPlaylists.saveFromSource(source, title, songs, cover, origin)
+        if (mix != null) {
+            runCatching { GeneratedCovers.ensure(context, saved.playlist.id, GeneratedCovers.recipeFor(mix)) }
+        }
         return Result.Saved(saved.playlist.title, saved.added, saved.created, unmatched, saved.removed)
     }
 

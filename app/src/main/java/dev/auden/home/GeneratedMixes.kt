@@ -180,7 +180,8 @@ object GeneratedMixes {
         while (picked.size < SIZE && queues.any { it.isNotEmpty() }) queues.forEach { q -> if (q.isNotEmpty() && picked.size < SIZE) picked += q.removeAt(0) }
         if (picked.size < MIN_SONGS) return null
         val songs = picked.map(::toSong)
-        val faces = artists.mapNotNull { ArtistFacts.imageFor(it) } + covers(songs)
+        // Three portraits first — the cover's strips — then sleeves for when an artist has no photograph.
+        val faces = artists.mapNotNull { ArtistFacts.imageFor(it) }.distinct().take(3).let { it + covers(songs, 3 - it.size + 1) }
         val title = genre.split(' ', '-').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
         return Mix("genre", TopPickKind.GENRE_MIX, title, artists.take(3).joinToString(", "), faces.distinct().take(4), songs, today)
     }
@@ -190,7 +191,7 @@ object GeneratedMixes {
             .filter { it.videoId != seed.id && it.videoId.isNotBlank() }.distinctBy { it.videoId }.take(SIZE)
         if (similar.size < MIN_SONGS) return null
         // The song itself first: its cover is the one the echoes widen out of; the songs like it circle round it.
-        val images = (listOfNotNull(seed.art?.takeIf { it.isNotBlank() }) + covers(similar)).distinct().take(4)
+        val images = (listOfNotNull(seed.art?.takeIf { it.isNotBlank() }) + covers(similar, 5)).distinct().take(5)
         return Mix("because", TopPickKind.BECAUSE_YOU_LIKE, seed.title, seed.artist, images, similar, today)
     }
 
@@ -211,7 +212,7 @@ object GeneratedMixes {
             index++
         }
         if (songs.size < MIN_SONGS) return null
-        return Mix("new", TopPickKind.NEW_FOR_YOU, "", "", covers(songs), songs, today)
+        return Mix("new", TopPickKind.NEW_FOR_YOU, "", "", covers(songs, 9), songs, today)
     }
 
     private fun likesMix(daySeed: Long, today: String): Mix? {
@@ -219,7 +220,7 @@ object GeneratedMixes {
         if (liked.size < MIN_SONGS) return null
         // Every like, in another order each day: the list people put on when they just want what they like.
         val songs = liked.shuffled(Random(daySeed)).take(LIKES_SIZE)
-        return Mix("likes", TopPickKind.LIKES_MIX, "", "", covers(songs), songs, today)
+        return Mix("likes", TopPickKind.LIKES_MIX, "", "", covers(songs, 9), songs, today)
     }
 
     private fun rediscover(heard: List<TrackEntry>, daySeed: Long, today: String): Mix? {
@@ -286,7 +287,7 @@ object GeneratedMixes {
 
     private fun isStream(id: String) = id.length == 11 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }
 
-    private fun covers(songs: List<Song>): List<String> = songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().take(4)
+    private fun covers(songs: List<Song>, count: Int = 4): List<String> = songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().take(count)
 
     private fun toSong(e: TrackEntry) = Song(
         videoId = e.id, title = e.title, artist = e.artist, thumbnailUrl = e.art,

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -528,16 +530,31 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
  * Makes the Replay's playlist once, keeps it in the library, and opens it like
  * any other; opened again, it is refreshed with the current songs.
  */
-fun openReplayPlaylist(viewModel: com.music.bitchord.ui.MainViewModel, title: String, songs: List<com.music.bitchord.data.model.Song>) {
+/** What the Replay banner says, so the playlist it opens wears that banner as its cover. */
+data class ReplayBannerText(val big: String, val periodLabel: String?, val artists: String)
+
+fun openReplayPlaylist(
+    viewModel: com.music.bitchord.ui.MainViewModel,
+    title: String,
+    songs: List<com.music.bitchord.data.model.Song>,
+    banner: ReplayBannerText = ReplayBannerText(title, null, songs.map { it.artist }.filter { it.isNotBlank() }.distinct().take(5).joinToString(", ")),
+    artistPhoto: String? = null,
+) {
     val library = dev.auden.library.LocalPlaylists
     val existing = library.playlists.value.firstOrNull { it.title == title && it.sourceId == null }
     val list = existing?.also { library.setOrder(it.id, songs) }
         ?: library.create(title, songs, coverUrl = songs.firstOrNull()?.thumbnailUrl)
-    viewModel.openDetail(
-        browseId = "local:playlist:${list.id}",
-        title = title,
-        subtitle = "",
-        thumbnailUrl = songs.firstOrNull()?.thumbnailUrl,
-        type = com.music.bitchord.data.model.BrowseType.PLAYLIST,
-    )
+    viewModel.viewModelScope.launch {
+        // Its own cover — the period huge behind glass, over its top song and top artist — drawn before the page opens, so
+        // the page, the Library and Recents all show it from the first look; kept, so it is the same each time.
+        val recipe = dev.auden.library.GeneratedCovers.replayRecipe(banner.big, banner.periodLabel, banner.artists, artistPhoto)
+        val cover = runCatching { dev.auden.library.GeneratedCovers.ensure(viewModel.getApplication(), list.id, recipe) }.getOrNull()
+        viewModel.openDetail(
+            browseId = "local:playlist:${list.id}",
+            title = title,
+            subtitle = "",
+            thumbnailUrl = cover ?: songs.firstOrNull()?.thumbnailUrl,
+            type = com.music.bitchord.data.model.BrowseType.PLAYLIST,
+        )
+    }
 }
