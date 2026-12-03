@@ -374,10 +374,15 @@ fun ReplayBackdrop(film: ReplayBackdropFilm?, index: Int, reduceMotion: Boolean,
     val loopPlayer = remember { silentPlayer().apply { repeatMode = Player.REPEAT_MODE_ALL } }
     val stepPlayer = remember { silentPlayer() }
     var loopOf by remember { mutableIntStateOf(-1) }
+    // The loop the loop layer should be showing: a frame from any other (the one before, still running out) never
+    // brings the layer back.
+    var expectedLoop by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(loopPlayer, stepPlayer) {
         val loopListener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
+                val playing = loopPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+                if (playing == null || playing != expectedLoop) return
                 loopShown = true
                 // The next card's loop is up under the step's last frame, which is the same picture: the step can go.
                 if (stepping == null) stepUp = false
@@ -405,9 +410,17 @@ fun ReplayBackdrop(film: ReplayBackdropFilm?, index: Int, reduceMotion: Boolean,
     // without the hitch a repeat of one item has.
     val loop = film?.loops?.get(resting)
     LaunchedEffect(resting, loop) {
-        if (loop == null || loopOf == resting) return@LaunchedEffect
-        loopOf = resting
+        if (loopOf == resting && expectedLoop == loop) return@LaunchedEffect
+        // Another card is at rest: the old loop goes from view at once, whether or not this card's loop is ready —
+        // under it is this card's still, which is the step's last frame.
         loopShown = false
+        loopOf = resting
+        expectedLoop = loop
+        if (loop == null) {
+            loopPlayer.stop()
+            loopPlayer.clearMediaItems()
+            return@LaunchedEffect
+        }
         val item = MediaItem.fromUri(loop)
         loopPlayer.setMediaItems(listOf(item, item))
         loopPlayer.prepare()
