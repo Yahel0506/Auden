@@ -9,6 +9,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +43,13 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
+import com.music.bitchord.ui.components.AppAccent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,9 +85,6 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.rememberArtworkColors
-import com.music.bitchord.ui.replay.BACK_ZONE
-import com.music.bitchord.ui.replay.Segment
-import com.music.bitchord.ui.replay.StoryFrame
 import com.music.bitchord.ui.replay.rotated
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -89,18 +94,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 
 /**
- * The Replay year story: the year told as a run of loud, animated cards, each
- * scored with the best part of a song that belongs to it.
+ * The Replay year story: the year told as a run of loud, animated cards, each scored with the best part of a song that
+ * belongs to it.
  *
- * It keeps everything the ordinary Replay story taught (see
- * [com.music.bitchord.ui.replay.ReplayStories]): the fixed 9:16 frame, the
- * artwork mesh rotated to a new colour per card, tap right for on and left for
- * back, hold to stop the clock, swipe, the share button on every card. What it
- * adds is motion and sound: the cards don't slide past, they arrive, and each
- * card's big moment is timed to land with its clip's chorus.
+ * Full screen, and told by scrolling: the cards are pages of a vertical pager, and only their content moves. Behind
+ * them is one backdrop of liquid chrome ([ReplayBackdrop]), filmed once by the app ([ReplayBackdropFilm]) in the colours
+ * of each card's picture: it stays put through the scroll, and once the next card has come to rest it flows into that
+ * card's shape and colours in a short clip. A card plays its scene when it has settled, and when
+ * that is over an arrow at the foot invites the next swipe. Nothing advances on its own.
  *
- * The one clock per card ([SlideClock]) drives every animation on it and the
- * progress bar both, so holding the card freezes the scene and the audio
+ * The one clock per card ([SlideClock]) drives every animation on it, so the audio, the scene and the haptics keep
  * together.
  */
 @Composable
@@ -117,16 +120,14 @@ fun ReplayYearStories(
     val slides = year.slides
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
-    var index by remember { mutableIntStateOf(0) }
-    var forward by remember { mutableStateOf(true) }
-    var held by remember { mutableStateOf(false) }
+    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { slides.size })
+    // The card at rest: the one that plays. While a swipe is under way it is still the one being left.
+    val index = pager.settledPage
     var ready by remember { mutableStateOf(false) }
     var muted by remember { mutableStateOf(readMuted(context)) }
-    var progress by remember { mutableFloatStateOf(0f) }
+    // Keyed by the card, so a card begins at zero in the same frame it settles — there is no frame of it finished.
+    var progress by remember(index) { mutableFloatStateOf(0f) }
 
-    // Off screen (home, another app, the screen locked) the story stops where
-    // it is, music and all, as if a finger were on the card, and carries on
-    // from there on coming back. Closing the app tears it down and lets go.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val onScreen by lifecycle.currentStateFlow.collectAsState()
     val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
@@ -137,10 +138,6 @@ fun ReplayYearStories(
     LaunchedEffect(muted) { player.muted = muted }
     val starts = remember { mutableStateMapOf<String, BestPartStart>() }
 
-    // Every card's best part is looked up at once, three at a time and in the
-    // order the cards are told, so the first ones are ready first. The story
-    // waits for the opening card's (or [BUILD_MAX_MS], whichever is sooner)
-    // behind a short "building" screen; the rest arrive while it plays.
     LaunchedEffect(year) {
         val songs = slides.mapNotNull { year.clips[it] }.distinctBy { it.videoId }
         val gate = Semaphore(LOOKUPS_AT_ONCE)
@@ -166,19 +163,13 @@ fun ReplayYearStories(
     LaunchedEffect(index, ready) {
         if (!ready) return@LaunchedEffect
         player.play(clipOf(player, year.clips[slide], starts, slide))
-        // The next card's clip waits on the deck that is still fading this one's
-        // predecessor out, then loads; by the time this card ends it is ready.
         slides.getOrNull(index + 1)?.let { next ->
             delay(PRIME_AFTER_MS)
             player.prime(clipOf(player, year.clips[next], starts, next))
         }
     }
-    LaunchedEffect(held, paused, hidden) { player.hold(held || paused || hidden) }
+    LaunchedEffect(paused, hidden) { player.hold(paused || hidden) }
 
-    // The card's haptics, written down by its own animations as it composes
-    // (see [SlideClock.beat]) and struck here as its clock passes each one, so
-    // every landing is felt on the frame it is seen. Off the same clock as the
-    // pictures: holding the card holds them too, and coming back plays them again.
     val beats = remember(index) { HapticBeats() }
     val haptics = rememberHaptics()
     LaunchedEffect(index, ready, beats) {
@@ -187,131 +178,90 @@ fun ReplayYearStories(
         snapshotFlow { progress * PAGE_MS }.collect { now ->
             val hit = beats.strongestBetween(last, now)
             last = now
-            // With motion reduced nothing slides or counts, so only the landings are felt.
             if (hit != null && !(reduceMotion && hit == Haptic.Tick)) haptics.play(hit)
         }
     }
 
-    fun goTo(target: Int) {
-        if (target !in slides.indices) return
-        forward = target > index
-        // Reset in the same frame the card changes: the new card's clock reads
-        // this, and a reset that waited a frame would show it already finished.
-        progress = 0f
-        index = target
-    }
-
-    fun step(ahead: Boolean) {
-        if (ahead && index == slides.lastIndex) {
-            onClose()
-            return
-        }
-        goTo(index + if (ahead) 1 else -1)
-    }
-
-    LaunchedEffect(index, held, paused, hidden, ready) {
-        if (!ready || held || paused || hidden) return@LaunchedEffect
+    // A card runs its scene once and then holds, finished, until the next swipe: nothing moves on to the next card by itself.
+    LaunchedEffect(index, paused, hidden, ready) {
+        if (!ready || paused || hidden) return@LaunchedEffect
         val remaining = ((1f - progress) * PAGE_MS).toInt().coerceAtLeast(0)
         animate(progress, 1f, animationSpec = tween(remaining, easing = LinearEasing)) { value, _ -> progress = value }
-        // The last card waits out its time and then closes, as the Replay story does.
-        if (index == slides.lastIndex) onClose() else goTo(index + 1)
     }
 
-    val palette = paletteFor(year, slide)
+    // The backdrop, filmed once for this year's cards and their pictures, then only played.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val film = remember(year) {
+        val pictures = slides.map { pictureOf(year, it) }
+        val aspect = view.height.takeIf { it > 0 }?.let { it.toFloat() / view.width.coerceAtLeast(1) } ?: (2340f / 1080f)
+        ReplayBackdropFilm(context.applicationContext, pictures, aspect)
+    }
+    LaunchedEffect(film) { film.make() }
+
+    // The arrow is up once the card's own scene has landed and settled, on every card but the last.
+    val hintAt = slide.revealAtMs + SCENE_SETTLE_MS
+    val hint by remember(index) { derivedStateOf { index < slides.lastIndex && progress * PAGE_MS >= hintAt } }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
+            .background(Color(0xFF17171A)),
     ) {
-        StoryFrame {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF17171A))
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                held = true
-                                tryAwaitRelease()
-                                held = false
-                            },
-                            // See ReplayStories: without it every press is a tap.
-                            onLongPress = {},
-                            onTap = { offset -> if (ready) step(offset.x >= size.width * BACK_ZONE) },
-                        )
-                    }
-                    .pointerInput(Unit) {
-                        var dragged = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragged = 0f },
-                            onHorizontalDrag = { change, amount ->
-                                dragged += amount
-                                change.consume()
-                            },
-                            onDragEnd = {
-                                if (ready && abs(dragged) > SWIPE_PX) step(ahead = dragged < 0)
-                            },
-                        )
-                    },
-            ) {
-                YearBackdrop(slide, palette)
+        // Swaying gently at rest, a step's clip as the next card settles; all of it filmed beforehand, nothing drawn live.
+        ReplayBackdrop(film, index, reduceMotion, running = !paused && !hidden, modifier = Modifier.fillMaxSize())
 
-                if (!ready) {
-                    Building()
-                } else {
-                    AnimatedContent(
-                        targetState = index,
-                        transitionSpec = { transitionInto(slides[targetState], forward, reduceMotion) },
-                        label = "year-slide",
-                    ) { shown ->
-                        val live = shown == index
-                        val clock = remember(live, reduceMotion, beats) {
-                            // A card on its way out stays as it finished rather
-                            // than replaying its entrance as it leaves.
-                            if (live) SlideClock({ progress * PAGE_MS }, reduceMotion, beats)
-                            else SlideClock({ Float.MAX_VALUE / 4f }, reduceMotion)
-                        }
-                        androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
-                            YearSlideContent(slides[shown], year, palette)
-                        }
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            if (!ready) {
+                Building()
+            } else {
+                androidx.compose.foundation.pager.VerticalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 0,
+                    key = { slides[it].ordinal },
+                ) { page ->
+                    val live = page == index
+                    val clock = remember(live, reduceMotion, beats) {
+                        // The card at rest runs its clock; every other one waits at its first moment, so a card coming in
+                        // is the empty start of its scene and plays once it has settled.
+                        if (live) SlideClock({ progress * PAGE_MS }, reduceMotion, beats)
+                        else SlideClock({ 0f }, reduceMotion)
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
+                        YearSlideContent(slides[page], year, paletteFor(year, slides[page]))
                     }
                 }
+            }
 
-                YearChrome(
-                    year = year.year,
-                    count = slides.size,
-                    current = index,
-                    progress = { progress },
-                    muted = muted,
-                    onMute = {
-                        muted = !muted
-                        writeMuted(context, muted)
-                    },
-                    onClose = onClose,
-                )
+            YearChrome(
+                year = year.year,
+                overall = { (pager.currentPage + pager.currentPageOffsetFraction) / slides.lastIndex.coerceAtLeast(1) },
+                muted = muted,
+                onMute = {
+                    muted = !muted
+                    writeMuted(context, muted)
+                },
+                onClose = onClose,
+            )
 
-                if (ready) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 18.dp)
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable { onShare(slide) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.IosShare,
-                            contentDescription = stringResource(R.string.share_my_replay),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+            if (ready) {
+                SwipeHint(visible = hint, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 18.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { onShare(slide) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.IosShare,
+                        contentDescription = stringResource(R.string.share_my_replay),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
@@ -319,21 +269,35 @@ fun ReplayYearStories(
 }
 
 /**
- * How a card arrives. Not one slide for all of them: the run alternates between
- * zooming through, rising up and sweeping across, so turning a card feels like
- * a cut rather than a page.
+ * A chevron pair at the foot that nods downward: the invitation to swipe. It fades in when the card's scene is over, and
+ * its nod is a transform on a layer, so it costs no recomposition.
  */
-private fun transitionInto(slide: YearSlide, forward: Boolean, reduceMotion: Boolean): ContentTransform {
-    if (reduceMotion) return fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-    val enterMs = 420
-    val exitMs = 320
-    return when (slide.ordinal % 3) {
-        0 -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.82f else 1.18f) + fadeIn(tween(enterMs))) togetherWith
-            (scaleOut(tween(exitMs), targetScale = if (forward) 1.2f else 0.85f) + fadeOut(tween(exitMs)))
-        1 -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
-            (slideOutVertically(tween(exitMs)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(exitMs)))
-        else -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(enterMs / 2))) togetherWith
-            (slideOutHorizontally(tween(exitMs)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(exitMs)))
+@Composable
+private fun SwipeHint(visible: Boolean, modifier: Modifier = Modifier) {
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        if (visible) 1f else 0f,
+        tween(500),
+        label = "swipe-hint",
+    )
+    if (alpha <= 0.01f) return
+    val nod = androidx.compose.animation.core.rememberInfiniteTransition(label = "swipe-nod")
+    val shift by nod.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(1_100, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "swipe-nod-shift",
+    )
+    Column(
+        modifier.graphicsLayer {
+            this.alpha = alpha
+            translationY = shift * 10.dp.toPx()
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(30.dp))
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp).offset(y = (-14).dp))
     }
 }
 
@@ -389,20 +353,20 @@ private fun Building() {
 @Composable
 private fun YearChrome(
     year: Int,
-    count: Int,
-    current: Int,
-    progress: () -> Float,
+    /** How far through the whole run the story is, 0..1, read where it is drawn. */
+    overall: () -> Float,
     muted: Boolean,
     onMute: () -> Unit,
     onClose: () -> Unit,
     /**
      * For the shared picture: only the name, where it sits on the story. The
-     * buttons and segments keep their room, invisible, so the card below them
+     * buttons and the bar keep their room, invisible, so the card below them
      * is laid out exactly as it was seen.
      */
     still: Boolean = false,
 ) {
     val controls = if (still) Modifier.alpha(0f) else Modifier
+    val accent = AppAccent.choice.collectAsStateWithLifecycle().value.color
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).then(controls),
@@ -424,16 +388,18 @@ private fun YearChrome(
             )
         }
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = controls) {
-            repeat(count) { i ->
-                // Only the current segment reads the clock, so only it redraws per frame.
-                if (i == current) {
-                    Segment(fraction = progress(), modifier = Modifier.weight(1f))
-                } else {
-                    Segment(fraction = if (i < current) 1f else 0f, modifier = Modifier.weight(1f))
-                }
-            }
-        }
+        // One bar for the whole run, in the listener's accent, redrawn as the scroll moves it and nothing else.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .then(controls)
+                .clip(RoundedCornerShape(2.dp))
+                .drawBehind {
+                    drawRect(Color.White.copy(alpha = 0.22f))
+                    drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width * overall().coerceIn(0f, 1f), size.height))
+                },
+        )
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -477,12 +443,14 @@ private fun YearBackdrop(slide: YearSlide, palette: com.music.bitchord.ui.player
     )
 }
 
-/** The colours [slide] is drawn in: its song's artwork, turned to the card's own hue. */
+/** The picture [slide] shows, or the year's top song's when it has none: what its colours are taken from. */
+internal fun pictureOf(year: ReplayYear, slide: YearSlide): String? =
+    year.clips[slide]?.thumbnailUrl ?: year.data.summary.songs.firstOrNull()?.song?.thumbnailUrl
+
+/** The colours [slide] is drawn in: its own picture's, as its backdrop's are. */
 @Composable
-private fun paletteFor(year: ReplayYear, slide: YearSlide): com.music.bitchord.ui.player.MeshPalette {
-    val artwork = year.clips[slide]?.thumbnailUrl ?: year.data.summary.songs.firstOrNull()?.song?.thumbnailUrl
-    return rememberArtworkColors(artwork).rotated(slide.hue)
-}
+private fun paletteFor(year: ReplayYear, slide: YearSlide): com.music.bitchord.ui.player.MeshPalette =
+    rememberArtworkColors(pictureOf(year, slide))
 
 /**
  * [slide] as it stands when its time on the story is up, everything landed:
@@ -500,9 +468,7 @@ internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifie
         }
         YearChrome(
             year = year.year,
-            count = year.slides.size,
-            current = year.slides.indexOf(slide),
-            progress = { 1f },
+            overall = { 1f },
             muted = false,
             onMute = {},
             onClose = {},
@@ -532,4 +498,5 @@ private const val BUILD_MAX_MS = 2_500L
 private const val LOOKUPS_AT_ONCE = 3
 private const val PRIME_AFTER_MS = 1_200L
 private const val SNAP_LEAD_MS = 250L
-private const val SWIPE_PX = 120f
+/** After a card's big moment lands, how long its scene takes to settle before the arrow invites the swipe. */
+private const val SCENE_SETTLE_MS = 2_800L

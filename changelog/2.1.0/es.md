@@ -1,6 +1,7 @@
 ## Reproductor
 
 - **Replay Year.** Tu año en música como historias animadas que puedes compartir, desde Inicio.
+- **Replay Year a pantalla completa.** El año se cuenta deslizando hacia abajo, tarjeta por tarjeta, con una sola barra en tu color de acento que marca el avance y una flecha que invita a deslizar cuando la tarjeta terminó; nada avanza solo. Detrás, cromo líquido en los colores de la portada o imagen de cada tarjeta se mece suavemente y fluye a la forma de la siguiente al pasar. La app lo filma una vez y después solo lo reproduce.
 - **Banner de Replay Year.** Del 1 al 31 de diciembre, Inicio abre con un banner de las gotas del logo, siempre oscuro sin importar el tema, con el año en grande y REPLAY encima; sustituye al botón pequeño REPLAY junto al nombre.
 - **Letras de YouTube Music.** Las letras con tiempos vienen de YouTube Music, se prefieren las sincronizadas a las planas, se reconoce la romanización de un título CJK y el barrido se mantiene firme al pausar y reanudar.
 - **Adiós a Musixmatch y PaxSenix.** Se quitan ambas fuentes de letras tras un aviso legal.

@@ -1,6 +1,7 @@
 ## Player
 
 - **Replay Year.** Your year in music as animated stories you can share, opened from Home.
+- **Replay Year, full screen.** The year is told by scrolling down, card by card, with one bar in your accent colour for how far along you are and an arrow inviting the next swipe once a card has played; nothing moves on by itself. Behind it, liquid chrome in each card's own colours, taken from its cover or picture, sways gently and flows into the next card's shape as you go. All of it is filmed by the app once and then only played.
 - **Replay Year banner.** From the first to the thirty-first of December, Home opens on a banner of the logo's drops, in the dark whatever the theme, with the year in large type and REPLAY over it; it replaces the small REPLAY button beside the name.
 - **Lyrics from YouTube Music.** Timed lyrics come from YouTube Music, synced lyrics are preferred over plain ones, a CJK title's romanization is matched, and the sweep holds steady through pause and resume.
 - **Musixmatch and PaxSenix are gone.** Both lyrics sources are removed after a legal notice.
