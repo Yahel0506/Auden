@@ -6,6 +6,7 @@ import com.music.bitchord.data.AppleArtistGenres
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.stats.ArtistFacts
@@ -64,6 +65,9 @@ object GeneratedMixes {
         val pageId: String get() = PAGE_PREFIX + id
     }
 
+    /** Pixels a cover's picture is asked for at: the cover is drawn at most ~576 px across on a phone. */
+    private const val COVER_PX = 544
+
     private val _mixes = MutableStateFlow<List<Mix>>(emptyList())
     val mixes: StateFlow<List<Mix>> = _mixes.asStateFlow()
 
@@ -77,7 +81,10 @@ object GeneratedMixes {
     fun get(pageId: String): Mix? = _mixes.value.firstOrNull { it.pageId == pageId }
 
     /** The cards for Home's Top Picks row. */
-    fun picks(mixes: List<Mix> = _mixes.value): List<TopPick> = mixes.map {
+    // Drawn anew each time the app starts, so Home's row comes up in another order each time.
+    private val launchOrder = order.shuffled()
+
+    fun picks(mixes: List<Mix> = _mixes.value): List<TopPick> = mixes.sortedBy { launchOrder.indexOf(it.kind) }.map {
         TopPick(kind = it.kind, title = it.title, subtitle = it.subtitle, images = it.images, browseId = it.pageId)
     }
 
@@ -91,12 +98,14 @@ object GeneratedMixes {
         val stored = withContext(Dispatchers.IO) { read(file) }
         if (_mixes.value.isEmpty() && stored.isNotEmpty()) _mixes.value = stored
         val current = _mixes.value.associateBy { it.kind }
-        val wanted = order.filter { force || current[it]?.day != today }
+        // "In a loop" is put in another order each time the app starts, so its cover is not always the same song's.
+        val wanted = order.filter { force || current[it]?.day != today || (it == TopPickKind.IN_LOOP && !loopReshuffled) }
         if (wanted.isEmpty()) return@withLock
         val built = runCatching { build(context.applicationContext, today, wanted) }
             .onFailure { Log.w("GeneratedMixes", "could not build: ${it.message}") }
             .getOrDefault(emptyList())
             .associateBy { it.kind }
+        if (TopPickKind.IN_LOOP in wanted && built.containsKey(TopPickKind.IN_LOOP)) loopReshuffled = true
         val merged = order.mapNotNull { built[it] ?: current[it] }
         if (merged != _mixes.value) {
             _mixes.value = merged
@@ -135,12 +144,15 @@ object GeneratedMixes {
         out
     }
 
+    /** Whether this run of the app has already put "In a loop" in its own order. */
+    private var loopReshuffled = false
+
     private fun inLoop(ranked: List<TrackEntry>, recent: (TrackEntry) -> Int, today: String): Mix? {
         val thirtyDays = ranked.filter { recent(it) >= 2 }.take(SIZE)
         // Not enough in the last thirty days: the most repeated of all time stands in.
         val list = if (thirtyDays.size >= MIN_SONGS) thirtyDays else ranked.filter { it.plays >= 2 }.sortedByDescending { it.plays }.take(SIZE)
         if (list.size < MIN_SONGS) return null
-        val songs = list.map(::toSong)
+        val songs = list.shuffled().map(::toSong)
         return Mix("loop", TopPickKind.IN_LOOP, "", "", covers(songs), songs, today)
     }
 
@@ -180,7 +192,8 @@ object GeneratedMixes {
         while (picked.size < SIZE && queues.any { it.isNotEmpty() }) queues.forEach { q -> if (q.isNotEmpty() && picked.size < SIZE) picked += q.removeAt(0) }
         if (picked.size < MIN_SONGS) return null
         val songs = picked.map(::toSong)
-        val faces = artists.mapNotNull { ArtistFacts.imageFor(it) } + covers(songs)
+        // Three portraits first — the cover's strips — then sleeves for when an artist has no photograph.
+        val faces = artists.mapNotNull { ArtistFacts.imageFor(it).artworkAt(COVER_PX) }.distinct().take(3).let { it + covers(songs, 3 - it.size + 1) }
         val title = genre.split(' ', '-').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
         return Mix("genre", TopPickKind.GENRE_MIX, title, artists.take(3).joinToString(", "), faces.distinct().take(4), songs, today)
     }
@@ -190,7 +203,7 @@ object GeneratedMixes {
             .filter { it.videoId != seed.id && it.videoId.isNotBlank() }.distinctBy { it.videoId }.take(SIZE)
         if (similar.size < MIN_SONGS) return null
         // The song itself first: its cover is the one the echoes widen out of; the songs like it circle round it.
-        val images = (listOfNotNull(seed.art?.takeIf { it.isNotBlank() }) + covers(similar)).distinct().take(4)
+        val images = (listOfNotNull(seed.art?.takeIf { it.isNotBlank() }) + covers(similar, 6)).distinct().take(7)
         return Mix("because", TopPickKind.BECAUSE_YOU_LIKE, seed.title, seed.artist, images, similar, today)
     }
 
@@ -211,7 +224,7 @@ object GeneratedMixes {
             index++
         }
         if (songs.size < MIN_SONGS) return null
-        return Mix("new", TopPickKind.NEW_FOR_YOU, "", "", covers(songs), songs, today)
+        return Mix("new", TopPickKind.NEW_FOR_YOU, "", "", covers(songs, 12), songs, today)
     }
 
     private fun likesMix(daySeed: Long, today: String): Mix? {
@@ -219,7 +232,7 @@ object GeneratedMixes {
         if (liked.size < MIN_SONGS) return null
         // Every like, in another order each day: the list people put on when they just want what they like.
         val songs = liked.shuffled(Random(daySeed)).take(LIKES_SIZE)
-        return Mix("likes", TopPickKind.LIKES_MIX, "", "", covers(songs), songs, today)
+        return Mix("likes", TopPickKind.LIKES_MIX, "", "", covers(songs, 12), songs, today)
     }
 
     private fun rediscover(heard: List<TrackEntry>, daySeed: Long, today: String): Mix? {
@@ -286,7 +299,12 @@ object GeneratedMixes {
 
     private fun isStream(id: String) = id.length == 11 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }
 
-    private fun covers(songs: List<Song>): List<String> = songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().take(4)
+    /** The songs' pictures a cover can really show: a file that is gone, or that is another install's, stays out. */
+    private fun covers(songs: List<Song>, count: Int = 4): List<String> =
+        songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().filter(::readable).take(count)
+
+    private fun readable(url: String): Boolean =
+        !url.startsWith("file:") || runCatching { File(java.net.URI(url)).canRead() }.getOrDefault(false)
 
     private fun toSong(e: TrackEntry) = Song(
         videoId = e.id, title = e.title, artist = e.artist, thumbnailUrl = e.art,
@@ -322,11 +340,15 @@ object GeneratedMixes {
     private fun read(file: File): List<Mix> = runCatching {
         if (!file.exists()) return emptyList()
         json.decodeFromString<List<StoredMix>>(file.readText()).map { m ->
-            Mix(
-                m.id, m.kind, m.title, m.subtitle, m.images,
-                m.songs.map { Song(videoId = it.id, title = it.title, artist = it.artist, thumbnailUrl = it.art, albumName = it.album, artistId = it.artistId, albumId = it.albumId, localUri = it.uri) },
-                m.day,
-            )
+            val songs = m.songs.map { Song(videoId = it.id, title = it.title, artist = it.artist, thumbnailUrl = it.art, albumName = it.album, artistId = it.artistId, albumId = it.albumId, localUri = it.uri) }
+            // A wall of sleeves is made from the list's own songs, so one kept from before still gets all it can show.
+            val images = when (m.kind) {
+                TopPickKind.LIKES_MIX, TopPickKind.NEW_FOR_YOU -> covers(songs, 12).ifEmpty { m.images }
+                // Stored from when the artists' photos came in at their smallest size; asked again at the cover's size.
+                TopPickKind.GENRE_MIX -> m.images.map { it.artworkAt(COVER_PX) ?: it }
+                else -> m.images
+            }
+            Mix(m.id, m.kind, m.title, m.subtitle, images, songs, m.day)
         }
     }.getOrDefault(emptyList())
 }

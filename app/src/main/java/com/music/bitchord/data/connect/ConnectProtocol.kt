@@ -18,7 +18,8 @@ import kotlinx.serialization.json.doubleOrNull
  * platforms speak to the same Durable Object, so anything renamed here has to be renamed there. The
  * keep-alive is not a message: it is the bare text frame `ping`, answered by the bare text frame `pong`.
  */
-const val CONNECT_PROTOCOL = 1
+/** 2: no 3 s position heartbeat (a change, or [ConnectLimits.STATE_HEARTBEAT_MS] as drift correction); the server still accepts 1. */
+const val CONNECT_PROTOCOL = 2
 
 /** What a server will accept; clients trim to these before sending (the server drops anything over them). */
 object ConnectLimits {
@@ -33,8 +34,8 @@ object ConnectLimits {
     /** How long the room keeps a session whose active device went offline. */
     const val ACTIVE_GRACE_MS = 20_000L
 
-    /** The active device re-states its position this often while playing. */
-    const val STATE_HEARTBEAT_MS = 3_000L
+    /** The active device re-states its position this often while playing: only a drift correction, remotes extrapolate. */
+    const val STATE_HEARTBEAT_MS = 120_000L
 
     /** How much of a long queue is carried: some of what played, all of what is next, up to [MAX_QUEUE]. */
     const val BEHIND = 10

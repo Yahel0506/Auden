@@ -72,7 +72,6 @@ import com.music.bitchord.ui.player.MeshPalette
 import com.music.bitchord.ui.replay.ReplayHeroCard
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import dev.auden.library.db.AudenDb
-import dev.auden.library.spotify.SpotifyLibraryCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -244,36 +243,6 @@ fun rememberFolderItems(): List<ShelfItem> {
         ShelfItem(title = stringResource(R.string.local_music), subtitle = songs(local), thumbnailUrl = null, videoId = null, browseId = "local:all"),
     )
 }
-
-/**
- * The Spotify account's playlists as the Library's shelf items — the cache at once, refreshed behind it, so the row
- * is there when the page opens. Empty while no account is connected.
- */
-@Composable
-fun rememberSpotifyShelf(): List<ShelfItem> {
-    val context = LocalContext.current
-    val cookie by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-    var playlists by remember { mutableStateOf(SpotifyLibraryCache.playlists(context)) }
-    LaunchedEffect(cookie) {
-        if (cookie.isBlank()) return@LaunchedEffect
-        runCatching { SpotifyLibrary.playlists() }.onSuccess {
-            playlists = it
-            SpotifyLibraryCache.savePlaylists(context, it)
-        }
-    }
-    if (cookie.isBlank()) return emptyList()
-    val subtitle = stringResource(R.string.spotify)
-    return playlists.map { playlist ->
-        ShelfItem(
-            title = playlist.name,
-            subtitle = playlist.owner ?: subtitle,
-            thumbnailUrl = playlist.imageUrl,
-            videoId = null,
-            browseId = SPOTIFY_PAGE_PREFIX + playlist.id,
-        )
-    }
-}
-
 
 /** The banner's mesh, drawn from the accent: a deep base, and pools of the accent and the hues beside it. */
 private class ReplayMesh(val base: Color, val cool: Color, val lead: Color, val warm: Color, val mid: Color) {

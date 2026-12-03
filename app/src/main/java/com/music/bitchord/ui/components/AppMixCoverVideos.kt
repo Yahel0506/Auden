@@ -1,0 +1,314 @@
+package com.music.bitchord.ui.components
+
+import android.app.Activity
+import android.app.Application
+import android.app.Presentation
+import android.content.Context
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.media.ImageReader
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import android.os.Bundle
+import android.util.Log
+import android.view.Surface
+import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.music.bitchord.data.model.TopPickKind
+import com.music.bitchord.ui.screens.LocalArtworkImages
+import com.music.bitchord.ui.screens.LocalArtworkMotion
+import com.music.bitchord.ui.screens.LocalCoverClock
+import com.music.bitchord.ui.screens.MixCoverArt
+import com.music.bitchord.ui.screens.MixCoverVideos
+import com.music.bitchord.ui.screens.mixCoverPeriodMs
+import java.io.File
+import java.lang.ref.WeakReference
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.concurrent.thread
+
+private const val TAG = "MixCoverVideos"
+
+/**
+ * The generated lists' covers, filmed once and played as video.
+ *
+ * A cover is a live scene: photographs, a lens that bends what is under it, a loop moving all of it. Drawn on Home
+ * that is a shader and several layers redrawn every frame for as long as the card is up. Instead, the cover is
+ * filmed once, when its list is made: the very same composable, on a display of its own that feeds a video
+ * encoder, with its clock stepped by hand one frame at a time (so it does not take the cover's whole length to film
+ * it, and no frame is missed whatever the phone is doing). What Home plays afterwards is just the file.
+ */
+object AppMixCoverVideos : MixCoverVideos {
+    private const val WIDTH = 576
+    private const val HEIGHT = 768
+    private const val DPI = 480
+    private const val FPS = 20
+    private const val BITRATE = 1_800_000
+    private const val WARM_FRAMES = 90
+    private const val VERSION = 2
+    private const val KEEP_MS = 4L * 24 * 3600 * 1000
+
+    private lateinit var app: Application
+    private var top = WeakReference<Activity>(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val queue = Mutex()
+    private val asked = HashSet<String>()
+
+    /** Bumped each time a video lands, so the cards asking for one look again. */
+    private val landed = mutableIntStateOf(0)
+
+    fun install(application: Application) {
+        app = application
+        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) { top = WeakReference(activity) }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+    }
+
+    private fun dir() = File(app.filesDir, "mix_cover_videos").also { it.mkdirs() }
+
+    private fun fileFor(kind: TopPickKind, images: List<String>, label: String): File {
+        val key = MessageDigest.getInstance("SHA-1")
+            .digest("$VERSION|${kind.name}|$label|${images.joinToString("|")}".toByteArray())
+            .joinToString("") { "%02x".format(it) }.take(24)
+        return File(dir(), "$key.mp4")
+    }
+
+    @Composable
+    override fun urlFor(kind: TopPickKind, images: List<String>, label: String): String? {
+        if (images.isEmpty()) return null
+        val file = remember(kind, images, label) { fileFor(kind, images, label) }
+        landed.intValue // read, so a video landing asks again
+        if (file.exists()) return file.toURI().toString()
+        LaunchedEffect(file) {
+            // Not while the card is still arriving or the page is moving: let Home settle first.
+            delay(3_000)
+            enqueue(kind, images, label, file)
+        }
+        return null
+    }
+
+    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, file: File) {
+        if (!asked.add(file.name)) return
+        scope.launch {
+            queue.withLock {
+                if (file.exists()) return@withLock
+                // The display needs the app on screen; wait for it rather than film a page nobody has open.
+                while (ProcessLifecycleOwner.get().lifecycle.currentState < Lifecycle.State.RESUMED || top.get() == null) {
+                    delay(2_000)
+                }
+                val tmp = File(file.parentFile, file.name + ".tmp")
+                val ok = runCatching {
+                    withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
+                        film(top.get()!!, kind, images, label, tmp)
+                    }
+                }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
+                if (ok && tmp.renameTo(file)) {
+                    landed.intValue++
+                    prune(file)
+                } else {
+                    tmp.delete()
+                    asked.remove(file.name) // tried again the next time Home asks
+                }
+            }
+        }
+    }
+
+    private fun prune(keep: File) {
+        val limit = System.currentTimeMillis() - KEEP_MS
+        dir().listFiles()?.forEach { if (it != keep && it.lastModified() < limit) it.delete() }
+    }
+
+    private class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+        private val registry = LifecycleRegistry(this)
+        private val controller = SavedStateRegistryController.create(this)
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = controller.savedStateRegistry
+        override val viewModelStore = ViewModelStore()
+
+        init {
+            controller.performAttach()
+            controller.performRestore(null)
+            registry.currentState = Lifecycle.State.RESUMED
+        }
+
+        fun finish() {
+            registry.currentState = Lifecycle.State.DESTROYED
+            viewModelStore.clear()
+        }
+    }
+
+    private suspend fun film(host: Activity, kind: TopPickKind, images: List<String>, label: String, out: File): Boolean {
+        val frames = mixCoverPeriodMs(kind) * FPS / 1000
+        val phase = mutableFloatStateOf(0f)
+        val owner = Owner()
+
+        // The encoder: frames come in on a surface, the display below draws onto it.
+        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
+            setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+        }
+        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        val encoderSurface = encoder.createInputSurface()
+        encoder.start()
+
+        // While the scene is still loading its pictures nothing is kept: the display feeds this reader, which
+        // throws each frame away, and is pointed at the encoder only once it is warm.
+        val reader = ImageReader.newInstance(WIDTH, HEIGHT, PixelFormat.RGBA_8888, 2)
+        reader.setOnImageAvailableListener({ r -> r.acquireLatestImage()?.close() }, null)
+        val display = (app.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).createVirtualDisplay(
+            "mix-cover", WIDTH, HEIGHT, DPI, reader.surface,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY,
+        )
+        val written = AtomicInteger(0)
+        val done = CompletableDeferred<Boolean>()
+        val muxer = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val drain = thread(name = "mix-cover-drain") {
+            val info = MediaCodec.BufferInfo()
+            var track = -1
+            var ok = true
+            try {
+                loop@ while (true) {
+                    val index = encoder.dequeueOutputBuffer(info, 200_000)
+                    when {
+                        index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            track = muxer.addTrack(encoder.outputFormat)
+                            muxer.start()
+                        }
+                        index >= 0 -> {
+                            val data = encoder.getOutputBuffer(index)
+                            val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                            if (data != null && info.size > 0 && !config && track >= 0) {
+                                // Stamped by its place in the loop, not by when it was drawn.
+                                info.presentationTimeUs = written.get() * 1_000_000L / FPS
+                                data.position(info.offset)
+                                data.limit(info.offset + info.size)
+                                muxer.writeSampleData(track, data, info)
+                                written.incrementAndGet()
+                            }
+                            val end = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                            encoder.releaseOutputBuffer(index, false)
+                            if (end) break@loop
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "drain: $t")
+                ok = false
+            }
+            done.complete(ok && track >= 0)
+        }
+
+        var presentation: Presentation? = null
+        try {
+            presentation = object : Presentation(host, display.display) {
+                override fun onCreate(savedInstanceState: Bundle?) {
+                    super.onCreate(savedInstanceState)
+                    val decor = window!!.decorView
+                    decor.setViewTreeLifecycleOwner(owner)
+                    decor.setViewTreeSavedStateRegistryOwner(owner)
+                    decor.setViewTreeViewModelStoreOwner(owner)
+                    setContentView(
+                        ComposeView(context).apply {
+                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                            setContent {
+                                CompositionLocalProvider(
+                                    LocalCoverClock provides phase,
+                                    LocalArtworkMotion provides true,
+                                    LocalArtworkImages provides true,
+                                ) {
+                                    Box(Modifier.fillMaxSize()) {
+                                        // The card's own cover, without the caption's shade: that goes over the video.
+                                        MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = true, shade = false)
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
+            }.also { it.show() }
+
+            // Warm: the pictures load and the first frames settle, and nothing is kept. The clock runs through the
+            // loop's last stretch, so every one of these frames differs from the one before it.
+            repeat(WARM_FRAMES) { i ->
+                awaitFrame()
+                phase.floatValue = ((frames - WARM_FRAMES + i).mod(frames)).toFloat() / frames
+            }
+            display.surface = encoderSurface
+
+            // Filmed: one step of the clock a frame, waiting each time for the encoder to be no more than a few
+            // frames behind, so a frame is never lost to a full queue.
+            for (i in 0 until frames) {
+                awaitFrame()
+                phase.floatValue = i.toFloat() / frames
+                var waited = 0
+                while (i - written.get() > 3 && waited < 100) {
+                    delay(5)
+                    waited += 5
+                }
+            }
+            // A last frame, so the final step is not left in the encoder.
+            awaitFrame()
+            phase.floatValue = 0f
+            delay(200)
+        } finally {
+            runCatching { presentation?.dismiss() }
+            runCatching { display.release() }
+            runCatching { encoder.signalEndOfInputStream() }
+        }
+        val ok = withContext(Dispatchers.IO) { done.await() }
+        runCatching { drain.join(2_000) }
+        runCatching { encoder.stop() }
+        runCatching { encoder.release() }
+        runCatching { muxer.stop() }
+        runCatching { muxer.release() }
+        runCatching { reader.close() }
+        runCatching { encoderSurface.release() }
+        owner.finish()
+        Log.i(TAG, "filmed ${kind.name}: ${written.get()} of $frames frames, ${out.length() / 1024} KB")
+        return ok && written.get() >= frames / 2
+    }
+}

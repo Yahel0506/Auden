@@ -113,7 +113,7 @@ Please read the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE
 
 ## Credits
 
-Auden stands on [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagrasinghx and its contributors. Lyrics come from community providers including LRCLIB, Musixmatch, Genius, KuGou, Megalobiz, BetterLyrics, PaxSenix and others; the Apple-like lyrics animation is based on [am-lyrics](https://github.com/binimum/am-lyrics).
+Auden stands on [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagrasinghx and its contributors. Lyrics come from community providers including LRCLIB, Genius, KuGou, Megalobiz, BetterLyrics and others; the Apple-like lyrics animation is based on [am-lyrics](https://github.com/binimum/am-lyrics).
 
 ---
 

@@ -376,7 +376,7 @@ private fun TopPickCard(
             }
             TopPickKind.IN_LOOP, TopPickKind.GENRE_MIX, TopPickKind.NEW_FOR_YOU, TopPickKind.BECAUSE_YOU_LIKE,
             TopPickKind.REDISCOVER, TopPickKind.LIKES_MIX, TopPickKind.DEEP_CUTS, TopPickKind.ONE_YEAR_AGO -> {
-                MixCoverArt(pick.kind, pick.images, Modifier.fillMaxSize(), label = pick.title)
+                MixCoverCard(pick.kind, pick.images, pick.title, Modifier.fillMaxSize())
                 eyebrowColor = pick.kind.mixEyebrow(pick.title)
                 branded = true
             }
@@ -417,7 +417,10 @@ private fun TopPickCard(
                     .aspectRatio(1261f / 1435f),
             )
         }
-        CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart), endInset = if (onPlay != null) 64.dp else 0.dp)
+        // An artist's mix says the name on its cover, in the glass drop: the caption keeps its small line and the list's
+        // title, without the line under it.
+        val caption = if (pick.kind == TopPickKind.DEEP_CUTS) CardText(text.eyebrow, text.title, "") else text
+        CardCaption(caption, eyebrowColor, Modifier.align(Alignment.BottomStart), endInset = if (onPlay != null) 64.dp else 0.dp)
         // A generated list is something to use: its own play button, apart from the tap that opens it.
         onPlay?.let { play ->
             Box(
@@ -455,7 +458,7 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
+        if (text.title.isNotBlank()) Text(
             text = text.title,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 17.sp,
@@ -466,15 +469,6 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (text.subtitle.isNotBlank()) {
-            Text(
-                text = text.subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
-                color = Color.White.copy(alpha = 0.86f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
@@ -729,7 +723,9 @@ private const val STATION_PERIOD_MS = 9_000
  * redraw of that one canvas and never a recomposition.
  */
 @Composable
-private fun loopPhase(periodMs: Int): State<Float> {
+internal fun loopPhase(periodMs: Int): State<Float> {
+    // Being filmed for a cover video: the recorder sets the time, frame by frame.
+    LocalCoverClock.current?.let { return it }
     val phase = remember { mutableFloatStateOf(0f) }
     val running = LocalArtworkMotion.current
     val scrolling = LocalArtworkScrolling.current
@@ -767,7 +763,7 @@ private fun loopPhase(periodMs: Int): State<Float> {
  * changed. As a layer it is one texture, and a frame of the loop itself redraws
  * this canvas without re-recording the card around it.
  */
-private val RetainedArt = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+internal val RetainedArt = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
 private fun wave(phase: Float, offset: Float): Float = sin(2f * PI.toFloat() * (phase + offset))
 
@@ -1862,178 +1858,13 @@ fun TopPickKind.mixEyebrow(label: String = ""): Color = mixStyle(label).eyebrow
 /** A shape's fill: its colour lit a little at [from] and full at [to], as the discovery fan's shards are. */
 private fun shard(base: Color, from: Offset, to: Offset) = Brush.linearGradient(listOf(lerp(base, Color.White, 0.10f), base), start = from, end = to)
 
-/** In loop: discs one inside the other, lighter inward, their centres circling, so the stack seems to turn on itself. */
-@Composable
-private fun LoopDiscsArt(palette: List<Color>, focusY: Float, modifier: Modifier) {
-    val phase by loopPhase(STATION_PERIOD_MS)
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        drawRect(Brush.linearGradient(listOf(palette[0], palette[1]), Offset.Zero, Offset(w, h)))
-        val c = Offset(w / 2f, h * focusY)
-        val outer = maxOf(w, h) * 0.78f
-        val n = palette.size
-        for (i in 0 until n) {
-            val r = outer * (1f - i / (n + 0.6f))
-            val swing = outer * 0.05f * i / n
-            val a = TAU * (phase + i * 0.11f)
-            val centre = Offset(c.x + cos(a) * swing, c.y + sin(a) * swing)
-            drawCircle(shard(palette[i], Offset(centre.x - r, centre.y - r), Offset(centre.x + r, centre.y + r)), radius = r, center = centre)
-        }
-    }
-}
-
-/** Because you like: a burst of rays out of one point, two tones turning slowly round a disc at its heart. */
-@Composable
-private fun BurstArt(palette: List<Color>, focusY: Float, modifier: Modifier) {
-    val phase by loopPhase(STATION_PERIOD_MS * 2)
-    val path = remember { Path() }
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        val c = Offset(w / 2f, h * focusY)
-        drawRect(palette[1])
-        // Fifteen rays in three tones, turning three rays a loop: the loop comes back to where it began, seamless.
-        val rays = 15
-        val reach = maxOf(w, h) * 1.2f
-        val turn = phase * TAU / rays * 3f
-        for (i in 0 until rays) {
-            val a0 = turn + i * TAU / rays
-            val a1 = a0 + TAU / rays * (0.5f + 0.08f * wave(phase, i * 0.13f))
-            path.reset()
-            path.moveTo(c.x, c.y)
-            path.lineTo(c.x + cos(a0) * reach, c.y + sin(a0) * reach)
-            path.lineTo(c.x + cos(a1) * reach, c.y + sin(a1) * reach)
-            path.close()
-            val tone = palette[2 + i % 3]
-            drawPath(path, shard(tone, c, Offset(c.x + cos(a0) * reach, c.y + sin(a0) * reach)))
-        }
-        val core = minOf(w, h) * (0.20f + 0.015f * wave(phase, 0f))
-        drawCircle(palette.last(), radius = core * 1.35f, center = c)
-        drawCircle(palette[palette.size - 2], radius = core, center = c)
-    }
-}
-
-/** A genre mix: broad diagonal bands of its colours, sliding sideways at their own pace. */
-@Composable
-private fun BandsArt(palette: List<Color>, modifier: Modifier) {
-    val phase by loopPhase(STATION_PERIOD_MS * 2)
-    val path = remember { Path() }
-    val widths = floatArrayOf(0.22f, 0.12f, 0.30f, 0.16f, 0.10f, 0.26f, 0.14f)
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        drawRect(palette[0])
-        val slant = h * 0.55f
-        val cycle = widths.sum() * w
-        var x = -slant - cycle + phase * cycle
-        var i = 0
-        while (x < w + slant) {
-            val band = widths[i % widths.size] * w
-            path.reset()
-            path.moveTo(x, h)
-            path.lineTo(x + slant, 0f)
-            path.lineTo(x + slant + band, 0f)
-            path.lineTo(x + band, h)
-            path.close()
-            val tone = palette[1 + (i % widths.size) % (palette.size - 1)]
-            drawPath(path, shard(tone, Offset(x, h), Offset(x + slant + band, 0f)))
-            x += band
-            i++
-        }
-    }
-}
-
-/** Deep cuts: triangles nested downward to one point, deeper and lighter inward, their tips breathing in and out. */
-@Composable
-private fun FunnelArt(palette: List<Color>, modifier: Modifier) {
-    val phase by loopPhase(STATION_PERIOD_MS)
-    val path = remember { Path() }
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        drawRect(palette[0])
-        val n = palette.size - 1
-        for (i in 0 until n) {
-            val inset = i / n.toFloat()
-            val tip = h * (1.02f - inset * 0.42f + if (i == 0) 0f else 0.035f * wave(phase, i * 0.17f))
-            val half = w * (0.62f - inset * 0.42f)
-            path.reset()
-            path.moveTo(w / 2f - half, 0f)
-            path.lineTo(w / 2f + half, 0f)
-            path.lineTo(w / 2f, tip)
-            path.close()
-            drawPath(path, shard(palette[i + 1], Offset(w / 2f, 0f), Offset(w / 2f, tip)))
-        }
-    }
-}
-
-/** Rediscover: a setting sun behind bands of hills, the sun going down and coming back up. */
-@Composable
-private fun HorizonArt(palette: List<Color>, modifier: Modifier) {
-    val phase by loopPhase(STATION_PERIOD_MS)
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        drawRect(Brush.verticalGradient(listOf(palette[4], palette[3])))
-        val sunY = h * (0.42f + 0.08f * (0.5f - 0.5f * cos(TAU * phase)))
-        val sunR = w * 0.26f
-        drawCircle(shard(palette.last(), Offset(w / 2f - sunR, sunY - sunR), Offset(w / 2f + sunR, sunY + sunR)), radius = sunR, center = Offset(w / 2f, sunY))
-        // The hills: wide arcs rising from below, nearest and darkest last.
-        for (i in 0 until 3) {
-            val r = w * (1.05f - i * 0.12f)
-            val top = h * (0.58f + i * 0.11f) + h * 0.012f * wave(phase, i * 0.23f)
-            val cx = w * (0.30f + 0.40f * (i % 2))
-            drawCircle(shard(palette[2 - i], Offset(cx, top), Offset(cx, top + r)), radius = r, center = Offset(cx, top + r))
-        }
-    }
-}
-
-/** A turn of the mosaic every second and a half or so, whatever its size. */
-private const val MOSAIC_PERIOD_MS = 72_000
-
-/** One year ago: a mosaic of quarter circles, like the squares of a calendar, one tile turning a quarter at a time. */
-@Composable
-private fun MosaicArt(palette: List<Color>, modifier: Modifier) {
-    val phase by loopPhase(MOSAIC_PERIOD_MS)
-    Canvas(modifier.then(RetainedArt)) {
-        val w = size.width
-        val h = size.height
-        val cols = 3
-        val side = w / cols
-        val rows = kotlin.math.ceil(h / side).toInt()
-        val tiles = cols * rows
-        // Which tile is turning now, and how far; each turns four quarters a loop, so the loop wraps seamless.
-        val clock = phase * tiles * 4
-        val step = clock.toInt()
-        val turning = step % tiles
-        val f = easeInOut(clock - step)
-        for (r in 0 until rows) for (cIdx in 0 until cols) {
-            val index = r * cols + cIdx
-            val left = cIdx * side
-            val top = r * side
-            val back = palette[(index * 3 + 1) % palette.size]
-            val front = palette[(index * 5 + 4) % palette.size]
-            drawRect(back, topLeft = Offset(left, top), size = Size(side, side))
-            val done = step / tiles + if (step % tiles > index) 1 else 0
-            val quarter = (index * 7) % 4 + done + if (index == turning) f else 0f
-            rotate(quarter * 90f, Offset(left + side / 2f, top + side / 2f)) {
-                clipRect(left, top, left + side, top + side) {
-                    drawCircle(shard(front, Offset(left, top), Offset(left + side, top + side)), radius = side, center = Offset(left, top))
-                }
-            }
-        }
-    }
-}
-
 /**
- * The cover of one of the lists Auden makes each day, in the hand of the discovery station: shapes cut from a few
- * colours of one family, each lit along its length, moving slowly — discs circling for In loop, the personal station's
- * folding arrows for your likes, a turning burst for "because you like", sliding bands in the genre's colours, a funnel
- * for deep cuts, a sun setting and rising behind hills for Rediscover, a turning calendar mosaic for a year ago, the
- * discovery fan itself for new music — with the sleeves of its first songs set on it, so the cover says what is inside. The same on the big card on Home and at the head of the list's
- * page; with [captionSpace] (the card) the emblem keeps above the caption, without it (the page) it is centred.
- * [label] is the genre of a genre mix.
+ * The cover of one of the lists Auden makes each day: a quiet scene of the list's own pictures — a disc turning for In
+ * loop, three artists and a tuning needle for a genre, a wall of likes with a frame resting on one, the year behind a
+ * sleeve, an artist's photograph with their name under glass — and one piece of Liquid Glass that does a job in it.
+ * See [MixCovers]. The same on the big card on Home and at the head of the list's page; with [captionSpace] (the
+ * card) the composition keeps above the caption, without it (the page) it is centred. [label] is the genre of a
+ * genre mix, the year of a year-ago list, the artist of an artist's.
  */
 @Composable
 fun MixCoverArt(
@@ -2043,54 +1874,30 @@ fun MixCoverArt(
     label: String = "",
     motion: Boolean = LocalArtworkMotion.current,
     captionSpace: Boolean = true,
+    /** The light shade under the caption; off when the cover is being filmed and the shade goes over the video. */
+    shade: Boolean = captionSpace,
 ) {
     CompositionLocalProvider(LocalArtworkMotion provides motion) {
         BoxWithConstraints(modifier) {
-            val palette = mixPalette(kind, label)
+            val w = constraints.maxWidth.toFloat()
+            val h = constraints.maxHeight.toFloat()
             // On the card the composition's heart keeps above the caption; on the page, at the middle.
-            val focus = if (captionSpace) 0.36f else 0.5f
-            val art = Modifier.fillMaxSize()
-            when (kind) {
-                TopPickKind.NEW_FOR_YOU -> DiscoveryStationArt(art)
-                TopPickKind.LIKES_MIX -> PersonalStationArt(art)
-                TopPickKind.IN_LOOP -> LoopDiscsArt(palette, focus, art)
-                TopPickKind.BECAUSE_YOU_LIKE -> BurstArt(palette, focus, art)
-                TopPickKind.DEEP_CUTS -> FunnelArt(palette, art)
-                TopPickKind.REDISCOVER -> HorizonArt(palette, art)
-                TopPickKind.ONE_YEAR_AGO -> MosaicArt(palette, art)
-                else -> BandsArt(palette, art)
-            }
-            // A light shade under the caption, so its white reads on the lighter shapes too.
-            if (captionSpace) {
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f))))
-            }
-            // What is in it: its first songs' sleeves, overlapping — at the top left of the card, and under the emblem
-            // on the page, where the bar's buttons stand over the top corners.
-            val chip = minOf(maxWidth, maxHeight) * (if (captionSpace) 0.17f else 0.12f)
-            val chipCount = images.size.coerceAtMost(3)
-            Box(
-                if (captionSpace) {
-                    Modifier.padding(start = chip * 0.45f, top = chip * 0.45f)
-                } else {
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = maxHeight * 0.24f)
-                        .size(width = chip + chip * 0.68f * (chipCount - 1).coerceAtLeast(0), height = chip)
-                },
-            ) {
-                images.take(3).forEachIndexed { i, url ->
-                    AsyncImage(
-                        model = url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .offset(x = chip * 0.68f * i)
-                            .size(chip)
-                            .clip(CircleShape)
-                            .border(1.5.dp, Color.White, CircleShape)
-                            .background(Color.White.copy(alpha = 0.25f)),
-                    )
+            val cy = if (captionSpace) 0.40f else 0.5f
+            if (w > 0f && h > 0f) {
+                when {
+                    kind == TopPickKind.IN_LOOP -> LoopCover(images, w, h, cy)
+                    kind == TopPickKind.GENRE_MIX -> GenreCover(images, label, w, h, if (captionSpace) 0.62f else 0.78f)
+                    kind == TopPickKind.LIKES_MIX -> LikesCover(images, w, h, cy)
+                    kind == TopPickKind.ONE_YEAR_AGO -> YearCover(images, label, w, h, cy)
+                    kind.isArtistCover() -> ArtistCover(images, label, w, h, if (captionSpace) 0.50f else 0.74f)
+                    kind == TopPickKind.BECAUSE_YOU_LIKE -> BecauseCover(images, w, h, cy)
+                    kind == TopPickKind.NEW_FOR_YOU -> NewCover(images, w, h, cy)
+                    else -> LoupeCover(images, w, h, cy)
                 }
+            }
+            // A light shade under the caption, so its white reads on the lighter pictures too.
+            if (shade) {
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f))))
             }
         }
     }

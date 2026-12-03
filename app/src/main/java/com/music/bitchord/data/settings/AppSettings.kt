@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.data.canvas.SpotifyToken
+import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.EqLayout
@@ -168,6 +169,12 @@ enum class LocalMusicSort {
  */
 enum class SongSort {
     DEFAULT,
+
+    /**
+     * By the file's own track-number tag — only offered on a page whose rows
+     * carry one, which in practice means an album off the device's files.
+     */
+    TRACK_NUMBER,
     TITLE_ASC,
     TITLE_DESC,
     DATE_ADDED_ASC,
@@ -382,6 +389,9 @@ object AppSettings {
      * without Premium only costs that account the faster anonymous route.
      */
     val youtubePremiumAudio = MutableStateFlow(false)
+
+    /** Offline mode turned on by hand from the account sheet, whether or not there is a connection. See `OfflineMode`. */
+    val offlineForced = MutableStateFlow(false)
 
     /**
      * Treats addons that declare `checkValidLossless` as if a lossless output
@@ -725,9 +735,6 @@ object AppSettings {
      */
     val prioritizeSyllableSync = MutableStateFlow(false)
 
-    /** User-issued credential required by api.paxsenix.org. */
-    val paxSenixApiKey = MutableStateFlow("")
-
     /**
      * Disk budget for cached audio. [AudioCache][com.music.bitchord.playback.AudioCache] evicts past it.
      * [UNLIMITED_CACHE_LIMIT_BYTES] means no ceiling of the app's own.
@@ -765,6 +772,12 @@ object AppSettings {
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
+
+    /**
+     * List or grid for every Library section (Playlists, Artists, Albums, Podcasts), one choice for all of them so
+     * the sections look alike; a list until the listener picks the grid.
+     */
+    val librarySectionViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
 
@@ -1020,6 +1033,7 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
+        moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.YtPlaylistSync.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(
@@ -1047,6 +1061,30 @@ object AppSettings {
         if (!this::prefs.isInitialized) return
         readAll()
     }
+
+    /**
+     * Credentials ([SECRETS]) live in [authStore]'s encrypted file, not this one: this file is in Android's
+     * Auto Backup, so a scrobbler session key or the Spotify cookie kept here was copied to the cloud in plain
+     * text and came back on any phone restored from it.
+     *
+     * Older versions kept them here, so they are moved once — and also after an Auto Backup restore from such
+     * a version, which writes them back. A value already in the encrypted store wins: it is the one written since.
+     */
+    private fun moveSecretsOutOfSettings() {
+        val stale = SECRETS.filter { prefs.contains(it) }
+        if (stale.isEmpty()) return
+        stale.forEach { key ->
+            val value = prefs.getString(key, null)
+            if (!value.isNullOrEmpty() && !authStore.hasSettingSecret(key)) {
+                authStore.setSettingSecret(key, value)
+            }
+        }
+        prefs.edit().apply { stale.forEach { remove(it) } }.apply()
+    }
+
+    private fun secret(key: String): String = authStore.settingSecret(key).orEmpty()
+
+    private fun putSecret(key: String, value: String) = authStore.setSettingSecret(key, value)
 
     private fun readAll() {
         migrateSingleQuality()
@@ -1090,6 +1128,7 @@ object AppSettings {
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
+        offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         assumeLosslessOutput.value = prefs.getBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, false)
         com.music.bitchord.playback.audio.LosslessOutput.setAssumed(assumeLosslessOutput.value)
@@ -1155,7 +1194,7 @@ object AppSettings {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() })
+                RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() }, o.optLong("at", 0L))
             }
         }.getOrDefault(emptyList())
         libraryLinkOrder.value = prefs.getString(KEY_LIBRARY_LINK_ORDER, null)?.split(",")?.filter { it.isNotBlank() }.orEmpty()
@@ -1205,15 +1244,13 @@ object AppSettings {
             .split(',').mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }.toSet()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
-        paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
-        lastfmSessionKey.value = prefs.getString(KEY_LASTFM_SESSION_KEY, "").orEmpty()
-        lastfmApiKey.value = prefs.getString(KEY_LASTFM_API_KEY, "").orEmpty().ifBlank { BuildConfig.LASTFM_API_KEY }
-        lastfmSecret.value = prefs.getString(KEY_LASTFM_SECRET, "").orEmpty().ifBlank { BuildConfig.LASTFM_SECRET }
+        lastfmSessionKey.value = secret(KEY_LASTFM_SESSION_KEY)
+        lastfmApiKey.value = secret(KEY_LASTFM_API_KEY).ifBlank { BuildConfig.LASTFM_API_KEY }
+        lastfmSecret.value = secret(KEY_LASTFM_SECRET).ifBlank { BuildConfig.LASTFM_SECRET }
         lastfmEndpoint.value = prefs.getString(KEY_LASTFM_ENDPOINT, "").orEmpty()
         lastfmScrobbleEnabled.value = prefs.getBoolean(KEY_LASTFM_SCROBBLE_ENABLED, false)
         lastfmNowPlaying.value = prefs.getBoolean(KEY_LASTFM_NOW_PLAYING, false) && lastfmScrobbleEnabled.value
@@ -1222,9 +1259,9 @@ object AppSettings {
         scrobbleDelayPercent.value = prefs.getFloat(KEY_SCROBBLE_DELAY_PERCENT, 0.5f)
         scrobbleDelaySeconds.value = prefs.getInt(KEY_SCROBBLE_DELAY_SECONDS, 180)
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
-        listenBrainzToken.value = prefs.getString(KEY_LISTENBRAINZ_TOKEN, "").orEmpty()
+        listenBrainzToken.value = secret(KEY_LISTENBRAINZ_TOKEN)
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
-        spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
+        spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         spotifyAccountId.value = prefs.getString(KEY_SPOTIFY_ACCOUNT_ID, "").orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
@@ -1232,6 +1269,7 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        librarySectionViewType.value = readLibraryViewType(KEY_LIBRARY_SECTION_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
             ?: LibrarySort.DEFAULT
@@ -1439,6 +1477,11 @@ object AppSettings {
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
+    }
+
+    fun setOfflineForced(value: Boolean) {
+        offlineForced.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_FORCED, value).apply()
     }
 
     fun setYoutubePremiumAudio(value: Boolean) {
@@ -1723,17 +1766,19 @@ object AppSettings {
     }
 
     /** Puts [source] first among what was played lately, once. */
-    fun recordRecentSource(source: RecentSource) {
+    fun recordRecentSource(played: RecentSource) {
+        // Dated when it is played, so Recents can be mixed with what was saved (see LibraryOrder.recents).
+        val source = if (played.at > 0) played else played.copy(at = System.currentTimeMillis())
         // Already first with a picture, and the one it has: nothing to write. (A different one — an artist's own,
         // where a song's cover was kept before — replaces it.)
         recentSources.value.firstOrNull()?.let { first ->
-            if (first.id == source.id && first.thumbnailUrl != null && (source.thumbnailUrl == null || source.thumbnailUrl == first.thumbnailUrl)) return
+            if (first.id == source.id && first.at > 0 && source.at - first.at < 5 * 60_000L && first.thumbnailUrl != null && (source.thumbnailUrl == null || source.thumbnailUrl == first.thumbnailUrl)) return
         }
         val updated = (listOf(source) + recentSources.value.filter { it.id != source.id }).take(MAX_RECENT_SOURCES)
         recentSources.value = updated
         val array = org.json.JSONArray()
         updated.forEach { r ->
-            array.put(org.json.JSONObject().put("id", r.id).put("title", r.title).put("thumb", r.thumbnailUrl.orEmpty()))
+            array.put(org.json.JSONObject().put("id", r.id).put("title", r.title).put("thumb", r.thumbnailUrl.orEmpty()).put("at", r.at))
         }
         prefs.edit().putString(KEY_RECENT_SOURCES, array.toString()).apply()
     }
@@ -1845,12 +1890,10 @@ object AppSettings {
      */
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
-        LyricsSource.PAXSENIX,
         LyricsSource.BETTER_LYRICS,
         LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
-        LyricsSource.MUSIXMATCH,
         LyricsSource.GENIUS,
     )
 
@@ -1877,13 +1920,6 @@ object AppSettings {
     fun setPrioritizeSyllableSync(value: Boolean) {
         prioritizeSyllableSync.value = value
         prefs.edit().putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, value).apply()
-    }
-
-    fun setPaxSenixApiKey(value: String) {
-        val normalized = com.music.bitchord.data.lyrics.normalizePaxSenixApiKey(value)
-        paxSenixApiKey.value = normalized
-        prefs.edit().putString(KEY_PAXSENIX_API_KEY, normalized).apply()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(normalized)
     }
 
     /**
@@ -2022,17 +2058,20 @@ object AppSettings {
 
     fun setLastfmSessionKey(value: String) {
         lastfmSessionKey.value = value
-        prefs.edit().putString(KEY_LASTFM_SESSION_KEY, value).apply()
+        putSecret(KEY_LASTFM_SESSION_KEY, value)
+        // Disconnecting is a sign-out: the listens waiting to be delivered belong to the account that just
+        // left and must not be sent under the next one, nor left on disk for it to find.
+        if (value.isBlank()) ScrobbleRetry.clearLastFm()
     }
 
     fun setLastfmApiKey(value: String) {
         lastfmApiKey.value = value
-        prefs.edit().putString(KEY_LASTFM_API_KEY, value).apply()
+        putSecret(KEY_LASTFM_API_KEY, value)
     }
 
     fun setLastfmSecret(value: String) {
         lastfmSecret.value = value
-        prefs.edit().putString(KEY_LASTFM_SECRET, value).apply()
+        putSecret(KEY_LASTFM_SECRET, value)
     }
 
     fun setLastfmEndpoint(value: String) {
@@ -2044,7 +2083,8 @@ object AppSettings {
         spotifySpdcToken.value = value
         // Another session may be another account: the id read for the last one no longer stands.
         spotifyAccountId.value = ""
-        prefs.edit().putString(KEY_SPOTIFY_SPDC_TOKEN, value).remove(KEY_SPOTIFY_ACCOUNT_ID).apply()
+        putSecret(KEY_SPOTIFY_SPDC_TOKEN, value)
+        prefs.edit().remove(KEY_SPOTIFY_ACCOUNT_ID).apply()
         SpotifyToken.invalidate()
     }
 
@@ -2151,7 +2191,8 @@ object AppSettings {
 
     fun setListenBrainzToken(value: String) {
         listenBrainzToken.value = value
-        prefs.edit().putString(KEY_LISTENBRAINZ_TOKEN, value).apply()
+        putSecret(KEY_LISTENBRAINZ_TOKEN, value)
+        if (value.isBlank()) ScrobbleRetry.clearListenBrainz()
     }
 
     fun setListenBrainzPrimaryArtistOnly(value: Boolean) {
@@ -2272,6 +2313,11 @@ object AppSettings {
     fun setLocalMusicViewType(value: LibraryViewType) {
         localMusicViewType.value = value
         prefs.edit().putString(KEY_LOCAL_MUSIC_VIEW_TYPE, value.name).apply()
+    }
+
+    fun setLibrarySectionViewType(value: LibraryViewType) {
+        librarySectionViewType.value = value
+        prefs.edit().putString(KEY_LIBRARY_SECTION_VIEW_TYPE, value.name).apply()
     }
 
     fun setDownloadedMusicViewType(value: LibraryViewType) {
@@ -2490,7 +2536,6 @@ object AppSettings {
         KEY_LASTFM_SECRET,
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
-        KEY_PAXSENIX_API_KEY,
     )
 
     /**
@@ -2562,6 +2607,7 @@ object AppSettings {
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
+    private const val KEY_OFFLINE_FORCED = "offline_forced"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_ASSUME_LOSSLESS_OUTPUT = "assume_lossless_output"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
@@ -2646,13 +2692,13 @@ object AppSettings {
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
-    private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
     private const val KEY_SHOW_CACHE_FOLDER = "show_cache_folder"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
+    private const val KEY_LIBRARY_SECTION_VIEW_TYPE = "library_section_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
     private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
     private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
@@ -2713,4 +2759,4 @@ object AppSettings {
 
 
 /** Somewhere music was played from: its page's id, its name, and the cover of the track that was playing. */
-data class RecentSource(val id: String, val title: String, val thumbnailUrl: String?)
+data class RecentSource(val id: String, val title: String, val thumbnailUrl: String?, val at: Long = 0L)

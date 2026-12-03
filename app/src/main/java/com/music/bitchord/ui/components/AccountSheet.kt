@@ -63,12 +63,13 @@ import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.R
 import com.music.bitchord.ui.icons.SfIcons
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
  * The account sheet the profile button opens, in the manner of Apple Music's: a sheet over the page with its title
- * and a close button, and a few cards of rows on a grouped background — the account and its profile, then where the
+ * and a close button, and a few cards of rows on a grouped background — the Auden account, then where the
  * app's own things are (statistics, listening together), then the settings in the accent.
  *
  * Drawn in the page's own composition and not as a window of its own, so the alert the profile row opens is drawn
@@ -81,14 +82,9 @@ fun AccountSheet(
     /** The Auden profile's name and photo (a saved file's path or an https URL), not the YouTube Music account's. */
     accountName: String?,
     accountPhoto: String?,
-    /** Whether a YouTube Music account is connected: only then is its profile row offered. */
-    signedIn: Boolean,
-    /** The profile in use, shown at the end of its row. */
-    activeProfileName: String?,
     /** The party's code while in one, shown at the end of its row. */
     partyCode: String?,
     onAccount: () -> Unit,
-    onProfiles: () -> Unit,
     /** "Transfer your music": the way in for the other services' libraries. */
     onTransfer: () -> Unit,
     onStatistics: () -> Unit,
@@ -257,25 +253,6 @@ fun AccountSheet(
                         }
                         Chevron(secondary)
                     }
-                    if (signedIn) {
-                        Rule(rule, start = 16.dp)
-                        Row(
-                            Modifier.sheetRow(onSurface, onProfiles).padding(horizontal = 16.dp, vertical = 15.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stringResource(R.string.switch_account),
-                                modifier = Modifier.weight(1f),
-                                fontSize = 17.sp,
-                                color = onSurface,
-                            )
-                            activeProfileName?.let {
-                                Text(it, fontSize = 15.sp, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Chevron(secondary)
-                        }
-                    }
                 }
 
                 SheetCard(cardColor) {
@@ -284,6 +261,34 @@ fun AccountSheet(
                     SheetTextRow(SfIcons.ShowChart, stringResource(R.string.playback_statistics), null, onSurface, secondary, onStatistics)
                     Rule(rule, start = 56.dp)
                     SheetTextRow(SfIcons.PartyPopper, stringResource(R.string.listen_together), partyCode, onSurface, secondary, onListenTogether)
+                }
+
+                // Offline mode, in a block of its own: detected by itself, and forced here when the listener wants it.
+                SheetCard(cardColor) {
+                    val manual by dev.auden.offline.OfflineMode.manual.collectAsStateWithLifecycle()
+                    val reason by dev.auden.offline.OfflineMode.reason.collectAsStateWithLifecycle()
+                    Row(
+                        Modifier
+                            .sheetRow(onSurface) { dev.auden.offline.OfflineMode.setManual(!manual) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(SfIcons.CloudOff, null, tint = onSurface, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(16.dp))
+                        Text(
+                            text = stringResource(R.string.offline_mode),
+                            fontSize = 17.sp,
+                            color = onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        // On while offline for any reason; turning it off only ends the manual choice, since the
+                        // detected state ends by itself with the connection.
+                        IosSwitch(
+                            checked = reason != dev.auden.offline.OfflineReason.ONLINE,
+                            onCheckedChange = { dev.auden.offline.OfflineMode.setManual(it) },
+                        )
+                    }
                 }
 
                 // The version in force, large, and the way to what it brings.

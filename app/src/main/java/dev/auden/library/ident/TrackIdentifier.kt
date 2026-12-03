@@ -63,6 +63,7 @@ object TrackIdentifier {
         val app = context.applicationContext
         scope.launch {
             val db = AudenDb.get(app)
+            LocalLinks.init(app)
             val notification = JobNotification(app, NOTIFICATION_ID, app.getString(R.string.identifying_title))
             try {
                 if (retryMisses) db.tracks().resetVerdicts()
@@ -110,7 +111,7 @@ object TrackIdentifier {
         scope.launch {
             val db = AudenDb.get(app)
             val track = db.tracks().byId(trackId) ?: return@launch
-            val id = track.suggestedVideoId ?: return@launch
+            val id = track.suggestedVideoId?.takeUnless { LocalLinks.isUnlinked(it, track.localUri) } ?: return@launch
             // The file's tags are what the listener called inexact, so the suggestion
             // is queued to be offered for rewriting once the review closes.
             if (track.localUri != null) {
@@ -159,7 +160,7 @@ object TrackIdentifier {
         val now = System.currentTimeMillis()
         // 1. The id is in the name.
         val named = track.path?.let { YoutubeIdInName.extract(it.substringAfterLast('/')) }
-        if (named != null) {
+        if (named != null && !LocalLinks.isUnlinked(named, track.localUri)) {
             db.tracks().update(track.copy(videoId = named, identStatus = IdentStatus.MATCHED, identSource = IdentSource.FILE_NAME, identifiedAt = now))
             return IdentStatus.MATCHED
         }
@@ -175,7 +176,8 @@ object TrackIdentifier {
         for (query in TrackMatcher.queries(target).take(2)) {
             val found = runCatching { YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull() }.getOrNull()
                 ?.filterIsInstance<SearchResult.Track>()?.map { it.song }.orEmpty()
-            found.forEach { candidates.putIfAbsent(it.videoId, it) }
+            // A song the listener already unlinked from this file is not a candidate again.
+            found.filterNot { LocalLinks.isUnlinked(it.videoId, track.localUri) }.forEach { candidates.putIfAbsent(it.videoId, it) }
             // The first query is the precise one; a confident answer to it needs no second.
             if (artistKnown && TrackMatcher.best(candidates.values.toList(), target) != null) break
         }

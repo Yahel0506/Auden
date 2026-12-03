@@ -188,7 +188,7 @@ fun ReplayScreen(
                         }
                     }
                     item("milestones") { Milestones(summary, dark) }
-                    item("closing") { ClosingCard(summary, dark) { title, songs -> openReplayPlaylist(viewModel, title, songs) } }
+                    item("closing") { ClosingCard(summary, dark) { title, songs, banner, photo -> openReplayPlaylist(viewModel, title, songs, banner, photo) } }
                     item("habits") { Habits(summary, dark) }
                 }
             }
@@ -784,7 +784,7 @@ private fun Milestones(summary: ReplaySummary, dark: Boolean) {
 private fun ClosingCard(
     summary: ReplaySummary,
     dark: Boolean,
-    onOpenPlaylist: (String, List<Song>) -> Unit,
+    onOpenPlaylist: (String, List<Song>, ReplayBannerText, String?) -> Unit,
 ) {
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
@@ -819,7 +819,11 @@ private fun ClosingCard(
                         0f to g0, 0.4f to g1, 0.62f to g2, 1f to g3,
                     ),
                 )
-                .clickable { onOpenPlaylist(name, songs) },
+                .clickable {
+                    val artistsLine = summary.artists.take(5).joinToString(", ") { it.title } + if (summary.artists.size > 5) "…" else ""
+                    val periodLabel = label.takeIf { !allTime && summary.period != ReplayPeriod.THIS_YEAR }
+                    onOpenPlaylist(name, songs, ReplayBannerText(if (allTime) "∞" else year, periodLabel, artistsLine), photo)
+                },
         ) {
             Text(
                 stringResource(R.string.replay), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.W800,

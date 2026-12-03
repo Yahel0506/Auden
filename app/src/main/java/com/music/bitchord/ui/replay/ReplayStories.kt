@@ -36,13 +36,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +56,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import com.music.bitchord.R
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HEADER_ART_PX
@@ -261,7 +267,7 @@ fun ReplayStories(
  * edge of the screen on the exact devices most likely to be running this.
  */
 @Composable
-private fun StoryFrame(content: @Composable () -> Unit) {
+internal fun StoryFrame(content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val fitsByWidth = maxWidth / maxHeight < STORY_ASPECT
         Box(
@@ -431,7 +437,7 @@ private fun StoryChrome(
 }
 
 @Composable
-private fun Segment(fraction: Float, modifier: Modifier = Modifier) {
+internal fun Segment(fraction: Float, modifier: Modifier = Modifier) {
     Box(
         modifier
             .height(2.5.dp)
@@ -798,7 +804,7 @@ private fun RecapLine(label: String, value: String) {
 // ── Pieces ──────────────────────────────────────────────────────────────────
 
 @Composable
-private fun Cover(
+internal fun Cover(
     url: String?,
     fallbackText: String,
     size: Dp,
@@ -812,15 +818,49 @@ private fun Cover(
         .let { if (elevated) it.shadow(18.dp, shape, clip = false) else it }
         .clip(shape)
     when {
-        url != null -> AsyncImage(
+        url != null -> ReplayArtworkImage(
             model = url.artworkAt(px),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
             modifier = base,
         )
         fallbackText.isNotBlank() -> Box(base) { InitialTile(fallbackText, size, shape) }
         else -> Box(base.background(Color.White.copy(alpha = 0.10f)))
     }
+}
+
+internal val LocalReplayImageReadiness = staticCompositionLocalOf<ReplayImageReadiness?> { null }
+
+/** Tracks image requests made while one year card is rendered for sharing. */
+internal class ReplayImageReadiness {
+    val images = mutableStateListOf<State<Boolean>>()
+    val firstDraw = kotlinx.coroutines.CompletableDeferred<Unit>()
+}
+
+@Composable
+internal fun ReplayArtworkImage(model: String?, modifier: Modifier, colorFilter: ColorFilter? = null) {
+    val readiness = LocalReplayImageReadiness.current
+    val settled = if (readiness != null && model != null) {
+        remember(readiness, model) { mutableStateOf(false) }
+    } else {
+        null
+    }
+    if (readiness != null && settled != null) {
+        DisposableEffect(readiness, settled) {
+            readiness.images.add(settled)
+            onDispose { readiness.images.remove(settled) }
+        }
+    }
+    AsyncImage(
+        model = model,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        colorFilter = colorFilter,
+        modifier = modifier,
+        onState = { state ->
+            if (state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error) {
+                settled?.value = true
+            }
+        },
+    )
 }
 
 /**
@@ -895,7 +935,7 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
 }
 
 /** [this] with every colour turned [degrees] around the wheel, tone untouched. */
-private fun MeshPalette.rotated(degrees: Float): MeshPalette {
+internal fun MeshPalette.rotated(degrees: Float): MeshPalette {
     if (degrees == 0f) return this
     return MeshPalette(
         colors.map { color ->
@@ -912,7 +952,7 @@ private fun MeshPalette.rotated(degrees: Float): MeshPalette {
  * segments and the two words, measured rather than guessed at because the
  * chrome is drawn over the pager and cannot push anything down.
  */
-private val CHROME_HEIGHT = 96.dp
+internal val CHROME_HEIGHT = 96.dp
 
 /** How far down a chart a card goes. */
 private const val STORY_ROWS = 5
@@ -927,4 +967,4 @@ private const val STORY_ASPECT = 9f / 16f
 private const val PAGE_MILLIS = 14_000f
 
 /** The share of the width that means "back" — the left edge, as everywhere else. */
-private const val BACK_ZONE = 0.32f
+internal const val BACK_ZONE = 0.32f

@@ -169,6 +169,8 @@ fun HomeScreen(
     festiveLogo: Boolean = false,
     /** Tapping the festive wordmark, e.g. to bring its greeting back. */
     onFestiveLogoClick: (() -> Unit)? = null,
+    /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
+    replayYear: ReplayYearBadge? = null,
     signedIn: Boolean = true,
     onSignIn: (() -> Unit)? = null,
     /**
@@ -231,6 +233,13 @@ fun HomeScreen(
         ) {
             if (title != null) {
                 item { HomeTitle(title, festiveLogo = festiveLogo, onFestiveLogoClick = onFestiveLogoClick) }
+            }
+            // The year story's banner, right under the name and over everything else, from the first of December
+            // to the thirty-first. It plays on through a scroll: it is a video, not a drawing to keep up.
+            if (replayYear != null) {
+                item(key = "replay-year-banner") {
+                    ReplayYearBanner(replayYear, motion = LocalArtworkMotion.current)
+                }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -516,6 +525,7 @@ private fun HomeTitle(
     modifier: Modifier = Modifier,
     festiveLogo: Boolean = false,
     onFestiveLogoClick: (() -> Unit)? = null,
+    replayYear: ReplayYearBadge? = null,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
@@ -555,6 +565,12 @@ private fun HomeTitle(
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
+            // The year story's button right after the name, when there is a year to tell. Sized off the
+            // wordmark so the two keep their proportion under the system font scale.
+            if (replayYear != null) {
+                Spacer(Modifier.width(14.dp))
+                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+            }
         }
         // "Listen now" is hidden for now; the wordmark above stays.
         // Text(

@@ -335,4 +335,16 @@
     <string name="top_pick_deep_cuts_sub">What you haven’t heard from them yet</string>
     <string name="top_pick_one_year_ago">One year ago</string>
     <string name="top_pick_one_year_ago_sub">What you played this week in %1$s</string>
+    <string name="best_part">Best Part</string>
+    <string name="best_part_description">Skip to the best part</string>
+    <string name="mixes_yours">Your Mixes</string>
+    <string name="mixes_none">No mixes yet. Keep listening and YouTube Music will make some for you.</string>
+    <string name="queue_selected_count">%1$d selected</string>
+    <string name="queue_select_all">Select all</string>
+    <string name="queue_select">Select</string>
+    <string name="queue_close_selection">Close selection mode</string>
+    <string name="queue_add_to_playlist">Playlist</string>
+    <string name="queue_download">Download</string>
+    <string name="queue_selection_remove">Remove</string>
+    <string name="queue_add_all_to_playlist">Add all to playlist</string>
 </resources>

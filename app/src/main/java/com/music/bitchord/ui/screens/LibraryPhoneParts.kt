@@ -69,7 +69,7 @@ fun libraryLinks(
         onClick = onClick,
     )
     // The Library is Auden's own: each section holds what is on this device or was brought over with "Transfer
-    // your music", never what an account holds live. Where an item came from is told by its logo.
+    // your music", never what an account holds live. Nothing carries a mark of where it came from.
     val followed by dev.auden.library.FollowedArtists.items(androidx.compose.ui.platform.LocalContext.current)
         .collectAsStateWithLifecycle(emptyList())
     val artistItems = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
@@ -77,7 +77,8 @@ fun libraryLinks(
     fun sectionRow(id: String, title: String, icon: ImageVector, items: List<ShelfItem>, always: Boolean = false): LibraryLink? {
         // One row per list, however many sources hold it: Mis favoritas comes both as the device's liked list and as one
         // of its offline playlists, and a list keyed twice is a crash the moment it scrolls into view.
-        val ordered = items.distinctBy { it.browseId ?: it.title }
+        // Every section runs from the newest to the oldest (see LibraryOrder).
+        val ordered = dev.auden.library.LibraryOrder.newestFirst(items.distinctBy { it.browseId ?: it.title })
         if (ordered.isEmpty() && !always) return null
         val section = com.music.bitchord.data.model.HomeShelf(title, ordered)
         return action(id, title, icon) { onOpenShelf(section) }
@@ -129,6 +130,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
             thumbnailUrl = null,
             videoId = null,
             browseId = com.music.bitchord.data.OfflinePlaylists.PREFIX + com.music.bitchord.data.OfflinePlaylists.LIKED_ID,
+            addedAt = dev.auden.library.LibraryOrder.ALWAYS_FIRST,
         ),
     )
     return favorites + downloadedReleases.map { release ->
@@ -172,9 +174,6 @@ fun deviceFolderCoverGlyph(browseId: String?): ImageVector? = when (browseId) {
     com.music.bitchord.data.smb.SmbConfig.BROWSE_ID -> SfIcons.NetworkGlyph
     else -> null
 }
-
-/** The Library row that opens the connected Spotify account; handled by the app, not a browse page. */
-const val SPOTIFY_BROWSE_ID = "app:spotify"
 
 /** The Cached songs folder's page id — one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"

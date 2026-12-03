@@ -112,6 +112,7 @@ class MonochromeSource(
         limit: Int,
         waitForAll: Boolean,
         request: StreamRequest?,
+        target: TrackMatcher.Target?,
     ): List<Song> {
         val base = MonochromeServer.url ?: return emptyList()
         if (System.currentTimeMillis() < quietUntilMs) return emptyList()

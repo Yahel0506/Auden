@@ -29,8 +29,11 @@ object AppleArtistGenres {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Answers from an earlier process, misses (empty) included. */
-    fun seed(genres: Map<String, String>) = genres.forEach { (k, v) -> known.putIfAbsent(k, v) }
+    /**
+     * Answers from an earlier process. Empty ones are left out: a build that could not reach Apple once wrote every
+     * artist down as having no genre, and that stuck for good, so no genre mix could ever be made.
+     */
+    fun seed(genres: Map<String, String>) = genres.forEach { (k, v) -> if (v.isNotEmpty()) known.putIfAbsent(k, v) }
 
     /** Everything known now, for [seed] next time. */
     fun snapshot(): Map<String, String> = HashMap(known)
@@ -40,8 +43,9 @@ object AppleArtistGenres {
         val key = AppleCatalogue.matchKey(artistName)
         if (key.isEmpty()) return null
         known[key]?.let { return it.ifEmpty { null } }
+        // Null is a failed request (offline, refused, slow): not remembered. "" is Apple answering without that artist.
         val found = withContext(Dispatchers.IO) {
-            runCatching { lookup(artistName, key) }.getOrElse { return@withContext null } ?: ""
+            runCatching { lookup(artistName, key) }.onFailure { println("AppleArtistGenres: $artistName failed: $it") }.getOrNull()
         } ?: return null
         known[key] = found
         return found.ifEmpty { null }
@@ -51,14 +55,14 @@ object AppleArtistGenres {
         val locale = Locale.getDefault()
         val country = locale.country.ifBlank { "US" }.lowercase(Locale.ROOT)
         val url = "https://itunes.apple.com/search?term=${URLEncoder.encode(artistName, "UTF-8")}" +
-            "&entity=musicArtist&limit=5&country=$country&lang=${locale.language}_${country}"
+            "&entity=musicArtist&limit=5&country=$country"
         val body = client.newCall(Request.Builder().url(url).header("User-Agent", "Auden/2 (Android)").build())
-            .execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return null
+            .execute().use { if (it.isSuccessful) it.body?.string() else { println("AppleArtistGenres: HTTP ${it.code} for $artistName"); null } } ?: return null
         val results = json.parseToJsonElement(body).jsonObject["results"]?.jsonArray ?: return null
         return results.asSequence()
             .map { it.jsonObject }
             .firstOrNull { AppleCatalogue.matchKey(it["artistName"]?.jsonPrimitive?.content.orEmpty()) == key }
             ?.get("primaryGenreName")?.jsonPrimitive?.content
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() } ?: ""
     }
 }

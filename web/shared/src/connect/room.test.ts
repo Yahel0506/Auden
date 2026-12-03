@@ -134,6 +134,47 @@ describe('the room', () => {
   });
 });
 
+describe('fewer writes and frames', () => {
+  it('still welcomes a protocol 1 client', () => {
+    const w = world();
+    w.online.add('old');
+    const step = onHello(w.room, { type: 'hello', v: 1, device: dev('old') }, w.online, 0);
+    expect(step.reject).toBeUndefined();
+  });
+
+  it('a heartbeat that only moved the playhead is neither stored nor relayed', () => {
+    const w = world();
+    w.join('phone');
+    w.join('web');
+    w.send('phone', { type: 'claim', state: state({ positionMs: 1000 }) }, 1000);
+    const before = w.room;
+    const step = w.send('phone', { type: 'state', state: state({ positionMs: 4000 }) }, 4000);
+    expect(step.out).toEqual([]);
+    expect(step.room).toBe(before);
+  });
+
+  it('a pause, a seek, a new song or a new queue still go through', () => {
+    const w = world();
+    w.join('phone');
+    w.send('phone', { type: 'claim', state: state({ positionMs: 1000 }) }, 1000);
+    expect(w.send('phone', { type: 'state', state: state({ positionMs: 3000, isPlaying: false }) }, 3000).out).toHaveLength(1);
+    const seek = w.send('phone', { type: 'state', state: state({ positionMs: 90_000, isPlaying: false }) }, 4000);
+    expect(seek.room.state?.positionMs).toBe(90_000);
+    const song = w.send('phone', { type: 'state', state: state({ index: 1, positionMs: 0, isPlaying: false }) }, 5000);
+    expect(song.room.state?.index).toBe(1);
+    const q = state({ index: 1, positionMs: 0, isPlaying: false });
+    q.queue = [...q.queue, { videoId: 'ccccccccccc', title: 'C', artist: 'X' }];
+    expect(w.send('phone', { type: 'state', state: q }, 6000).room.state?.queue).toHaveLength(3);
+  });
+
+  it('a repeated hello of the same device writes nothing', () => {
+    const w = world();
+    w.join('phone');
+    const before = w.room;
+    expect(w.join('phone', 5).room).toBe(before);
+  });
+});
+
 describe('parseClientMessage', () => {
   it('accepts a good state and rejects limits and garbage', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'state', state: state() }))).not.toBeNull();

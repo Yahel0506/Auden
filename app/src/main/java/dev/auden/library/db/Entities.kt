@@ -1,5 +1,6 @@
 package dev.auden.library.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -102,6 +103,12 @@ data class PlaylistEntity(
     val sourceId: String? = null,
     /** The cover of the cloud page this was saved from (a Spotify playlist's own image, say), if it had one. */
     val coverUrl: String? = null,
+    /**
+     * What the list is in Auden's own library: `PLAYLIST` or `ALBUM` (see `dev.auden.library.LibraryKind`). Stored,
+     * not read off [sourceId] each time, so an album stays an album whatever its source id looks like and the
+     * source is only a hidden hint for refreshing.
+     */
+    @ColumnInfo(defaultValue = "'PLAYLIST'") val kind: String = "PLAYLIST",
 )
 
 /**

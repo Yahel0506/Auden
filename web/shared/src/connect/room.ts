@@ -2,6 +2,8 @@ import {
   ACTIVE_GRACE_MS,
   CONNECT_PROTOCOL,
   MAX_DEVICES,
+  MIN_CONNECT_PROTOCOL,
+  POSITION_DRIFT_MS,
   type ClientMessage,
   type ConnectDevice,
   type DeviceEntry,
@@ -50,7 +52,7 @@ const devicesFrame = (room: RoomState, online: ReadonlySet<string>, serverMs: nu
 /** A device connected and said hello (its socket is already in [online]). */
 export function onHello(room: RoomState, msg: Extract<ClientMessage, { type: 'hello' }>, online: ReadonlySet<string>, now: number): Step {
   const id = msg.device.deviceId;
-  if (msg.v !== CONNECT_PROTOCOL) return { room, out: [{ to: id, message: { type: 'error', code: 'protocol' } }], reject: id };
+  if (!(msg.v >= MIN_CONNECT_PROTOCOL && msg.v <= CONNECT_PROTOCOL)) return { room, out: [{ to: id, message: { type: 'error', code: 'protocol' } }], reject: id };
   if (!room.devices[id] && Object.keys(room.devices).length >= MAX_DEVICES) {
     // The room is full of devices that are not online: forget the stale ones first.
     const stale = Object.keys(room.devices).filter((d) => !online.has(d) && d !== room.activeDeviceId);
@@ -59,11 +61,11 @@ export function onHello(room: RoomState, msg: Extract<ClientMessage, { type: 'he
     delete devices[stale[0]!];
     room = { ...room, devices };
   }
-  const next: RoomState = {
-    ...room,
-    devices: { ...room.devices, [id]: msg.device },
-    activeLostAtMs: room.activeDeviceId === id ? null : room.activeLostAtMs,
-  };
+  const known = room.devices[id];
+  const activeLostAtMs = room.activeDeviceId === id ? null : room.activeLostAtMs;
+  // Nothing to remember when the device is already listed as it is: the same object tells the server not to write.
+  const same = known && known.name === msg.device.name && known.platform === msg.device.platform && activeLostAtMs === room.activeLostAtMs;
+  const next: RoomState = same ? room : { ...room, devices: { ...room.devices, [id]: msg.device }, activeLostAtMs };
   return {
     room: next,
     out: [
@@ -111,6 +113,9 @@ export function onMessage(room: RoomState, from: string, msg: ClientMessage, onl
     case 'state': {
       // Only the active device speaks for the session; a stale one is told it is a remote now.
       if (from !== room.activeDeviceId) return { room, out: [{ to: from, message: { type: 'release', serverMs: now, to: room.activeDeviceId } }] };
+      // A heartbeat that says what the room already knows (same everything, position where the clock puts it) is
+      // neither stored nor relayed: remotes extrapolate it themselves.
+      if (room.state && room.activeLostAtMs === null && sameSession(room.state, msg.state, positionAt(room.state, room.stateServerMs, now))) return { room, out: [] };
       const next = { ...room, state: msg.state, stateServerMs: now, activeLostAtMs: null };
       return { room: next, out: [{ all: true, except: from, message: { type: 'state', serverMs: now, from, state: msg.state } }] };
     }
@@ -149,4 +154,15 @@ export function onMessage(room: RoomState, from: string, msg: ClientMessage, onl
 /** Where the song is at [now], given the state sent at [stateServerMs]. */
 export function positionAt(state: PlaybackState, stateServerMs: number, now: number): number {
   return state.positionMs + (state.isPlaying ? Math.max(0, now - stateServerMs) : 0);
+}
+
+/** [b] is [a] with only the playhead moved the way time moves it (within POSITION_DRIFT_MS of [expectedMs]). */
+export function sameSession(a: PlaybackState, b: PlaybackState, expectedMs: number): boolean {
+  if (a.index !== b.index || a.isPlaying !== b.isPlaying || a.shuffle !== b.shuffle || a.repeat !== b.repeat) return false;
+  if (Math.abs(a.volume - b.volume) > 0.004) return false;
+  if (Math.abs(b.positionMs - expectedMs) > POSITION_DRIFT_MS) return false;
+  if (a.queue.length !== b.queue.length) return false;
+  for (let i = 0; i < a.queue.length; i++) if (a.queue[i]!.videoId !== b.queue[i]!.videoId) return false;
+  const ao = a.order ?? [], bo = b.order ?? [];
+  return ao.length === bo.length && ao.every((v, i) => v === bo[i]);
 }

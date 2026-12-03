@@ -651,6 +651,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
+            if (dev.auden.offline.OfflineMode.isOffline) {
+                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked.
+                _lyrics.value = null
+                _lyricsSource.value = null
+                _lyricsChecked.value = true
+                lyricsFor = null
+                return@launch
+            }
             val found = LyricsRepository.lyrics(
                 videoId, title, artist, durationMs, album, sources,
                 AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
@@ -706,6 +714,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         source: LyricsSource,
     ) {
         if (manualLyricsJobs[source]?.isActive == true) return
+        if (dev.auden.offline.OfflineMode.isOffline) return
         manualLyricsJobs[source] = viewModelScope.launch {
             LyricsRepository.lyrics(
                 videoId = request.videoId,
@@ -2134,7 +2143,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadHome() {
-        if (!remoteFeedEnabled) {
+        if (!remoteFeedEnabled || dev.auden.offline.OfflineMode.isOffline) {
             // The phone's Home is the device's own: no feed is read from YouTube Music or any account.
             homeContinuation = null
             _homePendingShelves.value = 0
@@ -2258,7 +2267,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
-        if (!remoteFeedEnabled) {
+        if (!remoteFeedEnabled || dev.auden.offline.OfflineMode.isOffline) {
             refreshLocalHome()
             if (topPicksJob?.isActive != true) loadTopPicks(identity, rebuild = false)
             loadTasteShelves()
@@ -2306,7 +2315,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadLibrary() {
-        if (!_signedIn.value) return
+        // Offline the Library is what is on the device; the account's own is read again on reconnecting.
+        if (!_signedIn.value || dev.auden.offline.OfflineMode.isOffline) return
         val identity = listenerKey()
         _library.value = UiState.Loading
         viewModelScope.launch { fetchLibrary(identity) }
@@ -3392,28 +3402,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 else page.copy(songs = UiState.Success(songs.map { if (it.spotifyId == spotifyId) fixed else it }))
             }
             dev.auden.library.LocalPlaylists.replaceSpotifyMatch(spotifyId, fixed)
-        }
-    }
-
-    /** Opens the YouTube Music album that is [album], or says there is none. */
-    fun openSpotifyAlbum(album: com.music.bitchord.data.spotify.SpotifyAlbum, onMissing: () -> Unit) {
-        viewModelScope.launch {
-            val found = bestBrowseMatch(
-                query = "${album.name} ${album.artist}", filter = SearchFilter.ALBUMS,
-                title = album.name, credit = album.artist, type = BrowseType.ALBUM,
-            )
-            if (found == null) onMissing() else openDetail(found.browseId, found.title, found.subtitle, found.thumbnailUrl, BrowseType.ALBUM)
-        }
-    }
-
-    /** Opens the YouTube Music artist that is [artist], or says there is none. */
-    fun openSpotifyArtist(artist: com.music.bitchord.data.spotify.SpotifyArtist, onMissing: () -> Unit) {
-        viewModelScope.launch {
-            val found = bestBrowseMatch(
-                query = artist.name, filter = SearchFilter.ARTISTS,
-                title = artist.name, credit = null, type = BrowseType.ARTIST,
-            )
-            if (found == null) onMissing() else openDetail(found.browseId, found.title, found.subtitle, found.thumbnailUrl, BrowseType.ARTIST)
         }
     }
 
