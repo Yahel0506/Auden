@@ -275,20 +275,12 @@ fun AccountSheet(
                     ) {
                         Icon(SfIcons.CloudOff, null, tint = onSurface, modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.offline_mode), fontSize = 17.sp, color = onSurface)
-                            Text(
-                                when (reason) {
-                                    dev.auden.offline.OfflineReason.ONLINE -> stringResource(R.string.offline_mode_subtitle)
-                                    dev.auden.offline.OfflineReason.MANUAL -> stringResource(R.string.offline_status_manual)
-                                    dev.auden.offline.OfflineReason.NO_NETWORK -> stringResource(R.string.offline_status_no_network)
-                                    dev.auden.offline.OfflineReason.UNREACHABLE -> stringResource(R.string.offline_status_unreachable)
-                                },
-                                fontSize = 13.sp,
-                                lineHeight = 17.sp,
-                                color = secondary,
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.offline_mode),
+                            fontSize = 17.sp,
+                            color = onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
                         Spacer(Modifier.width(12.dp))
                         // On while offline for any reason; turning it off only ends the manual choice, since the
                         // detected state ends by itself with the connection.
