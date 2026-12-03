@@ -376,7 +376,7 @@ private fun TopPickCard(
             }
             TopPickKind.IN_LOOP, TopPickKind.GENRE_MIX, TopPickKind.NEW_FOR_YOU, TopPickKind.BECAUSE_YOU_LIKE,
             TopPickKind.REDISCOVER, TopPickKind.LIKES_MIX, TopPickKind.DEEP_CUTS, TopPickKind.ONE_YEAR_AGO -> {
-                MixCoverArt(pick.kind, pick.images, Modifier.fillMaxSize(), label = pick.title)
+                MixCoverCard(pick.kind, pick.images, pick.title, Modifier.fillMaxSize())
                 eyebrowColor = pick.kind.mixEyebrow(pick.title)
                 branded = true
             }
@@ -417,7 +417,10 @@ private fun TopPickCard(
                     .aspectRatio(1261f / 1435f),
             )
         }
-        CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart), endInset = if (onPlay != null) 64.dp else 0.dp)
+        // An artist's mix says the name on its cover, in the glass drop: the caption keeps its small line and the list's
+        // title, without the line under it.
+        val caption = if (pick.kind == TopPickKind.DEEP_CUTS) CardText(text.eyebrow, text.title, "") else text
+        CardCaption(caption, eyebrowColor, Modifier.align(Alignment.BottomStart), endInset = if (onPlay != null) 64.dp else 0.dp)
         // A generated list is something to use: its own play button, apart from the tap that opens it.
         onPlay?.let { play ->
             Box(
@@ -455,7 +458,7 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
+        if (text.title.isNotBlank()) Text(
             text = text.title,
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 17.sp,
@@ -466,15 +469,6 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (text.subtitle.isNotBlank()) {
-            Text(
-                text = text.subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
-                color = Color.White.copy(alpha = 0.86f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
@@ -730,6 +724,8 @@ private const val STATION_PERIOD_MS = 9_000
  */
 @Composable
 internal fun loopPhase(periodMs: Int): State<Float> {
+    // Being filmed for a cover video: the recorder sets the time, frame by frame.
+    LocalCoverClock.current?.let { return it }
     val phase = remember { mutableFloatStateOf(0f) }
     val running = LocalArtworkMotion.current
     val scrolling = LocalArtworkScrolling.current
@@ -1878,6 +1874,8 @@ fun MixCoverArt(
     label: String = "",
     motion: Boolean = LocalArtworkMotion.current,
     captionSpace: Boolean = true,
+    /** The light shade under the caption; off when the cover is being filmed and the shade goes over the video. */
+    shade: Boolean = captionSpace,
 ) {
     CompositionLocalProvider(LocalArtworkMotion provides motion) {
         BoxWithConstraints(modifier) {
@@ -1891,15 +1889,15 @@ fun MixCoverArt(
                     kind == TopPickKind.GENRE_MIX -> GenreCover(images, label, w, h, if (captionSpace) 0.62f else 0.78f)
                     kind == TopPickKind.LIKES_MIX -> LikesCover(images, w, h, cy)
                     kind == TopPickKind.ONE_YEAR_AGO -> YearCover(images, label, w, h, cy)
-                    kind.isArtistCover() -> ArtistCover(images, label, w, h, if (captionSpace) 0.58f else 0.74f)
+                    kind.isArtistCover() -> ArtistCover(images, label, w, h, if (captionSpace) 0.50f else 0.74f)
                     kind == TopPickKind.BECAUSE_YOU_LIKE -> BecauseCover(images, w, h, cy)
                     kind == TopPickKind.NEW_FOR_YOU -> NewCover(images, w, h, cy)
                     else -> LoupeCover(images, w, h, cy)
                 }
             }
             // A light shade under the caption, so its white reads on the lighter pictures too.
-            if (captionSpace) {
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f))))
+            if (shade) {
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f))))
             }
         }
     }

@@ -256,7 +256,12 @@ internal fun AndroidCanvasArtworkPlayer(
             // see that object's doc for why this matters far more here than
             // it would for a clip played once.
             .setMediaSourceFactory(
-                DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),
+                // A cover video made on this phone is a file: read as it is, not through the network cache.
+                if (canvas.url.startsWith("file:")) {
+                    DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
+                } else {
+                    DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client)))
+                },
             )
             .build()
             .apply {
