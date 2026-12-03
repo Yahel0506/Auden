@@ -177,6 +177,10 @@ import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.FolderCover
 import com.music.bitchord.ui.components.folderCoverStyle
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import com.music.bitchord.ui.theme.ArtworkKeyColors
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.NUMBERED_ROW_DIVIDER_INSET
 import com.music.bitchord.ui.components.RowMoreButton
@@ -456,11 +460,16 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
+    // One of the lists made each day: its cover is made of its own pictures, so the page is tinted, and its cover
+    // carried on below it, from the first of them — the sleeve or the photograph the cover is built on.
+    val isMix = remember(page.browseId) { com.music.bitchord.ui.screens.mixKindOf(page.browseId) != null }
+    // The page is tinted by, and its cover carried on from, the playlist's own cover as drawn at the top of the page,
+    // never by one of the albums inside it: a small copy of that cover, read off the screen as it plays.
+    var mixFrame by remember(page.browseId) { mutableStateOf<ImageBitmap?>(null) }
+    val mixKeyColors = remember(mixFrame == null) { mixFrame?.let(::coverKeyColors) }
     val palette = rememberArtworkPalette(
-        imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
-        // One of the lists made each day has a cover that is drawn, not a picture: its own colours tint the page.
-        keyColors = appleArt?.keyColors() ?: com.music.bitchord.ui.screens.mixKindOf(page.browseId)?.mixStyle(dev.auden.home.GeneratedMixes.get(page.browseId)?.title.orEmpty())
-            ?.let { com.music.bitchord.ui.theme.ArtworkKeyColors(it.bottom, it.accent) },
+        imageUrl = if (isMix) null else appleArt?.heroUrl ?: page.thumbnailUrl,
+        keyColors = appleArt?.keyColors() ?: mixKeyColors,
     )
 
     // Narrowing the running order in place — the release equivalent of the
@@ -601,10 +610,10 @@ fun DetailScreen(
                         else -> topBarContentPadding() + sleeveSize
                     }
                     CoverContinuation(
-                        imageUrl = if (isArtist) appleArt?.heroUrl ?: page.thumbnailUrl else page.thumbnailUrl,
-                        canvasFrame = artistCanvasFrame,
-                        folderId = page.browseId.takeIf { page.thumbnailUrl == null && !isArtist },
-                        gradient = com.music.bitchord.ui.screens.mixKindOf(page.browseId)?.mixStyle(dev.auden.home.GeneratedMixes.get(page.browseId)?.title.orEmpty())?.let { it.top to it.bottom },
+                        imageUrl = if (isMix) null else if (isArtist) appleArt?.heroUrl ?: page.thumbnailUrl else page.thumbnailUrl,
+                        canvasFrame = if (isMix) mixFrame else artistCanvasFrame,
+                        folderId = page.browseId.takeIf { page.thumbnailUrl == null && !isMix && !isArtist },
+                        gradient = null,
                         seam = continuationSeam,
                         length = maxHeight * COVER_CONTINUATION_LENGTH,
                         pageColor = pageColor,
@@ -661,6 +670,7 @@ fun DetailScreen(
                         savedOnDevice = savedOnDevice,
                         savingOnDevice = savingOnDevice,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                        onMixFrame = { mixFrame = it },
                     )
                 }
             }
@@ -988,6 +998,8 @@ private fun ReleaseHeader(
     savingOnDevice: Boolean,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
+    /** A list made each day hands up a small copy of its cover as it plays: what the page is tinted by. */
+    onMixFrame: (ImageBitmap) -> Unit = {},
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Every row on a release carries the same credit — see [pageCredit] — so
@@ -1050,9 +1062,7 @@ private fun ReleaseHeader(
                         )
                     }
                 if (mixCover && mixKind != null) {
-                    com.music.bitchord.ui.screens.MixCoverArt(
-                        mixKind, mix?.images.orEmpty(), modifier = dissolve, label = mix?.title.orEmpty(), motion = true, captionSpace = false,
-                    )
+                    CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), dissolve, onMixFrame)
                 } else if (folderCover) {
                     FolderCover(browseId = page.browseId, modifier = dissolve)
                 } else {
@@ -1110,9 +1120,7 @@ private fun ReleaseHeader(
             )
             // One of the lists Auden makes each day: the same moving cover its card on Home has.
             if (mixKind != null) {
-                com.music.bitchord.ui.screens.MixCoverArt(
-                    mixKind, mix?.images.orEmpty(), Modifier.matchParentSize(), label = mix?.title.orEmpty(), motion = true, captionSpace = false,
-                )
+                CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), Modifier.matchParentSize(), onMixFrame)
             }
             // Animated cover art, inside the same frame. Always running:
             // unlike the player's sleeve there is no transport here to follow,
@@ -2835,4 +2843,64 @@ private fun List<Song>.playtime(): String? {
         minutes < 60 -> stringResource(R.string.minutes_short, minutes.toInt())
         else -> stringResource(R.string.hours_minutes_short, (minutes / 60).toInt(), (minutes % 60).toInt())
     }
+}
+
+
+/**
+ * A generated list's cover on its page — the moving one its card has — and, as it plays, a 64 px copy of it handed to
+ * [onFrame]: the page's colour and the blur its cover dissolves into are read from this copy, so they belong to the
+ * playlist's cover and not to any one album inside it.
+ */
+@Composable
+private fun CapturedMixCover(
+    kind: com.music.bitchord.data.model.TopPickKind,
+    images: List<String>,
+    label: String,
+    modifier: Modifier,
+    onFrame: (ImageBitmap) -> Unit,
+) {
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val current by androidx.compose.runtime.rememberUpdatedState(onFrame)
+    LaunchedEffect(layer) {
+        // Once its pictures are in, then now and again: the cover moves, and its colours with it.
+        kotlinx.coroutines.delay(900)
+        while (true) {
+            runCatching {
+                val full = layer.toImageBitmap().asAndroidBitmap()
+                val soft = full.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                val small = android.graphics.Bitmap.createScaledBitmap(soft, FOLDER_MESH_PX, FOLDER_MESH_PX, true)
+                current(small.asImageBitmap())
+            }
+            kotlinx.coroutines.delay(3_000)
+        }
+    }
+    Box(
+        modifier.drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            drawLayer(layer)
+        },
+    ) {
+        com.music.bitchord.ui.screens.MixCoverArt(
+            kind, images, Modifier.fillMaxSize(), label = label, motion = true, captionSpace = false,
+        )
+    }
+}
+
+/** The colours a page takes from a cover's small copy: what it is mostly made of, and its liveliest note. */
+private fun coverKeyColors(frame: ImageBitmap): ArtworkKeyColors {
+    val bitmap = frame.asAndroidBitmap()
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    var r = 0L; var g = 0L; var b = 0L
+    var best = 0f
+    var accent = Color.White
+    val hsv = FloatArray(3)
+    for (px in pixels) {
+        r += android.graphics.Color.red(px); g += android.graphics.Color.green(px); b += android.graphics.Color.blue(px)
+        android.graphics.Color.colorToHSV(px, hsv)
+        val score = hsv[1] * hsv[2]
+        if (score > best) { best = score; accent = Color(px) }
+    }
+    val n = pixels.size.coerceAtLeast(1)
+    return ArtworkKeyColors(background = Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), accent = accent)
 }

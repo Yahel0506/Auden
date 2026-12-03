@@ -4589,8 +4589,9 @@ private fun BitChordApp(
                 // HOME_TITLE_LIFT, and at rest the fade washed it out. It is held
                 // off the same way, from the first pixel of scroll rather than
                 // partway through, since the wordmark is the top of its heading.
+                // Held off the same way on a playlist's or an album's page, whose cover runs up under the bar too.
                 val artistListState = detail
-                    ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
+                    ?.takeIf { isDetailVisible && (it.type == BrowseType.ARTIST || it.type == BrowseType.PLAYLIST || it.type == BrowseType.ALBUM) }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 // The four main tabs carry their title in the list, level with the account pill: the top fade
                 // is held off until that list scrolls, so the title is crisp at rest.

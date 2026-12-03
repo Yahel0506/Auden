@@ -12,6 +12,11 @@
 - **Audio honesto.** Las fuentes de 16 bits se mantienen exactas en salidas de 16 bits, el limitador atrapa los picos del crossfade y del eco, el Bluetooth con códec con pérdida nunca se llama lossless y el flujo informa solo de lo que se midió. LDAC, LHDC, aptX Lossless y Samsung UHQ mantienen funcionando los addons que piden salida lossless.
 - **La reproducción entre dispositivos es mucho más ligera.** Connect envía un estado solo cuando algo cambia de verdad y el servidor descarta los repetidos, así que una sala cuesta una fracción de las peticiones de antes.
 
+- **Portadas para las listas que hace Auden.** Cada lista hecha para ti — En loop, Música nueva para ti, Mix de tus me gusta, Porque te gusta, Mix de género, A fondo — tiene su propia portada Liquid Glass, y también las listas de Replay, que toman su banner. Cada una se filma una vez como un video corto cuando se hace su lista y se reproduce como tal, así que Inicio ya no las dibuja en vivo, y siguen moviéndose mientras haces scroll.
+- **Los colores de la propia portada.** La página de una lista se tiñe, y su portada se disuelve en la página, desde la portada de la lista y no desde un álbum de los que contiene.
+- **En loop cambia en cada arranque,** y también el orden de las Selecciones recomendadas.
+- **Vuelve el mix de género:** la búsqueda de géneros ya no falla en teléfonos en español (EE. UU.) y las fotos de los artistas en su portada ya no son diminutas.
+
 ## Biblioteca
 
 - **Una biblioteca propia.** Lo que guardas, venga de YouTube Music, Spotify, un enlace o un archivo, se guarda en Auden como álbum, playlist o artista propio, sin marca de dónde vino. Toda lista importada conserva "Actualizar desde la fuente" en su menú.

@@ -12,6 +12,11 @@
 - **Honest audio.** 16-bit sources stay bit-exact on 16-bit outputs, the limiter catches crossfade and echo peaks, Bluetooth with a lossy codec is never called lossless, and the pipeline reports only what was measured. LDAC, LHDC, aptX Lossless and Samsung UHQ keep the addons that need lossless output working.
 - **Cross-device playback is far lighter.** Connect now sends a state only when something really changes and the server drops repeats, so a room costs a fraction of the requests it did.
 
+- **Covers for the lists Auden makes.** Every list made for you — In a loop, New for you, Likes mix, Because you like, Genre mix, Deep cuts — has its own Liquid Glass cover, and so do the Replay lists, which take their banner. Each is filmed once as a short video when its list is made and played as such, so Home no longer draws them live, and they keep moving while you scroll.
+- **A cover's own colours.** A list's page is tinted, and its cover dissolves into the page, from the list's own cover rather than from an album inside it.
+- **In a loop changes with every start,** and so does the order of the Top Picks.
+- **Genre mix** comes back: the genre lookup no longer fails on phones set to Spanish (US), and the artists' photos on its cover are no longer tiny.
+
 ## Library
 
 - **A library of your own.** Whatever you save — from YouTube Music, Spotify, a link or a file — is stored in Auden as its own album, playlist or artist, with no mark of where it came from. Every imported list keeps an "Update from source" in its menu.
