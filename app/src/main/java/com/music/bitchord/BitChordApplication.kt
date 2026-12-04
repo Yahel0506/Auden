@@ -288,7 +288,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
             Downloads.reclaimOrphanedPackages(this@BitChordApplication)
-            Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
+            // Not the artwork sidecars: only downloads' own records were asked which of them are in use, and the
+            // listening history, the library and the playlists name them too. Taken as orphans, covers they still
+            // showed were deleted at start. A few kilobytes a song are not worth that.
         }
         // Listens queued before the app was killed go out now rather than
         // waiting for the next play to trigger a flush. Off the joined thread:
