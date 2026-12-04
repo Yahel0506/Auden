@@ -20,7 +20,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Gives streamed songs their official cover back when the one they were linked to is dead.
  *
  * A song once linked to a file on the device can be left holding that file's MediaStore
- * art address after the file is gone, and nothing answers it. Each such address is opened
+ * art address, or the address of a picture file saved on the phone, after the file is gone,
+ * and nothing answers it. Each such address is opened
  * to confirm it is dead; a dead one is dropped, and the song's real cover is read from
  * YouTube Music itself, as every page that was never saved on the device gets its covers.
  */
@@ -48,8 +49,12 @@ object LibraryCovers {
         val db = AudenDb.get(context)
         val candidates = db.tracks().needingCover().filter { track ->
             val url = track.thumbnailUrl
-            // A MediaStore address is only replaced once it is confirmed not to open.
-            url == null || !url.startsWith("content:") || !opens(context, url)
+            // A MediaStore address or a saved picture's file is only replaced once it is confirmed not to open.
+            url == null || when {
+                url.startsWith("content:") -> !opens(context, url)
+                url.startsWith("file:") -> !readable(url)
+                else -> true
+            }
         }
         if (candidates.isEmpty()) return
         Log.i(TAG, "restoring the official cover of ${candidates.size} songs")
@@ -65,7 +70,8 @@ object LibraryCovers {
                             when {
                                 cover != null -> { db.tracks().setCover(track.id, cover); restored.incrementAndGet() }
                                 // Dead and nothing better yet: no address, rather than one that cannot load.
-                                track.thumbnailUrl?.startsWith("content:") == true -> db.tracks().setCover(track.id, null)
+                                track.thumbnailUrl?.startsWith("content:") == true || track.thumbnailUrl?.startsWith("file:") == true ->
+                                    db.tracks().setCover(track.id, null)
                             }
                         }
                     }
@@ -75,6 +81,10 @@ object LibraryCovers {
         }
         Log.i(TAG, "restored $restored official covers")
     }
+
+    /** Whether the picture file a `file:` address names can be read: it is gone, or another install's, when not. */
+    private fun readable(url: String): Boolean =
+        runCatching { java.io.File(java.net.URI(url)).canRead() }.getOrDefault(false)
 
     private fun opens(context: Context, url: String): Boolean = runCatching {
         context.contentResolver.openInputStream(Uri.parse(url))?.use { it.read() >= 0 } == true

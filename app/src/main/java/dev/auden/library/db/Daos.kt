@@ -47,11 +47,13 @@ interface TrackDao {
 
     /**
      * Streamed songs whose cover is not a real one: none, the address of a file's MediaStore
-     * art, or a video frame an earlier repair stood in with. Their official cover is asked for.
+     * art or of a picture file saved on the phone (either of which may be gone), or a video frame an earlier repair
+     * stood in with. Their official cover is asked for.
      */
     @Query(
         "SELECT * FROM track WHERE localUri IS NULL AND videoId IS NOT NULL AND length(videoId) = 11 AND isVideo = 0 AND " +
-            "(thumbnailUrl IS NULL OR thumbnailUrl = '' OR thumbnailUrl LIKE 'content:%' OR thumbnailUrl LIKE 'https://i.ytimg.com/vi/%')",
+            "(thumbnailUrl IS NULL OR thumbnailUrl = '' OR thumbnailUrl LIKE 'content:%' OR thumbnailUrl LIKE 'file:%' OR " +
+            "thumbnailUrl LIKE 'https://i.ytimg.com/vi/%')",
     )
     suspend fun needingCover(): List<TrackEntity>
 
