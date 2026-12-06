@@ -85,7 +85,6 @@ object AppMixCoverVideos : MixCoverVideos {
     private const val WARM_FRAMES = 90
     private const val VERSION = 4
     private const val SETTLE_MS = 4_000L
-    private const val KEEP_MS = 4L * 24 * 3600 * 1000
 
     private lateinit var app: Application
     private var top = WeakReference<Activity>(null)
@@ -155,6 +154,32 @@ object AppMixCoverVideos : MixCoverVideos {
         return null
     }
 
+    /** Films a cover's two videos ahead of time, for a list not on screen yet. */
+    fun prefilm(kind: TopPickKind, images: List<String>, label: String) {
+        if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return
+        for (page in listOf(false, true)) enqueue(kind, images, label, page, fileFor(kind, images, label, page))
+    }
+
+    /** Whether both of a cover's videos are made, so the list can go on screen with its cover already moving. */
+    fun isReady(kind: TopPickKind, images: List<String>, label: String): Boolean {
+        if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return true
+        return fileFor(kind, images, label, false).exists() && fileFor(kind, images, label, true).exists()
+    }
+
+    /** Deletes every video but these covers': a cover is made again each hour, and they would pile up. */
+    fun keepOnly(covers: List<Triple<TopPickKind, List<String>, String>>) {
+        if (!::app.isInitialized) return
+        val names = covers.flatMap { (kind, images, label) ->
+            listOf(false, true).map { fileFor(kind, images, label, it).name }
+        }.toSet()
+        val settled = System.currentTimeMillis() - 30 * 60_000L
+        dir().listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".tmp") !in names && f.lastModified() < settled && f.delete()) {
+                scope.launch { asked.remove(f.name) }
+            }
+        }
+    }
+
     private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File) {
         if (!asked.add(file.name)) return
         scope.launch {
@@ -172,7 +197,6 @@ object AppMixCoverVideos : MixCoverVideos {
                 }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
                 if (ok && tmp.renameTo(file)) {
                     landed.intValue++
-                    prune(file)
                     // Filming takes the main thread whole: the next one waits until this card has mounted its player
                     // and is moving, instead of leaving it still for as long as the next film is warming up.
                     delay(SETTLE_MS)
@@ -182,11 +206,6 @@ object AppMixCoverVideos : MixCoverVideos {
                 }
             }
         }
-    }
-
-    private fun prune(keep: File) {
-        val limit = System.currentTimeMillis() - KEEP_MS
-        dir().listFiles()?.forEach { if (it != keep && it.lastModified() < limit) it.delete() }
     }
 
     private class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {

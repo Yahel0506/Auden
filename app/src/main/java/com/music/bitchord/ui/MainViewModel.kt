@@ -2215,6 +2215,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { GeneratedMixes.ensureToday(getApplication(), force = rebuild) }
             _topPicks.value = GeneratedMixes.picks()
             _topPicksLoading.value = false
+            // With Home settled: the next edition of every list, and its covers, made while the app is open.
+            viewModelScope.launch {
+                delay(20_000)
+                runCatching { GeneratedMixes.stageNext(getApplication()) }
+            }
         }
     }
 
