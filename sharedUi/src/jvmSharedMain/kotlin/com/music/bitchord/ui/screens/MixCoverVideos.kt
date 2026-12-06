@@ -107,11 +107,22 @@ fun TravellingScene(
     val report by androidx.compose.runtime.rememberUpdatedState(onShot)
     LaunchedEffect(layer, travelling) {
         if (travelling) return@LaunchedEffect
-        // Once its pictures are in, then now and again: a cover opened before its video is made is still being read.
-        kotlinx.coroutines.delay(900)
+        // As soon as its pictures are in: looked at every quarter second until the scene has more in it than its
+        // background, then now and again. Waiting a set time instead left a page without its colours for a second.
+        var tries = 0
         while (true) {
-            runCatching { layer.toImageBitmap() }.getOrNull()?.let { shot = it; report(it) }
+            kotlinx.coroutines.delay(if (tries == 0) 200 else 250)
+            val picture = runCatching { layer.toImageBitmap() }.getOrNull()
+            if (picture != null && (tries >= 16 || picture.hasPicture())) {
+                shot = picture
+                report(picture)
+                break
+            }
+            tries++
+        }
+        while (true) {
             kotlinx.coroutines.delay(3_000)
+            runCatching { layer.toImageBitmap() }.getOrNull()?.let { shot = it; report(it) }
         }
     }
     val held = shot
@@ -129,6 +140,26 @@ fun TravellingScene(
             }
         }
     }
+}
+
+/** Whether a read-back scene has pictures in it: a flat one is a scene whose images have not arrived. */
+private fun ImageBitmap.hasPicture(): Boolean {
+    val w = width
+    val h = height
+    if (w <= 0 || h <= 0) return false
+    val pixels = IntArray(w * h)
+    readPixels(pixels, 0, 0, w, h)
+    var lo = 255
+    var hi = 0
+    var i = 0
+    while (i < pixels.size) {
+        val px = pixels[i]
+        val luma = (((px shr 16) and 0xFF) * 3 + ((px shr 8) and 0xFF) * 6 + (px and 0xFF)) / 10
+        if (luma < lo) lo = luma
+        if (luma > hi) hi = luma
+        i += 97
+    }
+    return hi - lo > 48
 }
 
 /**
