@@ -960,9 +960,19 @@ fun PullToRefresh(
     }
     val room = PULL_ROOM
     val roomPx = with(androidx.compose.ui.platform.LocalDensity.current) { room.toPx() }
+    // A refresh that is over at once, or that does not flag itself as running, still lets go and plays out one pass of
+    // the ripples: the page is held a moment instead of being left where the drag put it.
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(held) {
+        if (held) {
+            kotlinx.coroutines.delay(MIN_REFRESH_MS)
+            held = false
+        }
+    }
+    val shown = refreshing || held
     PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = onRefresh,
+        isRefreshing = shown,
+        onRefresh = { held = true; onRefresh() },
         state = state,
         modifier = modifier.fillMaxSize(),
         indicator = {},
@@ -976,9 +986,9 @@ fun PullToRefresh(
                     translationY = roomPx * (if (f <= 1f) f else 1f + (f - 1f) * 0.3f)
                 },
         ) {
-            if (refreshing || state.distanceFraction > 0f) {
+            if (shown || state.distanceFraction > 0f) {
                 Drops(
-                    refreshing = refreshing,
+                    refreshing = shown,
                     fraction = { state.distanceFraction },
                     modifier = Modifier.offset(y = topInset - room).fillMaxWidth().height(room),
                 )
@@ -988,41 +998,48 @@ fun PullToRefresh(
     }
 }
 
+/** The least a refresh is shown for, so it is seen to happen even when the work is done before it starts. */
+private const val MIN_REFRESH_MS = 2200L
+
 /** How far the page comes down: the room the drops have. */
 private val PULL_ROOM = 96.dp
 
 /**
  * The refresh animation: ripples. White rings open from a point and widen until they are gone, one behind the next.
- * Each is a perfect circle with an uneven thickness — swollen in places, thin in others — as the edge of glass is. Pulled, the first rings open with the drag; at the limit they run, and go on
- * running for as long as the refresh does. Flat and white: no glass, no depth, nothing to blur.
+ * Each is a perfect circle with an uneven thickness — swollen in places, thin in others — as the edge of glass is.
+ * Their timeline is the drag while the page is pulled and runs on by itself from there once it is let go. Flat and
+ * white: no glass, no depth, nothing to blur.
  */
 @Composable
 private fun Drops(refreshing: Boolean, fraction: () -> Float, modifier: Modifier = Modifier) {
-    val loop = rememberInfiniteTransition(label = "ripples")
-    val time by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(RIPPLE_CYCLE_MS, easing = LinearEasing)), label = "ripplesTime")
-    // Once a refresh has started it runs until the page is back up, rather than snapping back to the drag.
+    // One timeline, in cycles. Pulled, it is the drag: it moves as far as the finger has. Let go, it carries on from
+    // where the finger left it at its own pace, so there is not a still drawing and a moving one, only one thing moving.
+    var played by remember { mutableFloatStateOf(0f) }
+    var from by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
-    if (refreshing) running = true
+    val drag = (fraction().coerceIn(0f, 1.5f) * PULL_CYCLES)
+    if (refreshing && !running) {
+        from = drag
+        running = true
+    }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now -> played = (now - start) / 1_000_000f / RIPPLE_CYCLE_MS }
+        }
+    }
     // White on a dark page; on a light one white would vanish, so a soft grey stands in.
     val ink = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF7C7C86)
     Canvas(modifier.clipToBounds()) {
-        val f = fraction().coerceIn(0f, 1f)
         val centre = Offset(size.width / 2f, size.height / 2f)
         val reach = size.height * 0.48f
-        if (!running) {
-            // Being pulled: two rings opening with the drag.
-            for (k in 0..1) {
-                val age = (f * (1f - k * 0.38f)).coerceIn(0f, 1f)
-                val radius = reach * (0.12f + 0.55f * age)
-                val a = (f * 2f).coerceAtMost(1f) * (1f - k * 0.3f)
-                drawRipple(ink, centre, radius, 0.9f * a, 1.9f.dp.toPx(), k * 2.3f, 0f)
-                drawRipple(ink, centre, radius * 1.13f, 0.22f * a, 1.1.dp.toPx(), k * 2.3f + 1.3f, 0f)
-            }
-            return@Canvas
-        }
-        // Two rings, half a cycle apart, each living a whole cycle: one after the other, slowly.
+        val phase = if (running) from + played else fraction().coerceIn(0f, 1.5f) * PULL_CYCLES
+        // Rings a half cycle apart, each living a whole one; one is not there until its time, and after it goes round again.
         for (k in 0 until RIPPLES) {
-            val age = (time + k.toFloat() / RIPPLES) % 1f
+            val raw = phase - k.toFloat() / RIPPLES
+            if (raw < 0f) continue
+            val age = raw % 1f
             val seed = k * 2.3f + 1f
             val eased = 1f - (1f - age) * (1f - age)
             val alpha = (1f - age) * (1f - age) * (if (age < 0.06f) age / 0.06f else 1f)
@@ -1034,7 +1051,10 @@ private fun Drops(refreshing: Boolean, fraction: () -> Float, modifier: Modifier
     }
 }
 
-private const val RIPPLE_CYCLE_MS = 4400
+/** How far along its timeline the ripples are when the page is pulled all the way down, in cycles. */
+private const val PULL_CYCLES = 0.62f
+
+private const val RIPPLE_CYCLE_MS = 3200
 private const val RIPPLES = 2
 
 /**

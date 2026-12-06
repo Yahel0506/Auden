@@ -1920,6 +1920,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var libraryStale = false
 
     /** Call when the library tab becomes visible. */
+    /** A pull on the Library: its playlists read again, and the account's side refreshed where there is one. */
+    fun refreshLibraryPage() {
+        loadPlaylists()
+        refresh(Feed.LIBRARY)
+    }
+
     fun onLibraryShown() {
         loadPlaylists()
         if (!libraryStale) return

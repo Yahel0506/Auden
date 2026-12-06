@@ -4434,7 +4434,7 @@ private fun BitChordApp(
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onRetry = viewModel::loadLibrary,
                                 refreshing = MainViewModel.Feed.LIBRARY in refreshing,
-                                onRefresh = {},
+                                onRefresh = viewModel::refreshLibraryPage,
                                 pullState = libraryPull,
                                 contentPadding = titledListPadding,
                                 showReplay = AppSettings.showLibraryStats.collectAsStateWithLifecycle().value,
