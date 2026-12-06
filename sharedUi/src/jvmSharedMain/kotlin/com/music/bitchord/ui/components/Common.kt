@@ -97,6 +97,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.luminance
@@ -977,16 +978,20 @@ fun PullToRefresh(
         modifier = modifier.fillMaxSize(),
         indicator = {},
     ) {
+        // Read through a derived value: the page is recomposed when the pull starts and when it ends, not on every frame of
+        // the drag and of the way back, which is what made that way back stutter.
+        val pulling by remember(state) { androidx.compose.runtime.derivedStateOf { state.distanceFraction > 0f } }
         Box(
             Modifier
                 .fillMaxSize()
+                .nestedScroll(remember { SwallowDownwardFling })
                 .graphicsLayer {
                     val f = state.distanceFraction.coerceIn(0f, 2f)
                     // Past the limit the page keeps following, but reluctantly.
                     translationY = roomPx * (if (f <= 1f) f else 1f + (f - 1f) * 0.3f)
                 },
         ) {
-            if (shown || state.distanceFraction > 0f) {
+            if (shown || pulling) {
                 Drops(
                     refreshing = shown,
                     fraction = { state.distanceFraction },
@@ -996,6 +1001,16 @@ fun PullToRefresh(
             content()
         }
     }
+}
+
+/**
+ * Takes the downward velocity the list could not use when a pull is let go. Left over, it reaches the app's rubber-band
+ * overscroll, which springs the page out and back on top of the pull's own way back — a second return of the same
+ * movement. The pull has already said what the page does; there is nothing left for the list to bounce.
+ */
+private object SwallowDownwardFling : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity =
+        if (available.y > 0f) androidx.compose.ui.unit.Velocity(0f, available.y) else androidx.compose.ui.unit.Velocity.Zero
 }
 
 /** The least a refresh is shown for, so it is seen to happen even when the work is done before it starts. */
