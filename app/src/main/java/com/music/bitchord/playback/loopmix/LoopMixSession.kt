@@ -123,6 +123,9 @@ class LoopMixSession private constructor(
         /** More silence than this to insert would stall the player; the mix is dropped rather than asking for it. */
         const val MAX_SILENCE_SECONDS = 6.0
 
+        /** The last of the outgoing deck's run-on, over which it fades out. */
+        private const val RUN_ON_FADE_SECONDS = 0.6
+
         /** Seconds of each song decoded either side of what the decks play. */
         private const val PREROLL_SECONDS = 1.0
         private const val TAIL_SECONDS = 3.0
@@ -146,7 +149,7 @@ class LoopMixSession private constructor(
             // The outgoing deck lets go of its loop at [LoopMix.Clock.outReleaseBeat] and plays on into
             // the rest of the song for as long as the mix runs after it.
             val outReleaseBeat = clock.outReleaseBeat
-            val outRunOnSeconds = (clock.beats - outReleaseBeat) * plan.out.beatSec
+            val outRunOnSeconds = if (plan.outPlaysOn) minOf((clock.beats - outReleaseBeat) * plan.out.beatSec, plan.outRunOnSec) else 0.0
             // Both regions are decoded at once: one after the other they were most of what the build
             // took, and a build that is not done by the loop's start drops the mix for a shorter one.
             val inDecode = java.util.concurrent.CompletableFuture.supplyAsync {
@@ -224,11 +227,43 @@ class LoopMixSession private constructor(
             // Gains: the outgoing deck takes over from its song, the incoming loop
             // rises over the entry and the ramp, the outgoing one falls away.
             val h = LoopMix.HANDOVER_SEC
-            renderer.setEnvelope(
-                LoopMixRenderer.OUT, LoopMixRenderer.KIND_GAIN,
-                doubleArrayOf(-h, 0.0, clock.enterEnd, clock.rampEnd, clock.releaseAt),
-                floatArrayOf(0f, 1f, 1f, 0.6f, 0f),
-            )
+            // The outgoing deck's gain: held through the entry, easing to 0.6 over the ramp and to nothing at the release.
+            // Where it plays on into its song past the loop, it is faded out over just the stretch it was given (see
+            // [LoopMix.Plan.outRunOnSec]) so a voice that follows is not heard.
+            var gainTimes = doubleArrayOf(-h, 0.0, clock.enterEnd, clock.rampEnd, clock.releaseAt)
+            var gainValues = floatArrayOf(0f, 1f, 1f, 0.6f, 0f)
+            if (plan.outPlaysOn && outReleaseBeat < clock.beats) {
+                val from = clock.beatTimes[outReleaseBeat]
+                val beatsGiven = outRunOnSeconds / plan.out.beatSec
+                val last = minOf(outReleaseBeat + beatsGiven, clock.beats.toDouble())
+                val whole = last.toInt().coerceAtMost(clock.beats - 1)
+                val end = clock.beatTimes[whole] + (last - whole) * (clock.beatTimes[whole + 1] - clock.beatTimes[whole])
+                if (end > from && end < clock.releaseAt) {
+                    fun baseAt(t: Double): Float {
+                        for (i in 1 until gainTimes.size) {
+                            if (t <= gainTimes[i]) {
+                                val span = gainTimes[i] - gainTimes[i - 1]
+                                return if (span <= 0.0) gainValues[i] else (gainValues[i - 1] + (gainValues[i] - gainValues[i - 1]) * ((t - gainTimes[i - 1]) / span)).toFloat()
+                            }
+                        }
+                        return gainValues.last()
+                    }
+                    val times = ArrayList<Double>()
+                    val values = ArrayList<Float>()
+                    for (i in gainTimes.indices) if (gainTimes[i] < from) { times += gainTimes[i]; values += gainValues[i] }
+                    val start = baseAt(from)
+                    times += from; values += start
+                    // Held for most of what it was given, and let go over the last of it: the continuation is heard whole
+                    // and is out by the time a voice would be.
+                    val fade = minOf(RUN_ON_FADE_SECONDS, (end - from) * 0.5)
+                    times += end - fade; values += start
+                    times += end; values += 0f
+                    times += clock.releaseAt; values += 0f
+                    gainTimes = times.toDoubleArray()
+                    gainValues = values.toFloatArray()
+                }
+            }
+            renderer.setEnvelope(LoopMixRenderer.OUT, LoopMixRenderer.KIND_GAIN, gainTimes, gainValues)
             renderer.setEnvelope(
                 LoopMixRenderer.IN, LoopMixRenderer.KIND_GAIN,
                 doubleArrayOf(0.0, clock.enterEnd, clock.rampEnd),

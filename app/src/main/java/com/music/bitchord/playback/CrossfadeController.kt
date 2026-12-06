@@ -2532,6 +2532,10 @@ class CrossfadeController(
         loopPlanKey = key
         loopPlanned = plan
         val lyricsNote = "lyrics ${if (outLyrics.spans != null) "out" else "-"}/${if (inLyrics.spans != null) "in" else "-"}"
+        if (plan != null) {
+            val next = outLyrics.spans?.filter { it.end > plan.out.loopEnd }?.minOfOrNull { it.start + LoopMix.LYRIC_LEAD_SEC }
+            Log.d(TAG, "loop out ${"%.2f".format(plan.out.loopStart)}-${"%.2f".format(plan.out.loopEnd)}s, next sung line ${next?.let { "%.2f".format(it) } ?: "none"}s, run-on ${"%.2f".format(plan.outRunOnSec)}s")
+        }
         noteLoopVerdict(pair, plan, if (plan == null) "$why; $lyricsNote" else null)
         return plan
     }
@@ -2562,7 +2566,8 @@ class CrossfadeController(
             }
             return "${pick.bars}-bar, clear by $by"
         }
-        return "out ${side(plan.out)} · in ${side(plan.inn)} · $tempo$fold"
+        val after = if (plan.outPlaysOn) "plays on ${"%.1f".format(plan.outRunOnSec)}s" else "loops to the end"
+        return "out ${side(plan.out)} ($after) · in ${side(plan.inn)} · $tempo$fold"
     }
 
     /**
