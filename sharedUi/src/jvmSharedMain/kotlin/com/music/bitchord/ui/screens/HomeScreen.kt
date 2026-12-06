@@ -225,6 +225,7 @@ fun HomeScreen(
         onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
+        topInset = contentPadding.calculateTopPadding(),
     ) {
         LazyColumn(
             state = listState,
