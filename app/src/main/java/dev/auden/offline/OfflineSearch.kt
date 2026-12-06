@@ -7,8 +7,11 @@ import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.model.BrowseItem
 import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.model.SearchFilter
+import com.music.bitchord.data.model.SearchHistoryEntity
 import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.playback.AudioCache
@@ -45,13 +48,16 @@ object OfflineSearch {
         val album = fold(song.albumName.orEmpty())
     }
 
-    private class Pool(val at: Long, val entries: List<Entry>)
+    private class Pool(val at: Long, val entries: List<Entry>, val ids: Set<String>)
 
     @Volatile private var pool: Pool? = null
 
     /** What is on the device to be found, kept for a few seconds so typing does not read it all again on each letter. */
-    private suspend fun entries(context: Context): List<Entry> {
-        pool?.takeIf { System.currentTimeMillis() - it.at < POOL_TTL_MS }?.let { return it.entries }
+    private suspend fun entries(context: Context): List<Entry> = pool(context).entries
+
+    private suspend fun pool(context: Context): Pool {
+        pool?.takeIf { System.currentTimeMillis() - it.at < POOL_TTL_MS }?.let { return it }
+        val ids = HashSet<String>()
         val read = withContext(Dispatchers.IO) {
             val downloads = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
             val device = runCatching {
@@ -64,13 +70,60 @@ object OfflineSearch {
                 // The same song in two places is one result, from the place that has the most of it.
                 for ((songs, where) in listOf(downloads to Where.DOWNLOADS, device to Where.DEVICE, cached to Where.CACHE)) {
                     for (song in songs) {
+                        ids += song.videoId
                         if (seen.add(fold(song.title) + "|" + fold(song.artist))) add(Entry(song, where))
                     }
                 }
             }
         }
-        pool = Pool(System.currentTimeMillis(), read)
-        return read
+        return Pool(System.currentTimeMillis(), read, ids).also { pool = it }
+    }
+
+    /** Every song that can be played with no connection, one of each. */
+    suspend fun songs(context: Context): List<Song> = entries(context).map { it.song }
+
+    /**
+     * The artists of everything that can be played with no connection, as the Library's cards: with the photo kept for
+     * them (see [ArtistPhotoStore]) where there is one. Each opens its page from the folder it was found in.
+     */
+    suspend fun artistCards(context: Context): List<ShelfItem> {
+        val found = LinkedHashMap<String, Pair<String, Entry>>()
+        for (entry in entries(context)) {
+            for (name in ArtistSplitter.split(entry.song.artist).ifEmpty { listOf(entry.song.artist) }) {
+                val key = fold(name)
+                if (key.isBlank() || key.startsWith("<unknown") || key == "unknown artist") continue
+                found.putIfAbsent(key, name.trim() to entry)
+            }
+        }
+        return found.values.map { (name, entry) ->
+            ShelfItem(
+                title = name,
+                subtitle = "",
+                thumbnailUrl = ArtistPhotoStore.uriFor(name),
+                videoId = null,
+                browseId = LocalGroups.artistPageId(entry.where.folder, name),
+                isArtist = true,
+            )
+        }.sortedBy { fold(it.title) }
+    }
+
+    /** The albums of everything that can be played with no connection, as the Library's cards. */
+    suspend fun albumCards(context: Context): List<ShelfItem> {
+        val found = LinkedHashMap<String, Triple<String, Entry, List<Entry>>>()
+        val byAlbum = entries(context).filter { it.album.isNotBlank() }.groupBy { fold(it.song.albumName.orEmpty()) }
+        for ((key, group) in byAlbum) {
+            val lead = group.first()
+            found[key] = Triple(lead.song.albumName.orEmpty().trim(), lead, group)
+        }
+        return found.values.map { (name, lead, group) ->
+            ShelfItem(
+                title = name,
+                subtitle = ArtistSplitter.split(lead.song.artist).firstOrNull() ?: lead.song.artist,
+                thumbnailUrl = group.firstNotNullOfOrNull { it.song.thumbnailUrl },
+                videoId = null,
+                browseId = LocalGroups.albumPageId(lead.where.folder, name),
+            )
+        }.sortedBy { fold(it.title) }
     }
 
     /** Forgets what was read, for the next search to read the device again. */
@@ -91,6 +144,40 @@ object OfflineSearch {
                 SearchFilter.ARTISTS -> artists(all, tokens).map { SearchResult.Browse(it) }
                 SearchFilter.PLAYLISTS -> playlists(tokens).map { SearchResult.Browse(it) }
             }
+        }
+    }
+
+    /**
+     * The searches kept in the history that can be played with no connection, the rest left out: a song that is on the
+     * phone (downloaded, in a device folder, or whole in the cache), a list or an album that is here (the library's, the
+     * player's own, a downloaded release, a grouping of the phone's folders), and a typed search that finds something here.
+     * An artist's or an album's page on YouTube Music, or a song that is not on the phone, needs the connection.
+     */
+    suspend fun playable(context: Context, history: List<SearchHistoryEntity>): List<SearchHistoryEntity> {
+        val ids = pool(context).ids
+        return history.filter { entity ->
+            when {
+                entity.entityType == EntityType.TRACK && entity.id.startsWith("q:") ->
+                    runCatching { search(context, entity.title, SearchFilter.ALL).isNotEmpty() }.getOrDefault(false)
+                entity.entityType == EntityType.TRACK -> entity.id in ids
+                else -> browseIsHere(entity.id)
+            }
+        }
+    }
+
+    private fun browseIsHere(browseId: String): Boolean {
+        if (browseId.isBlank()) return false
+        val bare = browseId.removePrefix("VL")
+        return when {
+            browseId.startsWith(LocalGroups.PREFIX) -> true
+            browseId.startsWith("local:playlist:") ->
+                LocalPlaylists.get(browseId.removePrefix("local:playlist:")) != null
+            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId) != null
+            browseId.startsWith("local:") -> true
+            Downloads.recordIdOf(browseId) != null -> true
+            // A release of YouTube Music that was downloaded whole, or saved into the library, opens from there.
+            Downloads.collections.value.keys.any { it.removePrefix("VL") == bare } -> true
+            else -> LocalPlaylists.bySource(bare) != null
         }
     }
 
@@ -167,7 +254,7 @@ object OfflineSearch {
                     browseId = LocalGroups.artistPageId(lead.where.folder, name),
                     title = name,
                     subtitle = "",
-                    thumbnailUrl = lead.song.thumbnailUrl,
+                    thumbnailUrl = ArtistPhotoStore.uriFor(name) ?: lead.song.thumbnailUrl,
                     type = BrowseType.ARTIST,
                 )
             }

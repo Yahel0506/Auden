@@ -72,7 +72,21 @@ fun libraryLinks(
     // your music", never what an account holds live. Nothing carries a mark of where it came from.
     val followed by dev.auden.library.FollowedArtists.items(androidx.compose.ui.platform.LocalContext.current)
         .collectAsStateWithLifecycle(emptyList())
-    val artistItems = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+    // Offline only: the artists and the albums of the music that can be played with no connection stand in the sections
+    // alongside what the library holds, with the photos kept for them. Online they are not there.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offline by dev.auden.offline.OfflineMode.offline.collectAsStateWithLifecycle()
+    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
+        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
+        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    val followedArtists = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+    val heldArtistNames = followedArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
+    val artistItems = followedArtists + offlineArtists.filter { it.title.trim().lowercase() !in heldArtistNames }
+    val heldAlbumTitles = albumItems.mapTo(HashSet()) { it.title.trim().lowercase() }
+    val allAlbumItems = albumItems + offlineAlbums.filter { it.title.trim().lowercase() !in heldAlbumTitles }
     val podcastItems = followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
     fun sectionRow(id: String, title: String, icon: ImageVector, items: List<ShelfItem>, always: Boolean = false): LibraryLink? {
         // One row per list, however many sources hold it: Mis favoritas comes both as the device's liked list and as one
@@ -101,7 +115,7 @@ fun libraryLinks(
         // fill. Empty, it says how to (see LibraryListPage).
         sectionRow("shelf:playlists", playlistsTitle, SfIcons.PlaylistPlay, deviceItems, always = true),
         sectionRow("shelf:artists", artistsTitle, SfIcons.Artist, artistItems, always = true),
-        sectionRow("shelf:albums", albumsTitle, SfIcons.Album, albumItems, always = true),
+        sectionRow("shelf:albums", albumsTitle, SfIcons.Album, allAlbumItems, always = true),
         sectionRow("shelf:podcasts", podcastsTitle, SfIcons.Radio, podcastItems, always = true),
     ).let { all ->
         // In the order the editing left them in; what it has not heard of stands after them, as it came.

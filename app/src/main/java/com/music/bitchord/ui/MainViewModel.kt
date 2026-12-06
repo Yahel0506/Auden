@@ -94,6 +94,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
@@ -2422,7 +2423,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Recent searches, kept on device as rich entity records. */
-    val searchHistory: StateFlow<List<SearchHistoryEntity>> = SearchHistory.recent
+    // Offline, only what can be played with no connection stays in the list.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val searchHistory: StateFlow<List<SearchHistoryEntity>> =
+        combine(SearchHistory.recent, dev.auden.offline.OfflineMode.offline) { recent, offline -> recent to offline }
+            .mapLatest { (recent, offline) ->
+                if (offline) {
+                    runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)
+                } else {
+                    recent
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, SearchHistory.recent.value)
 
     /**
      * Records a full entity payload in the history — used when the user taps

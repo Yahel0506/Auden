@@ -725,6 +725,8 @@ private fun BitChordApp(
         if (appForeground) {
             kotlinx.coroutines.delay(6_000)
             dev.auden.transfer.PlaylistAutoRefresh.runIfDue(appContext)
+            // And the photos of the artists of what can be played offline, kept for seeing them with no connection.
+            dev.auden.offline.ArtistPhotoStore.syncIfDue(appContext)
         }
     }
     // Where the two ends of opening and closing the player meet: the mini
