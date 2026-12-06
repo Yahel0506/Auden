@@ -81,6 +81,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GraphicEq
 import com.music.bitchord.ui.components.LocalActionRowStyle
 import com.music.bitchord.ui.components.ActionRowStyle
@@ -320,6 +321,7 @@ import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.IosMenuPopover
+import com.music.bitchord.ui.components.IosMenuWidth
 import com.music.bitchord.ui.components.SongActionsMenu
 import com.music.bitchord.ui.components.HeldContextMenu
 import com.music.bitchord.ui.components.HeldItem
@@ -426,8 +428,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.bitchord.ui.screens.localizedLabel
 import com.music.bitchord.data.LocalGroups
+import com.music.bitchord.data.sortedForLibrary
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.toGroup
+import com.music.bitchord.data.settings.DownloadsSource
 import com.music.bitchord.data.settings.LibraryViewType
 import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.ui.screens.HomeScreen
@@ -1259,6 +1263,7 @@ private fun BitChordApp(
         if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
     }
     var folderMenuOpen by remember { mutableStateOf(false) }
+    var folderFilterOpen by remember { mutableStateOf(false) }
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
@@ -1332,6 +1337,8 @@ private fun BitChordApp(
         localPlaylists.forEach { known += it.browseId }
         offlinePlaylists.forEach { known += it.browseId }
         downloadedReleases.forEach { known += com.music.bitchord.download.Downloads.pageIdFor(it.id) }
+        // The Downloads list, a row of the Library of its own, can be pinned too.
+        known += "local:downloads"
         // A pin of a YouTube Music playlist the listener has brought over moves to its copy, which is what the
         // library shows now; Spotify's are read from its own cache elsewhere and never judged here.
         val moved = pinnedNow.filter { it !in known && !it.startsWith(SPOTIFY_PAGE_PREFIX) }.mapNotNull { pin ->
@@ -3860,13 +3867,23 @@ private fun BitChordApp(
                                 val downloadCollections = remember(folderSongs, savedCollections, isDownloads) {
                                     if (isDownloads) Downloads.collectionsAmong(folderSongs) else emptyList()
                                 }
+                                val downloadsTechnical by AppSettings.downloadsTechnical.collectAsStateWithLifecycle()
                                 LocalFolder(
                                     libraryTabs = page.browseId == "local:all",
                                     state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
                                     sort = folderSortOf(page.browseId),
-                                    viewType = folderViewTypeOf(page.browseId),
+                                    // The Downloads list is a plain list, as any playlist is: no grid.
+                                    viewType = if (isDownloads) LibraryViewType.LIST else folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache,
+                                    technical = if (isDownloads) downloadsTechnical else null,
+                                    originIconOf = if (isDownloads) { song ->
+                                        when {
+                                            song.videoId in Downloads.saved.value -> SfIcons.Download
+                                            song.localUri != null -> SfIcons.Folder
+                                            else -> SfIcons.Storage
+                                        }
+                                    } else null,
                                     selection = songSelection,
                                     onOpenGroup = viewModel::openLocalGroup,
                                     onGroupLongPress = { group ->
@@ -3883,7 +3900,12 @@ private fun BitChordApp(
                                         )
                                     },
                                     onDownload = if (isCache) downloadFromCache else null,
-                                    tabs = if (isDevice) LocalFolderTab.DEVICE else LocalFolderTab.BASIC,
+                                    tabs = when {
+                                        isDevice -> LocalFolderTab.DEVICE
+                                        // Downloaded, cached and on-device songs, all in one list: no tabs to choose between.
+                                        isDownloads -> listOf(LocalFolderTab.SONGS)
+                                        else -> LocalFolderTab.BASIC
+                                    },
                                     playlists = if (isDevice) offlinePlaylistGroups else emptyList(),
                                     onCreatePlaylist = if (isDevice) ({ creatingOfflinePlaylist = true }) else null,
                                 )
@@ -4432,6 +4454,15 @@ private fun BitChordApp(
                                 // "Transfer your music", never read live into this page.
                                 signedIn = true,
                                 state = LOCAL_LIBRARY,
+                                pinnableLists = listOf(
+                                    ShelfItem(
+                                        title = stringResource(R.string.downloads),
+                                        subtitle = "",
+                                        thumbnailUrl = null,
+                                        videoId = null,
+                                        browseId = "local:downloads",
+                                    ),
+                                ),
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
                                 // Every shelf here has a menu behind it now — the account's
@@ -4946,6 +4977,15 @@ private fun BitChordApp(
                                 // with the app's other frosted overlays further
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
+                                if (isLocalDetail && detail.browseId == "local:downloads") {
+                                    IconButton(onClick = { folderFilterOpen = true }) {
+                                        Icon(
+                                            Icons.Rounded.FilterList,
+                                            contentDescription = stringResource(R.string.filter_music),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                                 IconButton(
                                     onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
                                 ) {
@@ -4956,6 +4996,31 @@ private fun BitChordApp(
                                         ),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
+                                }
+                                if (isLocalDetail && detail.browseId == "local:downloads" && releaseSongs.isNotEmpty()) {
+                                    // The Downloads list has the menu any playlist has — less what it cannot do (download,
+                                    // delete, duplicate, export): its songs are the ones in the list, in the order shown.
+                                    IconButton(
+                                        modifier = Modifier.menuAnchor(),
+                                        onClick = {
+                                            openBrowseMenu(BrowseTarget(
+                                                browseId = detail.browseId,
+                                                title = detail.title,
+                                                subtitle = detail.subtitle,
+                                                thumbnailUrl = detail.thumbnailUrl,
+                                                type = BrowseType.PLAYLIST,
+                                                songs = releaseSongs.sortedForLibrary(folderSortOf(detail.browseId)),
+                                                fromCard = false,
+                                                downloadId = null,
+                                            ))
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.MoreHoriz,
+                                            contentDescription = stringResource(R.string.more),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                                 if (isReleaseDetail && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
@@ -6718,7 +6783,8 @@ private fun BitChordApp(
             // Anything the Library can show as a card — playlists, albums, artists, podcasts, and the lists kept on this
             // device — but not the device's own folders.
             val pinnableId = target.browseId?.takeIf {
-                !it.startsWith("local:") || it.startsWith("local:playlist:") || it.startsWith(OfflinePlaylists.PREFIX)
+                !it.startsWith("local:") || it.startsWith("local:playlist:") || it.startsWith(OfflinePlaylists.PREFIX) ||
+                    it == "local:downloads"
             }
             // One of the offline player's own playlists, which are the user's
             // to rename and delete — all but Liked, which is the app's.
@@ -6859,6 +6925,10 @@ private fun BitChordApp(
                         }
                     },
                 isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
+                technicalData = AppSettings.downloadsTechnical.collectAsStateWithLifecycle().value,
+                onToggleTechnicalData = if (target.browseId == "local:downloads") {
+                    { AppSettings.toggleDownloadsTechnical() }
+                } else null,
                 onTogglePin = pinnableId?.let { id ->
                     {
                         val nowPinned = AppSettings.togglePinnedPlaylist(id)
@@ -7232,6 +7302,7 @@ private fun BitChordApp(
                     hazeState = hazeState,
                     sort = folderSortOf(menuFolder),
                     viewType = viewType,
+                    downloads = downloadsFolder,
                     onSort = { option ->
                         if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
                         else AppSettings.setLocalMusicSort(option)
@@ -7249,6 +7320,25 @@ private fun BitChordApp(
                         MetadataRepair.start(context, folderSongs)
                     },
                     onDismiss = { folderMenuOpen = false },
+                )
+            }
+
+            if (folderFilterOpen && menuFolder == "local:downloads") {
+                BackHandler { folderFilterOpen = false }
+                val sources by AppSettings.downloadsSources.collectAsStateWithLifecycle()
+                FrostedFilterMenu(
+                    hazeState = hazeState,
+                    sources = sources,
+                    onToggleSource = { source ->
+                        AppSettings.toggleDownloadsSource(source)
+                        // The list is read again with the kinds now showing.
+                        viewModel.reloadLocalDetail("local:downloads")
+                    },
+                    onClear = {
+                        AppSettings.resetDownloadsSources()
+                        viewModel.reloadLocalDetail("local:downloads")
+                    },
+                    onDismiss = { folderFilterOpen = false },
                 )
             }
 
@@ -7826,26 +7916,32 @@ private fun FrostedFolderMenu(
     onToggleViewType: () -> Unit,
     onRepairMetadata: () -> Unit,
     onDismiss: () -> Unit,
+    /** The Downloads list: its menu is the sort and nothing else (the filter has its own, the rest is on its ⋯). */
+    downloads: Boolean = false,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
-        val grid = viewType == LibraryViewType.GRID
-        FrostedMenuRow(
-            label = stringResource(if (grid) R.string.switch_to_list_view else R.string.switch_to_grid_view),
-            checked = false,
-            onClick = onToggleViewType,
-            icon = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
-        )
-        FrostedMenuRow(
-            label = stringResource(R.string.metadata_repair),
-            checked = false,
-            onClick = onRepairMetadata,
-            icon = SfIcons.Upgrade,
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 4.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
+        if (!downloads) {
+            val grid = viewType == LibraryViewType.GRID
+            FrostedMenuRow(
+                label = stringResource(if (grid) R.string.switch_to_list_view else R.string.switch_to_grid_view),
+                checked = false,
+                onClick = onToggleViewType,
+                icon = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
+            )
+            FrostedMenuRow(
+                label = stringResource(R.string.metadata_repair),
+                checked = false,
+                onClick = onRepairMetadata,
+                icon = SfIcons.Upgrade,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+        } else {
+            FrostedMenuHeader(stringResource(R.string.sort_section))
+        }
         LocalMusicSort.entries.forEach { option ->
             FrostedMenuRow(
                 label = option.localizedLabel(),
@@ -7854,6 +7950,46 @@ private fun FrostedFolderMenu(
             )
         }
     }
+}
+
+/** The Downloads list's filter: a tick per kind of song, all on by default, and a way back to that once any is off. */
+@Composable
+private fun FrostedFilterMenu(
+    hazeState: HazeState,
+    sources: Set<DownloadsSource>,
+    onToggleSource: (DownloadsSource) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
+        FrostedMenuHeader(stringResource(R.string.filter_section))
+        listOf(
+            DownloadsSource.DOWNLOADED to R.string.filter_downloaded,
+            DownloadsSource.CACHED to R.string.filter_cached,
+            DownloadsSource.LOCAL to R.string.filter_local,
+        ).forEach { (source, label) ->
+            FrostedMenuRow(label = stringResource(label), checked = source in sources, onClick = { onToggleSource(source) })
+        }
+        if (sources.size < DownloadsSource.entries.size) {
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            FrostedMenuRow(label = stringResource(R.string.clear_filters), checked = false, onClick = onClear)
+        }
+    }
+}
+
+/** A small heading over a group of rows in a frosted menu. */
+@Composable
+private fun FrostedMenuHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp),
+    )
 }
 
 /** The scrim and frosted panel both top-bar menus are drawn on. */
@@ -7880,7 +8016,7 @@ private fun FrostedMenuPanel(
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, end = 20.dp)
-                .width(IntrinsicSize.Max)
+                .width(IosMenuWidth)
                 .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
                 .clip(shape)
                 .then(

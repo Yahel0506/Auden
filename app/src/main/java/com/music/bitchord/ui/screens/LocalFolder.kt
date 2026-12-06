@@ -149,6 +149,9 @@ class LocalFolder(
     val playlists: List<LocalGroup> = emptyList(),
     /** Puts "New playlist" at the head of the Playlists tab. */
     val onCreatePlaylist: (() -> Unit)? = null,
+    /** Downloads only: whether the rows show their technical line, and from [originIconOf] where each came from. Null leaves rows as they are. */
+    val technical: Boolean? = null,
+    val originIconOf: ((Song) -> androidx.compose.ui.graphics.vector.ImageVector)? = null,
 )
 
 enum class LocalFolderTab {
@@ -247,7 +250,8 @@ internal fun LazyListScope.localFolderItems(
             )
         }
     }
-    item(key = "folder-tabs") {
+    // One way of looking at the tracks (the Downloads list, which is a plain playlist) has nothing to choose between.
+    if (tabs.size > 1) item(key = "folder-tabs") {
         SegmentedControl(
             options = tabs.map { it.label() },
             selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
@@ -339,6 +343,8 @@ internal fun LazyListScope.localFolderItems(
                     rowBackground = Color.Transparent,
                     // Every row here is on the device already.
                     downloadedTint = null,
+                    hideFormat = folder.technical == false,
+                    originIcon = if (folder.technical == true) folder.originIconOf?.invoke(song) else null,
                     onClick = { songClick(index) },
                     onLongPress = { songHold(song) },
                     onMore = { onSongLongPress(song) },

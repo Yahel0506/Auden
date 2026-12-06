@@ -361,6 +361,10 @@ fun SongRow(
      * songs folder's per-track download button. Null on every other list.
      */
     trailing: (@Composable () -> Unit)? = null,
+    /** Leaves the song's format and bitrate off its second line. */
+    hideFormat: Boolean = false,
+    /** Drawn left of the title: where the file the row plays came from. */
+    originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     // While a selection is being made the row is a tick box: a tap picks it,
     // and the hold, the swipe and the ⋮ wait until the selection is closed.
@@ -388,6 +392,8 @@ fun SongRow(
             selecting = selecting,
             showSourceQuality = showSourceQuality,
             trailing = trailing.takeUnless { selecting },
+            hideFormat = hideFormat,
+            originIcon = originIcon,
         )
     }
 }
@@ -531,6 +537,8 @@ private fun SongRowContent(
     selecting: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    hideFormat: Boolean = false,
+    originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
@@ -606,15 +614,25 @@ private fun SongRowContent(
         // whatever its digit count.
         Spacer(Modifier.width(if (trackNumber == null) 14.dp else PAGE_GUTTER))
         Column(Modifier.weight(1f)) {
-            ExplicitSongTitle(
-                song = song,
-                style = MaterialTheme.typography.titleMedium,
-                color = titleColor,
-            )
+            if (originIcon != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(originIcon, contentDescription = null, tint = subtitleColor, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.weight(1f)) {
+                        ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = titleColor)
+                    }
+                }
+            } else {
+                ExplicitSongTitle(
+                    song = song,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = titleColor,
+                )
+            }
             Spacer(Modifier.height(2.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
-                song.downloadFormat,
+                song.downloadFormat.takeUnless { hideFormat },
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null
             Row(verticalAlignment = Alignment.CenterVertically) {

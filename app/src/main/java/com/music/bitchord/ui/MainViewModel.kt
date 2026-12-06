@@ -42,6 +42,7 @@ import com.music.bitchord.data.lyrics.LyricsArtifactFormat
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.DownloadsSource
 import com.music.bitchord.ui.navigation.AppNavigator
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.innertube.StreamResolver
@@ -3561,7 +3562,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * The one place each of those is read, so opening a page, refreshing it
      * and queueing it from a menu can't disagree about what is on it.
      */
-    private suspend fun localPageState(browseId: String): UiState<List<Song>>? {
+    private suspend fun localPageState(browseId: String, filtered: Boolean = true): UiState<List<Song>>? {
         val context = getApplication<Application>()
         fun nonEmpty(songs: List<Song>, empty: () -> String): UiState<List<Song>> =
             if (songs.isEmpty()) UiState.Error(empty()) else UiState.Success(songs)
@@ -3590,7 +3591,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Read off a fresh listing of the folder it came from: a grouping
             // has nothing of its own to read, and whatever the folder says
             // when it can't be listed is what this page says too.
-            return when (val folder = localPageState(folderId)) {
+            // A grouping reads the whole folder, not what the Downloads filter happens to be showing.
+            return when (val folder = localPageState(folderId, filtered = false)) {
                 is UiState.Success -> nonEmpty(LocalGroups.songsOf(browseId, folder.data)) { text(R.string.no_tracks_here) }
                 null -> UiState.Error(text(R.string.no_tracks_here))
                 else -> folder
@@ -3600,7 +3602,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Downloads.recordIdOf(browseId) != null ->
                 nonEmpty(downloadedPlaylist(browseId)) { text(R.string.downloaded_playlist_empty) }
             browseId == "local:downloads" ->
-                nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
+                nonEmpty(unifiedDownloads(context, if (filtered) AppSettings.downloadsSources.value else DownloadsSource.entries.toSet())) {
+                    text(R.string.downloads_empty)
+                }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))
@@ -3608,6 +3612,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 nonEmpty(LocalMediaRepository.getLocalMusic(context)) { text(R.string.no_local_audio_found) }
             }
             else -> null
+        }
+    }
+
+    /**
+     * Everything the Downloads list holds, as one list: the songs downloaded, the music in the device's own folders and the
+     * songs the player has cached, those of the kinds [sources] names. A song that is two of them is one row.
+     */
+    private suspend fun unifiedDownloads(context: Application, sources: Set<DownloadsSource>): List<Song> {
+        val downloaded = if (DownloadsSource.DOWNLOADED in sources) {
+            runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
+        } else emptyList()
+        val local = if (DownloadsSource.LOCAL in sources && LocalMediaRepository.hasStoragePermission(context)) {
+            runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+        } else emptyList()
+        val cached = if (DownloadsSource.CACHED in sources) {
+            runCatching { AudioCache.cachedSongs().map { it.song } }.getOrDefault(emptyList())
+        } else emptyList()
+        val seen = HashSet<String>()
+        fun key(song: Song) = song.title.trim().lowercase(Locale.ROOT) + "|" + song.artist.trim().lowercase(Locale.ROOT)
+        return (downloaded + local + cached).filter { song ->
+            // The first of its kinds to name a song keeps it, by its id and by its title and credit.
+            val byId = "id:" + song.videoId
+            val byName = "n:" + key(song)
+            if (byId in seen || byName in seen) false else { seen += byId; seen += byName; true }
         }
     }
 

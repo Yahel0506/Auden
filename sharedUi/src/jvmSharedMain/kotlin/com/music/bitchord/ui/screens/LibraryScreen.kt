@@ -159,6 +159,8 @@ fun LibraryScreen(
      * whole. Left off the page entirely while there are none.
      */
     deviceItems: List<ShelfItem>,
+    /** Lists that can be pinned though they have no card of their own on the page — the Downloads list, a row of its own. */
+    pinnableLists: List<ShelfItem> = emptyList(),
     /**
      * The Spotify account's playlists as a row of their own, after the account's own playlists. Left off the page
      * while there are none; its title opens the Spotify page ([onOpenSpotify]).
@@ -216,7 +218,7 @@ fun LibraryScreen(
             if (showReplay && editing == LibraryEditMode.NONE) item(key = "replay") { Column(Modifier.padding(top = 8.dp, bottom = 10.dp)) { replay() } }
             // Pinned lists only, at most six, centred when they do not fill a row of three.
             val shelves = (state as? UiState.Success)?.data?.shelves.orEmpty()
-            val everyList = deviceItems + shelves.flatMap { it.items } + spotifyPlaylists
+            val everyList = deviceItems + pinnableLists + shelves.flatMap { it.items } + spotifyPlaylists
             val pinnedItems = pinnedPlaylists.mapNotNull { id -> everyList.firstOrNull { it.browseId == id } }.take(PINNED_MAX_ITEMS)
             // Editing the sections, the pinned lists step aside — closing up and fading, and opening again after.
             if (pinnedItems.isNotEmpty()) {

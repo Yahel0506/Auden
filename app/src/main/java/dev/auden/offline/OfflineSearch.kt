@@ -37,9 +37,10 @@ object OfflineSearch {
 
     /** Where a song was found: which folder page its album and artist groupings are opened from. */
     private enum class Where(val folder: String) {
+        // One list holds all three now (see the Downloads folder), so a grouping of any of them opens from it.
         DOWNLOADS("local:downloads"),
-        DEVICE("local:all"),
-        CACHE("local:cache"),
+        DEVICE("local:downloads"),
+        CACHE("local:downloads"),
     }
 
     private class Entry(val song: Song, val where: Where) {

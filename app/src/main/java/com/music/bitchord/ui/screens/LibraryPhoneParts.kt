@@ -103,9 +103,9 @@ fun libraryLinks(
     val podcastsTitle = org.jetbrains.compose.resources.stringResource(Res.string.library_podcasts)
     val order by AppSettings.libraryLinkOrder.collectAsStateWithLifecycle()
     return listOfNotNull(
+        // One list for everything on the phone: downloaded songs, the device's own music and the cached songs, which
+        // its filter tells apart (see LocalFolder).
         link(stringResource(R.string.downloads), "local:downloads"),
-        link(stringResource(R.string.local_music), "local:all"),
-        link(stringResource(R.string.cached_songs), CACHE_FOLDER_BROWSE_ID),
         // Only once set up in Sources; unconfigured, they'd just be dead ends.
         link(stringResource(R.string.webdav), com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
             .takeIf { webdavConfigured.isNotBlank() },

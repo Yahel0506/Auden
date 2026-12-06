@@ -6,6 +6,7 @@ import com.music.bitchord.sharedui.resources.Res
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.foundation.layout.size
 import com.music.bitchord.ui.icons.SfIcons
@@ -197,6 +198,9 @@ fun BrowseActionsMenu(
     onAddToPlaylist: (() -> Unit)? = null,
     /** The release's own page only: starts a multi-selection on its track list. */
     onSelectSongs: (() -> Unit)? = null,
+    /** The Downloads list only: a switch, last on the menu, for the technical line and origin mark of its rows. */
+    technicalData: Boolean = false,
+    onToggleTechnicalData: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.MAIN) }
 
@@ -277,6 +281,15 @@ fun BrowseActionsMenu(
                         if (onDelete != null) {
                             IosMenuSeparator()
                             ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist), tint = MaterialTheme.colorScheme.error, onClick = onDelete)
+                        }
+                        onToggleTechnicalData?.let {
+                            IosMenuSeparator()
+                            IosMenuRow(
+                                label = stringResource(R.string.show_technical_data),
+                                icon = Icons.Rounded.Info,
+                                onClick = it,
+                                trailing = { IosSwitch(checked = technicalData, onCheckedChange = null) },
+                            )
                         }
                     }
                     MenuPage.TAGS -> {

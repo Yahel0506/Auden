@@ -17,3 +17,6 @@ enum class LibraryViewType {
     LIST,
     GRID,
 }
+
+/** The three kinds of song the Downloads list holds, which its filter shows or hides. */
+enum class DownloadsSource { DOWNLOADED, CACHED, LOCAL }

@@ -774,6 +774,14 @@ object AppSettings {
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
 
     /**
+     * Which of the three kinds of song the Downloads list holds are shown: downloaded, in the cache, or on the device.
+     * All of them to begin with; the list is never left with none.
+     */
+    /** The Downloads list's technical line (format, bitrate) and the mark of where each song came from: off until asked. */
+    val downloadsTechnical = MutableStateFlow(false)
+    val downloadsSources = MutableStateFlow(DownloadsSource.entries.toSet())
+
+    /**
      * List or grid for every Library section (Playlists, Artists, Albums, Podcasts), one choice for all of them so
      * the sections look alike; a list until the listener picks the grid.
      */
@@ -1201,6 +1209,8 @@ object AppSettings {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                // The device-music and cache folders are gone from the Library: Downloads holds them now.
+                if (id == "local:all" || id == "local:cache") return@mapNotNull null
                 RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() }, o.optLong("at", 0L))
             }
         }.getOrDefault(emptyList())
@@ -1276,6 +1286,10 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        downloadsTechnical.value = prefs.getBoolean(KEY_DOWNLOADS_TECHNICAL, false)
+        downloadsSources.value = prefs.getString(KEY_DOWNLOADS_SOURCES, null)
+            ?.split(",")?.mapNotNull { name -> DownloadsSource.entries.firstOrNull { it.name == name } }?.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: DownloadsSource.entries.toSet()
         librarySectionViewType.value = readLibraryViewType(KEY_LIBRARY_SECTION_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
@@ -1775,6 +1789,7 @@ object AppSettings {
 
     /** Puts [source] first among what was played lately, once. */
     fun recordRecentSource(played: RecentSource) {
+        if (played.id == "local:all" || played.id == "local:cache") return
         // Dated when it is played, so Recents can be mixed with what was saved (see LibraryOrder.recents).
         val source = if (played.at > 0) played else played.copy(at = System.currentTimeMillis())
         // Already first with a picture, and the one it has: nothing to write. (A different one — an artist's own,
@@ -2328,6 +2343,27 @@ object AppSettings {
         prefs.edit().putString(KEY_LIBRARY_SECTION_VIEW_TYPE, value.name).apply()
     }
 
+    /** Shows or hides one kind of song in the Downloads list; the last one showing cannot be hidden. */
+    fun toggleDownloadsTechnical() {
+        val next = !downloadsTechnical.value
+        downloadsTechnical.value = next
+        prefs.edit().putBoolean(KEY_DOWNLOADS_TECHNICAL, next).apply()
+    }
+
+    /** Every kind of song showing again. */
+    fun resetDownloadsSources() {
+        downloadsSources.value = DownloadsSource.entries.toSet()
+        prefs.edit().remove(KEY_DOWNLOADS_SOURCES).apply()
+    }
+
+    fun toggleDownloadsSource(source: DownloadsSource) {
+        val current = downloadsSources.value
+        val next = if (source in current) current - source else current + source
+        if (next.isEmpty()) return
+        downloadsSources.value = next
+        prefs.edit().putString(KEY_DOWNLOADS_SOURCES, next.joinToString(",") { it.name }).apply()
+    }
+
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
@@ -2705,6 +2741,8 @@ object AppSettings {
     private const val KEY_SHOW_CACHE_FOLDER = "show_cache_folder"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
+    private const val KEY_DOWNLOADS_SOURCES = "downloads_sources"
+    private const val KEY_DOWNLOADS_TECHNICAL = "downloads_technical"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_LIBRARY_SECTION_VIEW_TYPE = "library_section_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"

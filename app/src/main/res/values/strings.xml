@@ -2590,4 +2590,13 @@
     <string name="unlink_undo">Undo</string>
     <string name="library_view_list">List</string>
     <string name="library_view_grid">Grid</string>
+    <string name="downloads_empty">Nothing here yet: downloaded songs, music on the device and cached songs appear in this list.</string>
+    <string name="show_technical_data">Show technical data</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="filter_music">Filter music</string>
+    <string name="filter_section">Filter</string>
+    <string name="sort_section">Sort by</string>
+    <string name="filter_downloaded">Downloaded</string>
+    <string name="filter_cached">Cached</string>
+    <string name="filter_local">On this device</string>
 </resources>

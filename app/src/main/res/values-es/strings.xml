@@ -2721,4 +2721,13 @@
     <string name="unlink_undo">Deshacer</string>
     <string name="library_view_list">Lista</string>
     <string name="library_view_grid">Cuadrícula</string>
+    <string name="downloads_empty">Aún no hay nada: aquí aparecen las canciones descargadas, la música del dispositivo y las canciones en caché.</string>
+    <string name="show_technical_data">Mostrar datos técnicos</string>
+    <string name="clear_filters">Borrar filtros</string>
+    <string name="filter_music">Filtrar música</string>
+    <string name="filter_section">Filtrar</string>
+    <string name="sort_section">Ordenar por</string>
+    <string name="filter_downloaded">Descargadas</string>
+    <string name="filter_cached">En caché</string>
+    <string name="filter_local">Local</string>
 </resources>
