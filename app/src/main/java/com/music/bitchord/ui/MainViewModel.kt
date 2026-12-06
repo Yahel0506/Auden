@@ -2210,6 +2210,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // The lists Auden makes each day from what is played here: shown the moment they are known (yesterday's
             // while today's are made), made again at most once a day.
             _topPicksLoading.value = _topPicks.value == null && GeneratedMixes.mixes.value.isEmpty()
+            GeneratedMixes.reshuffle()
             val kept = GeneratedMixes.picks()
             if (kept.isNotEmpty()) _topPicks.value = kept
             runCatching { GeneratedMixes.ensureToday(getApplication(), force = rebuild) }

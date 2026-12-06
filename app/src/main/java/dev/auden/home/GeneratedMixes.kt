@@ -85,8 +85,13 @@ object GeneratedMixes {
     fun get(pageId: String): Mix? = _mixes.value.firstOrNull { it.pageId == pageId }
 
     /** The cards for Home's Top Picks row. */
-    // Drawn anew each time the app starts, so Home's row comes up in another order each time.
-    private val launchOrder = order.shuffled()
+    // Drawn anew each time Home is loaded, so its row comes up in another order each time.
+    @Volatile private var launchOrder = order.shuffled()
+
+    /** Puts the row in another order; asked each time Home is loaded or refreshed. */
+    fun reshuffle() {
+        launchOrder = order.shuffled()
+    }
 
     fun picks(mixes: List<Mix> = _mixes.value): List<TopPick> = mixes.sortedBy { launchOrder.indexOf(it.kind) }.map {
         TopPick(kind = it.kind, title = it.title, subtitle = it.subtitle, images = it.images, browseId = it.pageId)
