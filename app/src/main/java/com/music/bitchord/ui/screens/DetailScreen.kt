@@ -1062,7 +1062,7 @@ private fun ReleaseHeader(
                         )
                     }
                 if (mixCover && mixKind != null) {
-                    CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), dissolve, onMixFrame)
+                    CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), dissolve, onMixFrame, bottomFade = FULL_BLEED_FADE_FRACTION)
                 } else if (folderCover) {
                     FolderCover(browseId = page.browseId, modifier = dissolve)
                 } else {
@@ -2847,9 +2847,11 @@ private fun List<Song>.playtime(): String? {
 
 
 /**
- * A generated list's cover on its page — the moving one its card has — and, as it plays, a 64 px copy of it handed to
- * [onFrame]: the page's colour and the blur its cover dissolves into are read from this copy, so they belong to the
- * playlist's cover and not to any one album inside it.
+ * A generated list's cover on its page: the same finished video its card on Home plays, not the scene drawn live,
+ * and, as it plays, a 64 px copy of its frame handed to [onFrame]: the page's colour and the blur its cover
+ * dissolves into are read from this copy, so they belong to the playlist's cover and not to any one album inside it.
+ * Until the video exists (a list opened before Home has filmed it) the cover is held still, on a layer that is read
+ * the same way.
  */
 @Composable
 private fun CapturedMixCover(
@@ -2858,31 +2860,48 @@ private fun CapturedMixCover(
     label: String,
     modifier: Modifier,
     onFrame: (ImageBitmap) -> Unit,
+    bottomFade: Float = 0f,
 ) {
-    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val url = if (com.music.bitchord.ui.screens.mixCoverPeriodMs(kind) > 0 && com.music.bitchord.ui.screens.LocalArtworkImages.current) {
+        com.music.bitchord.ui.screens.LocalMixCoverVideos.current.urlFor(kind, images, label, page = true)
+    } else null
     val current by androidx.compose.runtime.rememberUpdatedState(onFrame)
-    LaunchedEffect(layer) {
-        // Once its pictures are in, then now and again: the cover moves, and its colours with it.
-        kotlinx.coroutines.delay(900)
-        while (true) {
-            runCatching {
-                val full = layer.toImageBitmap().asAndroidBitmap()
-                val soft = full.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                val small = android.graphics.Bitmap.createScaledBitmap(soft, FOLDER_MESH_PX, FOLDER_MESH_PX, true)
+    if (url != null) {
+        val canvas = remember(url) { CanvasArtwork(url = url) }
+        val poster = com.music.bitchord.ui.screens.rememberMixCoverPoster(url)
+        val travelling = com.music.bitchord.ui.screens.coverIsTravelling()
+        // The page's colours come from the video's first frame, once it has been read.
+        LaunchedEffect(poster) {
+            poster?.let {
+                val small = android.graphics.Bitmap.createScaledBitmap(it.asAndroidBitmap(), FOLDER_MESH_PX, FOLDER_MESH_PX, true)
                 current(small.asImageBitmap())
             }
-            kotlinx.coroutines.delay(3_000)
         }
+        Box(Modifier.fillMaxSize()) {
+            // What travels between pages is this picture; the video comes in over it once the page is at rest.
+            if (poster != null) {
+                androidx.compose.foundation.Image(poster, null, modifier, contentScale = ContentScale.Crop)
+            } else {
+                com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier)
+            }
+            if (!travelling) {
+                CanvasArtworkPlayer(
+                    canvas = canvas,
+                    isPlaying = true,
+                    modifier = Modifier.matchParentSize(),
+                    revealInstantly = true,
+                    bottomFade = bottomFade,
+                )
+            }
+        }
+        return
     }
-    Box(
-        modifier.drawWithContent {
-            layer.record { this@drawWithContent.drawContent() }
-            drawLayer(layer)
-        },
-    ) {
-        com.music.bitchord.ui.screens.MixCoverArt(
-            kind, images, Modifier.fillMaxSize(), label = label, motion = true, captionSpace = false,
-        )
+    // No video yet: the cover held still, read into a picture that travels and that the page's colours come from.
+    com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier) {
+        runCatching {
+            val soft = it.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            current(android.graphics.Bitmap.createScaledBitmap(soft, FOLDER_MESH_PX, FOLDER_MESH_PX, true).asImageBitmap())
+        }
     }
 }
 

@@ -1105,7 +1105,8 @@ internal fun ShelfCard(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     if (topPick != null) {
-                        MixCoverArt(topPick.kind, topPick.images, Modifier.fillMaxSize(), label = topPick.title)
+                        // Held still, as the first frame of the cover's video: a scene drawn live can't travel with the shared cover.
+                        MixCoverCard(topPick.kind, topPick.images, topPick.title, Modifier.fillMaxSize(), page = true)
                     } else {
                         AsyncImage(
                             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),

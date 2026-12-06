@@ -264,11 +264,13 @@ internal fun GenreCover(images: List<String>, label: String, w: Float, h: Float,
 internal fun LikesCover(images: List<String>, w: Float, h: Float, cy: Float) {
     val phase = loopPhase(12_600)
     // The wall keeps above the card's caption, which is laid over the cover's lower third.
-    val side = minOf(w * 0.8f, h * 0.57f).coerceAtLeast(1f)
+    // On the page (nothing laid over the lower third) it is larger and centred, a little above the middle.
+    val onPage = cy >= 0.5f
+    val side = minOf(w * 0.8f, h * (if (onPage) 0.72f else 0.57f)).coerceAtLeast(1f)
     val gap = side * 0.025f
     val tile = (side - 2f * gap) / 3f
     val left = (w - side) / 2f
-    val top = h * 0.065f
+    val top = if (onPage) (h - side) * 0.42f else h * 0.065f
     fun centreOf(index: Int) = Offset(left + (index % 3) * (tile + gap) + tile / 2f, top + (index / 3) * (tile + gap) + tile / 2f)
     val frame = tile * 1.16f
     val lens = MixLens(
