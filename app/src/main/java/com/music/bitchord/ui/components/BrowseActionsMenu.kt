@@ -177,6 +177,11 @@ fun BrowseActionsMenu(
     onSyncYtMusic: (() -> Unit)? = null,
     /** An imported playlist: brings it up to date from where it came from, by hand. */
     onRefreshFromOrigin: (() -> Unit)? = null,
+    /** An imported playlist: whether it is kept up to date from its source on its own (each time the app opens), and the switch. */
+    keepUpdated: Boolean = false,
+    onToggleKeepUpdated: (() -> Unit)? = null,
+    /** Where the playlist came from: its mark is the row's icon. */
+    keepUpdatedService: dev.auden.library.Service? = null,
     ytSync: YtSyncRowState = YtSyncRowState(),
     /** Playlists kept on this device: opens the picker of formats to write the playlist as. */
     onExport: (() -> Unit)? = null,
@@ -206,11 +211,20 @@ fun BrowseActionsMenu(
         onReorder?.let { ActionRow(SfIcons.Reorder, stringResource(R.string.reorder_songs), onClick = it) }
         onDuplicate?.let { ActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.duplicate_playlist), onClick = it) }
         onExport?.let { ActionRow(Icons.Rounded.FileUpload, stringResource(R.string.export_playlist), onClick = it) }
+        onToggleKeepUpdated?.let {
+            IosMenuRow(
+                label = stringResource(R.string.keep_updated),
+                icon = Icons.Rounded.Sync,
+                onClick = it,
+                leading = keepUpdatedService?.let { service -> { ServiceLogo(service) } },
+                trailing = { IosSwitch(checked = keepUpdated, onCheckedChange = null) },
+            )
+        }
         onRefreshFromOrigin?.let { ActionRow(Icons.Rounded.Sync, stringResource(R.string.refresh_from_origin), onClick = it) }
         onSyncYtMusic?.let { sync -> YtSyncRow(ytSync, sync) }
         onShare?.let { ActionRow(SfIcons.Share, stringResource(R.string.share), onClick = it) }
     }
-    val manageCount = listOf(onReorder, onDuplicate, onExport, onRefreshFromOrigin, onSyncYtMusic, onShare).count { it != null }
+    val manageCount = listOf(onReorder, onDuplicate, onExport, onToggleKeepUpdated, onRefreshFromOrigin, onSyncYtMusic, onShare).count { it != null }
     val filing = onToggleDevice != null || onDownloadAll != null || onDeleteDownload != null
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {

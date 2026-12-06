@@ -2135,6 +2135,7 @@
     <string name="transfer_notice_title">Tu biblioteca ahora es de Auden</string>
     <string name="transfer_notice_body">Auden ya no muestra en vivo tu biblioteca de YouTube Music, y tus Me gusta se copiaron. Para traer playlists, álbumes y artistas, usa Transfiere tu música.</string>
     <string name="transfer_notice_later">Ahora no</string>
+    <string name="keep_updated">Mantener actualizada</string>
     <string name="refresh_from_origin">Actualizar desde su origen</string>
     <string name="refresh_reading">Leyendo el origen…</string>
     <string name="refresh_error_gone">Esta playlist ya no existe.</string>

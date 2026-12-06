@@ -832,6 +832,13 @@ object AppSettings {
      */
     val pinnedPlaylists = MutableStateFlow<List<String>>(emptyList())
 
+    /**
+     * Ids of the library playlists kept up to date from their source on their own: each time the app is opened they are
+     * read again and what changed there is merged in, as "Update from its source" does by hand. See
+     * [dev.auden.transfer.PlaylistAutoRefresh].
+     */
+    val autoRefreshPlaylists = MutableStateFlow<Set<String>>(emptySet())
+
     /** How many playlists [pinnedPlaylists] can hold at once. */
     const val MAX_PINNED_PLAYLISTS = 6
 
@@ -1296,6 +1303,7 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        autoRefreshPlaylists.value = prefs.getString(KEY_AUTO_REFRESH_PLAYLISTS, null)?.split(",")?.filter { it.isNotBlank() }?.toSet().orEmpty()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
@@ -2709,6 +2717,17 @@ object AppSettings {
     private const val KEY_SMB_SHARE = "smb_share"
     private const val KEY_SMB_BASE_PATH = "smb_base_path"
     private const val KEY_SMB_USERNAME = "smb_username"
+    /** Turns keeping [playlistId] up to date from its source on or off; returns whether it is on afterwards. */
+    fun toggleAutoRefreshPlaylist(playlistId: String): Boolean {
+        val current = autoRefreshPlaylists.value
+        val updated = if (playlistId in current) current - playlistId else current + playlistId
+        autoRefreshPlaylists.value = updated
+        prefs.edit().putString(KEY_AUTO_REFRESH_PLAYLISTS, updated.joinToString(",")).apply()
+        return playlistId in updated
+    }
+
+    private const val KEY_AUTO_REFRESH_PLAYLISTS = "auto_refresh_playlists"
+
     /** Takes [ids] out of the pins: lists that no longer show anywhere must not count against the limit. */
     fun unpinAll(ids: Collection<String>) {
         val updated = pinnedPlaylists.value.filterNot { it in ids }

@@ -2059,6 +2059,7 @@
     <string name="transfer_notice_title">Your library is Auden’s now</string>
     <string name="transfer_notice_body">Auden no longer shows your YouTube Music library live, and your likes were copied. To bring over playlists, albums and artists, use Transfer your music.</string>
     <string name="transfer_notice_later">Not now</string>
+    <string name="keep_updated">Keep updated</string>
     <string name="refresh_from_origin">Update from its source</string>
     <string name="refresh_reading">Reading the source…</string>
     <string name="refresh_error_gone">This playlist no longer exists.</string>

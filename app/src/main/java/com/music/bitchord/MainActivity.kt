@@ -719,6 +719,14 @@ private fun BitChordApp(
     LaunchedEffect(appForeground) {
         if (appForeground) viewModel.refreshTopPicksIfStale()
     }
+    // Playlists marked "Keep updated" are read from their source each time the app is opened.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(appForeground) {
+        if (appForeground) {
+            kotlinx.coroutines.delay(6_000)
+            dev.auden.transfer.PlaylistAutoRefresh.runIfDue(appContext)
+        }
+    }
     // Where the two ends of opening and closing the player meet: the mini
     // player's cover reports itself here, the sheet its offset, and the player
     // flies its artwork between them — see [PlayerDock].
@@ -6679,6 +6687,7 @@ private fun BitChordApp(
             val ytProgress by com.music.bitchord.data.YtPlaylistSync.progress.collectAsStateWithLifecycle()
             val ytFailures by com.music.bitchord.data.YtPlaylistSync.failures.collectAsStateWithLifecycle()
             val ytSkipped by com.music.bitchord.data.YtPlaylistSync.skipped.collectAsStateWithLifecycle()
+            val autoRefreshIds by AppSettings.autoRefreshPlaylists.collectAsStateWithLifecycle()
             val syncLocalId = target.browseId?.takeIf { it.startsWith("local:playlist:") }?.removePrefix("local:playlist:")
             val syncable = syncLocalId != null && dev.auden.library.LocalPlaylists.get(syncLocalId)
                 ?.sourceId.let { it == null || it.startsWith(SPOTIFY_PAGE_PREFIX) }
@@ -6763,6 +6772,16 @@ private fun BitChordApp(
                 onRepairMetadata = act { songs -> MetadataRepair.start(context, songs) },
                 // Always offered on a list that was brought in, whatever its source: when that source cannot be read
                 // (an album Spotify lists no songs for, a signed-out service) the dialog says why.
+                keepUpdated = syncLocalId != null && syncLocalId in autoRefreshIds,
+                keepUpdatedService = syncLocalId?.let { dev.auden.library.PlaylistOrigin.of(dev.auden.library.LocalPlaylists.get(it)?.sourceId)?.service },
+                onToggleKeepUpdated = syncLocalId?.takeIf {
+                    dev.auden.transfer.PlaylistRefresher.canRefresh(dev.auden.library.LocalPlaylists.get(it)?.sourceId)
+                }?.let { id ->
+                    {
+                        // Turned on, it reads the source once at once, as the hand-made update would.
+                        if (AppSettings.toggleAutoRefreshPlaylist(id)) dev.auden.transfer.PlaylistAutoRefresh.runNow(context, id)
+                    }
+                },
                 onRefreshFromOrigin = syncLocalId?.takeIf {
                     dev.auden.library.LocalPlaylists.get(it)?.sourceId != null
                 }?.let { id ->
