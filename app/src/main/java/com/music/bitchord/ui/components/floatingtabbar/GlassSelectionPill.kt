@@ -147,6 +147,19 @@ internal class GlassPillMotion(
 
     private var dragging = false
 
+    /** A finger is down on the bar and the pill is answering it: heading for it, or lifted under it. */
+    private var touching = false
+
+    /** The finger has gone on to drag: from here [startDrag], [dragTo] and [release] have it. */
+    private var gestureDrag = false
+
+    /** The pill is still on its way to the finger. */
+    private var approaching = false
+    private var approachVel = 0.0
+
+    /** The finger came up before the pill got to it: it lands where it was heading. */
+    private var landOnArrival = false
+
     /** Whether a finger is carrying the pill: the bar grows and lights up under it. */
     var held by mutableStateOf(false)
         private set
@@ -188,6 +201,10 @@ internal class GlassPillMotion(
         travelVel = 0.0
         travelActive = false
         dragging = false
+        touching = false
+        gestureDrag = false
+        approaching = false
+        landOnArrival = false
         held = false
         lifted = false
         liftXPos = 0.0; liftXVel = 0.0
@@ -202,8 +219,74 @@ internal class GlassPillMotion(
         isFlat = true
     }
 
+    /**
+     * A finger is down on the bar over [cell]. Always, wherever the pill is: it lifts and goes to the finger, fast, on a
+     * critically damped spring — only lifts, when the finger is on the tab it already stands on. Let go without moving
+     * ([touchUp]) it lands there; moved on ([startDrag]), it follows the finger from there.
+     */
+    fun touchDown(cell: Int) {
+        if (reduceMotion) return
+        val from = if (dragging) dragFollow else travelPos
+        touching = true
+        gestureDrag = false
+        landOnArrival = false
+        index = cell
+        approachVel = if (travelActive) travelVel else 0.0
+        dragging = true
+        dragFollow = from
+        dragTarget = cell.toDouble()
+        travelActive = false
+        travelVel = 0.0
+        approaching = abs(dragTarget - dragFollow) > ARRIVE_EPS
+        travelSign = if (approaching) signOfTravel(dragTarget - dragFollow) else 0.0
+        // Lifted for the whole way, as a tap's travel is, and the bar with it.
+        lifted = !reduceMotion
+        held = true
+        isFlat = false
+        start()
+    }
+
+    /** The finger came up without having moved: the pill comes down where it is (or lands there once it arrives). */
+    fun touchUp() {
+        if (!touching || gestureDrag) return
+        touching = false
+        if (approaching) {
+            landOnArrival = true
+            return
+        }
+        land()
+    }
+
+    /** The touch was taken from the bar (a pull on the player, say): the pill goes back to [selected]. */
+    fun cancelTouch(selected: Int) {
+        if (!touching || gestureDrag) return
+        touching = false
+        approaching = false
+        landOnArrival = false
+        release(selected)
+    }
+
+    private fun land() {
+        approaching = false
+        landOnArrival = false
+        dragging = false
+        held = false
+        lifted = false
+        travelActive = true
+        travelPos = dragFollow
+        travelVel = 0.0
+        travelFrom = dragFollow
+        travelTarget = index.toDouble()
+        travelSign = 0.0
+    }
+
     /** A finger has picked the pill up where it stands. */
     fun startDrag() {
+        // Already answering the touch: the drag carries on from wherever the pill has got to.
+        if (touching && dragging) {
+            gestureDrag = true
+            return
+        }
         dragging = true
         held = true
         travelActive = false
@@ -230,6 +313,10 @@ internal class GlassPillMotion(
         if (!dragging) return
         val from = dragFollow
         dragging = false
+        touching = false
+        gestureDrag = false
+        approaching = false
+        landOnArrival = false
         held = false
         index = next
         if (reduceMotion) {
@@ -278,12 +365,25 @@ internal class GlassPillMotion(
             }
         }
 
-        // 2) Under a finger, chase it smoothly.
+        // 2) Under a finger: on its way to it, flat and fast, and then chasing it smoothly.
         if (dragging) {
-            dragFollow += if (reduceMotion) {
-                dragTarget - dragFollow
+            if (approaching) {
+                val r = springStep(dragFollow, approachVel, dragTarget, dt, APPROACH_STIFFNESS, APPROACH_DAMPING)
+                dragFollow = r.first
+                approachVel = r.second
+                if (abs(dragFollow - dragTarget) < ARRIVE_EPS) {
+                    approaching = false
+                    approachVel = 0.0
+                    travelSign = 0.0
+                    // There: under the finger, or coming down if it has already let go.
+                    if (landOnArrival) land()
+                }
             } else {
-                (dragTarget - dragFollow) * (1 - exp(-dt / FOLLOW_TAU))
+                dragFollow += if (reduceMotion) {
+                    dragTarget - dragFollow
+                } else {
+                    (dragTarget - dragFollow) * (1 - exp(-dt / FOLLOW_TAU))
+                }
             }
         }
 
@@ -372,14 +472,21 @@ internal class GlassPillMotion(
         const val TRAVEL_STIFFNESS = 280.0
         const val TRAVEL_DAMPING = 31.4
 
-        /** Damping ratio 0.6 across, 0.7 down, so width overshoots a shade further. */
+        /** Damping ratio 0.51 across, 0.6 down, so the lift overshoots and settles like rubber. */
         const val LIFT_STIFFNESS = 250.0
-        const val LIFT_DAMPING_X = 19.0
-        const val LIFT_DAMPING_Y = 22.1
+        const val LIFT_DAMPING_X = 16.0
+        const val LIFT_DAMPING_Y = 19.0
 
         /** Critically damped and four times as stiff: the glass is on long before the size settles. */
         const val MATERIAL_STIFFNESS = 1000.0
         const val MATERIAL_DAMPING = 63.3
+
+        /** The pill's way to a finger: critically damped, and over in about a fifth of a second. */
+        const val APPROACH_STIFFNESS = 520.0
+        const val APPROACH_DAMPING = 45.6
+
+        /** How near the finger, in tab steps, the pill counts as there. */
+        const val ARRIVE_EPS = 0.12
 
         const val HANDOVER_START = 0.92
         const val HANDOVER_TAU = 0.09
@@ -482,12 +589,12 @@ private class PillSquashModel {
     }
 
     private companion object {
-        const val SAMPLE_WINDOW = 0.3
-        const val SENSITIVITY = 0.00007
+        const val SAMPLE_WINDOW = 0.22
+        const val SENSITIVITY = 0.0001
 
-        /** ±12 %: the pill travels inside the bar, and more would climb out of it. */
-        const val MAX_DEFORMATION = 0.12
-        const val RESPONSE_TIME = 0.18
+        /** ±17 %: the pill travels inside the bar, and more would climb out of it. */
+        const val MAX_DEFORMATION = 0.17
+        const val RESPONSE_TIME = 0.12
     }
 }
 
@@ -587,6 +694,12 @@ private fun rimOf(presence: Float): Float = ((presence - 0.45f) / 0.55f).coerceI
 /** How far the bar's edge, as the drop sees it, is pressed in from where it really is. */
 private val BAR_EDGE_DENT = 8.dp
 
+/** How much of the bar's glass is laid over itself again inside the drop. */
+private const val BAR_GLASS_BOOST = 0.4f
+
+/** The light the bar's edge casts inward inside the drop, per hairline stroke: the soft rim that fades off its inside. */
+private const val BAR_EDGE_LIGHT = 0.007f
+
 private val LENS_HEIGHT = 22.dp
 private val LENS_AMOUNT = 14.dp
 
@@ -625,6 +738,17 @@ private class SelectionPillBackdrop(
         if (barShape != null) {
             clipPath(barShape) {
                 with(bar) { drawBackdrop(density, coordinates, layerBlock) }
+                // The bar's glass laid over itself once more, lightly: what the drop shows of the bar is a little more
+                // solid than the bar is, as far as the drop is lifted.
+                val boost = BAR_GLASS_BOOST * lift()
+                if (boost > 0f) {
+                    with(bar) {
+                        drawBackdrop(density, coordinates) {
+                            layerBlock?.invoke(this)
+                            alpha = boost
+                        }
+                    }
+                }
             }
         } else {
             with(bar) { drawBackdrop(density, coordinates, layerBlock) }
@@ -677,7 +801,7 @@ private class SelectionPillBackdrop(
         val steps = 10
         for (i in 0 until steps) {
             val width = (1.2f + 0.7f * i).dp.toPx()
-            drawRoundRect(Color.White.copy(alpha = 0.017f * lift()), topLeft, barSize, radius, style = stroke(width))
+            drawRoundRect(Color.White.copy(alpha = BAR_EDGE_LIGHT * lift()), topLeft, barSize, radius, style = stroke(width))
         }
     }
 
