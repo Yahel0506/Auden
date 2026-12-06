@@ -4,7 +4,20 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.AnimationVector
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.ui.geometry.Rect
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sign
+import kotlin.math.sin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -71,11 +84,72 @@ fun Modifier.coverSharedElement(id: String?): Modifier {
     val scopes = LocalCoverTransition.current
     if (id == null || scopes == null) return this
     return with(scopes.shared) {
-        this@coverSharedElement.sharedElement(
+        // Bounds rather than one element: the page's sleeve (full-bleed, dissolving into the page) and the card's
+        // (rounded, outlined) are not the same picture, and a shared element shows only one of them for the whole move —
+        // the card's, from the first frame of a way back, whole and sharp-edged. Both are shown, one dissolving into the other.
+        this@coverSharedElement.sharedBounds(
             sharedContentState = rememberSharedContentState(key = "cover:${id.removePrefix("VL")}"),
             animatedVisibilityScope = scopes.visibility,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
             // The account sheet's curve, a little quicker.
-            boundsTransform = { _, _ -> spring(dampingRatio = 1f, stiffness = 400f) },
+            boundsTransform = { initial, target -> CoverFlight(initial, target) },
         )
     }
 }
+
+/**
+ * How a cover travels, made to read as liquid: it is thrown off at once and slows into place along a curve that is almost
+ * all in its first moments (a spring would spend the same time creeping in), with a bow on the vertical axis. As it sets
+ * off it dips for a beat the way it came from, and as it lands it runs a little past its place in the direction it is
+ * going and settles back into it — the same on the way in as on the way out. The bow is a few dozen pixels at most and
+ * nothing where the cover stops.
+ */
+private class CoverFlight(private val initial: Rect, private val target: Rect) : FiniteAnimationSpec<Rect> {
+    override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<Rect, V>): VectorizedFiniteAnimationSpec<V> =
+        object : VectorizedFiniteAnimationSpec<V> {
+            private val travel = target.top - initial.top
+            private val lean = -sign(travel) * min(max(abs(travel) * 0.05f, 8f), 44f)
+
+            override val isInfinite get() = false
+
+            override fun getDurationNanos(initialValue: V, targetValue: V, initialVelocity: V): Long = FLIGHT_NANOS
+
+            private fun rectAt(t: Float, from: Rect, to: Rect): Rect {
+                val e = FLIGHT_CURVE.transform(t)
+                // Dips back for the first beat, then over its place and back into it.
+                val dy = if (t < DIP_END) {
+                    -0.45f * lean * sin(PI.toFloat() * t / DIP_END)
+                } else {
+                    val u = ((t - DIP_END) / (1f - DIP_END)).coerceIn(0f, 1f)
+                    -lean * sin(PI.toFloat() * u.pow(0.75f))
+                }
+                fun mix(a: Float, b: Float) = a + (b - a) * e
+                return Rect(mix(from.left, to.left), mix(from.top, to.top) + dy, mix(from.right, to.right), mix(from.bottom, to.bottom) + dy)
+            }
+
+            override fun getValueFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V {
+                val t = (playTimeNanos.toFloat() / FLIGHT_NANOS).coerceIn(0f, 1f)
+                return converter.convertToVector(rectAt(t, converter.convertFromVector(initialValue), converter.convertFromVector(targetValue)))
+            }
+
+            override fun getVelocityFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V {
+                val from = converter.convertFromVector(initialValue)
+                val to = converter.convertFromVector(targetValue)
+                val t = (playTimeNanos.toFloat() / FLIGHT_NANOS).coerceIn(0f, 1f)
+                val step = 0.01f
+                val a = rectAt((t - step).coerceAtLeast(0f), from, to)
+                val b = rectAt((t + step).coerceAtMost(1f), from, to)
+                val seconds = (min(t + step, 1f) - max(t - step, 0f)) * FLIGHT_NANOS / 1e9f
+                return converter.convertToVector(
+                    Rect((b.left - a.left) / seconds, (b.top - a.top) / seconds, (b.right - a.right) / seconds, (b.bottom - a.bottom) / seconds),
+                )
+            }
+        }
+}
+
+private const val FLIGHT_NANOS = 380_000_000L
+private const val DIP_END = 0.14f
+
+/** Nearly all of the distance in the first fifth of the time, then a long soft arrival. */
+private val FLIGHT_CURVE = CubicBezierEasing(0.12f, 0.9f, 0.2f, 1f)
