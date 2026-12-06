@@ -301,7 +301,9 @@ object GeneratedMixes {
 
     /** The songs' pictures a cover can really show: a file that is gone, or that is another install's, stays out. */
     private fun covers(songs: List<Song>, count: Int = 4): List<String> =
-        songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().filter(::readable).take(count)
+        songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().filter(::readable)
+            // A song's thumbnail arrives at the size of a list row; the cover is shown large, so ask for its size.
+            .map { it.artworkAt(COVER_PX) ?: it }.distinct().take(count)
 
     private fun readable(url: String): Boolean =
         !url.startsWith("file:") || runCatching { File(java.net.URI(url)).canRead() }.getOrDefault(false)
@@ -345,8 +347,7 @@ object GeneratedMixes {
             val images = when (m.kind) {
                 TopPickKind.LIKES_MIX, TopPickKind.NEW_FOR_YOU -> covers(songs, 12).ifEmpty { m.images }
                 // Stored from when the artists' photos came in at their smallest size; asked again at the cover's size.
-                TopPickKind.GENRE_MIX -> m.images.map { it.artworkAt(COVER_PX) ?: it }
-                else -> m.images
+                else -> m.images.map { it.artworkAt(COVER_PX) ?: it }
             }
             Mix(m.id, m.kind, m.title, m.subtitle, images, songs, m.day)
         }

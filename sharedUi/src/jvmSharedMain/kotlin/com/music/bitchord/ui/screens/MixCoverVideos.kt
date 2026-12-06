@@ -3,6 +3,8 @@ package com.music.bitchord.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
@@ -66,24 +69,29 @@ internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String
     val url = if (mixCoverPeriodMs(kind) > 0 && LocalArtworkImages.current) {
         LocalMixCoverVideos.current.urlFor(kind, images, label)
     } else null
-    if (url == null) {
-        MixCoverArt(kind, images, modifier, label = label, motion = false)
-        return
-    }
-    val canvas = remember(url) { CanvasArtwork(url = url) }
+    // One tree whether or not there is a video yet, so the still is the same layer through the swap and is never
+    // rebuilt when the file lands; the video comes in over it and the still then fades out under it.
+    val canvas = remember(url) { url?.let { CanvasArtwork(url = it) } }
     var rendered by remember(url) { mutableStateOf(false) }
+    val stillAlpha by animateFloatAsState(if (rendered) 0f else 1f, tween(260), label = "mixStill")
     Box(modifier.background(Color.Black)) {
-        // The still stays until the video has its first frame up, so the card never goes blank in between.
-        if (!rendered) MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = false, shade = false)
-        CanvasArtworkPlayer(
-            canvas = canvas,
-            isPlaying = true,
-            modifier = Modifier.fillMaxSize(),
-            onRenderedChanged = { rendered = it },
-            revealInstantly = true,
-            // Only held while Home isn't being looked at; a scroll is no reason to stop a video.
-            pausedForTransition = !LocalArtworkMotion.current,
-        )
+        if (stillAlpha > 0.01f) {
+            MixCoverArt(
+                kind, images, Modifier.fillMaxSize().graphicsLayer { alpha = stillAlpha },
+                label = label, motion = false, shade = false,
+            )
+        }
+        if (canvas != null) {
+            CanvasArtworkPlayer(
+                canvas = canvas,
+                isPlaying = true,
+                modifier = Modifier.fillMaxSize(),
+                onRenderedChanged = { rendered = it },
+                revealInstantly = true,
+                // Only held while Home isn't being looked at; a scroll is no reason to stop a video.
+                pausedForTransition = !LocalArtworkMotion.current,
+            )
+        }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f))))
     }
 }

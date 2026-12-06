@@ -74,13 +74,14 @@ private const val TAG = "MixCoverVideos"
  * it, and no frame is missed whatever the phone is doing). What Home plays afterwards is just the file.
  */
 object AppMixCoverVideos : MixCoverVideos {
-    private const val WIDTH = 576
-    private const val HEIGHT = 768
-    private const val DPI = 480
-    private const val FPS = 20
-    private const val BITRATE = 1_800_000
+    private const val WIDTH = 720
+    private const val HEIGHT = 960
+    private const val DPI = 600
+    private const val FPS = 30
+    private const val BITRATE = 5_000_000
     private const val WARM_FRAMES = 90
-    private const val VERSION = 2
+    private const val VERSION = 3
+    private const val SETTLE_MS = 4_000L
     private const val KEEP_MS = 4L * 24 * 3600 * 1000
 
     private lateinit var app: Application
@@ -146,6 +147,9 @@ object AppMixCoverVideos : MixCoverVideos {
                 if (ok && tmp.renameTo(file)) {
                     landed.intValue++
                     prune(file)
+                    // Filming takes the main thread whole: the next one waits until this card has mounted its player
+                    // and is moving, instead of leaving it still for as long as the next film is warming up.
+                    delay(SETTLE_MS)
                 } else {
                     tmp.delete()
                     asked.remove(file.name) // tried again the next time Home asks
