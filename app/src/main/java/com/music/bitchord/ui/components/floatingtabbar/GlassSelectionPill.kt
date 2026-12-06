@@ -698,10 +698,10 @@ private val BAR_EDGE_DENT = 8.dp
 private const val BAR_GLASS_BOOST = 0.4f
 
 /** The light the bar's edge casts inward inside the drop, per hairline stroke: the soft rim that fades off its inside. */
-private const val BAR_EDGE_LIGHT = 0.007f
+private const val BAR_EDGE_LIGHT = 0.0055f
 
 private val LENS_HEIGHT = 22.dp
-private val LENS_AMOUNT = 14.dp
+private val LENS_AMOUNT = 12.dp
 
 private val PILL_SHADOW = Shadow(
     radius = 12.dp,
