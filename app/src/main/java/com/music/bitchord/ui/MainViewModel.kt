@@ -2723,6 +2723,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun startSearchPipeline() = viewModelScope.launch {
         searchRequests
             .collectLatest { request ->
+                // With no connection the same search is answered from what is on the phone: downloads, the device's
+                // own music and the songs in the cache. See [dev.auden.offline.OfflineSearch].
+                if (dev.auden.offline.OfflineMode.isOffline) {
+                    searchSession = null
+                    _searchLoadingMore.value = false
+                    val rows = runCatching {
+                        dev.auden.offline.OfflineSearch.search(getApplication(), request.query, request.filter)
+                    }.getOrDefault(emptyList())
+                    if (request.requestId != newestRequestId.get()) return@collectLatest
+                    _results.value = if (rows.isEmpty()) UiState.Error(text(R.string.no_results)) else UiState.Success(rows)
+                    return@collectLatest
+                }
                 val key = cacheKey(request.query, request.filter)
                 // Something to look at immediately: the exact answer if this
                 // query has been run before, otherwise the closest earlier
@@ -2814,6 +2826,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .debounce(SUGGEST_DEBOUNCE_MS)
             .collectLatest { input ->
                 if (!stillWanted(input)) return@collectLatest
+                // Completions come from YouTube Music: with no connection the typed text stands alone.
+                if (dev.auden.offline.OfflineMode.isOffline) return@collectLatest
                 val fetched = YtMusicRepository.searchSuggestions(input).getOrNull()
                     ?: return@collectLatest
                 // Asked again on the way back; the field is live throughout.
@@ -2844,6 +2858,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // typeahead dropdown under an already-committed search.
                 if (searchSubmitted) {
                     _typeaheadResults.value = emptyList()
+                    return@collectLatest
+                }
+                if (dev.auden.offline.OfflineMode.isOffline) {
+                    // What is on the phone, live as it is typed.
+                    val local = runCatching {
+                        dev.auden.offline.OfflineSearch.search(getApplication(), input, SearchFilter.ALL)
+                    }.getOrDefault(emptyList())
+                    _typeaheadResults.value = if (_query.value == input) local.take(TYPEAHEAD_MAX_RESULTS) else emptyList()
                     return@collectLatest
                 }
                 val result = YtMusicRepository.searchTypeahead(input).getOrNull()

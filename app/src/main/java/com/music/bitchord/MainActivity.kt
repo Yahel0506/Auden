@@ -4221,9 +4221,8 @@ private fun BitChordApp(
                                 pullState = explorePull,
                                 contentPadding = titledListPadding,
                             )
-                            TAB_SEARCH -> if (offlineNow) {
-                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
-                            } else SearchScreen(
+                            // Offline it searches what is on the phone — downloads, device music, cached songs.
+                            TAB_SEARCH -> SearchScreen(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 filter = filter,
@@ -5114,7 +5113,7 @@ private fun BitChordApp(
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
                 FloatingBarsTapGuard(
-                    barsHeight = { floatingBarsHeight.intValue },
+                    barsHeight = { if (hideNavbar) 0 else floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
@@ -5198,6 +5197,10 @@ private fun BitChordApp(
                         }
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
+                    // The guard under the bars is as tall as they last were. Taken off the screen (a page opened from the
+                    // account sheet, say) they report nothing more, and the guard went on swallowing every touch in a strip
+                    // the height of a bar that is no longer there: so the height goes back to nothing as they go.
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { floatingBarsHeight.intValue = 0 } }
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
@@ -5242,6 +5245,10 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    // The guard under the bars is as tall as they last were. Taken off the screen (a page opened from the
+                    // account sheet, say) they report nothing more, and the guard went on swallowing every touch in a strip
+                    // the height of a bar that is no longer there: so the height goes back to nothing as they go.
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { floatingBarsHeight.intValue = 0 } }
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
                         MiniPlayer(
