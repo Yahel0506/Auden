@@ -1625,8 +1625,38 @@ object AudioCache {
         TrackLog.d(TAG, "stopped short of caching $videoId in full", about = videoId)
     }
 
+    private var keepJob: Job? = null
+
+    /**
+     * Gets every one of [videoIds] whole onto disk and keeps it there ahead of whatever else the cache holds: the songs of
+     * the Top Picks, which are meant to play with no connection. One at a time, in the background; a new list replaces
+     * the one running (what is already cached stays). Nothing is fetched while offline, for a song that is downloaded or
+     * for one that is not a YouTube song.
+     */
+    fun keepCached(videoIds: Collection<String>) {
+        if (!::cache.isInitialized || upstreamFactory == null) return
+        val wanted = videoIds.filter { id ->
+            id.length == 11 && SourceRegistry.parseTrackKey(id) == null && id !in Downloads.saved.value
+        }.distinct()
+        evictor.keptKeys = wanted.toSet()
+        keepJob?.cancel()
+        if (wanted.isEmpty()) return
+        keepJob = scope.launch {
+            for (id in wanted) {
+                if (isOffline() || dev.auden.offline.OfflineMode.isOffline) return@launch
+                runCatching {
+                    fetch(id, 0, PRELOAD_BYTES)
+                    repeat(MAX_ATTEMPTS) { attempt ->
+                        if (cacheWholeOnce(id) { true }) return@runCatching
+                        if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS)
+                    }
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            }
+        }
+    }
+
     /** @return true once every range of [videoId] is on disk. */
-    private suspend fun cacheWholeOnce(videoId: String): Boolean {
+    private suspend fun cacheWholeOnce(videoId: String, wanted: () -> Boolean = { pendingQueue.firstOrNull() == videoId }): Boolean {
         val total = runCatching { StreamResolver.contentLength(videoId) }.getOrNull()
             ?: return false
 
@@ -1636,7 +1666,7 @@ object AudioCache {
             // to need several chunks can lose the race partway through one,
             // and a queue change mid-pass is exactly the "the player has it
             // now" case the guard in [fetchWhole] exists for.
-            if (pendingQueue.firstOrNull() != videoId) return false
+            if (!wanted()) return false
             val length = minOf(CHUNK_BYTES, total - position)
             if (cache.getCachedBytes(videoId, position, length) < length) {
                 fetch(videoId, position, length)

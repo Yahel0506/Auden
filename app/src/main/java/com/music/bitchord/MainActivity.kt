@@ -8089,7 +8089,7 @@ private fun FrostedFilterMenu(
         ).forEach { (source, label) ->
             FrostedMenuRow(label = stringResource(label), checked = source in sources, onClick = { onToggleSource(source) })
         }
-        if (sources.size < DownloadsSource.entries.size) {
+        if (sources != AppSettings.DEFAULT_DOWNLOADS_SOURCES) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 4.dp),
                 thickness = 0.5.dp,

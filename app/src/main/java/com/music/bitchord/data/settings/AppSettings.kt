@@ -787,7 +787,9 @@ object AppSettings {
      */
     /** The Downloads list's technical line (format, bitrate) and the mark of where each song came from: off until asked. */
     val downloadsTechnical = MutableStateFlow(false)
-    val downloadsSources = MutableStateFlow(DownloadsSource.entries.toSet())
+    /** What the Downloads list shows until the listener chooses: what was downloaded and the device's own music, not the cache. */
+    val DEFAULT_DOWNLOADS_SOURCES: Set<DownloadsSource> = setOf(DownloadsSource.DOWNLOADED, DownloadsSource.LOCAL)
+    val downloadsSources = MutableStateFlow(DEFAULT_DOWNLOADS_SOURCES)
 
     /**
      * List or grid for every Library section (Playlists, Artists, Albums, Podcasts), one choice for all of them so
@@ -1301,7 +1303,7 @@ object AppSettings {
         downloadsTechnical.value = prefs.getBoolean(KEY_DOWNLOADS_TECHNICAL, false)
         downloadsSources.value = prefs.getString(KEY_DOWNLOADS_SOURCES, null)
             ?.split(",")?.mapNotNull { name -> DownloadsSource.entries.firstOrNull { it.name == name } }?.toSet()
-            ?.takeIf { it.isNotEmpty() } ?: DownloadsSource.entries.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_DOWNLOADS_SOURCES
         librarySectionViewType.value = readLibraryViewType(KEY_LIBRARY_SECTION_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
@@ -2384,7 +2386,7 @@ object AppSettings {
 
     /** Every kind of song showing again. */
     fun resetDownloadsSources() {
-        downloadsSources.value = DownloadsSource.entries.toSet()
+        downloadsSources.value = DEFAULT_DOWNLOADS_SOURCES
         prefs.edit().remove(KEY_DOWNLOADS_SOURCES).apply()
     }
 

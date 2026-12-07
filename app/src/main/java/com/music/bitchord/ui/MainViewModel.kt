@@ -2226,6 +2226,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { GeneratedMixes.ensureToday(getApplication(), forced = rebuild) }
             _topPicks.value = GeneratedMixes.picks()
             _topPicksLoading.value = false
+            // Their songs are kept whole in the cache, to play with no connection.
+            com.music.bitchord.playback.AudioCache.keepCached(
+                GeneratedMixes.mixes.value.flatMap { mix -> mix.songs.map { it.videoId } },
+            )
             // With Home settled: the next edition of every list, and its covers, made while the app is open.
             viewModelScope.launch {
                 delay(20_000)
