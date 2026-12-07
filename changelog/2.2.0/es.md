@@ -3,6 +3,7 @@
 - **Automix elige los bucles por letra y voz.** Un mix en bucle se elige con la letra y la máscara vocal a la vez, así que ya no corta un verso por la mitad; se limita a 12 compases con una rampa más rápida, y sigue más allá del bucle solo hasta que entra una voz. La canción entrante ya no se salta al final de un mix en bucle cuando ya suena a compás.
 
 - **El Replay Year termina el 30 de noviembre.** El Replay de un año cuenta ahora desde diciembre del año anterior hasta finales de noviembre; lo que escuches desde el 1 de diciembre pasa al Replay del año siguiente.
+- **Páginas de Replay, semana y mes.** La página de estadísticas de reproducción se llama Replay, ofrece solo la semana y el mes, y ya no tiene el botón Reproducir tu Replay: la historia se cuenta una vez al año, desde Inicio, y estas páginas siguen permitiendo compartirla como imagen. Sus dos resplandores cálidos son ahora parte de la propia página, uno al inicio y otro al final, con el mismo dibujo en ambos extremos, y se mueven con el contenido en vez de desaparecer.
 
 ## Inicio
 

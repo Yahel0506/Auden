@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import androidx.compose.ui.graphics.drawscope.scale
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -248,7 +249,8 @@ fun ReplayKindMenuHost() {
                 )
                 .padding(vertical = 8.dp),
         ) {
-            ReplayPeriod.entries.forEach { period ->
+            // Week and month only: the year is the story on Home.
+            listOf(ReplayPeriod.THIS_WEEK, ReplayPeriod.THIS_MONTH).forEach { period ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -323,54 +325,66 @@ private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: B
             ),
         )
     }
+    // The wash at the start of the page, drawn once here: the one at its end is this very drawing turned upside down, so the
+    // two are the same, with the same colours and the same slow orbits.
+    fun androidx.compose.ui.graphics.drawscope.DrawScope.wash() {
+        val t = phase.value
+        val w = size.width
+        val h = size.height
+        glow(c0, w * (0.15f + 0.32f * sin(t)), h * (0.18f + 0.12f * cos(t * 2f)), w * 1.1f, 0.95f)
+        glow(c1, w * (0.70f + 0.28f * cos(t + 1.3f)), h * (0.08f + 0.12f * sin(t + 0.7f)), w * 1.0f, 0.95f)
+        glow(c2, w * (0.95f + 0.25f * sin(t * 2f + 2.4f)), h * (0.30f + 0.14f * cos(t + 2.0f)), w * 0.9f, 0.9f)
+        drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to background))
+    }
     Box(Modifier.fillMaxSize()) {
-        // The start of the page: a warm wash that scrolls away with the header.
+        // The start of the page: a warm wash that belongs to the page's own first screen. It is fixed to the top of the
+        // content, so it goes up with it as it scrolls (no fading, no jumping) and is there again whenever the page is at
+        // the top. Where it has got to is the sum of everything scrolled past, from the sizes the items had when seen.
+        val itemSizes = remember { HashMap<Int, Int>() }
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(620.dp)
                 .graphicsLayer {
-                    translationY = if (listState.firstVisibleItemIndex == 0) {
-                        -listState.firstVisibleItemScrollOffset.toFloat()
-                    } else {
-                        -size.height
+                    val info = listState.layoutInfo
+                    info.visibleItemsInfo.forEach { itemSizes[it.index] = it.size }
+                    val index = listState.firstVisibleItemIndex
+                    var above = listState.firstVisibleItemScrollOffset.toFloat()
+                    var known = true
+                    for (i in 0 until index) {
+                        val size = itemSizes[i]
+                        if (size == null) { known = false; break }
+                        above += size
                     }
+                    translationY = if (known) -above else -size.height
                 }
-                .drawBehind {
-                    val t = phase.value
-                    val w = size.width
-                    val h = size.height
-                    glow(c0, w * (0.15f + 0.32f * sin(t)), h * (0.18f + 0.12f * cos(t * 2f)), w * 1.1f, 0.95f)
-                    glow(c1, w * (0.70f + 0.28f * cos(t + 1.3f)), h * (0.08f + 0.12f * sin(t + 0.7f)), w * 1.0f, 0.95f)
-                    glow(c2, w * (0.95f + 0.25f * sin(t * 2f + 2.4f)), h * (0.30f + 0.14f * cos(t + 2.0f)), w * 0.9f, 0.9f)
-                    drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to background))
-                },
+                .drawBehind { wash() },
         )
-        // The end of the page: the same glow, rising from the bottom as the last
-        // card comes into view.
+        // The end of the page: the same glow, fixed to the bottom of the content, which comes up with it as the end of the
+        // page does and is at the bottom of the screen once the page is at its end.
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(560.dp)
+                .height(620.dp)
                 .graphicsLayer {
                     val info = listState.layoutInfo
                     val last = info.visibleItemsInfo.lastOrNull()
-                    val shown = if (last != null && last.index == info.totalItemsCount - 1) {
-                        ((info.viewportEndOffset - last.offset).toFloat() / last.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    // How far the end of the page is below the bottom of the screen: what is left of the last item showing,
+                    // and all of the items after it (their sizes as they were seen, or the average of the ones seen). The
+                    // glow sits that far below the screen, so it comes up with the page as it did not before: all at once.
+                    translationY = if (last == null) {
+                        size.height
                     } else {
-                        0f
+                        info.visibleItemsInfo.forEach { itemSizes[it.index] = it.size }
+                        val average = itemSizes.values.average().toFloat()
+                        var remaining = ((last.offset + last.size) - info.viewportEndOffset).toFloat()
+                        for (i in last.index + 1 until info.totalItemsCount) remaining += itemSizes[i]?.toFloat() ?: average
+                        remaining.coerceIn(0f, size.height)
                     }
-                    translationY = (1f - shown) * size.height
                 }
                 .drawBehind {
-                    val t = phase.value
-                    val w = size.width
-                    val h = size.height
-                    glow(c3, w * (0.10f + 0.35f * cos(t + 4.0f)), h * (0.80f + 0.12f * sin(t + 3.1f)), w * 1.2f, 0.85f)
-                    glow(c4, w * (0.90f + 0.30f * sin(t + 5.2f)), h * (0.70f + 0.14f * cos(t * 2f + 1.0f)), w * 1.1f, 0.85f)
-                    glow(c1, w * (0.50f + 0.30f * sin(t + 2.0f)), h * (1.0f + 0.08f * cos(t + 1.0f)), w * 1.0f, 0.8f)
-                    drawRect(Brush.verticalGradient(0f to background, 0.45f to Color.Transparent))
+                    scale(1f, -1f, Offset(size.width / 2f, size.height / 2f)) { wash() }
                 },
         )
     }
@@ -493,10 +507,7 @@ private fun MinutesSentence(summary: ReplaySummary, onOpenStory: (ReplayStoryPag
             lineHeight = 44.sp,
             fontWeight = FontWeight.W700,
         )
-        Spacer(Modifier.height(18.dp))
-        ReplayActionRow(BitChordIcons.Play, stringResource(R.string.play_your_replay), dark) {
-            onOpenStory(ReplayStoryPage.INTRO)
-        }
+        // The story is told once a year, from Home: these pages only show the week or the month, and share it.
         Spacer(Modifier.height(10.dp))
     }
 }

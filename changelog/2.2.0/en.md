@@ -3,6 +3,7 @@
 - **Automix picks loops by lyrics and voice.** A loop mix is chosen with the lyrics and the vocal mask together, so it no longer cuts a line in half; it is capped at 12 bars with a faster ramp, and plays on past the loop only until a voice comes in. The incoming song is no longer seeked at the end of a loop mix when it is already playing in step.
 
 - **Replay Year ends on the 30th of November.** A year's Replay now counts from December of the year before to the end of November; what you listen to from the 1st of December on goes into next year's Replay.
+- **Replay pages, week and month.** The listening stats page is called Replay, offers only the week and the month, and no longer has a Play your Replay button: the story is told once a year, from Home, and these pages keep sharing it as an image. Its two warm glows are now part of the page itself, one at its start and one at its end, the same drawing at either end, and they move with the content instead of vanishing.
 
 ## Home
 
