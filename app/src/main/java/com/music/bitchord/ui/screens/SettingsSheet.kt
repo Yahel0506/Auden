@@ -1158,6 +1158,66 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
             search,
+            header = stringResource(R.string.offline_dj_section),
+            footer = stringResource(R.string.offline_dj_section_footer),
+            dividerStart = ROW_INSET,
+        ) {
+            val djLanguage by AppSettings.djLanguage.collectAsStateWithLifecycle()
+            val voiceRevision by dev.auden.dj.voice.OfflineVoice.revision.collectAsStateWithLifecycle()
+            val voiceProgress by dev.auden.dj.voice.OfflineVoice.progress.collectAsStateWithLifecycle()
+            val voiceContext = LocalContext.current
+            val voiceReady = remember(djLanguage, voiceRevision, voiceProgress.running) {
+                dev.auden.dj.voice.OfflineVoice.ready(voiceContext, djLanguage)
+            }
+            // Once the voice is on the device there is nothing to ask; until then, the way to get it.
+            if (!voiceReady) row(stringResource(R.string.offline_dj_download), "offline", "dj", "voice") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+                    androidx.compose.material3.Button(
+                        onClick = { dev.auden.dj.voice.OfflineVoice.download(voiceContext, djLanguage) },
+                        enabled = !voiceProgress.running && dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (voiceProgress.running) stringResource(R.string.offline_dj_downloading, voiceProgress.done, voiceProgress.total)
+                            else stringResource(R.string.offline_dj_download),
+                        )
+                    }
+                    val note = when {
+                        !dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage) -> stringResource(R.string.offline_dj_unavailable)
+                        voiceProgress.error != null -> stringResource(R.string.offline_dj_error, voiceProgress.error.orEmpty())
+                        else -> stringResource(R.string.offline_dj_download_subtitle)
+                    }
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            } else row(stringResource(R.string.offline_dj_delete), "offline", "dj", "voice") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+                    androidx.compose.material3.Button(
+                        onClick = { dev.auden.dj.voice.OfflineVoice.remove(voiceContext, djLanguage) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.offline_dj_delete))
+                    }
+                    Text(
+                        stringResource(R.string.offline_dj_ready),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+
+        if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
+            search,
             header = stringResource(R.string.settings_block_dj_app),
             dividerStart = ROW_INSET,
         ) {

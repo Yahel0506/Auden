@@ -134,6 +134,12 @@ class DjWriter(
         return pick("by_artist", "title" to track.title, "artist" to track.artist) ?: track.title
     }
 
+    /** [what], for the offline voice pack: how a decade or a genre is named in a line. */
+    fun whatOf(theme: DjTheme): String? = what(theme)
+
+    /** Whether [theme] is what the listener asked for. */
+    fun isRequested(theme: DjTheme): Boolean = matchesRequest(theme)
+
     /** The set as a thing the listener could have asked for: "music by X", "something calm"… */
     private fun what(theme: DjTheme): String? = when (theme) {
         is DjTheme.ByArtist -> pick("what_artist", "artist" to theme.artist)

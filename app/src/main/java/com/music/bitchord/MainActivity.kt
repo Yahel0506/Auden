@@ -1482,8 +1482,6 @@ private fun BitChordApp(
     }
     // Straight into the DJ's player, which waits for the first words: no notice, no menu to get past.
     val startDj: () -> Unit = startDj@{
-        // The DJ needs the internet (its voice and its words): offline it is not started, unless the listener allowed its local one.
-        if (dev.auden.offline.OfflineMode.remoteBlocked && !AppSettings.offlineDj.value) return@startDj
         showNowPlaying = true
         DjSession.start(context, "")
     }
@@ -3705,9 +3703,8 @@ private fun BitChordApp(
                                 )
                             }
                         } else if (pageRoute == AppRoute.Dj) {
-                            if (offlineNow) {
-                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
-                            } else DjScreen(
+                            // The DJ works offline too: from the library, or from the device alone (see the offline settings).
+                            DjScreen(
                                 listState = djListState,
                                 contentPadding = titledListPadding,
                                 onOpenPlayer = { showNowPlaying = true },
@@ -5227,22 +5224,28 @@ private fun BitChordApp(
                 // its four tabs as it always has, so the bars are handed this list with the DJ slotted in at
                 // the middle and the selection and the taps translated across.
                 val showDjTabSetting by AppSettings.showDjTab.collectAsStateWithLifecycle()
-                // The DJ's button goes while offline: it needs the internet.
-                val showDjTab = showDjTabSetting && !offlineNow
+                // The DJ stays offline: it works from the library, or from the device alone.
+                val showDjTab = showDjTabSetting
                 val djLabel = stringResource(R.string.dj_nav_tab)
-                val navTabs = remember(tabs, showDjTab, djLabel) {
+                // Explore needs the internet and has nothing to show without it: its tab leaves the bar while offline. The
+                // rest of the app keeps counting its four tabs; [shownTabs] says which of them the bar draws, in order.
+                val shownTabs = remember(offlineNow) { listOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_SEARCH).filter { !(offlineNow && it == TAB_EXPLORE) } }
+                LaunchedEffect(offlineNow) { if (offlineNow && selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME }
+                // Always just before Library, as it is with Explore in the bar.
+                val djSlot = shownTabs.indexOf(TAB_LIBRARY).coerceAtLeast(0)
+                val navTabs = remember(tabs, showDjTab, djLabel, shownTabs) {
+                    val base = shownTabs.map { tabs[it] }
                     if (showDjTab) {
-                        tabs.toMutableList().apply { add(DJ_TAB_INDEX, BottomTab(djLabel, BitChordIcons.DjRing)) }
+                        base.toMutableList().apply { add(djSlot, BottomTab(djLabel, BitChordIcons.DjRing)) }
                     } else {
-                        tabs
+                        base
                     }
                 }
                 // The DJ's page is a place of the bar like the others: the selector rests on it while it is open,
                 // and leaves it when another tab is chosen (which clears the page).
                 val navSelected = when {
-                    showDjTab && route == AppRoute.Dj -> DJ_TAB_INDEX
-                    showDjTab && selectedTab >= DJ_TAB_INDEX -> selectedTab + 1
-                    else -> selectedTab
+                    showDjTab && route == AppRoute.Dj -> djSlot
+                    else -> shownTabs.indexOf(selectedTab).coerceAtLeast(0).let { at -> if (showDjTab && at >= djSlot) at + 1 else at }
                 }
 
                 // One tab handler, whichever bar is drawing it.
@@ -5276,15 +5279,15 @@ private fun BitChordApp(
                 }
                 val onNavTabSelected: (Int) -> Unit = { index ->
                     when {
-                        showDjTab && index == DJ_TAB_INDEX ->
+                        showDjTab && index == djSlot ->
                             // The DJ's page: where a set is asked for. Where the player opens is its own business.
                             if (route != AppRoute.Dj) {
                                 navigator.clear()
                                 viewModel.closeMoodGenre()
                                 navigator.push(AppRoute.Dj)
                             }
-                        showDjTab && index > DJ_TAB_INDEX -> navTabTapped(index - 1)
-                        else -> navTabTapped(index)
+                        showDjTab && index > djSlot -> navTabTapped(shownTabs[index - 1])
+                        else -> navTabTapped(shownTabs[index])
                     }
                 }
 
