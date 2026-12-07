@@ -2,6 +2,8 @@
 
 - **Automix elige los bucles por letra y voz.** Un mix en bucle se elige con la letra y la máscara vocal a la vez, así que ya no corta un verso por la mitad; se limita a 12 compases con una rampa más rápida, y sigue más allá del bucle solo hasta que entra una voz. La canción entrante ya no se salta al final de un mix en bucle cuando ya suena a compás.
 
+- **El Replay Year termina el 30 de noviembre.** El Replay de un año cuenta ahora desde diciembre del año anterior hasta finales de noviembre; lo que escuches desde el 1 de diciembre pasa al Replay del año siguiente.
+
 ## Inicio
 
 - **Portadas de tus listas más rápidas y estables.** Las portadas de las listas que hace Auden se filman a 720×960 y 30 fps, la página de una lista reproduce ese mismo vídeo, y la imagen se lleva por la transición compartida y se funde con él. La portada vuela entre página y tarjeta con un movimiento líquido más ágil y un ligero arco vertical, y sus colores se leen en cuanto llegan sus imágenes.

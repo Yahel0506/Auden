@@ -363,7 +363,7 @@ object ListeningStats {
     }
 
     /**
-     * One calendar [year] in full, for the Replay year story.
+     * One Replay [year] in full, for the Replay year story: from December of the year before to the 30th of November.
      *
      * Apart from [summary] because it needs a year the periods can't name: from
      * January the 1st to the 15th the story is still about the year that just
@@ -378,7 +378,11 @@ object ListeningStats {
     suspend fun year(year: Int): ReplayYearData = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
-        val months = allMonths().filter { it.year == year }
+        // A Replay year runs from December of the year before to the end of November: what is listened to from the first
+        // of December on belongs to the next year's Replay, and is left out of this one.
+        val first = YearMonth.of(year - 1, 12)
+        val last = YearMonth.of(year, 11)
+        val months = allMonths().filter { it >= first && it <= last }
         val merged = MergedBucket()
         val dayMs = HashMap<String, Long>()
         val monthTops = ArrayList<ReplayMonthTop>()

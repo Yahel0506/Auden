@@ -1154,6 +1154,14 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
+        // The offline mode's options start from their defaults once, whatever was chosen while they were being tried:
+        // streaming off, lyrics on, offline Top Picks off, offline DJ only off.
+        if (!prefs.getBoolean(KEY_OFFLINE_DEFAULTS_SET, false)) {
+            prefs.edit()
+                .remove(KEY_OFFLINE_STREAMING).remove(KEY_OFFLINE_LYRICS).remove(KEY_OFFLINE_TOP_PICKS).remove(KEY_OFFLINE_DJ)
+                .putBoolean(KEY_OFFLINE_DEFAULTS_SET, true)
+                .apply()
+        }
         offlineStreaming.value = prefs.getBoolean(KEY_OFFLINE_STREAMING, false)
         offlineLyrics.value = prefs.getBoolean(KEY_OFFLINE_LYRICS, true)
         offlineTopPicks.value = prefs.getBoolean(KEY_OFFLINE_TOP_PICKS, false)
@@ -2686,6 +2694,7 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_OFFLINE_FORCED = "offline_forced"
+    private const val KEY_OFFLINE_DEFAULTS_SET = "offline_defaults_set"
     private const val KEY_OFFLINE_STREAMING = "offline_streaming"
     private const val KEY_OFFLINE_LYRICS = "offline_lyrics"
     private const val KEY_OFFLINE_TOP_PICKS = "offline_top_picks"

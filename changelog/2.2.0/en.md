@@ -2,6 +2,8 @@
 
 - **Automix picks loops by lyrics and voice.** A loop mix is chosen with the lyrics and the vocal mask together, so it no longer cuts a line in half; it is capped at 12 bars with a faster ramp, and plays on past the loop only until a voice comes in. The incoming song is no longer seeked at the end of a loop mix when it is already playing in step.
 
+- **Replay Year ends on the 30th of November.** A year's Replay now counts from December of the year before to the end of November; what you listen to from the 1st of December on goes into next year's Replay.
+
 ## Home
 
 - **Faster, steadier covers for your lists.** The covers of the lists Auden makes are filmed at 720×960 and 30 fps, the page of a list plays that same video, and the picture is carried across the shared transition and faded into it. The cover flies between page and card with a quicker liquid motion and a slight vertical bow, and its colours are read as soon as its pictures are in.
