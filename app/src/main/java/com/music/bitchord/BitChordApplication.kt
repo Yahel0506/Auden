@@ -164,7 +164,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         AppSettings.init(this, authStore)
         // Offline mode: detected on its own, and what the YouTube client reads before it opens a connection.
         dev.auden.offline.OfflineMode.start(this)
-        com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.isOffline }
+        com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.remoteBlocked }
         dev.auden.library.lyrics.SongLyricsOffset.init(this)
         // Library copies of cloud playlists are not refreshed by themselves: only when the listener asks
         // (dev.auden.transfer.PlaylistRefresher).

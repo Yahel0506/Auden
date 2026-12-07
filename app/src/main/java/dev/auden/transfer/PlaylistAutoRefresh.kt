@@ -43,7 +43,7 @@ object PlaylistAutoRefresh {
 
     suspend fun runAll(context: Context) {
         if (AppSettings.autoRefreshPlaylists.value.isEmpty()) return
-        if (dev.auden.offline.OfflineMode.isOffline) return
+        if (dev.auden.offline.OfflineMode.remoteBlocked) return
         if (!running.tryLock()) return
         try {
             lastRunAt = System.currentTimeMillis()

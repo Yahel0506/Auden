@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,6 +37,23 @@ object OfflineMode {
     val reason: StateFlow<OfflineReason> get() = state?.reason ?: fallbackReason
 
     val isOffline: Boolean get() = offline.value
+
+    /**
+     * Offline, and with no way to the internet the app may use: false while the listener chose offline mode and let
+     * streaming through ([AppSettings.offlineStreaming]). Everything that asks YouTube Music or any server reads this;
+     * what shows the device's own music reads [isOffline].
+     */
+    val remoteBlocked: Boolean get() = isOffline && !(manual.value && AppSettings.offlineStreaming.value)
+
+    /** [remoteBlocked] as one flow, made once: a screen collecting a new flow on each draw would never get past its first value. */
+    val remoteBlockedFlow: StateFlow<Boolean> by lazy {
+        kotlinx.coroutines.flow.combine(offline, manual, AppSettings.offlineStreaming) { off, by, streaming -> off && !(by && streaming) }
+            .stateIn(
+                CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                remoteBlocked,
+            )
+    }
 
     /** Offline by the listener's choice, which stays until they turn it off. */
     val manual: StateFlow<Boolean> get() = AppSettings.offlineForced

@@ -2592,6 +2592,14 @@
     <string name="library_view_grid">Grid</string>
     <string name="downloads_empty">Nothing here yet: downloaded songs, music on the device and cached songs appear in this list.</string>
     <string name="show_technical_data">Show technical data</string>
+    <string name="offline_streaming">Streaming music</string>
+    <string name="offline_streaming_subtitle">Show and play streaming music that is not available offline.</string>
+    <string name="offline_lyrics">Search for lyrics</string>
+    <string name="offline_lyrics_subtitle">When off, lyrics are not searched for by themselves: ask for them from the lyrics page in the player.</string>
+    <string name="offline_top">Recommended offline</string>
+    <string name="offline_top_subtitle">Top Picks are made only with songs available offline.</string>
+    <string name="offline_dj">Local DJ</string>
+    <string name="offline_dj_subtitle">It may be less accurate and varied.</string>
     <string name="clear_filters">Clear filters</string>
     <string name="filter_music">Filter music</string>
     <string name="filter_section">Filter</string>

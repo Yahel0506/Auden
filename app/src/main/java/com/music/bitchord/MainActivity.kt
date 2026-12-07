@@ -1074,6 +1074,23 @@ private fun BitChordApp(
      */
     val playlistLocalFiles by com.music.bitchord.data.PlaylistLocalFiles.files.collectAsStateWithLifecycle()
     val playlistNotes by dev.auden.library.PlaylistNotes.notes.collectAsStateWithLifecycle()
+    // Offline with streaming left off: what has nothing to play on the device is not shown, and a list shows its songs
+    // that are here. [hereIds] is what can be played with no connection.
+    val hideStreaming by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
+    val savedForHere by Downloads.saved.collectAsStateWithLifecycle()
+    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size) {
+        value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
+    }
+    // A page with only its songs that are here, while offline with streaming left off. The device's own folders are all here.
+    val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { page ->
+        val listed = page.songs
+        val ownFolder = page.browseId == "local:downloads" || page.browseId == "local:all" || page.browseId == CACHE_FOLDER_BROWSE_ID
+        if (hideStreaming && !ownFolder && listed is UiState.Success) {
+            page.copy(songs = UiState.Success(listed.data.filter { dev.auden.offline.OfflineSearch.isHere(it, hereIds) }))
+        } else {
+            page
+        }
+    }
     val topDetail = detailStack.lastOrNull()?.let { page ->
         val extra = playlistLocalFiles[page.browseId]
         val songs = page.songs
@@ -1081,11 +1098,12 @@ private fun BitChordApp(
         val noted = playlistNotes[page.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")]
             ?.takeIf { page.browseId.startsWith("local:playlist:") || OfflinePlaylists.isOfflinePlaylist(page.browseId) }
             ?.let { page.copy(description = it) } ?: page
-        if (extra.isNullOrEmpty() || songs !is UiState.Success) noted
+        val shown = if (extra.isNullOrEmpty() || songs !is UiState.Success) noted
         else {
             val have = songs.data.mapTo(HashSet()) { it.localUri }
             noted.copy(songs = UiState.Success(songs.data + extra.filter { it.localUri !in have }))
         }
+        onlyHereSongs(shown)
     }
     /** The release page on screen, or null when a route or a tab is. */
     val detail = topDetail?.takeIf { visibleEntry == null }
@@ -1133,12 +1151,21 @@ private fun BitChordApp(
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, hideStreaming, hereIds) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
+        if (loaded != null && (hideHomeVideos || hideRecents || hideStreaming)) {
             var shelves = loaded.data
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
+            if (hideStreaming) {
+                shelves = shelves.mapNotNull { shelf ->
+                    val items = shelf.items.filter { item ->
+                        if (item.videoId != null) item.localUri != null || item.videoId in hereIds
+                        else dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds)
+                    }
+                    if (items.isEmpty()) null else shelf.copy(items = items)
+                }
+            }
             UiState.Success(shelves)
         } else {
             homeState
@@ -1146,7 +1173,12 @@ private fun BitChordApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
-    val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
+    val allTopPicks by viewModel.topPicks.collectAsStateWithLifecycle()
+    // Offline with streaming left off, only the lists made for the listener that have songs here.
+    val topPicks = remember(allTopPicks, hideStreaming, hereIds) {
+        if (!hideStreaming) allTopPicks
+        else allTopPicks?.filter { it.kind.isGeneratedList && dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) }
+    }
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
     // The top bar's icon is the quiet, always-there nudge; this is the
@@ -1450,8 +1482,8 @@ private fun BitChordApp(
     }
     // Straight into the DJ's player, which waits for the first words: no notice, no menu to get past.
     val startDj: () -> Unit = startDj@{
-        // The DJ needs the internet (its voice and its words): offline it is not started.
-        if (dev.auden.offline.OfflineMode.isOffline) return@startDj
+        // The DJ needs the internet (its voice and its words): offline it is not started, unless the listener allowed its local one.
+        if (dev.auden.offline.OfflineMode.remoteBlocked && !AppSettings.offlineDj.value) return@startDj
         showNowPlaying = true
         DjSession.start(context, "")
     }
@@ -2164,8 +2196,9 @@ private fun BitChordApp(
     }
     val playMix: (TopPick) -> Unit = { pick ->
         val mix = pick.browseId?.let { dev.auden.home.GeneratedMixes.get(it) }
-        if (mix != null && mix.songs.isNotEmpty()) {
-            playFrom(mix.songs, 0, QueueSource(mixTitle(pick), PlaybackSourceType.BROWSE, mix.pageId))
+        val songs = if (hideStreaming) mix?.songs?.filter { dev.auden.offline.OfflineSearch.isHere(it, hereIds) } else mix?.songs
+        if (mix != null && !songs.isNullOrEmpty()) {
+            playFrom(songs, 0, QueueSource(mixTitle(pick), PlaybackSourceType.BROWSE, mix.pageId))
         }
     }
     val openTopPick: (TopPick, String) -> Unit = { pick, label ->
@@ -3626,7 +3659,7 @@ private fun BitChordApp(
                     // Per slot, since each is remembered against its own key.
                     val held = remember(key) { mutableStateOf(live) }
                     if (live != null) held.value = live
-                    val page = held.value
+                    val page = held.value?.let(onlyHereSongs)
                     // This state belongs to this AnimatedContent slot, not to
                     // whichever detail happens to be at the top of the stack
                     // while the slot is fading out.
@@ -4444,11 +4477,15 @@ private fun BitChordApp(
                                 }.mapTo(HashSet()) { it.browseId }
                                 val deviceItemsBase = libraryDeviceItems(notCopied.filter { it.playlist }) +
                                     offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
-                                val albumItemsNow = localPlaylistItems.filter { it.browseId in albumCopies } + libraryAlbumItems(notCopied)
+                                val albumItemsNow = (localPlaylistItems.filter { it.browseId in albumCopies } + libraryAlbumItems(notCopied)).let { all ->
+                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                }
                                 // The account's Liked Music is a playlist like any other: it has its place in the
                                 // Playlists section, which is the only way in to it.
                                 val likedMusicItem = likedMusicShelfItem(signedIn, libraryState, stringResource(R.string.liked_music))
-                                val deviceItemsNow = deviceItemsBase + listOfNotNull(likedMusicItem)
+                                val deviceItemsNow = (deviceItemsBase + listOfNotNull(likedMusicItem)).let { all ->
+                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                }
                                 LibraryScreen(
                                 // Auden's library is its own: what YouTube Music and Spotify hold comes in from
                                 // "Transfer your music", never read live into this page.
@@ -4515,7 +4552,9 @@ private fun BitChordApp(
                                     saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
                                         followedArtistCards.filter { it.browseId != null },
                                     limit = 12,
-                                ),
+                                ).let { recent ->
+                                    if (hideStreaming) recent.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else recent
+                                },
                                 topPicks = topPicks.orEmpty(),
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.

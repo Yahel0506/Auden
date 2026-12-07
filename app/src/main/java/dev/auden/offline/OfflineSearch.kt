@@ -80,6 +80,9 @@ object OfflineSearch {
         return Pool(System.currentTimeMillis(), read, ids).also { pool = it }
     }
 
+    /** The ids of every song that can be played with no connection. */
+    suspend fun availableIds(context: Context): Set<String> = pool(context).ids
+
     /** Every song that can be played with no connection, one of each. */
     suspend fun songs(context: Context): List<Song> = entries(context).map { it.song }
 
@@ -163,6 +166,27 @@ object OfflineSearch {
                 entity.entityType == EntityType.TRACK -> entity.id in ids
                 else -> browseIsHere(entity.id)
             }
+        }
+    }
+
+    /** Whether [song] can be played with no connection, given the ids [availableIds] returned. */
+    fun isHere(song: Song, ids: Set<String>): Boolean = song.localUri != null || song.videoId in ids
+
+    /**
+     * Whether a list, an album or an artist has something to play here, for the screens that show only that while
+     * offline: a list of the library or of the player's own, a list made for the listener, a downloaded release or a
+     * grouping of the device's folders. What lives only on YouTube Music is not.
+     */
+    fun hasContentHere(browseId: String?, ids: Set<String>): Boolean {
+        if (browseId.isNullOrBlank()) return false
+        val bare = browseId.removePrefix("VL")
+        return when {
+            browseId.startsWith("local:playlist:") ->
+                LocalPlaylists.get(browseId.removePrefix("local:playlist:"))?.songs?.any { isHere(it, ids) } == true
+            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId)?.songs?.any { isHere(it, ids) } == true
+            browseId.startsWith(dev.auden.home.GeneratedMixes.PAGE_PREFIX) ->
+                dev.auden.home.GeneratedMixes.get(browseId)?.songs?.any { isHere(it, ids) } == true
+            else -> browseIsHere(browseId)
         }
     }
 

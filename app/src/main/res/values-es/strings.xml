@@ -2723,6 +2723,14 @@
     <string name="library_view_grid">Cuadrícula</string>
     <string name="downloads_empty">Aún no hay nada: aquí aparecen las canciones descargadas, la música del dispositivo y las canciones en caché.</string>
     <string name="show_technical_data">Mostrar datos técnicos</string>
+    <string name="offline_streaming">Música en streaming</string>
+    <string name="offline_streaming_subtitle">Mostrar y reproducir música en streaming no disponible sin conexión.</string>
+    <string name="offline_lyrics">Buscar letras</string>
+    <string name="offline_lyrics_subtitle">Si lo desactivas, las letras no se buscan solas: se piden desde la pantalla de letras del reproductor.</string>
+    <string name="offline_top">Recomendadas sin conexión</string>
+    <string name="offline_top_subtitle">Las selecciones recomendadas se hacen solo con canciones disponibles sin conexión.</string>
+    <string name="offline_dj">DJ local</string>
+    <string name="offline_dj_subtitle">Puede ser menos preciso y variado.</string>
     <string name="clear_filters">Borrar filtros</string>
     <string name="filter_music">Filtrar música</string>
     <string name="filter_section">Filtrar</string>

@@ -388,7 +388,9 @@ object DjSession {
         private val lang = language(app)
         private val blockSize = AppSettings.djBlockSize.value
         // Asked each time, not once: a setting changed while the DJ is on takes effect at the next line.
-        private fun speakable() = AppSettings.djVoice.value &&
+        /** No way to the internet: the DJ works from the music on the device alone, with no voice and no discoveries. */
+        private val local = dev.auden.offline.OfflineMode.remoteBlocked
+        private fun speakable() = !local && AppSettings.djVoice.value &&
             BuildConfig.FISH_API_KEY.isNotBlank() && FishVoice.voiceFor(lang) != null &&
             DjPhrasesCheck.supports(app, lang)
         private fun chatty() = AppSettings.djChatty.value && speakable()
@@ -471,12 +473,19 @@ object DjSession {
             // The cover the notification and the lock screen show while the DJ speaks, drawn once and kept.
             coverUri = withContext(Dispatchers.IO) { DjCoverArt.ensure(app) }
             ensureOpen()
-            val loaded = DjPool.load(app)
+            val loaded = DjPool.load(app).let { all ->
+                if (!local) all else {
+                    val here = runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet())
+                    val kept = all.tracks.filter { it.localUri != null || it.id in here }
+                    val keptIds = kept.mapTo(HashSet()) { it.id }
+                    DjPool.Loaded(kept, all.songs.filterKeys { it in keptIds })
+                }
+            }
             // A listener with little or nothing played has no taste to draw on: the DJ plays what YouTube Music's own
             // charts and genre searches offer, as nobody's recommendations, and what they play from here on is the taste
             // the sets then follow (the pool is read again at each start).
             var poolTracks = loaded.tracks
-            if (poolTracks.size < GENERIC_BELOW) {
+            if (poolTracks.size < GENERIC_BELOW && !local) {
                 val generic = withTimeoutOrNull(GENERIC_WAIT_MS) { genericSongs(poolTracks) }.orEmpty()
                 generic.forEach { (track, song) ->
                     tracks[track.id] = track
@@ -535,7 +544,7 @@ object DjSession {
             }
             // New to the listener but on the taste they show: the radio of what they know, fetched
             // once here and kept for the session. Surprises only; a request names its songs itself.
-            if (parsed == null) background += scope.launch(Dispatchers.Main) { addDiscoveries(poolTracks, null) }
+            if (parsed == null && !local) background += scope.launch(Dispatchers.Main) { addDiscoveries(poolTracks, null) }
             val time = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
             val plays = loaded.tracks.groupBy { it.leadArtist.lowercase() }
                 .mapValues { (_, ts) -> ts.sumOf { it.plays30 } to ts.sumOf { it.plays } }

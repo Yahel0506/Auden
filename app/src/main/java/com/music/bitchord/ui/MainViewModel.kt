@@ -653,8 +653,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
-            if (dev.auden.offline.OfflineMode.isOffline) {
-                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked.
+            if (dev.auden.offline.OfflineMode.isOffline &&
+                (!AppSettings.offlineLyrics.value || dev.auden.offline.OfflineMode.reason.value != dev.auden.offline.OfflineReason.MANUAL)
+            ) {
+                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked by itself:
+                // with offline mode chosen by hand they can still be asked for from the lyrics page.
                 _lyrics.value = null
                 _lyricsSource.value = null
                 _lyricsChecked.value = true
@@ -716,7 +719,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         source: LyricsSource,
     ) {
         if (manualLyricsJobs[source]?.isActive == true) return
-        if (dev.auden.offline.OfflineMode.isOffline) return
         manualLyricsJobs[source] = viewModelScope.launch {
             LyricsRepository.lyrics(
                 videoId = request.videoId,
@@ -2221,7 +2223,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             GeneratedMixes.reshuffle()
             val kept = GeneratedMixes.picks()
             if (kept.isNotEmpty()) _topPicks.value = kept
-            runCatching { GeneratedMixes.ensureToday(getApplication(), force = rebuild) }
+            runCatching { GeneratedMixes.ensureToday(getApplication(), forced = rebuild) }
             _topPicks.value = GeneratedMixes.picks()
             _topPicksLoading.value = false
             // With Home settled: the next edition of every list, and its covers, made while the app is open.
@@ -2427,7 +2429,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Offline, only what can be played with no connection stays in the list.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val searchHistory: StateFlow<List<SearchHistoryEntity>> =
-        combine(SearchHistory.recent, dev.auden.offline.OfflineMode.offline) { recent, offline -> recent to offline }
+        combine(SearchHistory.recent, dev.auden.offline.OfflineMode.remoteBlockedFlow) { recent, offline -> recent to offline }
             .mapLatest { (recent, offline) ->
                 if (offline) {
                     runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)

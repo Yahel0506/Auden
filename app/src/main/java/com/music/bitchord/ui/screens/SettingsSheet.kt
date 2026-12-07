@@ -2253,6 +2253,86 @@ fun SettingsScreen(
         }
 
 
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val offlineTitle = stringResource(R.string.offline_mode)
+            val offlineForced by dev.auden.offline.OfflineMode.manual.collectAsStateWithLifecycle()
+            row(offlineTitle, "offline", "airplane", "connection") {
+                SettingsRow(
+                    title = offlineTitle,
+                    trailing = {
+                        IosSwitch(
+                            checked = offlineForced,
+                            onCheckedChange = dev.auden.offline.OfflineMode::setManual,
+                        )
+                    },
+                    onClick = { dev.auden.offline.OfflineMode.setManual(!offlineForced) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            // Well apart from the switch above: that one turns the mode on, these shape it.
+            topSpacing = 56.dp,
+            dividerStart = ROW_INSET,
+        ) {
+            val streamingTitle = stringResource(R.string.offline_streaming)
+            val streamingOn by AppSettings.offlineStreaming.collectAsStateWithLifecycle()
+            row(streamingTitle, "offline", "streaming") {
+                SettingsRow(
+                    title = streamingTitle,
+                    subtitle = stringResource(R.string.offline_streaming_subtitle),
+                    trailing = { IosSwitch(checked = streamingOn, onCheckedChange = AppSettings::setOfflineStreaming) },
+                    onClick = { AppSettings.setOfflineStreaming(!streamingOn) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val lyricsTitle = stringResource(R.string.offline_lyrics)
+            val lyricsOn by AppSettings.offlineLyrics.collectAsStateWithLifecycle()
+            row(lyricsTitle, "offline", "lyrics") {
+                SettingsRow(
+                    title = lyricsTitle,
+                    subtitle = stringResource(R.string.offline_lyrics_subtitle),
+                    trailing = { IosSwitch(checked = lyricsOn, onCheckedChange = AppSettings::setOfflineLyrics) },
+                    onClick = { AppSettings.setOfflineLyrics(!lyricsOn) },
+                )
+            }
+            val topTitle = stringResource(R.string.offline_top)
+            val topOn by AppSettings.offlineTopPicks.collectAsStateWithLifecycle()
+            row(topTitle, "offline", "recommended", "top picks") {
+                SettingsRow(
+                    title = topTitle,
+                    subtitle = stringResource(R.string.offline_top_subtitle),
+                    trailing = { IosSwitch(checked = topOn, onCheckedChange = AppSettings::setOfflineTopPicks) },
+                    onClick = { AppSettings.setOfflineTopPicks(!topOn) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val djTitle = stringResource(R.string.offline_dj)
+            val djOn by AppSettings.offlineDj.collectAsStateWithLifecycle()
+            row(djTitle, "offline", "dj") {
+                SettingsRow(
+                    title = djTitle,
+                    subtitle = stringResource(R.string.offline_dj_subtitle),
+                    trailing = { IosSwitch(checked = djOn, onCheckedChange = AppSettings::setOfflineDj) },
+                    onClick = { AppSettings.setOfflineDj(!djOn) },
+                )
+            }
+        }
+
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
         if (searching && !search.anyMatch) {
@@ -3396,6 +3476,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LYRICS(R.string.settings_block_lyrics),
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
+    OFFLINE(R.string.offline_mode),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.settings_general),
     ;
@@ -3412,6 +3493,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LYRICS -> Icons.Rounded.Lyrics
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
+            OFFLINE -> com.music.bitchord.ui.icons.SfIcons.CloudOff
             YOUR_DATA -> Icons.Rounded.Inventory2
             MISCELLANEOUS -> Icons.Rounded.Settings
         }
@@ -3419,7 +3501,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The main page's card: every page, in one block. */
         val mainGroups: List<List<SettingsCategory>> = listOf(
-            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, YOUR_DATA, MISCELLANEOUS),
+            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, OFFLINE, YOUR_DATA, MISCELLANEOUS),
         )
 
         /** Pages opened from another page's card rather than from the main one. */

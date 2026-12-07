@@ -76,18 +76,24 @@ fun libraryLinks(
     // alongside what the library holds, with the photos kept for them. Online they are not there.
     val context = androidx.compose.ui.platform.LocalContext.current
     val offline by dev.auden.offline.OfflineMode.offline.collectAsStateWithLifecycle()
+    // Offline with streaming left off: only what has something to play on the device is listed.
+    val onlyHere by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
     val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
         value = if (offline) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
     val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
         value = if (offline) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
+    val offlineArtistNames = offlineArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
+    // Offline with streaming left off: an artist is the one the device's own music has (its page opens what is here),
+    // not the YouTube Music page of a followed one, which would need the connection.
     val followedArtists = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+        .filter { !onlyHere }
     val heldArtistNames = followedArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
     val artistItems = followedArtists + offlineArtists.filter { it.title.trim().lowercase() !in heldArtistNames }
     val heldAlbumTitles = albumItems.mapTo(HashSet()) { it.title.trim().lowercase() }
     val allAlbumItems = albumItems + offlineAlbums.filter { it.title.trim().lowercase() !in heldAlbumTitles }
-    val podcastItems = followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+    val podcastItems = if (onlyHere) emptyList() else followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
     fun sectionRow(id: String, title: String, icon: ImageVector, items: List<ShelfItem>, always: Boolean = false): LibraryLink? {
         // One row per list, however many sources hold it: Mis favoritas comes both as the device's liked list and as one
         // of its offline playlists, and a list keyed twice is a crash the moment it scrolls into view.

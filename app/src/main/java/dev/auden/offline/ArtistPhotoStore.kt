@@ -84,7 +84,7 @@ object ArtistPhotoStore {
      * time and spaced out; the next run takes up where this left off. Nothing is asked with no connection.
      */
     suspend fun sync(context: Context) {
-        if (!this::dir.isInitialized || OfflineMode.isOffline) return
+        if (!this::dir.isInitialized || OfflineMode.remoteBlocked) return
         if (!running.tryLock()) return
         try {
             lastRunAt = System.currentTimeMillis()
@@ -100,7 +100,7 @@ object ArtistPhotoStore {
             }
             var done = 0
             for ((key, name) in wanted) {
-                if (done >= PER_RUN || OfflineMode.isOffline) break
+                if (done >= PER_RUN || OfflineMode.remoteBlocked) break
                 done++
                 val url = runCatching { ArtistFacts.lookupImage(name) }.getOrNull()
                 if (url == null) {

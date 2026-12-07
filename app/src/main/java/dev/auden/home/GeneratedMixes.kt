@@ -104,8 +104,11 @@ object GeneratedMixes {
      * show the listener something stale, is made on the spot. What was made earlier stays until it can be replaced, so
      * a morning without a connection does not empty the row. [force] makes every list now.
      */
-    suspend fun ensureToday(context: Context, force: Boolean = false) = mutex.withLock {
+    suspend fun ensureToday(context: Context, forced: Boolean = false) = mutex.withLock {
         val app = context.applicationContext
+        // The setting for what the lists are made of changed since they were: they are made again.
+        val force = forced || (madeOfflineOnly != null && madeOfflineOnly != offlineOnly())
+        madeOfflineOnly = offlineOnly()
         val file = File(app.filesDir, FILE)
         val now = LocalDateTime.now()
         val today = now.toLocalDate().toString()
@@ -224,8 +227,16 @@ object GeneratedMixes {
 
     // ---- Making them -------------------------------------------------------------------------------------------
 
+    /** Whether the lists on screen were made of what is on the device alone, so a change of the setting makes them again. */
+    @Volatile private var madeOfflineOnly: Boolean? = null
+
+    /** Offline mode's own setting: the lists are made of songs that can be played with no connection, and of nothing else. */
+    private fun offlineOnly(): Boolean = dev.auden.offline.OfflineMode.isOffline && com.music.bitchord.data.settings.AppSettings.offlineTopPicks.value
+
     private suspend fun build(app: Context, today: String, slot: String, wanted: List<TopPickKind>): List<Mix> = withContext(Dispatchers.IO) {
-        val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 }
+        val onlyHere = offlineOnly()
+        val here = if (onlyHere) runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet()) else emptySet()
+        val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 && (!onlyHere || it.id in here) }
         if (heard.isEmpty()) return@withContext emptyList()
         val cutoff = LocalDate.parse(today).minusDays(30).toString()
         fun recent(e: TrackEntry) = e.days.filterKeys { it >= cutoff }.values.sumOf { it.plays }
@@ -245,6 +256,13 @@ object GeneratedMixes {
         // These ask YouTube Music, as nobody, for songs like the ones the listener plays; the seeds are streamed songs.
         val seeds = ranked.filter { isStream(it.id) && it.plays >= 2 }.take(8)
         val becauseSeed = seeds.getOrNull((daySeed % minOf(3, seeds.size).coerceAtLeast(1)).toInt())
+        if (onlyHere) {
+            // Only what plays with no connection: the lists that ask YouTube Music are not made, and the others keep the songs that are here.
+            return@withContext out.mapNotNull { mix ->
+                val kept = mix.songs.filter { it.videoId in here || it.localUri != null }
+                if (kept.size < MIN_SONGS) null else mix.copy(songs = kept)
+            }
+        }
         if (TopPickKind.BECAUSE_YOU_LIKE in wanted && becauseSeed != null) because(becauseSeed, today)?.let(out::add)
         if (TopPickKind.NEW_FOR_YOU in wanted) {
             newForYou(seeds.filter { it.id != becauseSeed?.id }, heardIds, daySeed, today)?.let(out::add)

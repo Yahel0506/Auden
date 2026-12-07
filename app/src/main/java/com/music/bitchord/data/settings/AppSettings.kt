@@ -392,6 +392,14 @@ object AppSettings {
 
     /** Offline mode turned on by hand from the account sheet, whether or not there is a connection. See `OfflineMode`. */
     val offlineForced = MutableStateFlow(false)
+    /** Offline mode, by choice: streaming music not on the device is still shown and played. */
+    val offlineStreaming = MutableStateFlow(false)
+    /** Offline mode: lyrics are looked up by themselves; off, they are looked up from the lyrics page when asked. */
+    val offlineLyrics = MutableStateFlow(true)
+    /** Offline mode: Top Picks are made of songs that can be played with no connection only. */
+    val offlineTopPicks = MutableStateFlow(false)
+    /** Offline mode: the DJ works from the music on the device alone. */
+    val offlineDj = MutableStateFlow(false)
 
     /**
      * Treats addons that declare `checkValidLossless` as if a lossless output
@@ -1144,6 +1152,10 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
+        offlineStreaming.value = prefs.getBoolean(KEY_OFFLINE_STREAMING, false)
+        offlineLyrics.value = prefs.getBoolean(KEY_OFFLINE_LYRICS, true)
+        offlineTopPicks.value = prefs.getBoolean(KEY_OFFLINE_TOP_PICKS, false)
+        offlineDj.value = prefs.getBoolean(KEY_OFFLINE_DJ, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         assumeLosslessOutput.value = prefs.getBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, false)
         com.music.bitchord.playback.audio.LosslessOutput.setAssumed(assumeLosslessOutput.value)
@@ -1499,6 +1511,26 @@ object AppSettings {
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
+    }
+
+    fun setOfflineStreaming(value: Boolean) {
+        offlineStreaming.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_STREAMING, value).apply()
+    }
+
+    fun setOfflineLyrics(value: Boolean) {
+        offlineLyrics.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_LYRICS, value).apply()
+    }
+
+    fun setOfflineTopPicks(value: Boolean) {
+        offlineTopPicks.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_TOP_PICKS, value).apply()
+    }
+
+    fun setOfflineDj(value: Boolean) {
+        offlineDj.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_DJ, value).apply()
     }
 
     fun setOfflineForced(value: Boolean) {
@@ -2652,6 +2684,10 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_OFFLINE_FORCED = "offline_forced"
+    private const val KEY_OFFLINE_STREAMING = "offline_streaming"
+    private const val KEY_OFFLINE_LYRICS = "offline_lyrics"
+    private const val KEY_OFFLINE_TOP_PICKS = "offline_top_picks"
+    private const val KEY_OFFLINE_DJ = "offline_dj"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_ASSUME_LOSSLESS_OUTPUT = "assume_lossless_output"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
