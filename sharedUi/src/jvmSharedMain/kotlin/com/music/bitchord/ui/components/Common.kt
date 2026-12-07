@@ -97,6 +97,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.ROW_ART_PX
@@ -349,6 +361,10 @@ fun SongRow(
      * songs folder's per-track download button. Null on every other list.
      */
     trailing: (@Composable () -> Unit)? = null,
+    /** Leaves the song's format and bitrate off its second line. */
+    hideFormat: Boolean = false,
+    /** Drawn left of the title: where the file the row plays came from. */
+    originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     // While a selection is being made the row is a tick box: a tap picks it,
     // and the hold, the swipe and the ⋮ wait until the selection is closed.
@@ -376,6 +392,8 @@ fun SongRow(
             selecting = selecting,
             showSourceQuality = showSourceQuality,
             trailing = trailing.takeUnless { selecting },
+            hideFormat = hideFormat,
+            originIcon = originIcon,
         )
     }
 }
@@ -519,6 +537,8 @@ private fun SongRowContent(
     selecting: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
+    hideFormat: Boolean = false,
+    originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
@@ -594,15 +614,25 @@ private fun SongRowContent(
         // whatever its digit count.
         Spacer(Modifier.width(if (trackNumber == null) 14.dp else PAGE_GUTTER))
         Column(Modifier.weight(1f)) {
-            ExplicitSongTitle(
-                song = song,
-                style = MaterialTheme.typography.titleMedium,
-                color = titleColor,
-            )
+            if (originIcon != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(originIcon, contentDescription = null, tint = subtitleColor, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.weight(1f)) {
+                        ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = titleColor)
+                    }
+                }
+            } else {
+                ExplicitSongTitle(
+                    song = song,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = titleColor,
+                )
+            }
             Spacer(Modifier.height(2.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
-                song.downloadFormat,
+                song.downloadFormat.takeUnless { hideFormat },
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -926,13 +956,12 @@ fun DownloadedBadge(song: Song, tint: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * Pull-to-refresh for the tab feeds, with the usual circular puck suppressed.
+ * Pull-to-refresh for the tab feeds. There is no puck: the page itself comes down as it is pulled, to a limit, leaving
+ * the room it vacates empty, and at the limit drops fall into that room for as long as the refresh runs — [Drops].
+ * The page goes back up when it is done.
  *
- * The feeds sit under a frosted bar that already occupies the top 96dp, so a
- * puck drawn here would be blurred out by the glass it lands behind. The bar
- * draws its own puck instead, sliding out from under its bottom edge — which
- * is why [state] is hoisted: the bar lives beside this content, not inside it,
- * and has to follow the same drag.
+ * [state] is hoisted, as before, because the top bar lives beside this content and reads the same drag. [topInset] is
+ * where the page's first row starts (under the bar), which is where the room opens.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -941,21 +970,161 @@ fun PullToRefresh(
     onRefresh: () -> Unit,
     state: PullToRefreshState,
     modifier: Modifier = Modifier,
+    topInset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     if (!LocalPullToRefreshEnabled.current) {
         Box(modifier.fillMaxSize()) { content() }
         return
     }
+    val room = PULL_ROOM
+    val roomPx = with(androidx.compose.ui.platform.LocalDensity.current) { room.toPx() }
+    // A refresh that is over at once, or that does not flag itself as running, still lets go and plays out one pass of
+    // the ripples: the page is held a moment instead of being left where the drag put it.
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(held) {
+        if (held) {
+            kotlinx.coroutines.delay(MIN_REFRESH_MS)
+            held = false
+        }
+    }
+    val shown = refreshing || held
     PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = onRefresh,
+        isRefreshing = shown,
+        onRefresh = { held = true; onRefresh() },
         state = state,
         modifier = modifier.fillMaxSize(),
         indicator = {},
     ) {
-        content()
+        // Read through a derived value: the page is recomposed when the pull starts and when it ends, not on every frame of
+        // the drag and of the way back, which is what made that way back stutter.
+        val pulling by remember(state) { androidx.compose.runtime.derivedStateOf { state.distanceFraction > 0f } }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .nestedScroll(remember { SwallowDownwardFling })
+                .graphicsLayer {
+                    val f = state.distanceFraction.coerceIn(0f, 2f)
+                    // Past the limit the page keeps following, but reluctantly.
+                    translationY = roomPx * (if (f <= 1f) f else 1f + (f - 1f) * 0.3f)
+                },
+        ) {
+            if (shown || pulling) {
+                Drops(
+                    refreshing = shown,
+                    fraction = { state.distanceFraction },
+                    modifier = Modifier.offset(y = topInset - room).fillMaxWidth().height(room),
+                )
+            }
+            content()
+        }
     }
+}
+
+/**
+ * Takes the downward velocity the list could not use when a pull is let go. Left over, it reaches the app's rubber-band
+ * overscroll, which springs the page out and back on top of the pull's own way back — a second return of the same
+ * movement. The pull has already said what the page does; there is nothing left for the list to bounce.
+ */
+private object SwallowDownwardFling : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity =
+        if (available.y > 0f) androidx.compose.ui.unit.Velocity(0f, available.y) else androidx.compose.ui.unit.Velocity.Zero
+}
+
+/** The least a refresh is shown for, so it is seen to happen even when the work is done before it starts. */
+private const val MIN_REFRESH_MS = 2200L
+
+/** How far the page comes down: the room the drops have. */
+private val PULL_ROOM = 96.dp
+
+/**
+ * The refresh animation: ripples. White rings open from a point and widen until they are gone, one behind the next.
+ * Each is a perfect circle with an uneven thickness — swollen in places, thin in others — as the edge of glass is.
+ * Their timeline is the drag while the page is pulled and runs on by itself from there once it is let go. Flat and
+ * white: no glass, no depth, nothing to blur.
+ */
+@Composable
+private fun Drops(refreshing: Boolean, fraction: () -> Float, modifier: Modifier = Modifier) {
+    // One timeline, in cycles. Pulled, it is the drag: it moves as far as the finger has. Let go, it carries on from
+    // where the finger left it at its own pace, so there is not a still drawing and a moving one, only one thing moving.
+    var played by remember { mutableFloatStateOf(0f) }
+    var from by remember { mutableFloatStateOf(0f) }
+    var running by remember { mutableStateOf(false) }
+    val drag = (fraction().coerceIn(0f, 1.5f) * PULL_CYCLES)
+    if (refreshing && !running) {
+        from = drag
+        running = true
+    }
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now -> played = (now - start) / 1_000_000f / RIPPLE_CYCLE_MS }
+        }
+    }
+    // White on a dark page; on a light one white would vanish, so a soft grey stands in.
+    val ink = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF7C7C86)
+    Canvas(modifier.clipToBounds()) {
+        val centre = Offset(size.width / 2f, size.height / 2f)
+        val reach = size.height * 0.48f
+        val phase = if (running) from + played else fraction().coerceIn(0f, 1.5f) * PULL_CYCLES
+        // Rings a half cycle apart, each living a whole one; one is not there until its time, and after it goes round again.
+        for (k in 0 until RIPPLES) {
+            val raw = phase - k.toFloat() / RIPPLES
+            if (raw < 0f) continue
+            val age = raw % 1f
+            val seed = k * 2.3f + 1f
+            val eased = 1f - (1f - age) * (1f - age)
+            val alpha = (1f - age) * (1f - age) * (if (age < 0.06f) age / 0.06f else 1f)
+            val radius = reach * (0.1f + 0.92f * eased)
+            drawRipple(ink, centre, radius, 0.9f * alpha, (2.0f - 0.9f * age).dp.toPx(), seed, age)
+            // Its own small ripple just ahead of it: thin and very light.
+            drawRipple(ink, centre, radius * 1.13f, 0.22f * alpha, 1.1.dp.toPx(), seed + 1.3f, age)
+        }
+    }
+}
+
+/** How far along its timeline the ripples are when the page is pulled all the way down, in cycles. */
+private const val PULL_CYCLES = 0.62f
+
+private const val RIPPLE_CYCLE_MS = 3200
+private const val RIPPLES = 2
+
+/**
+ * One ring, a perfect circle, whose thickness is not even: it swells in two places on opposite sides and thins to almost
+ * nothing between, the way light gathers in the thick parts of glass. Where the swells sit is the ring's own and turns
+ * slowly as it widens, so no two rings share them. Filled as one shape, so it has no seams and one even tone.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRipple(
+    ink: Color, centre: Offset, radius: Float, alpha: Float, width: Float, seed: Float, age: Float,
+) {
+    if (radius <= 0.5f || alpha <= 0.01f) return
+    val steps = 160
+    val turn = seed + age * 1.4f
+    val tau = (2.0 * Math.PI).toFloat()
+    val outer = FloatArray(steps * 2)
+    val inner = FloatArray(steps * 2)
+    for (i in 0 until steps) {
+        val theta = i * tau / steps
+        // Two swells a turn, on opposite sides, and between them next to nothing.
+        val swell = 0.5f + 0.5f * cos(2f * (theta - turn))
+        val half = width * (0.06f + 0.94f * swell * swell) / 2f
+        val c = cos(theta)
+        val sn = sin(theta)
+        outer[i * 2] = centre.x + (radius + half) * c
+        outer[i * 2 + 1] = centre.y + (radius + half) * sn
+        inner[i * 2] = centre.x + (radius - half) * c
+        inner[i * 2 + 1] = centre.y + (radius - half) * sn
+    }
+    val path = androidx.compose.ui.graphics.Path()
+    path.moveTo(outer[0], outer[1])
+    for (i in 1 until steps) path.lineTo(outer[i * 2], outer[i * 2 + 1])
+    path.close()
+    // The inner edge the other way round, so the two outlines cut a ring out of one shape.
+    path.moveTo(inner[0], inner[1])
+    for (i in steps - 1 downTo 1) path.lineTo(inner[i * 2], inner[i * 2 + 1])
+    path.close()
+    drawPath(path, ink.copy(alpha = alpha), style = androidx.compose.ui.graphics.drawscope.Fill)
 }
 
 /**

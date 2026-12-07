@@ -1,0 +1,328 @@
+package dev.auden.offline
+
+import android.content.Context
+import com.music.bitchord.data.ArtistSplitter
+import com.music.bitchord.data.LocalGroups
+import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.data.model.BrowseItem
+import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.EntityType
+import com.music.bitchord.data.model.SearchFilter
+import com.music.bitchord.data.model.SearchHistoryEntity
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.download.Downloads
+import com.music.bitchord.playback.AudioCache
+import dev.auden.library.LocalPlaylists
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * Search with no connection: the same Search tab, answered from everything the phone can play without one — the songs
+ * downloaded, the music in the device's own folders, and the songs in the player's cache that are on disk from first byte
+ * to last. Songs, albums, artists and playlists, by the same filters YouTube Music's search has.
+ *
+ * What is on a card opens with no connection too: an album or an artist is a grouping of one of those three folders (see
+ * [LocalGroups]), a playlist is one of the library's own.
+ */
+object OfflineSearch {
+    private const val POOL_TTL_MS = 20_000L
+    private const val MAX_SONGS = 100
+    private const val ALL_SONGS = 30
+    private const val ALL_BROWSE = 4
+
+    /** Where a song was found: which folder page its album and artist groupings are opened from. */
+    private enum class Where(val folder: String) {
+        // One list holds all three now (see the Downloads folder), so a grouping of any of them opens from it.
+        DOWNLOADS("local:downloads"),
+        DEVICE("local:downloads"),
+        CACHE("local:downloads"),
+    }
+
+    private class Entry(val song: Song, val where: Where) {
+        val title = fold(song.title)
+        val artist = fold(song.artist)
+        val album = fold(song.albumName.orEmpty())
+    }
+
+    private class Pool(val at: Long, val entries: List<Entry>, val ids: Set<String>)
+
+    @Volatile private var pool: Pool? = null
+
+    /** What is on the device to be found, kept for a few seconds so typing does not read it all again on each letter. */
+    private suspend fun entries(context: Context): List<Entry> = pool(context).entries
+
+    private suspend fun pool(context: Context): Pool {
+        pool?.takeIf { System.currentTimeMillis() - it.at < POOL_TTL_MS }?.let { return it }
+        val ids = HashSet<String>()
+        val read = withContext(Dispatchers.IO) {
+            val downloads = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
+            val device = runCatching {
+                if (LocalMediaRepository.hasStoragePermission(context)) LocalMediaRepository.getLocalMusic(context) else emptyList()
+            }.getOrDefault(emptyList())
+            // Only a song whose whole file is in the cache: one cut short would stop partway with no connection.
+            val cached = runCatching { AudioCache.cachedSongs().filter { it.complete }.map { it.song } }.getOrDefault(emptyList())
+            val seen = HashSet<String>()
+            buildList {
+                // The same song in two places is one result, from the place that has the most of it.
+                for ((songs, where) in listOf(downloads to Where.DOWNLOADS, device to Where.DEVICE, cached to Where.CACHE)) {
+                    for (song in songs) {
+                        ids += song.videoId
+                        if (seen.add(fold(song.title) + "|" + fold(song.artist))) add(Entry(song, where))
+                    }
+                }
+            }
+        }
+        return Pool(System.currentTimeMillis(), read, ids).also { pool = it }
+    }
+
+    /** The ids of every song that can be played with no connection. */
+    suspend fun availableIds(context: Context): Set<String> = pool(context).ids
+
+    /** Every song that can be played with no connection, one of each. */
+    suspend fun songs(context: Context): List<Song> = entries(context).map { it.song }
+
+    /**
+     * The artists of everything that can be played with no connection, as the Library's cards: with the photo kept for
+     * them (see [ArtistPhotoStore]) where there is one. Each opens its page from the folder it was found in.
+     */
+    suspend fun artistCards(context: Context): List<ShelfItem> {
+        val found = LinkedHashMap<String, Pair<String, Entry>>()
+        for (entry in entries(context)) {
+            for (name in ArtistSplitter.split(entry.song.artist).ifEmpty { listOf(entry.song.artist) }) {
+                val key = fold(name)
+                if (key.isBlank() || key.startsWith("<unknown") || key == "unknown artist") continue
+                found.putIfAbsent(key, name.trim() to entry)
+            }
+        }
+        return found.values.map { (name, entry) ->
+            ShelfItem(
+                title = name,
+                subtitle = "",
+                thumbnailUrl = ArtistPhotoStore.uriFor(name),
+                videoId = null,
+                browseId = LocalGroups.artistPageId(entry.where.folder, name),
+                isArtist = true,
+            )
+        }.sortedBy { fold(it.title) }
+    }
+
+    /** The albums of everything that can be played with no connection, as the Library's cards. */
+    suspend fun albumCards(context: Context): List<ShelfItem> {
+        val found = LinkedHashMap<String, Triple<String, Entry, List<Entry>>>()
+        val byAlbum = entries(context).filter { it.album.isNotBlank() }.groupBy { fold(it.song.albumName.orEmpty()) }
+        for ((key, group) in byAlbum) {
+            val lead = group.first()
+            found[key] = Triple(lead.song.albumName.orEmpty().trim(), lead, group)
+        }
+        return found.values.map { (name, lead, group) ->
+            ShelfItem(
+                title = name,
+                subtitle = ArtistSplitter.split(lead.song.artist).firstOrNull() ?: lead.song.artist,
+                thumbnailUrl = group.firstNotNullOfOrNull { it.song.thumbnailUrl },
+                videoId = null,
+                browseId = LocalGroups.albumPageId(lead.where.folder, name),
+            )
+        }.sortedBy { fold(it.title) }
+    }
+
+    /** Forgets what was read, for the next search to read the device again. */
+    fun forget() {
+        pool = null
+    }
+
+    suspend fun search(context: Context, query: String, filter: SearchFilter): List<SearchResult> {
+        val tokens = fold(query).split(' ').filter { it.isNotBlank() }
+        if (tokens.isEmpty()) return emptyList()
+        val all = entries(context)
+        return withContext(Dispatchers.Default) {
+            when (filter) {
+                SearchFilter.ALL -> everything(all, tokens, context)
+                SearchFilter.SONGS, SearchFilter.LIBRARY -> songs(all, tokens).map { SearchResult.Track(it.song) }
+                SearchFilter.VIDEOS -> songs(all, tokens).filter { it.song.isVideo }.map { SearchResult.Track(it.song) }
+                SearchFilter.ALBUMS -> albums(all, tokens).map { SearchResult.Browse(it) }
+                SearchFilter.ARTISTS -> artists(all, tokens).map { SearchResult.Browse(it) }
+                SearchFilter.PLAYLISTS -> playlists(tokens).map { SearchResult.Browse(it) }
+            }
+        }
+    }
+
+    /**
+     * The searches kept in the history that can be played with no connection, the rest left out: a song that is on the
+     * phone (downloaded, in a device folder, or whole in the cache), a list or an album that is here (the library's, the
+     * player's own, a downloaded release, a grouping of the phone's folders), and a typed search that finds something here.
+     * An artist's or an album's page on YouTube Music, or a song that is not on the phone, needs the connection.
+     */
+    suspend fun playable(context: Context, history: List<SearchHistoryEntity>): List<SearchHistoryEntity> {
+        val ids = pool(context).ids
+        return history.filter { entity ->
+            when {
+                entity.entityType == EntityType.TRACK && entity.id.startsWith("q:") ->
+                    runCatching { search(context, entity.title, SearchFilter.ALL).isNotEmpty() }.getOrDefault(false)
+                entity.entityType == EntityType.TRACK -> entity.id in ids
+                else -> browseIsHere(entity.id)
+            }
+        }
+    }
+
+    /** Whether [song] can be played with no connection, given the ids [availableIds] returned. */
+    fun isHere(song: Song, ids: Set<String>): Boolean = song.localUri != null || song.videoId in ids
+
+    /**
+     * Whether a list, an album or an artist has something to play here, for the screens that show only that while
+     * offline: a list of the library or of the player's own, a list made for the listener, a downloaded release or a
+     * grouping of the device's folders. What lives only on YouTube Music is not.
+     */
+    fun hasContentHere(browseId: String?, ids: Set<String>): Boolean {
+        if (browseId.isNullOrBlank()) return false
+        val bare = browseId.removePrefix("VL")
+        return when {
+            browseId.startsWith("local:playlist:") ->
+                LocalPlaylists.get(browseId.removePrefix("local:playlist:"))?.songs?.any { isHere(it, ids) } == true
+            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId)?.songs?.any { isHere(it, ids) } == true
+            browseId.startsWith(dev.auden.home.GeneratedMixes.PAGE_PREFIX) ->
+                dev.auden.home.GeneratedMixes.get(browseId)?.songs?.any { isHere(it, ids) } == true
+            else -> browseIsHere(browseId)
+        }
+    }
+
+    private fun browseIsHere(browseId: String): Boolean {
+        if (browseId.isBlank()) return false
+        val bare = browseId.removePrefix("VL")
+        return when {
+            browseId.startsWith(LocalGroups.PREFIX) -> true
+            browseId.startsWith("local:playlist:") ->
+                LocalPlaylists.get(browseId.removePrefix("local:playlist:")) != null
+            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId) != null
+            browseId.startsWith("local:") -> true
+            Downloads.recordIdOf(browseId) != null -> true
+            // A release of YouTube Music that was downloaded whole, or saved into the library, opens from there.
+            Downloads.collections.value.keys.any { it.removePrefix("VL") == bare } -> true
+            else -> LocalPlaylists.bySource(bare) != null
+        }
+    }
+
+    // ---- The filters ------------------------------------------------------------------------------------------------
+
+    private fun everything(all: List<Entry>, tokens: List<String>, context: Context): List<SearchResult> {
+        val songs = songs(all, tokens)
+        return buildList {
+            songs.firstOrNull()?.let { add(SearchResult.TopTrack(it.song)) }
+            songs.drop(1).take(ALL_SONGS).forEach { add(SearchResult.Track(it.song)) }
+            artists(all, tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
+            albums(all, tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
+            playlists(tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
+        }
+    }
+
+    /** Songs whose title, artist or album holds every word, best match first. */
+    private fun songs(all: List<Entry>, tokens: List<String>): List<Entry> =
+        all.mapNotNull { entry ->
+            val rank = rank(entry, tokens) ?: return@mapNotNull null
+            rank to entry
+        }
+            .sortedWith(compareBy({ it.first }, { it.second.title }))
+            .map { it.second }
+            .take(MAX_SONGS)
+
+    /** Lower is better: the title starts with the words, then holds them, then the artist or the album does. */
+    private fun rank(entry: Entry, tokens: List<String>): Int? {
+        val text = entry.title + " " + entry.artist + " " + entry.album
+        if (!tokens.all { it in text }) return null
+        val phrase = tokens.joinToString(" ")
+        return when {
+            entry.title == phrase -> 0
+            entry.title.startsWith(phrase) -> 1
+            tokens.all { it in entry.title } -> 2
+            entry.artist.startsWith(phrase) -> 3
+            tokens.all { it in entry.artist } -> 4
+            else -> 5
+        }
+    }
+
+    private fun albums(all: List<Entry>, tokens: List<String>): List<BrowseItem> =
+        all.filter { it.album.isNotBlank() && tokens.all { token -> token in it.album || token in it.artist } }
+            .groupBy { it.song.albumName }
+            .mapNotNull { (name, entries) ->
+                name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val lead = entries.first()
+                BrowseItem(
+                    browseId = LocalGroups.albumPageId(lead.where.folder, name),
+                    title = name,
+                    subtitle = ArtistSplitter.split(lead.song.artist).firstOrNull() ?: lead.song.artist,
+                    thumbnailUrl = entries.firstNotNullOfOrNull { it.song.thumbnailUrl },
+                    type = BrowseType.ALBUM,
+                )
+            }
+            .sortedBy { fold(it.title) }
+
+    private fun artists(all: List<Entry>, tokens: List<String>): List<BrowseItem> {
+        val found = LinkedHashMap<String, Pair<Entry, Int>>()
+        for (entry in all) {
+            for (name in ArtistSplitter.split(entry.song.artist)) {
+                val key = fold(name)
+                if (key.isBlank() || !tokens.all { it in key }) continue
+                val before = found[key]
+                found[key] = (before?.first ?: entry) to ((before?.second ?: 0) + 1)
+            }
+        }
+        return found.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Pair<Entry, Int>>> { it.value.second }.thenBy { it.key })
+            .mapNotNull { (key, value) ->
+                val lead = value.first
+                val name = ArtistSplitter.split(lead.song.artist).firstOrNull { fold(it) == key } ?: return@mapNotNull null
+                BrowseItem(
+                    browseId = LocalGroups.artistPageId(lead.where.folder, name),
+                    title = name,
+                    subtitle = "",
+                    thumbnailUrl = ArtistPhotoStore.uriFor(name) ?: lead.song.thumbnailUrl,
+                    type = BrowseType.ARTIST,
+                )
+            }
+    }
+
+    private fun playlists(tokens: List<String>): List<BrowseItem> {
+        fun matches(title: String) = fold(title).let { folded -> tokens.all { it in folded } }
+        val library = LocalPlaylists.playlists.value.filter { matches(it.title) }.map { playlist ->
+            BrowseItem(
+                browseId = "local:playlist:" + playlist.id,
+                title = playlist.title,
+                subtitle = "",
+                thumbnailUrl = playlist.coverUrl ?: playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                type = if (playlist.kind == "ALBUM") BrowseType.ALBUM else BrowseType.PLAYLIST,
+            )
+        }
+        val own = OfflinePlaylists.playlists.value.filter { it.songs.isNotEmpty() && matches(it.title) }.map { playlist ->
+            BrowseItem(
+                browseId = playlist.browseId,
+                title = playlist.title,
+                subtitle = "",
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                type = BrowseType.PLAYLIST,
+            )
+        }
+        val downloaded = Downloads.collections.value.values.filter { matches(it.title) }.map { collection ->
+            BrowseItem(
+                browseId = Downloads.pageIdFor(collection.id),
+                title = collection.title,
+                subtitle = collection.subtitle,
+                thumbnailUrl = collection.thumbnailUrl,
+                type = if (collection.playlist) BrowseType.PLAYLIST else BrowseType.ALBUM,
+            )
+        }
+        return (library + own + downloaded).distinctBy { it.browseId }.sortedBy { fold(it.title) }
+    }
+
+    // ---- Words ------------------------------------------------------------------------------------------------------
+
+    /** Lower case and without accents, so "Cafe" finds "Café". */
+    private fun fold(text: String): String =
+        Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+}

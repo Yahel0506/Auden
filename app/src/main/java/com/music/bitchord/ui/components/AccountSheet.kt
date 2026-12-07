@@ -267,9 +267,10 @@ fun AccountSheet(
                 SheetCard(cardColor) {
                     val manual by dev.auden.offline.OfflineMode.manual.collectAsStateWithLifecycle()
                     val reason by dev.auden.offline.OfflineMode.reason.collectAsStateWithLifecycle()
+                    val noInternet by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
                     Row(
                         Modifier
-                            .sheetRow(onSurface) { dev.auden.offline.OfflineMode.setManual(!manual) }
+                            .sheetRow(onSurface) { if (!noInternet) dev.auden.offline.OfflineMode.setManual(!manual) }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -287,6 +288,7 @@ fun AccountSheet(
                         IosSwitch(
                             checked = reason != dev.auden.offline.OfflineReason.ONLINE,
                             onCheckedChange = { dev.auden.offline.OfflineMode.setManual(it) },
+                            enabled = !noInternet,
                         )
                     }
                 }

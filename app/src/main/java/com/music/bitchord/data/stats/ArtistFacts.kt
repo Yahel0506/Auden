@@ -155,7 +155,19 @@ object ArtistFacts {
     }
 
     /** A picture of the artist, or null to fall back to whatever the row has. */
-    fun imageFor(artist: String): String? = known[key(artist)]?.image
+    fun imageFor(artist: String): String? =
+        // The photo kept on this phone first: a file that shows with no connection.
+        dev.auden.offline.ArtistPhotoStore.uriFor(artist) ?: known[key(artist)]?.image
+
+    /**
+     * The artist's picture, asked for now if it is not yet known: the lookup behind [dev.auden.offline.ArtistPhotoStore].
+     * A network call, off the main thread; the URL of the remote picture, not a kept file.
+     */
+    suspend fun lookupImage(artist: String): String? {
+        known[key(artist)]?.image?.let { return it }
+        runCatching { fetchCard(artist) }.onFailure { Log.w(TAG, "Artist lookup failed for $artist", it) }
+        return known[key(artist)]?.image
+    }
 
     /** The artist's page, so a chart row opens it without searching first. */
     fun browseIdFor(artist: String): String? = known[key(artist)]?.browseId

@@ -888,6 +888,9 @@ private fun SharedTransitionScope.ExpandedTabs(
     // and would otherwise keep the step from its first touch.
     val currentTabStepPx by rememberUpdatedState(tabStepPx)
     val currentIsRtl by rememberUpdatedState(isRtl)
+    val currentReduceAnimation by rememberUpdatedState(reduceAnimation)
+    // The tab a finger first came down on, for the drag that may follow.
+    val touchCell = remember { intArrayOf(-1) }
 
     // The pill rests in its tab's cell and lifts to stand [PILL_GROW_HEIGHT]
     // taller than the whole bar, keeping the cell's proportions as it grows.
@@ -1070,33 +1073,35 @@ private fun SharedTransitionScope.ExpandedTabs(
                         .onSizeChanged { rowSize = it }
                         .layerBackdrop(tabRow)
                         .pointerInput(Unit) {
-                            // Watches only: nothing here is consumed, so taps and drags go on as they were.
+                            // Watches only: nothing here is consumed, so taps and drags go on as they were. A finger on
+                            // the bar sends the drop to it at once — see [GlassPillMotion.touchDown].
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                touchCell[0] = -1
                                 val step = currentTabStepPx
-                                if (step <= 0f) return@awaitEachGesture
+                                if (step <= 0f || currentReduceAnimation || currentSelectedTabIndex < 0) return@awaitEachGesture
                                 val raw = (down.position.x / step).toInt()
                                 val at = (if (currentIsRtl) cells.lastIndex - raw else raw).coerceIn(0, cells.lastIndex)
-                                val held = withTimeoutOrNull(170L) {
-                                    while (true) {
-                                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                                        val c = e.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
-                                        if (!c.pressed) return@withTimeoutOrNull false
-                                        if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull false
-                                    }
-                                }
-                                // Null: the timeout ran out with the finger still down and still.
-                                if (held != null) return@awaitEachGesture
-                                pressedTab = at
+                                // A button is pressed, not gone to.
+                                if (cells[at].action) return@awaitEachGesture
+                                touchCell[0] = at
+                                pill.touchDown(at)
+                                var taken = false
                                 try {
                                     while (true) {
                                         val e = awaitPointerEvent(PointerEventPass.Initial)
                                         val c = e.changes.firstOrNull { it.id == down.id } ?: break
                                         if (!c.pressed) break
-                                        if ((c.position - down.position).getDistance() > viewConfiguration.touchSlop * 2f) break
+                                        // Pulled up or down rather than along: the bar is not the one being used.
+                                        if (kotlin.math.abs(c.position.y - down.position.y) > viewConfiguration.touchSlop * 2f &&
+                                            kotlin.math.abs(c.position.y - down.position.y) > kotlin.math.abs(c.position.x - down.position.x)
+                                        ) {
+                                            taken = true
+                                            break
+                                        }
                                     }
                                 } finally {
-                                    pressedTab = -1
+                                    if (taken) pill.cancelTouch(currentSelectedTabIndex) else pill.touchUp()
                                 }
                             }
                         }
@@ -1117,7 +1122,8 @@ private fun SharedTransitionScope.ExpandedTabs(
                                     // In tab order, whichever way the row runs.
                                     direction = if (currentIsRtl) -1f else 1f
                                     totalDrag = 0f
-                                    dragStartIndex = currentSelectedTabIndex
+                                    // From the tab the finger came down on (the drop went there), else the selected one.
+                                    dragStartIndex = touchCell[0].takeIf { it >= 0 } ?: currentSelectedTabIndex
                                     fingerPull = 0f
                                     pill.startDrag()
                                 },
@@ -1226,7 +1232,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 .clickable(
                                     onClick = {
                                         val at = cells.indexOf(tab)
-                                        if (at >= 0 && at != selectedTabIndex && !reduceAnimation) {
+                                        if (at >= 0 && at != selectedTabIndex && !reduceAnimation && pill.index != at) {
                                             coroutineScope.launch {
                                                 tapGlowIndex = at
                                                 tapGlow.snapTo(0f)

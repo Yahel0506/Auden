@@ -47,6 +47,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +84,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GraphicEq
 import com.music.bitchord.ui.components.LocalActionRowStyle
 import com.music.bitchord.ui.components.ActionRowStyle
@@ -320,6 +324,7 @@ import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.IosMenuPopover
+import com.music.bitchord.ui.components.IosMenuWidth
 import com.music.bitchord.ui.components.SongActionsMenu
 import com.music.bitchord.ui.components.HeldContextMenu
 import com.music.bitchord.ui.components.HeldItem
@@ -426,8 +431,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.bitchord.ui.screens.localizedLabel
 import com.music.bitchord.data.LocalGroups
+import com.music.bitchord.data.sortedForLibrary
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.toGroup
+import com.music.bitchord.data.settings.DownloadsSource
 import com.music.bitchord.data.settings.LibraryViewType
 import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.ui.screens.HomeScreen
@@ -578,13 +585,86 @@ class MainActivity : AppCompatActivity() {
                 }
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                     if ((welcomeDone || !welcoming) && (!splashing || appStarted)) {
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
-                            BitChordApp(
-                                darkTheme = darkTheme,
-                                windowWidth = maxWidth,
-                                windowHeight = maxHeight,
-                                appBackdrop = appBackdrop,
+                        // With no internet for real, the app gives up a strip at the top to a banner, and its corners round.
+                        // It is always laid out this way, the strip closed while there is a connection, so the app is the same
+                        // composition with and without the banner.
+                        val noInternet by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
+                        val bannerOpen by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (noInternet) 1f else 0f,
+                            animationSpec = androidx.compose.animation.core.tween(320, easing = FastOutSlowInEasing),
+                            label = "no internet banner",
+                        )
+                        val bannerDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val statusTop = WindowInsets.statusBars.getTop(bannerDensity)
+                        val bodyPx = with(bannerDensity) { NO_INTERNET_BODY.toPx() }
+                        val stripPx = (statusTop + bodyPx) * bannerOpen
+                        // Not the whole status bar is hidden under the banner: what is left is the gap between the rounded edge and the bars.
+                        val shiftPx = Math.round(((statusTop - with(bannerDensity) { NO_INTERNET_GAP.toPx() }).coerceAtLeast(0f)) * bannerOpen)
+                        val corner = NO_INTERNET_CORNER * bannerOpen
+                        Box(Modifier.fillMaxSize()) {
+                            // Behind the app, reaching down past its rounded corners: they are cut out of the banner's colour.
+                            if (bannerOpen > 0f) Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .height(with(bannerDensity) { stripPx.toDp() } + corner)
+                                    .background(com.music.bitchord.ui.components.accentColor()),
                             )
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(top = with(bannerDensity) { stripPx.toDp() })
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = corner, topEnd = corner))
+                                    .layout { measurable, constraints ->
+                                        // Laid out as a screen as tall as it was, its status bar above the cut: what is drawn
+                                        // under the banner is the part of the app that the banner already stands for.
+                                        val placeable = measurable.measure(
+                                            constraints.copy(
+                                                minHeight = constraints.maxHeight + shiftPx,
+                                                maxHeight = constraints.maxHeight + shiftPx,
+                                            ),
+                                        )
+                                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -shiftPx) }
+                                    },
+                            ) {
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    BitChordApp(
+                                        darkTheme = darkTheme,
+                                        windowWidth = maxWidth,
+                                        windowHeight = maxHeight,
+                                        appBackdrop = appBackdrop,
+                                    )
+                                }
+                            }
+                            if (bannerOpen > 0f) {
+                                val accent = com.music.bitchord.ui.components.accentColor()
+                                val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+                                Row(
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .height(with(bannerDensity) { stripPx.toDp() })
+                                        .clipToBounds()
+                                        .padding(top = with(bannerDensity) { statusTop.toDp() }),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        com.music.bitchord.ui.icons.SfIcons.CloudOff,
+                                        contentDescription = null,
+                                        tint = onAccent,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(R.string.no_internet_banner),
+                                        color = onAccent,
+                                        fontSize = 12.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(
@@ -719,6 +799,16 @@ private fun BitChordApp(
     LaunchedEffect(appForeground) {
         if (appForeground) viewModel.refreshTopPicksIfStale()
     }
+    // Playlists marked "Keep updated" are read from their source each time the app is opened.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(appForeground) {
+        if (appForeground) {
+            kotlinx.coroutines.delay(6_000)
+            dev.auden.transfer.PlaylistAutoRefresh.runIfDue(appContext)
+            // And the photos of the artists of what can be played offline, kept for seeing them with no connection.
+            dev.auden.offline.ArtistPhotoStore.syncIfDue(appContext)
+        }
+    }
     // Where the two ends of opening and closing the player meet: the mini
     // player's cover reports itself here, the sheet its offset, and the player
     // flies its artwork between them — see [PlayerDock].
@@ -801,6 +891,9 @@ private fun BitChordApp(
         if (wasOffline && !offlineNow) {
             viewModel.loadHome()
             viewModel.loadLibrary()
+        } else if (!wasOffline && offlineNow) {
+            // The connection went: Home is the device's own from this moment, not at the next pull.
+            viewModel.loadHome()
         }
         wasOffline = offlineNow
     }
@@ -1060,6 +1153,23 @@ private fun BitChordApp(
      */
     val playlistLocalFiles by com.music.bitchord.data.PlaylistLocalFiles.files.collectAsStateWithLifecycle()
     val playlistNotes by dev.auden.library.PlaylistNotes.notes.collectAsStateWithLifecycle()
+    // Offline with streaming left off: what has nothing to play on the device is not shown, and a list shows its songs
+    // that are here. [hereIds] is what can be played with no connection.
+    val hideStreaming by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
+    val savedForHere by Downloads.saved.collectAsStateWithLifecycle()
+    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size) {
+        value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
+    }
+    // A page with only its songs that are here, while offline with streaming left off. The device's own folders are all here.
+    val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { page ->
+        val listed = page.songs
+        val ownFolder = page.browseId == "local:downloads" || page.browseId == "local:all" || page.browseId == CACHE_FOLDER_BROWSE_ID
+        if (hideStreaming && !ownFolder && listed is UiState.Success) {
+            page.copy(songs = UiState.Success(listed.data.filter { dev.auden.offline.OfflineSearch.isHere(it, hereIds) }))
+        } else {
+            page
+        }
+    }
     val topDetail = detailStack.lastOrNull()?.let { page ->
         val extra = playlistLocalFiles[page.browseId]
         val songs = page.songs
@@ -1067,11 +1177,12 @@ private fun BitChordApp(
         val noted = playlistNotes[page.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")]
             ?.takeIf { page.browseId.startsWith("local:playlist:") || OfflinePlaylists.isOfflinePlaylist(page.browseId) }
             ?.let { page.copy(description = it) } ?: page
-        if (extra.isNullOrEmpty() || songs !is UiState.Success) noted
+        val shown = if (extra.isNullOrEmpty() || songs !is UiState.Success) noted
         else {
             val have = songs.data.mapTo(HashSet()) { it.localUri }
             noted.copy(songs = UiState.Success(songs.data + extra.filter { it.localUri !in have }))
         }
+        onlyHereSongs(shown)
     }
     /** The release page on screen, or null when a route or a tab is. */
     val detail = topDetail?.takeIf { visibleEntry == null }
@@ -1119,12 +1230,21 @@ private fun BitChordApp(
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, hideStreaming, hereIds) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
+        if (loaded != null && (hideHomeVideos || hideRecents || hideStreaming)) {
             var shelves = loaded.data
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
+            if (hideStreaming) {
+                shelves = shelves.mapNotNull { shelf ->
+                    val items = shelf.items.filter { item ->
+                        if (item.videoId != null) item.localUri != null || item.videoId in hereIds
+                        else dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds)
+                    }
+                    if (items.isEmpty()) null else shelf.copy(items = items)
+                }
+            }
             UiState.Success(shelves)
         } else {
             homeState
@@ -1132,7 +1252,12 @@ private fun BitChordApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
-    val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
+    val allTopPicks by viewModel.topPicks.collectAsStateWithLifecycle()
+    // Offline with streaming left off, only the lists made for the listener that have songs here.
+    val topPicks = remember(allTopPicks, hideStreaming, hereIds) {
+        if (!hideStreaming) allTopPicks
+        else allTopPicks?.filter { it.kind.isGeneratedList && dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) }
+    }
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
     // The top bar's icon is the quiet, always-there nudge; this is the
@@ -1249,6 +1374,7 @@ private fun BitChordApp(
         if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
     }
     var folderMenuOpen by remember { mutableStateOf(false) }
+    var folderFilterOpen by remember { mutableStateOf(false) }
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
@@ -1322,6 +1448,8 @@ private fun BitChordApp(
         localPlaylists.forEach { known += it.browseId }
         offlinePlaylists.forEach { known += it.browseId }
         downloadedReleases.forEach { known += com.music.bitchord.download.Downloads.pageIdFor(it.id) }
+        // The Downloads list, a row of the Library of its own, can be pinned too.
+        known += "local:downloads"
         // A pin of a YouTube Music playlist the listener has brought over moves to its copy, which is what the
         // library shows now; Spotify's are read from its own cache elsewhere and never judged here.
         val moved = pinnedNow.filter { it !in known && !it.startsWith(SPOTIFY_PAGE_PREFIX) }.mapNotNull { pin ->
@@ -1433,8 +1561,6 @@ private fun BitChordApp(
     }
     // Straight into the DJ's player, which waits for the first words: no notice, no menu to get past.
     val startDj: () -> Unit = startDj@{
-        // The DJ needs the internet (its voice and its words): offline it is not started.
-        if (dev.auden.offline.OfflineMode.isOffline) return@startDj
         showNowPlaying = true
         DjSession.start(context, "")
     }
@@ -2147,8 +2273,9 @@ private fun BitChordApp(
     }
     val playMix: (TopPick) -> Unit = { pick ->
         val mix = pick.browseId?.let { dev.auden.home.GeneratedMixes.get(it) }
-        if (mix != null && mix.songs.isNotEmpty()) {
-            playFrom(mix.songs, 0, QueueSource(mixTitle(pick), PlaybackSourceType.BROWSE, mix.pageId))
+        val songs = if (hideStreaming) mix?.songs?.filter { dev.auden.offline.OfflineSearch.isHere(it, hereIds) } else mix?.songs
+        if (mix != null && !songs.isNullOrEmpty()) {
+            playFrom(songs, 0, QueueSource(mixTitle(pick), PlaybackSourceType.BROWSE, mix.pageId))
         }
     }
     val openTopPick: (TopPick, String) -> Unit = { pick, label ->
@@ -3609,7 +3736,7 @@ private fun BitChordApp(
                     // Per slot, since each is remembered against its own key.
                     val held = remember(key) { mutableStateOf(live) }
                     if (live != null) held.value = live
-                    val page = held.value
+                    val page = held.value?.let(onlyHereSongs)
                     // This state belongs to this AnimatedContent slot, not to
                     // whichever detail happens to be at the top of the stack
                     // while the slot is fading out.
@@ -3655,9 +3782,8 @@ private fun BitChordApp(
                                 )
                             }
                         } else if (pageRoute == AppRoute.Dj) {
-                            if (offlineNow) {
-                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
-                            } else DjScreen(
+                            // The DJ works offline too: from the library, or from the device alone (see the offline settings).
+                            DjScreen(
                                 listState = djListState,
                                 contentPadding = titledListPadding,
                                 onOpenPlayer = { showNowPlaying = true },
@@ -3850,13 +3976,23 @@ private fun BitChordApp(
                                 val downloadCollections = remember(folderSongs, savedCollections, isDownloads) {
                                     if (isDownloads) Downloads.collectionsAmong(folderSongs) else emptyList()
                                 }
+                                val downloadsTechnical by AppSettings.downloadsTechnical.collectAsStateWithLifecycle()
                                 LocalFolder(
                                     libraryTabs = page.browseId == "local:all",
                                     state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
                                     sort = folderSortOf(page.browseId),
-                                    viewType = folderViewTypeOf(page.browseId),
+                                    // The Downloads list is a plain list, as any playlist is: no grid.
+                                    viewType = if (isDownloads) LibraryViewType.LIST else folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache,
+                                    technical = if (isDownloads) downloadsTechnical else null,
+                                    originIconOf = if (isDownloads) { song ->
+                                        when {
+                                            song.videoId in Downloads.saved.value -> SfIcons.Download
+                                            song.localUri != null -> SfIcons.Folder
+                                            else -> SfIcons.Storage
+                                        }
+                                    } else null,
                                     selection = songSelection,
                                     onOpenGroup = viewModel::openLocalGroup,
                                     onGroupLongPress = { group ->
@@ -3873,7 +4009,12 @@ private fun BitChordApp(
                                         )
                                     },
                                     onDownload = if (isCache) downloadFromCache else null,
-                                    tabs = if (isDevice) LocalFolderTab.DEVICE else LocalFolderTab.BASIC,
+                                    tabs = when {
+                                        isDevice -> LocalFolderTab.DEVICE
+                                        // Downloaded, cached and on-device songs, all in one list: no tabs to choose between.
+                                        isDownloads -> listOf(LocalFolderTab.SONGS)
+                                        else -> LocalFolderTab.BASIC
+                                    },
                                     playlists = if (isDevice) offlinePlaylistGroups else emptyList(),
                                     onCreatePlaylist = if (isDevice) ({ creatingOfflinePlaylist = true }) else null,
                                 )
@@ -4213,9 +4354,8 @@ private fun BitChordApp(
                                 pullState = explorePull,
                                 contentPadding = titledListPadding,
                             )
-                            TAB_SEARCH -> if (offlineNow) {
-                                com.music.bitchord.ui.components.OfflineNotice(contentPadding = titledListPadding)
-                            } else SearchScreen(
+                            // Offline it searches what is on the phone — downloads, device music, cached songs.
+                            TAB_SEARCH -> SearchScreen(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 filter = filter,
@@ -4413,16 +4553,29 @@ private fun BitChordApp(
                                 }.mapTo(HashSet()) { it.browseId }
                                 val deviceItemsBase = libraryDeviceItems(notCopied.filter { it.playlist }) +
                                     offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
-                                val albumItemsNow = localPlaylistItems.filter { it.browseId in albumCopies } + libraryAlbumItems(notCopied)
+                                val albumItemsNow = (localPlaylistItems.filter { it.browseId in albumCopies } + libraryAlbumItems(notCopied)).let { all ->
+                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                }
                                 // The account's Liked Music is a playlist like any other: it has its place in the
                                 // Playlists section, which is the only way in to it.
                                 val likedMusicItem = likedMusicShelfItem(signedIn, libraryState, stringResource(R.string.liked_music))
-                                val deviceItemsNow = deviceItemsBase + listOfNotNull(likedMusicItem)
+                                val deviceItemsNow = (deviceItemsBase + listOfNotNull(likedMusicItem)).let { all ->
+                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                }
                                 LibraryScreen(
                                 // Auden's library is its own: what YouTube Music and Spotify hold comes in from
                                 // "Transfer your music", never read live into this page.
                                 signedIn = true,
                                 state = LOCAL_LIBRARY,
+                                pinnableLists = listOf(
+                                    ShelfItem(
+                                        title = stringResource(R.string.downloads),
+                                        subtitle = "",
+                                        thumbnailUrl = null,
+                                        videoId = null,
+                                        browseId = "local:downloads",
+                                    ),
+                                ),
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
                                 // Every shelf here has a menu behind it now — the account's
@@ -4434,7 +4587,7 @@ private fun BitChordApp(
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onRetry = viewModel::loadLibrary,
                                 refreshing = MainViewModel.Feed.LIBRARY in refreshing,
-                                onRefresh = {},
+                                onRefresh = viewModel::refreshLibraryPage,
                                 pullState = libraryPull,
                                 contentPadding = titledListPadding,
                                 showReplay = AppSettings.showLibraryStats.collectAsStateWithLifecycle().value,
@@ -4475,7 +4628,9 @@ private fun BitChordApp(
                                     saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
                                         followedArtistCards.filter { it.browseId != null },
                                     limit = 12,
-                                ),
+                                ).let { recent ->
+                                    if (hideStreaming) recent.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else recent
+                                },
                                 topPicks = topPicks.orEmpty(),
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.
@@ -4937,6 +5092,15 @@ private fun BitChordApp(
                                 // with the app's other frosted overlays further
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
+                                if (isLocalDetail && detail.browseId == "local:downloads") {
+                                    IconButton(onClick = { folderFilterOpen = true }) {
+                                        Icon(
+                                            Icons.Rounded.FilterList,
+                                            contentDescription = stringResource(R.string.filter_music),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                                 IconButton(
                                     onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
                                 ) {
@@ -4947,6 +5111,31 @@ private fun BitChordApp(
                                         ),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
+                                }
+                                if (isLocalDetail && detail.browseId == "local:downloads" && releaseSongs.isNotEmpty()) {
+                                    // The Downloads list has the menu any playlist has — less what it cannot do (download,
+                                    // delete, duplicate, export): its songs are the ones in the list, in the order shown.
+                                    IconButton(
+                                        modifier = Modifier.menuAnchor(),
+                                        onClick = {
+                                            openBrowseMenu(BrowseTarget(
+                                                browseId = detail.browseId,
+                                                title = detail.title,
+                                                subtitle = detail.subtitle,
+                                                thumbnailUrl = detail.thumbnailUrl,
+                                                type = BrowseType.PLAYLIST,
+                                                songs = releaseSongs.sortedForLibrary(folderSortOf(detail.browseId)),
+                                                fromCard = false,
+                                                downloadId = null,
+                                            ))
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.MoreHoriz,
+                                            contentDescription = stringResource(R.string.more),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                                 if (isReleaseDetail && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
@@ -5106,7 +5295,7 @@ private fun BitChordApp(
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
                 FloatingBarsTapGuard(
-                    barsHeight = { floatingBarsHeight.intValue },
+                    barsHeight = { if (hideNavbar) 0 else floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
@@ -5114,22 +5303,28 @@ private fun BitChordApp(
                 // its four tabs as it always has, so the bars are handed this list with the DJ slotted in at
                 // the middle and the selection and the taps translated across.
                 val showDjTabSetting by AppSettings.showDjTab.collectAsStateWithLifecycle()
-                // The DJ's button goes while offline: it needs the internet.
-                val showDjTab = showDjTabSetting && !offlineNow
+                // The DJ stays offline: it works from the library, or from the device alone.
+                val showDjTab = showDjTabSetting
                 val djLabel = stringResource(R.string.dj_nav_tab)
-                val navTabs = remember(tabs, showDjTab, djLabel) {
+                // Explore needs the internet and has nothing to show without it: its tab leaves the bar while offline. The
+                // rest of the app keeps counting its four tabs; [shownTabs] says which of them the bar draws, in order.
+                val shownTabs = remember(offlineNow) { listOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_SEARCH).filter { !(offlineNow && it == TAB_EXPLORE) } }
+                LaunchedEffect(offlineNow) { if (offlineNow && selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME }
+                // Always just before Library, as it is with Explore in the bar.
+                val djSlot = shownTabs.indexOf(TAB_LIBRARY).coerceAtLeast(0)
+                val navTabs = remember(tabs, showDjTab, djLabel, shownTabs) {
+                    val base = shownTabs.map { tabs[it] }
                     if (showDjTab) {
-                        tabs.toMutableList().apply { add(DJ_TAB_INDEX, BottomTab(djLabel, BitChordIcons.DjRing)) }
+                        base.toMutableList().apply { add(djSlot, BottomTab(djLabel, BitChordIcons.DjRing)) }
                     } else {
-                        tabs
+                        base
                     }
                 }
                 // The DJ's page is a place of the bar like the others: the selector rests on it while it is open,
                 // and leaves it when another tab is chosen (which clears the page).
                 val navSelected = when {
-                    showDjTab && route == AppRoute.Dj -> DJ_TAB_INDEX
-                    showDjTab && selectedTab >= DJ_TAB_INDEX -> selectedTab + 1
-                    else -> selectedTab
+                    showDjTab && route == AppRoute.Dj -> djSlot
+                    else -> shownTabs.indexOf(selectedTab).coerceAtLeast(0).let { at -> if (showDjTab && at >= djSlot) at + 1 else at }
                 }
 
                 // One tab handler, whichever bar is drawing it.
@@ -5163,15 +5358,15 @@ private fun BitChordApp(
                 }
                 val onNavTabSelected: (Int) -> Unit = { index ->
                     when {
-                        showDjTab && index == DJ_TAB_INDEX ->
+                        showDjTab && index == djSlot ->
                             // The DJ's page: where a set is asked for. Where the player opens is its own business.
                             if (route != AppRoute.Dj) {
                                 navigator.clear()
                                 viewModel.closeMoodGenre()
                                 navigator.push(AppRoute.Dj)
                             }
-                        showDjTab && index > DJ_TAB_INDEX -> navTabTapped(index - 1)
-                        else -> navTabTapped(index)
+                        showDjTab && index > djSlot -> navTabTapped(shownTabs[index - 1])
+                        else -> navTabTapped(shownTabs[index])
                     }
                 }
 
@@ -5190,6 +5385,10 @@ private fun BitChordApp(
                         }
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
+                    // The guard under the bars is as tall as they last were. Taken off the screen (a page opened from the
+                    // account sheet, say) they report nothing more, and the guard went on swallowing every touch in a strip
+                    // the height of a bar that is no longer there: so the height goes back to nothing as they go.
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { floatingBarsHeight.intValue = 0 } }
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
@@ -5234,6 +5433,10 @@ private fun BitChordApp(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    // The guard under the bars is as tall as they last were. Taken off the screen (a page opened from the
+                    // account sheet, say) they report nothing more, and the guard went on swallowing every touch in a strip
+                    // the height of a bar that is no longer there: so the height goes back to nothing as they go.
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { floatingBarsHeight.intValue = 0 } }
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
                         MiniPlayer(
@@ -5963,6 +6166,7 @@ private fun BitChordApp(
                         backdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop,
                     ) {
                         DjAskMenu(
+                            askable = !dev.auden.offline.OfflineMode.djOffline.value,
                             canSteer = djStarted.running && DjSession.isDjSong(playerSong?.videoId),
                             onSend = { text ->
                                 djMenuUp = false
@@ -6679,6 +6883,7 @@ private fun BitChordApp(
             val ytProgress by com.music.bitchord.data.YtPlaylistSync.progress.collectAsStateWithLifecycle()
             val ytFailures by com.music.bitchord.data.YtPlaylistSync.failures.collectAsStateWithLifecycle()
             val ytSkipped by com.music.bitchord.data.YtPlaylistSync.skipped.collectAsStateWithLifecycle()
+            val autoRefreshIds by AppSettings.autoRefreshPlaylists.collectAsStateWithLifecycle()
             val syncLocalId = target.browseId?.takeIf { it.startsWith("local:playlist:") }?.removePrefix("local:playlist:")
             val syncable = syncLocalId != null && dev.auden.library.LocalPlaylists.get(syncLocalId)
                 ?.sourceId.let { it == null || it.startsWith(SPOTIFY_PAGE_PREFIX) }
@@ -6700,7 +6905,8 @@ private fun BitChordApp(
             // Anything the Library can show as a card — playlists, albums, artists, podcasts, and the lists kept on this
             // device — but not the device's own folders.
             val pinnableId = target.browseId?.takeIf {
-                !it.startsWith("local:") || it.startsWith("local:playlist:") || it.startsWith(OfflinePlaylists.PREFIX)
+                !it.startsWith("local:") || it.startsWith("local:playlist:") || it.startsWith(OfflinePlaylists.PREFIX) ||
+                    it == "local:downloads"
             }
             // One of the offline player's own playlists, which are the user's
             // to rename and delete — all but Liked, which is the app's.
@@ -6763,6 +6969,16 @@ private fun BitChordApp(
                 onRepairMetadata = act { songs -> MetadataRepair.start(context, songs) },
                 // Always offered on a list that was brought in, whatever its source: when that source cannot be read
                 // (an album Spotify lists no songs for, a signed-out service) the dialog says why.
+                keepUpdated = syncLocalId != null && syncLocalId in autoRefreshIds,
+                keepUpdatedService = syncLocalId?.let { dev.auden.library.PlaylistOrigin.of(dev.auden.library.LocalPlaylists.get(it)?.sourceId)?.service },
+                onToggleKeepUpdated = syncLocalId?.takeIf {
+                    dev.auden.transfer.PlaylistRefresher.canRefresh(dev.auden.library.LocalPlaylists.get(it)?.sourceId)
+                }?.let { id ->
+                    {
+                        // Turned on, it reads the source once at once, as the hand-made update would.
+                        if (AppSettings.toggleAutoRefreshPlaylist(id)) dev.auden.transfer.PlaylistAutoRefresh.runNow(context, id)
+                    }
+                },
                 onRefreshFromOrigin = syncLocalId?.takeIf {
                     dev.auden.library.LocalPlaylists.get(it)?.sourceId != null
                 }?.let { id ->
@@ -6831,6 +7047,10 @@ private fun BitChordApp(
                         }
                     },
                 isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
+                technicalData = AppSettings.downloadsTechnical.collectAsStateWithLifecycle().value,
+                onToggleTechnicalData = if (target.browseId == "local:downloads") {
+                    { AppSettings.toggleDownloadsTechnical() }
+                } else null,
                 onTogglePin = pinnableId?.let { id ->
                     {
                         val nowPinned = AppSettings.togglePinnedPlaylist(id)
@@ -7204,6 +7424,7 @@ private fun BitChordApp(
                     hazeState = hazeState,
                     sort = folderSortOf(menuFolder),
                     viewType = viewType,
+                    downloads = downloadsFolder,
                     onSort = { option ->
                         if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
                         else AppSettings.setLocalMusicSort(option)
@@ -7221,6 +7442,25 @@ private fun BitChordApp(
                         MetadataRepair.start(context, folderSongs)
                     },
                     onDismiss = { folderMenuOpen = false },
+                )
+            }
+
+            if (folderFilterOpen && menuFolder == "local:downloads") {
+                BackHandler { folderFilterOpen = false }
+                val sources by AppSettings.downloadsSources.collectAsStateWithLifecycle()
+                FrostedFilterMenu(
+                    hazeState = hazeState,
+                    sources = sources,
+                    onToggleSource = { source ->
+                        AppSettings.toggleDownloadsSource(source)
+                        // The list is read again with the kinds now showing.
+                        viewModel.reloadLocalDetail("local:downloads")
+                    },
+                    onClear = {
+                        AppSettings.resetDownloadsSources()
+                        viewModel.reloadLocalDetail("local:downloads")
+                    },
+                    onDismiss = { folderFilterOpen = false },
                 )
             }
 
@@ -7798,26 +8038,32 @@ private fun FrostedFolderMenu(
     onToggleViewType: () -> Unit,
     onRepairMetadata: () -> Unit,
     onDismiss: () -> Unit,
+    /** The Downloads list: its menu is the sort and nothing else (the filter has its own, the rest is on its ⋯). */
+    downloads: Boolean = false,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
-        val grid = viewType == LibraryViewType.GRID
-        FrostedMenuRow(
-            label = stringResource(if (grid) R.string.switch_to_list_view else R.string.switch_to_grid_view),
-            checked = false,
-            onClick = onToggleViewType,
-            icon = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
-        )
-        FrostedMenuRow(
-            label = stringResource(R.string.metadata_repair),
-            checked = false,
-            onClick = onRepairMetadata,
-            icon = SfIcons.Upgrade,
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 4.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
+        if (!downloads) {
+            val grid = viewType == LibraryViewType.GRID
+            FrostedMenuRow(
+                label = stringResource(if (grid) R.string.switch_to_list_view else R.string.switch_to_grid_view),
+                checked = false,
+                onClick = onToggleViewType,
+                icon = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
+            )
+            FrostedMenuRow(
+                label = stringResource(R.string.metadata_repair),
+                checked = false,
+                onClick = onRepairMetadata,
+                icon = SfIcons.Upgrade,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+        } else {
+            FrostedMenuHeader(stringResource(R.string.sort_section))
+        }
         LocalMusicSort.entries.forEach { option ->
             FrostedMenuRow(
                 label = option.localizedLabel(),
@@ -7826,6 +8072,46 @@ private fun FrostedFolderMenu(
             )
         }
     }
+}
+
+/** The Downloads list's filter: a tick per kind of song, all on by default, and a way back to that once any is off. */
+@Composable
+private fun FrostedFilterMenu(
+    hazeState: HazeState,
+    sources: Set<DownloadsSource>,
+    onToggleSource: (DownloadsSource) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
+        FrostedMenuHeader(stringResource(R.string.filter_section))
+        listOf(
+            DownloadsSource.DOWNLOADED to R.string.filter_downloaded,
+            DownloadsSource.CACHED to R.string.filter_cached,
+            DownloadsSource.LOCAL to R.string.filter_local,
+        ).forEach { (source, label) ->
+            FrostedMenuRow(label = stringResource(label), checked = source in sources, onClick = { onToggleSource(source) })
+        }
+        if (sources != AppSettings.DEFAULT_DOWNLOADS_SOURCES) {
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            FrostedMenuRow(label = stringResource(R.string.clear_filters), checked = false, onClick = onClear)
+        }
+    }
+}
+
+/** A small heading over a group of rows in a frosted menu. */
+@Composable
+private fun FrostedMenuHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp),
+    )
 }
 
 /** The scrim and frosted panel both top-bar menus are drawn on. */
@@ -7852,7 +8138,7 @@ private fun FrostedMenuPanel(
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, end = 20.dp)
-                .width(IntrinsicSize.Max)
+                .width(IosMenuWidth)
                 .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
                 .clip(shape)
                 .then(
@@ -8117,6 +8403,13 @@ private suspend fun LazyListState.scrollToTopEased() {
         this.animateScrollToItem(0)
     }
 }
+
+/** The banner shown with no internet: its height under the status bar, and the corners the app takes while it is up. */
+private val NO_INTERNET_BODY = 22.dp
+private val NO_INTERNET_CORNER = 34.dp
+
+/** How much of the app's own status bar room stays under the rounded edge, so its top bar does not touch it. */
+private val NO_INTERNET_GAP = 12.dp
 
 private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1

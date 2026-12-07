@@ -42,6 +42,7 @@ import com.music.bitchord.data.lyrics.LyricsArtifactFormat
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.DownloadsSource
 import com.music.bitchord.ui.navigation.AppNavigator
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.innertube.StreamResolver
@@ -94,6 +95,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
@@ -651,8 +653,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
-            if (dev.auden.offline.OfflineMode.isOffline) {
-                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked.
+            if (dev.auden.offline.OfflineMode.isOffline &&
+                (!AppSettings.offlineLyrics.value || dev.auden.offline.OfflineMode.reason.value != dev.auden.offline.OfflineReason.MANUAL)
+            ) {
+                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked by itself:
+                // with offline mode chosen by hand they can still be asked for from the lyrics page.
                 _lyrics.value = null
                 _lyricsSource.value = null
                 _lyricsChecked.value = true
@@ -714,7 +719,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         source: LyricsSource,
     ) {
         if (manualLyricsJobs[source]?.isActive == true) return
-        if (dev.auden.offline.OfflineMode.isOffline) return
         manualLyricsJobs[source] = viewModelScope.launch {
             LyricsRepository.lyrics(
                 videoId = request.videoId,
@@ -1920,6 +1924,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var libraryStale = false
 
     /** Call when the library tab becomes visible. */
+    /** A pull on the Library: its playlists read again, and the account's side refreshed where there is one. */
+    fun refreshLibraryPage() {
+        loadPlaylists()
+        refresh(Feed.LIBRARY)
+    }
+
     fun onLibraryShown() {
         loadPlaylists()
         if (!libraryStale) return
@@ -2210,11 +2220,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // The lists Auden makes each day from what is played here: shown the moment they are known (yesterday's
             // while today's are made), made again at most once a day.
             _topPicksLoading.value = _topPicks.value == null && GeneratedMixes.mixes.value.isEmpty()
+            GeneratedMixes.reshuffle()
             val kept = GeneratedMixes.picks()
             if (kept.isNotEmpty()) _topPicks.value = kept
-            runCatching { GeneratedMixes.ensureToday(getApplication(), force = rebuild) }
+            runCatching { GeneratedMixes.ensureToday(getApplication(), forced = rebuild) }
             _topPicks.value = GeneratedMixes.picks()
             _topPicksLoading.value = false
+            // Their songs are kept whole in the cache, to play with no connection.
+            com.music.bitchord.playback.AudioCache.keepCached(
+                GeneratedMixes.mixes.value.flatMap { mix -> mix.songs.map { it.videoId } },
+            )
+            // With Home settled: the next edition of every list, and its covers, made while the app is open.
+            viewModelScope.launch {
+                delay(20_000)
+                runCatching { GeneratedMixes.stageNext(getApplication()) }
+            }
         }
     }
 
@@ -2410,7 +2430,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Recent searches, kept on device as rich entity records. */
-    val searchHistory: StateFlow<List<SearchHistoryEntity>> = SearchHistory.recent
+    // Offline, only what can be played with no connection stays in the list.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val searchHistory: StateFlow<List<SearchHistoryEntity>> =
+        combine(SearchHistory.recent, dev.auden.offline.OfflineMode.remoteBlockedFlow) { recent, offline -> recent to offline }
+            .mapLatest { (recent, offline) ->
+                if (offline) {
+                    runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)
+                } else {
+                    recent
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, SearchHistory.recent.value)
 
     /**
      * Records a full entity payload in the history — used when the user taps
@@ -2711,6 +2742,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun startSearchPipeline() = viewModelScope.launch {
         searchRequests
             .collectLatest { request ->
+                // With no connection the same search is answered from what is on the phone: downloads, the device's
+                // own music and the songs in the cache. See [dev.auden.offline.OfflineSearch].
+                if (dev.auden.offline.OfflineMode.isOffline) {
+                    searchSession = null
+                    _searchLoadingMore.value = false
+                    val rows = runCatching {
+                        dev.auden.offline.OfflineSearch.search(getApplication(), request.query, request.filter)
+                    }.getOrDefault(emptyList())
+                    if (request.requestId != newestRequestId.get()) return@collectLatest
+                    _results.value = if (rows.isEmpty()) UiState.Error(text(R.string.no_results)) else UiState.Success(rows)
+                    return@collectLatest
+                }
                 val key = cacheKey(request.query, request.filter)
                 // Something to look at immediately: the exact answer if this
                 // query has been run before, otherwise the closest earlier
@@ -2802,6 +2845,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .debounce(SUGGEST_DEBOUNCE_MS)
             .collectLatest { input ->
                 if (!stillWanted(input)) return@collectLatest
+                // Completions come from YouTube Music: with no connection the typed text stands alone.
+                if (dev.auden.offline.OfflineMode.isOffline) return@collectLatest
                 val fetched = YtMusicRepository.searchSuggestions(input).getOrNull()
                     ?: return@collectLatest
                 // Asked again on the way back; the field is live throughout.
@@ -2832,6 +2877,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // typeahead dropdown under an already-committed search.
                 if (searchSubmitted) {
                     _typeaheadResults.value = emptyList()
+                    return@collectLatest
+                }
+                if (dev.auden.offline.OfflineMode.isOffline) {
+                    // What is on the phone, live as it is typed.
+                    val local = runCatching {
+                        dev.auden.offline.OfflineSearch.search(getApplication(), input, SearchFilter.ALL)
+                    }.getOrDefault(emptyList())
+                    _typeaheadResults.value = if (_query.value == input) local.take(TYPEAHEAD_MAX_RESULTS) else emptyList()
                     return@collectLatest
                 }
                 val result = YtMusicRepository.searchTypeahead(input).getOrNull()
@@ -3515,7 +3568,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * The one place each of those is read, so opening a page, refreshing it
      * and queueing it from a menu can't disagree about what is on it.
      */
-    private suspend fun localPageState(browseId: String): UiState<List<Song>>? {
+    private suspend fun localPageState(browseId: String, filtered: Boolean = true): UiState<List<Song>>? {
         val context = getApplication<Application>()
         fun nonEmpty(songs: List<Song>, empty: () -> String): UiState<List<Song>> =
             if (songs.isEmpty()) UiState.Error(empty()) else UiState.Success(songs)
@@ -3544,7 +3597,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Read off a fresh listing of the folder it came from: a grouping
             // has nothing of its own to read, and whatever the folder says
             // when it can't be listed is what this page says too.
-            return when (val folder = localPageState(folderId)) {
+            // A grouping reads the whole folder, not what the Downloads filter happens to be showing.
+            return when (val folder = localPageState(folderId, filtered = false)) {
                 is UiState.Success -> nonEmpty(LocalGroups.songsOf(browseId, folder.data)) { text(R.string.no_tracks_here) }
                 null -> UiState.Error(text(R.string.no_tracks_here))
                 else -> folder
@@ -3554,7 +3608,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Downloads.recordIdOf(browseId) != null ->
                 nonEmpty(downloadedPlaylist(browseId)) { text(R.string.downloaded_playlist_empty) }
             browseId == "local:downloads" ->
-                nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
+                nonEmpty(unifiedDownloads(context, if (filtered) AppSettings.downloadsSources.value else DownloadsSource.entries.toSet())) {
+                    text(R.string.downloads_empty)
+                }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))
@@ -3562,6 +3618,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 nonEmpty(LocalMediaRepository.getLocalMusic(context)) { text(R.string.no_local_audio_found) }
             }
             else -> null
+        }
+    }
+
+    /**
+     * Everything the Downloads list holds, as one list: the songs downloaded, the music in the device's own folders and the
+     * songs the player has cached, those of the kinds [sources] names. A song that is two of them is one row.
+     */
+    private suspend fun unifiedDownloads(context: Application, sources: Set<DownloadsSource>): List<Song> {
+        val downloaded = if (DownloadsSource.DOWNLOADED in sources) {
+            runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
+        } else emptyList()
+        val local = if (DownloadsSource.LOCAL in sources && LocalMediaRepository.hasStoragePermission(context)) {
+            runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+        } else emptyList()
+        val cached = if (DownloadsSource.CACHED in sources) {
+            runCatching { AudioCache.cachedSongs().map { it.song } }.getOrDefault(emptyList())
+        } else emptyList()
+        val seen = HashSet<String>()
+        fun key(song: Song) = song.title.trim().lowercase(Locale.ROOT) + "|" + song.artist.trim().lowercase(Locale.ROOT)
+        return (downloaded + local + cached).filter { song ->
+            // The first of its kinds to name a song keeps it, by its id and by its title and credit.
+            val byId = "id:" + song.videoId
+            val byName = "n:" + key(song)
+            if (byId in seen || byName in seen) false else { seen += byId; seen += byName; true }
         }
     }
 

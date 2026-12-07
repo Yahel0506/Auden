@@ -12,6 +12,7 @@ import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.TrackEntry
+import com.music.bitchord.ui.components.AppMixCoverVideos
 import dev.auden.library.db.AudenDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.random.Random
 
@@ -42,6 +45,7 @@ object GeneratedMixes {
     const val PAGE_PREFIX = "local:mix:"
 
     private const val FILE = "generated_mixes.json"
+    private const val NEXT_FILE = "generated_mixes_next.json"
     private const val SIZE = 30
 
     /** Fewer songs than this and the list is not worth showing. */
@@ -81,42 +85,158 @@ object GeneratedMixes {
     fun get(pageId: String): Mix? = _mixes.value.firstOrNull { it.pageId == pageId }
 
     /** The cards for Home's Top Picks row. */
-    // Drawn anew each time the app starts, so Home's row comes up in another order each time.
-    private val launchOrder = order.shuffled()
+    // Drawn anew each time Home is loaded, so its row comes up in another order each time.
+    @Volatile private var launchOrder = order.shuffled()
+
+    /** Puts the row in another order; asked each time Home is loaded or refreshed. */
+    fun reshuffle() {
+        launchOrder = order.shuffled()
+    }
 
     fun picks(mixes: List<Mix> = _mixes.value): List<TopPick> = mixes.sortedBy { launchOrder.indexOf(it.kind) }.map {
         TopPick(kind = it.kind, title = it.title, subtitle = it.subtitle, images = it.images, browseId = it.pageId)
     }
 
     /**
-     * Makes today's lists that are not made yet, and puts all of them in [mixes]. What was made on an earlier day stays
-     * until it can be replaced, so a morning without a connection does not empty the row.
+     * Puts the lists that are due on screen. A list is due when its day has changed (**In loop**: when its hour has),
+     * and what takes its place is the one made ahead of time by [stageNext] — its cover already filmed — so opening
+     * the app never waits on a list or on a cover. Only a list with nothing staged, and so old that keeping it would
+     * show the listener something stale, is made on the spot. What was made earlier stays until it can be replaced, so
+     * a morning without a connection does not empty the row. [force] makes every list now.
      */
-    suspend fun ensureToday(context: Context, force: Boolean = false) = mutex.withLock {
-        val file = File(context.applicationContext.filesDir, FILE)
-        val today = LocalDate.now().toString()
+    suspend fun ensureToday(context: Context, forced: Boolean = false) = mutex.withLock {
+        val app = context.applicationContext
+        // The setting for what the lists are made of changed since they were: they are made again.
+        val force = forced || (madeOfflineOnly != null && madeOfflineOnly != offlineOnly())
+        madeOfflineOnly = offlineOnly()
+        val file = File(app.filesDir, FILE)
+        val now = LocalDateTime.now()
+        val today = now.toLocalDate().toString()
+        val slot = slotOf(now)
         val stored = withContext(Dispatchers.IO) { read(file) }
         if (_mixes.value.isEmpty() && stored.isNotEmpty()) _mixes.value = stored
+        withContext(Dispatchers.IO) { loadStaged(app) }
         val current = _mixes.value.associateBy { it.kind }
-        // "In a loop" is put in another order each time the app starts, so its cover is not always the same song's.
-        val wanted = order.filter { force || current[it]?.day != today || (it == TopPickKind.IN_LOOP && !loopReshuffled) }
-        if (wanted.isEmpty()) return@withLock
-        val built = runCatching { build(context.applicationContext, today, wanted) }
+        val promoted = HashMap<TopPickKind, Mix>()
+        val wanted = mutableListOf<TopPickKind>()
+        for (kind in order) {
+            val cur = current[kind]
+            val stamp = if (kind == TopPickKind.IN_LOOP) slot else today
+            if (!force && cur?.day == stamp) continue
+            val next = if (force) null else synchronized(stagedLock) { staged[kind] }
+            when {
+                // A year-ago list is about its own date: one staged for another day is not used.
+                next != null && !(kind == TopPickKind.ONE_YEAR_AGO && next.mix.day != today) &&
+                    (cur == null || AppMixCoverVideos.isReady(kind, next.mix.images, next.mix.title) || tooOld(cur, now)) -> {
+                    promoted[kind] = next.mix.copy(day = stamp)
+                    synchronized(stagedLock) { staged.remove(kind) }
+                }
+                // Not ready yet, and what is on screen is recent enough: it stays until the next one is.
+                cur != null && !force && !tooOld(cur, now) -> Unit
+                else -> wanted += kind
+            }
+        }
+        val built = if (wanted.isEmpty()) emptyMap() else runCatching { build(app, today, slot, wanted) }
             .onFailure { Log.w("GeneratedMixes", "could not build: ${it.message}") }
             .getOrDefault(emptyList())
             .associateBy { it.kind }
-        if (TopPickKind.IN_LOOP in wanted && built.containsKey(TopPickKind.IN_LOOP)) loopReshuffled = true
-        val merged = order.mapNotNull { built[it] ?: current[it] }
+        val merged = order.mapNotNull { promoted[it] ?: built[it] ?: current[it] }
+        if (promoted.isNotEmpty()) withContext(Dispatchers.IO) { saveStaged(app) }
         if (merged != _mixes.value) {
             _mixes.value = merged
             withContext(Dispatchers.IO) { write(file, merged) }
         }
+        withContext(Dispatchers.IO) { keepCovers() }
+    }
+
+    /** Whether a list on screen is too old to keep showing while the next one is made: a few hours for **In loop**, two days for the rest. */
+    private fun tooOld(mix: Mix, now: LocalDateTime): Boolean = runCatching {
+        if (mix.kind == TopPickKind.IN_LOOP) Duration.between(LocalDateTime.parse(mix.day + ":00"), now).toHours() >= 3
+        else !LocalDate.parse(mix.day).isAfter(now.toLocalDate().minusDays(2))
+    }.getOrDefault(true)
+
+    /** Which hour of the clock [t] falls in, e.g. `2026-12-06T10`: what **In loop** is stamped with. */
+    private fun slotOf(t: LocalDateTime): String = "${t.toLocalDate()}T%02d".format(t.hour)
+
+    // ---- Making them ahead ---------------------------------------------------------------------------------------
+
+    private class Staged(val mix: Mix, val builtAt: Long, val plays: Int)
+
+    private val stagedLock = Any()
+    private val staged = HashMap<TopPickKind, Staged>()
+    private var stagedLoaded = false
+    private val stageMutex = Mutex()
+    private const val STAGE_REFRESH_MS = 3L * 3_600_000L
+
+    /**
+     * Makes the next edition of every list while the app is open and the listener is not waiting on anything: the next
+     * hour's **In loop**, tomorrow's of the others. Each is kept, and its cover is filmed right away, so that when its
+     * time comes — whenever the app is next opened — [ensureToday] only has to put it on screen. A list already staged
+     * is made again, from what has been played since, when it is a few hours old.
+     */
+    suspend fun stageNext(context: Context) {
+        if (!stageMutex.tryLock()) return
+        try {
+            val app = context.applicationContext
+            withContext(Dispatchers.IO) { loadStaged(app) }
+            val now = LocalDateTime.now()
+            val plays = withContext(Dispatchers.IO) { ListeningStats.heardTracks().sumOf { it.plays } }
+            val wanted = order.filter { kind ->
+                val s = synchronized(stagedLock) { staged[kind] }
+                s == null || (kind != TopPickKind.IN_LOOP && System.currentTimeMillis() - s.builtAt > STAGE_REFRESH_MS && plays > s.plays)
+            }
+            if (wanted.isNotEmpty()) {
+                val built = runCatching { build(app, now.toLocalDate().plusDays(1).toString(), slotOf(now.plusHours(1)), wanted) }
+                    .onFailure { Log.w("GeneratedMixes", "could not stage: ${it.message}") }
+                    .getOrDefault(emptyList())
+                val at = System.currentTimeMillis()
+                synchronized(stagedLock) { built.forEach { staged[it.kind] = Staged(it, at, plays) } }
+                withContext(Dispatchers.IO) { saveStaged(app) }
+            }
+            synchronized(stagedLock) { staged.values.map { it.mix } }.forEach { AppMixCoverVideos.prefilm(it.kind, it.images, it.title) }
+            withContext(Dispatchers.IO) { keepCovers() }
+        } finally {
+            stageMutex.unlock()
+        }
+    }
+
+    /** The covers of the lists on screen and of those staged are the only videos worth keeping. */
+    private fun keepCovers() {
+        val all = _mixes.value + synchronized(stagedLock) { staged.values.map { it.mix } }
+        AppMixCoverVideos.keepOnly(all.map { Triple(it.kind, it.images, it.title) })
+    }
+
+    @Serializable
+    private data class StoredStaged(val mix: StoredMix, val builtAt: Long, val plays: Int)
+
+    private fun loadStaged(app: Context) {
+        if (stagedLoaded) return
+        stagedLoaded = true
+        runCatching {
+            val file = File(app.filesDir, NEXT_FILE)
+            if (!file.exists()) return
+            val list = json.decodeFromString<List<StoredStaged>>(file.readText())
+            synchronized(stagedLock) { list.forEach { staged[it.mix.kind] = Staged(fromStored(it.mix), it.builtAt, it.plays) } }
+        }
+    }
+
+    private fun saveStaged(app: Context) {
+        val list = synchronized(stagedLock) { staged.values.map { StoredStaged(toStored(it.mix), it.builtAt, it.plays) } }
+        runCatching { File(app.filesDir, NEXT_FILE).writeText(json.encodeToString(list)) }
     }
 
     // ---- Making them -------------------------------------------------------------------------------------------
 
-    private suspend fun build(app: Context, today: String, wanted: List<TopPickKind>): List<Mix> = withContext(Dispatchers.IO) {
-        val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 }
+    /** Whether the lists on screen were made of what is on the device alone, so a change of the setting makes them again. */
+    @Volatile private var madeOfflineOnly: Boolean? = null
+
+    /** Offline mode's own setting: the lists are made of songs that can be played with no connection, and of nothing else. */
+    private fun offlineOnly(): Boolean = dev.auden.offline.OfflineMode.isOffline && com.music.bitchord.data.settings.AppSettings.offlineTopPicks.value
+
+    private suspend fun build(app: Context, today: String, slot: String, wanted: List<TopPickKind>): List<Mix> = withContext(Dispatchers.IO) {
+        val onlyHere = offlineOnly()
+        val here = if (onlyHere) runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet()) else emptySet()
+        val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 && (!onlyHere || it.id in here) }
         if (heard.isEmpty()) return@withContext emptyList()
         val cutoff = LocalDate.parse(today).minusDays(30).toString()
         fun recent(e: TrackEntry) = e.days.filterKeys { it >= cutoff }.values.sumOf { it.plays }
@@ -125,7 +245,7 @@ object GeneratedMixes {
         val daySeed = today.hashCode().toLong().let { if (it < 0) -it else it }
         val out = mutableListOf<Mix>()
         val heardIds = heard.mapTo(HashSet()) { it.id }
-        if (TopPickKind.IN_LOOP in wanted) inLoop(ranked, ::recent, today)?.let(out::add)
+        if (TopPickKind.IN_LOOP in wanted) inLoop(ranked, ::recent, slot)?.let(out::add)
         if (TopPickKind.LIKES_MIX in wanted) likesMix(daySeed, today)?.let(out::add)
         if (TopPickKind.REDISCOVER in wanted) rediscover(heard, daySeed, today)?.let(out::add)
         if (TopPickKind.ONE_YEAR_AGO in wanted) oneYearAgo(heard, today)?.let(out::add)
@@ -136,6 +256,13 @@ object GeneratedMixes {
         // These ask YouTube Music, as nobody, for songs like the ones the listener plays; the seeds are streamed songs.
         val seeds = ranked.filter { isStream(it.id) && it.plays >= 2 }.take(8)
         val becauseSeed = seeds.getOrNull((daySeed % minOf(3, seeds.size).coerceAtLeast(1)).toInt())
+        if (onlyHere) {
+            // Only what plays with no connection: the lists that ask YouTube Music are not made, and the others keep the songs that are here.
+            return@withContext out.mapNotNull { mix ->
+                val kept = mix.songs.filter { it.videoId in here || it.localUri != null }
+                if (kept.size < MIN_SONGS) null else mix.copy(songs = kept)
+            }
+        }
         if (TopPickKind.BECAUSE_YOU_LIKE in wanted && becauseSeed != null) because(becauseSeed, today)?.let(out::add)
         if (TopPickKind.NEW_FOR_YOU in wanted) {
             newForYou(seeds.filter { it.id != becauseSeed?.id }, heardIds, daySeed, today)?.let(out::add)
@@ -144,16 +271,13 @@ object GeneratedMixes {
         out
     }
 
-    /** Whether this run of the app has already put "In a loop" in its own order. */
-    private var loopReshuffled = false
-
-    private fun inLoop(ranked: List<TrackEntry>, recent: (TrackEntry) -> Int, today: String): Mix? {
+    private fun inLoop(ranked: List<TrackEntry>, recent: (TrackEntry) -> Int, slot: String): Mix? {
         val thirtyDays = ranked.filter { recent(it) >= 2 }.take(SIZE)
         // Not enough in the last thirty days: the most repeated of all time stands in.
         val list = if (thirtyDays.size >= MIN_SONGS) thirtyDays else ranked.filter { it.plays >= 2 }.sortedByDescending { it.plays }.take(SIZE)
         if (list.size < MIN_SONGS) return null
         val songs = list.shuffled().map(::toSong)
-        return Mix("loop", TopPickKind.IN_LOOP, "", "", covers(songs), songs, today)
+        return Mix("loop", TopPickKind.IN_LOOP, "", "", covers(songs), songs, slot)
     }
 
     private suspend fun genreMix(app: Context, tagged: List<dev.auden.library.db.TrackEntity>, heard: List<TrackEntry>, daySeed: Long, today: String): Mix? {
@@ -301,7 +425,9 @@ object GeneratedMixes {
 
     /** The songs' pictures a cover can really show: a file that is gone, or that is another install's, stays out. */
     private fun covers(songs: List<Song>, count: Int = 4): List<String> =
-        songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().filter(::readable).take(count)
+        songs.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().filter(::readable)
+            // A song's thumbnail arrives at the size of a list row; the cover is shown large, so ask for its size.
+            .map { it.artworkAt(COVER_PX) ?: it }.distinct().take(count)
 
     private fun readable(url: String): Boolean =
         !url.startsWith("file:") || runCatching { File(java.net.URI(url)).canRead() }.getOrDefault(false)
@@ -326,29 +452,29 @@ object GeneratedMixes {
         val images: List<String>, val songs: List<StoredSong>, val day: String,
     )
 
+    private fun toStored(m: Mix) = StoredMix(
+        m.id, m.kind, m.title, m.subtitle, m.images,
+        m.songs.map { StoredSong(it.videoId, it.title, it.artist, it.thumbnailUrl, it.albumName, it.artistId, it.albumId, it.localUri) },
+        m.day,
+    )
+
     private fun write(file: File, mixes: List<Mix>) {
-        val stored = mixes.map { m ->
-            StoredMix(
-                m.id, m.kind, m.title, m.subtitle, m.images,
-                m.songs.map { StoredSong(it.videoId, it.title, it.artist, it.thumbnailUrl, it.albumName, it.artistId, it.albumId, it.localUri) },
-                m.day,
-            )
+        runCatching { file.writeText(json.encodeToString(mixes.map(::toStored))) }
+    }
+
+    private fun fromStored(m: StoredMix): Mix {
+        val songs = m.songs.map { Song(videoId = it.id, title = it.title, artist = it.artist, thumbnailUrl = it.art, albumName = it.album, artistId = it.artistId, albumId = it.albumId, localUri = it.uri) }
+        // A wall of sleeves is made from the list's own songs, so one kept from before still gets all it can show.
+        val images = when (m.kind) {
+            TopPickKind.LIKES_MIX, TopPickKind.NEW_FOR_YOU -> covers(songs, 12).ifEmpty { m.images }
+            // Stored from when the pictures came in at their smallest size; asked again at the cover's size.
+            else -> m.images.map { it.artworkAt(COVER_PX) ?: it }
         }
-        runCatching { file.writeText(json.encodeToString(stored)) }
+        return Mix(m.id, m.kind, m.title, m.subtitle, images, songs, m.day)
     }
 
     private fun read(file: File): List<Mix> = runCatching {
         if (!file.exists()) return emptyList()
-        json.decodeFromString<List<StoredMix>>(file.readText()).map { m ->
-            val songs = m.songs.map { Song(videoId = it.id, title = it.title, artist = it.artist, thumbnailUrl = it.art, albumName = it.album, artistId = it.artistId, albumId = it.albumId, localUri = it.uri) }
-            // A wall of sleeves is made from the list's own songs, so one kept from before still gets all it can show.
-            val images = when (m.kind) {
-                TopPickKind.LIKES_MIX, TopPickKind.NEW_FOR_YOU -> covers(songs, 12).ifEmpty { m.images }
-                // Stored from when the artists' photos came in at their smallest size; asked again at the cover's size.
-                TopPickKind.GENRE_MIX -> m.images.map { it.artworkAt(COVER_PX) ?: it }
-                else -> m.images
-            }
-            Mix(m.id, m.kind, m.title, m.subtitle, images, songs, m.day)
-        }
+        json.decodeFromString<List<StoredMix>>(file.readText()).map(::fromStored)
     }.getOrDefault(emptyList())
 }

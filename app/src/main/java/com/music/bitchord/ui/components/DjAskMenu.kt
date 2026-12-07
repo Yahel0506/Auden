@@ -56,15 +56,18 @@ fun DjAskMenu(
     onMore: () -> Unit,
     onLess: () -> Unit,
     onStop: () -> Unit,
+    /** False for the offline DJ: it takes no requests, so the field and its examples are not there. */
+    askable: Boolean = true,
 ) {
     val colors = iosMenuColors()
     var text by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     // Up with the keyboard: this menu is only ever opened to type into.
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(askable) { if (askable) runCatching { focus.requestFocus() } }
     val send = { text.trim().takeIf { it.isNotEmpty() }?.let(onSend) }
 
     Column {
+        if (askable) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 14.dp, vertical = 6.dp)
@@ -120,6 +123,7 @@ fun DjAskMenu(
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 8.dp),
         )
+        }
         if (canSteer) {
             IosMenuSeparator(colors)
             IosMenuRow(label = stringResource(R.string.dj_more_like_this), icon = Icons.Rounded.ThumbUp, onClick = onMore)

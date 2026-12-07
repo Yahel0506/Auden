@@ -6,6 +6,7 @@ import com.music.bitchord.sharedui.resources.Res
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.foundation.layout.size
 import com.music.bitchord.ui.icons.SfIcons
@@ -177,6 +178,11 @@ fun BrowseActionsMenu(
     onSyncYtMusic: (() -> Unit)? = null,
     /** An imported playlist: brings it up to date from where it came from, by hand. */
     onRefreshFromOrigin: (() -> Unit)? = null,
+    /** An imported playlist: whether it is kept up to date from its source on its own (each time the app opens), and the switch. */
+    keepUpdated: Boolean = false,
+    onToggleKeepUpdated: (() -> Unit)? = null,
+    /** Where the playlist came from: its mark is the row's icon. */
+    keepUpdatedService: dev.auden.library.Service? = null,
     ytSync: YtSyncRowState = YtSyncRowState(),
     /** Playlists kept on this device: opens the picker of formats to write the playlist as. */
     onExport: (() -> Unit)? = null,
@@ -192,6 +198,9 @@ fun BrowseActionsMenu(
     onAddToPlaylist: (() -> Unit)? = null,
     /** The release's own page only: starts a multi-selection on its track list. */
     onSelectSongs: (() -> Unit)? = null,
+    /** The Downloads list only: a switch, last on the menu, for the technical line and origin mark of its rows. */
+    technicalData: Boolean = false,
+    onToggleTechnicalData: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.MAIN) }
 
@@ -206,11 +215,20 @@ fun BrowseActionsMenu(
         onReorder?.let { ActionRow(SfIcons.Reorder, stringResource(R.string.reorder_songs), onClick = it) }
         onDuplicate?.let { ActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.duplicate_playlist), onClick = it) }
         onExport?.let { ActionRow(Icons.Rounded.FileUpload, stringResource(R.string.export_playlist), onClick = it) }
+        onToggleKeepUpdated?.let {
+            IosMenuRow(
+                label = stringResource(R.string.keep_updated),
+                icon = Icons.Rounded.Sync,
+                onClick = it,
+                leading = keepUpdatedService?.let { service -> { ServiceLogo(service) } },
+                trailing = { IosSwitch(checked = keepUpdated, onCheckedChange = null) },
+            )
+        }
         onRefreshFromOrigin?.let { ActionRow(Icons.Rounded.Sync, stringResource(R.string.refresh_from_origin), onClick = it) }
         onSyncYtMusic?.let { sync -> YtSyncRow(ytSync, sync) }
         onShare?.let { ActionRow(SfIcons.Share, stringResource(R.string.share), onClick = it) }
     }
-    val manageCount = listOf(onReorder, onDuplicate, onExport, onRefreshFromOrigin, onSyncYtMusic, onShare).count { it != null }
+    val manageCount = listOf(onReorder, onDuplicate, onExport, onToggleKeepUpdated, onRefreshFromOrigin, onSyncYtMusic, onShare).count { it != null }
     val filing = onToggleDevice != null || onDownloadAll != null || onDeleteDownload != null
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
@@ -263,6 +281,15 @@ fun BrowseActionsMenu(
                         if (onDelete != null) {
                             IosMenuSeparator()
                             ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist), tint = MaterialTheme.colorScheme.error, onClick = onDelete)
+                        }
+                        onToggleTechnicalData?.let {
+                            IosMenuSeparator()
+                            IosMenuRow(
+                                label = stringResource(R.string.show_technical_data),
+                                icon = Icons.Rounded.Info,
+                                onClick = it,
+                                trailing = { IosSwitch(checked = technicalData, onCheckedChange = null) },
+                            )
                         }
                     }
                     MenuPage.TAGS -> {

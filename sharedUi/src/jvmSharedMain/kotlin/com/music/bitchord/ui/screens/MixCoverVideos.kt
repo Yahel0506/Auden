@@ -13,6 +13,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.runtime.LaunchedEffect
+import com.music.bitchord.ui.components.LocalCoverTransition
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
@@ -30,12 +37,18 @@ interface MixCoverVideos {
      * app is idle. Reading it again after it exists is what hands it over.
      */
     @Composable
-    fun urlFor(kind: TopPickKind, images: List<String>, label: String): String?
+    fun urlFor(kind: TopPickKind, images: List<String>, label: String, page: Boolean = false): String?
+
+    /** The video's first frame, if it has already been read once: what the cover shows under the video and while it travels. */
+    fun peekPoster(url: String): ImageBitmap? = null
+
+    /** The video's first frame, read off the file. */
+    suspend fun poster(url: String): ImageBitmap? = null
 }
 
 private object NoMixCoverVideos : MixCoverVideos {
     @Composable
-    override fun urlFor(kind: TopPickKind, images: List<String>, label: String): String? = null
+    override fun urlFor(kind: TopPickKind, images: List<String>, label: String, page: Boolean): String? = null
 }
 
 private var installedVideos: MixCoverVideos = NoMixCoverVideos
@@ -56,34 +69,129 @@ fun mixCoverPeriodMs(kind: TopPickKind): Int = when (kind) {
     else -> 30_000
 }
 
+/** The first frame of a cover's video, as a picture: kept under the video, and the only thing that travels between pages. */
+@Composable
+fun rememberMixCoverPoster(url: String?): ImageBitmap? {
+    if (url == null) return null
+    val videos = LocalMixCoverVideos.current
+    var poster by remember(url) { mutableStateOf(videos.peekPoster(url)) }
+    LaunchedEffect(url) { if (poster == null) poster = videos.poster(url) }
+    return poster
+}
+
 /**
- * A generated list's cover on its card: the finished video where there is one, played as it is — no scene being
- * drawn, no lens re-run, and no pause for a scroll, since a video costs the same moving as still — and until
- * there is one, the cover held still on its first frame.
+ * Whether a cover is travelling between pages. A video's surface takes no part in that move — it stays where the page was
+ * — so it is only mounted when nothing is moving, and the picture of its first frame is what travels.
+ */
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+@Composable
+fun coverIsTravelling(): Boolean = LocalCoverTransition.current?.shared?.isTransitionActive ?: false
+
+/**
+ * A cover's scene held still, for where there is no video yet. The scene is a lens over layers, which a shared cover
+ * can't carry across pages (it lands in a corner, at the wrong size): so it is read once into a picture when the page is
+ * at rest, and that picture is what travels. [onShot] is handed each picture as it is read.
  */
 @Composable
-internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String, modifier: Modifier = Modifier) {
-    val url = if (mixCoverPeriodMs(kind) > 0 && LocalArtworkImages.current) {
-        LocalMixCoverVideos.current.urlFor(kind, images, label)
-    } else null
-    if (url == null) {
-        MixCoverArt(kind, images, modifier, label = label, motion = false)
-        return
+fun TravellingScene(
+    kind: TopPickKind,
+    images: List<String>,
+    label: String,
+    page: Boolean,
+    modifier: Modifier = Modifier,
+    onShot: (ImageBitmap) -> Unit = {},
+) {
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var shot by remember { mutableStateOf<ImageBitmap?>(null) }
+    val travelling = coverIsTravelling()
+    val report by androidx.compose.runtime.rememberUpdatedState(onShot)
+    LaunchedEffect(layer, travelling) {
+        if (travelling) return@LaunchedEffect
+        // As soon as its pictures are in: looked at every quarter second until the scene has more in it than its
+        // background, then now and again. Waiting a set time instead left a page without its colours for a second.
+        var tries = 0
+        while (true) {
+            kotlinx.coroutines.delay(if (tries == 0) 200 else 250)
+            val picture = runCatching { layer.toImageBitmap() }.getOrNull()
+            if (picture != null && (tries >= 16 || picture.hasPicture())) {
+                shot = picture
+                report(picture)
+                break
+            }
+            tries++
+        }
+        while (true) {
+            kotlinx.coroutines.delay(3_000)
+            runCatching { layer.toImageBitmap() }.getOrNull()?.let { shot = it; report(it) }
+        }
     }
-    val canvas = remember(url) { CanvasArtwork(url = url) }
-    var rendered by remember(url) { mutableStateOf(false) }
+    val held = shot
+    Box(modifier) {
+        if (travelling && held != null) {
+            Image(held, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                },
+            ) {
+                MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = false, shade = false, captionSpace = !page)
+            }
+        }
+    }
+}
+
+/** Whether a read-back scene has pictures in it: a flat one is a scene whose images have not arrived. */
+private fun ImageBitmap.hasPicture(): Boolean {
+    val w = width
+    val h = height
+    if (w <= 0 || h <= 0) return false
+    val pixels = IntArray(w * h)
+    readPixels(pixels, 0, 0, w, h)
+    var lo = 255
+    var hi = 0
+    var i = 0
+    while (i < pixels.size) {
+        val px = pixels[i]
+        val luma = (((px shr 16) and 0xFF) * 3 + ((px shr 8) and 0xFF) * 6 + (px and 0xFF)) / 10
+        if (luma < lo) lo = luma
+        if (luma > hi) hi = luma
+        i += 97
+    }
+    return hi - lo > 48
+}
+
+/**
+ * A generated list's cover on its card: the first frame of its finished video, with the video itself over it once the
+ * page is at rest — no scene being drawn, no lens re-run, and no pause for a scroll, since a video costs the same
+ * moving as still. Until there is a video, the cover held still on the scene's first frame.
+ */
+@Composable
+internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String, modifier: Modifier = Modifier, page: Boolean = false) {
+    val url = if (mixCoverPeriodMs(kind) > 0 && LocalArtworkImages.current) {
+        LocalMixCoverVideos.current.urlFor(kind, images, label, page)
+    } else null
+    val poster = rememberMixCoverPoster(url)
+    val travelling = coverIsTravelling()
+    val canvas = remember(url) { url?.let { CanvasArtwork(url = it) } }
     Box(modifier.background(Color.Black)) {
-        // The still stays until the video has its first frame up, so the card never goes blank in between.
-        if (!rendered) MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = false, shade = false)
-        CanvasArtworkPlayer(
-            canvas = canvas,
-            isPlaying = true,
-            modifier = Modifier.fillMaxSize(),
-            onRenderedChanged = { rendered = it },
-            revealInstantly = true,
-            // Only held while Home isn't being looked at; a scroll is no reason to stop a video.
-            pausedForTransition = !LocalArtworkMotion.current,
-        )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f))))
+        if (poster != null) {
+            Image(poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            TravellingScene(kind, images, label, page, Modifier.fillMaxSize())
+        }
+        if (canvas != null && !travelling) {
+            CanvasArtworkPlayer(
+                canvas = canvas,
+                isPlaying = true,
+                modifier = Modifier.fillMaxSize(),
+                revealInstantly = true,
+                // Only held while Home isn't being looked at; a scroll is no reason to stop a video.
+                pausedForTransition = !LocalArtworkMotion.current,
+            )
+        }
+        // The caption's shade, on the card; the page and the grid have their title elsewhere.
+        if (!page) Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f))))
     }
 }

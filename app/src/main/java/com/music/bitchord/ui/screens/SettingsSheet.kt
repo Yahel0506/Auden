@@ -1158,6 +1158,66 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
             search,
+            header = stringResource(R.string.offline_dj_section),
+            footer = stringResource(R.string.offline_dj_section_footer),
+            dividerStart = ROW_INSET,
+        ) {
+            val djLanguage by AppSettings.djLanguage.collectAsStateWithLifecycle()
+            val voiceRevision by dev.auden.dj.voice.OfflineVoice.revision.collectAsStateWithLifecycle()
+            val voiceProgress by dev.auden.dj.voice.OfflineVoice.progress.collectAsStateWithLifecycle()
+            val voiceContext = LocalContext.current
+            val voiceReady = remember(djLanguage, voiceRevision, voiceProgress.running) {
+                dev.auden.dj.voice.OfflineVoice.ready(voiceContext, djLanguage)
+            }
+            // Once the voice is on the device there is nothing to ask; until then, the way to get it.
+            if (!voiceReady) row(stringResource(R.string.offline_dj_download), "offline", "dj", "voice") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+                    androidx.compose.material3.Button(
+                        onClick = { dev.auden.dj.voice.OfflineVoice.download(voiceContext, djLanguage) },
+                        enabled = !voiceProgress.running && dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (voiceProgress.running) stringResource(R.string.offline_dj_downloading, voiceProgress.done, voiceProgress.total)
+                            else stringResource(R.string.offline_dj_download),
+                        )
+                    }
+                    val note = when {
+                        !dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage) -> stringResource(R.string.offline_dj_unavailable)
+                        voiceProgress.error != null -> stringResource(R.string.offline_dj_error, voiceProgress.error.orEmpty())
+                        else -> stringResource(R.string.offline_dj_download_subtitle)
+                    }
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            } else row(stringResource(R.string.offline_dj_delete), "offline", "dj", "voice") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+                    androidx.compose.material3.Button(
+                        onClick = { dev.auden.dj.voice.OfflineVoice.remove(voiceContext, djLanguage) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.offline_dj_delete))
+                    }
+                    Text(
+                        stringResource(R.string.offline_dj_ready),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+
+        if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
+            search,
             header = stringResource(R.string.settings_block_dj_app),
             dividerStart = ROW_INSET,
         ) {
@@ -2252,6 +2312,94 @@ fun SettingsScreen(
             }
         }
 
+
+        val offlineDisconnected by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val offlineTitle = stringResource(R.string.offline_mode)
+            val offlineForced by dev.auden.offline.OfflineMode.manual.collectAsStateWithLifecycle()
+            row(offlineTitle, "offline", "airplane", "connection") {
+                SettingsRow(
+                    title = offlineTitle,
+                    enabled = !offlineDisconnected,
+                    trailing = {
+                        // With no internet the mode is on and cannot be turned off.
+                        IosSwitch(
+                            checked = offlineForced || offlineDisconnected,
+                            onCheckedChange = dev.auden.offline.OfflineMode::setManual,
+                            enabled = !offlineDisconnected,
+                        )
+                    },
+                    onClick = { dev.auden.offline.OfflineMode.setManual(!offlineForced) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            // Well apart from the switch above: that one turns the mode on, these shape it.
+            topSpacing = 56.dp,
+            dividerStart = ROW_INSET,
+        ) {
+            val streamingTitle = stringResource(R.string.offline_streaming)
+            val streamingOn by AppSettings.offlineStreaming.collectAsStateWithLifecycle()
+            row(streamingTitle, "offline", "streaming") {
+                SettingsRow(
+                    title = streamingTitle,
+                    subtitle = stringResource(R.string.offline_streaming_subtitle),
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = streamingOn, onCheckedChange = AppSettings::setOfflineStreaming, enabled = !offlineDisconnected) },
+                    onClick = { AppSettings.setOfflineStreaming(!streamingOn) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val lyricsTitle = stringResource(R.string.offline_lyrics)
+            val lyricsOn by AppSettings.offlineLyrics.collectAsStateWithLifecycle()
+            row(lyricsTitle, "offline", "lyrics") {
+                SettingsRow(
+                    title = lyricsTitle,
+                    subtitle = stringResource(R.string.offline_lyrics_subtitle),
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = lyricsOn, onCheckedChange = AppSettings::setOfflineLyrics, enabled = !offlineDisconnected) },
+                    onClick = { AppSettings.setOfflineLyrics(!lyricsOn) },
+                )
+            }
+            val topTitle = stringResource(R.string.offline_top)
+            val topOn by AppSettings.offlineTopPicks.collectAsStateWithLifecycle()
+            row(topTitle, "offline", "recommended", "top picks") {
+                SettingsRow(
+                    title = topTitle,
+                    subtitle = stringResource(R.string.offline_top_subtitle),
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = topOn, onCheckedChange = AppSettings::setOfflineTopPicks, enabled = !offlineDisconnected) },
+                    onClick = { AppSettings.setOfflineTopPicks(!topOn) },
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val djTitle = stringResource(R.string.offline_dj)
+            val djOn by AppSettings.offlineDj.collectAsStateWithLifecycle()
+            row(djTitle, "offline", "dj") {
+                SettingsRow(
+                    title = djTitle,
+                    subtitle = stringResource(R.string.offline_dj_subtitle),
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = djOn, onCheckedChange = AppSettings::setOfflineDj, enabled = !offlineDisconnected) },
+                    onClick = { AppSettings.setOfflineDj(!djOn) },
+                )
+            }
+        }
 
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
@@ -3396,6 +3544,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LYRICS(R.string.settings_block_lyrics),
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
+    OFFLINE(R.string.offline_mode),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.settings_general),
     ;
@@ -3412,6 +3561,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LYRICS -> Icons.Rounded.Lyrics
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
+            OFFLINE -> com.music.bitchord.ui.icons.SfIcons.CloudOff
             YOUR_DATA -> Icons.Rounded.Inventory2
             MISCELLANEOUS -> Icons.Rounded.Settings
         }
@@ -3419,7 +3569,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The main page's card: every page, in one block. */
         val mainGroups: List<List<SettingsCategory>> = listOf(
-            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, YOUR_DATA, MISCELLANEOUS),
+            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, OFFLINE, YOUR_DATA, MISCELLANEOUS),
         )
 
         /** Pages opened from another page's card rather than from the main one. */

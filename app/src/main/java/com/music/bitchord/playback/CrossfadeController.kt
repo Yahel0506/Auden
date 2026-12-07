@@ -2436,6 +2436,7 @@ class CrossfadeController(
     private var lastLoopVerdict = ""
     private var loopIncomingStarted = false
     private var loopIncomingChecked = false
+    private var lastIncomingState = -1
     private var lastLoopPositionMs = -1L
     private var lastLoopAnnounceAt = 0L
     private var lastLoopBeat = -1
@@ -2532,6 +2533,10 @@ class CrossfadeController(
         loopPlanKey = key
         loopPlanned = plan
         val lyricsNote = "lyrics ${if (outLyrics.spans != null) "out" else "-"}/${if (inLyrics.spans != null) "in" else "-"}"
+        if (plan != null) {
+            val next = outLyrics.spans?.filter { it.end > plan.out.loopEnd }?.minOfOrNull { it.start + LoopMix.LYRIC_LEAD_SEC }
+            Log.d(TAG, "loop out ${"%.2f".format(plan.out.loopStart)}-${"%.2f".format(plan.out.loopEnd)}s, next sung line ${next?.let { "%.2f".format(it) } ?: "none"}s, run-on ${"%.2f".format(plan.outRunOnSec)}s")
+        }
         noteLoopVerdict(pair, plan, if (plan == null) "$why; $lyricsNote" else null)
         return plan
     }
@@ -2562,7 +2567,8 @@ class CrossfadeController(
             }
             return "${pick.bars}-bar, clear by $by"
         }
-        return "out ${side(plan.out)} · in ${side(plan.inn)} · $tempo$fold"
+        val after = if (plan.outPlaysOn) "plays on ${"%.1f".format(plan.outRunOnSec)}s" else "loops to the end"
+        return "out ${side(plan.out)} ($after) · in ${side(plan.inn)} · $tempo$fold"
     }
 
     /**
@@ -2665,6 +2671,7 @@ class CrossfadeController(
         loopSession = session
         loopIncomingStarted = false
         loopIncomingChecked = false
+        lastIncomingState = -1
         lastLoopPositionMs = -1L
         lastLoopBeat = -1
         Log.d(
@@ -2719,6 +2726,11 @@ class CrossfadeController(
         if (!loopIncomingStarted && m >= session.inStartAt) {
             into.playWhenReady = true
             loopIncomingStarted = true
+        }
+        if (loopIncomingStarted && into.playbackState != lastIncomingState) {
+            // Every change of the incoming player's state while the mix runs: a stall that reaches the listener shows here.
+            lastIncomingState = into.playbackState
+            Log.d(TAG, "loop incoming state ${stateName(lastIncomingState)} at mix ${"%.2f".format(Locale.ROOT, m)}s, position ${into.currentPosition}ms")
         }
         if (loopIncomingStarted && loopAlignJob == null && into.isPlaying &&
             session.inPort.positionUs != C.TIME_UNSET && m >= session.inStartAt + LOOP_ALIGN_SETTLE_SECONDS
@@ -2841,6 +2853,14 @@ class CrossfadeController(
     }
 
     /** The mix played out: the incoming player is the song, the outgoing one is retired. */
+    private fun stateName(state: Int): String = when (state) {
+        Player.STATE_IDLE -> "IDLE"
+        Player.STATE_BUFFERING -> "BUFFERING"
+        Player.STATE_READY -> "READY"
+        Player.STATE_ENDED -> "ENDED"
+        else -> state.toString()
+    }
+
     private fun finishLoop() {
         val session = loopSession
         // The song must be where the deck left it. If its player has fallen out of step (still loading,
@@ -2858,7 +2878,17 @@ class CrossfadeController(
                 "loop handover: incoming ${if (into.isPlaying) "playing" else "state ${into.playbackState}"} at " +
                     "${into.currentPosition}ms, expected ${expectedMs}ms",
             )
-            if (expectedMs != null && (!into.isPlaying || abs(into.currentPosition - expectedMs) > LOOP_HANDOVER_TOLERANCE_MS)) {
+            // A seek makes the player reload its buffer, and that is the pause heard as "loading" right as the new
+            // song takes over. So a player that is playing, and whose sink was measured in step with the deck, is left
+            // alone: its reported position carries buffer latency the measurement does not, and on a busy phone that
+            // can read more than the tolerance off while the audio is exactly where it should be.
+            val inStep = LoopMixSession.aligned(session.alignedErrorMs / 1000.0)
+            val needsMoving = expectedMs != null && when {
+                !into.isPlaying -> true
+                inStep -> false
+                else -> abs(into.currentPosition - expectedMs) > LOOP_HANDOVER_TOLERANCE_MS
+            }
+            if (needsMoving && expectedMs != null) {
                 Log.w(TAG, "loop handover: incoming out of step, moved to ${expectedMs}ms")
                 into.seekTo(expectedMs)
                 into.playWhenReady = true

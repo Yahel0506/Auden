@@ -181,7 +181,9 @@ object LocalGroups {
                     browseId = artistPageId(folderId, name),
                     title = name,
                     subtitle = "",
-                    thumbnailUrl = null,
+                    // Their own photo where one was kept (see [dev.auden.offline.ArtistPhotoStore]); a track's sleeve is
+                    // not a picture of whoever made it, so with none the page opens on a placeholder.
+                    thumbnailUrl = dev.auden.offline.ArtistPhotoStore.uriFor(name),
                     type = BrowseType.OTHER,
                     songs = group.sortedByTitle(),
                 )
@@ -258,7 +260,7 @@ object LocalGroups {
         browseId = artistPageId(folderId, name),
         title = name,
         subtitle = "",
-        thumbnailUrl = null,
+        thumbnailUrl = dev.auden.offline.ArtistPhotoStore.uriFor(name),
         type = BrowseType.OTHER,
         songs = songs.sortedByTitle(),
     )

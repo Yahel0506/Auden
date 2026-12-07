@@ -164,7 +164,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         AppSettings.init(this, authStore)
         // Offline mode: detected on its own, and what the YouTube client reads before it opens a connection.
         dev.auden.offline.OfflineMode.start(this)
-        com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.isOffline }
+        com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.remoteBlocked }
         dev.auden.library.lyrics.SongLyricsOffset.init(this)
         // Library copies of cloud playlists are not refreshed by themselves: only when the listener asks
         // (dev.auden.transfer.PlaylistRefresher).
@@ -239,6 +239,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         ListeningStats.init(this)
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.init(this)
+        dev.auden.offline.ArtistPhotoStore.init(this)
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.
         AudioCache.init(this)
@@ -288,7 +289,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
             Downloads.reclaimOrphanedPackages(this@BitChordApplication)
-            Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
+            // Not the artwork sidecars: only downloads' own records were asked which of them are in use, and the
+            // listening history, the library and the playlists name them too. Taken as orphans, covers they still
+            // showed were deleted at start. A few kilobytes a song are not worth that.
         }
         // Listens queued before the app was killed go out now rather than
         // waiting for the next play to trigger a flush. Off the joined thread:

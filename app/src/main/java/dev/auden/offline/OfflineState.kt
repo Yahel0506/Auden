@@ -47,9 +47,9 @@ class OfflineState(
     forced: Flow<Boolean>,
     private val probe: suspend () -> Boolean,
     private val failuresToGoOffline: Int = 2,
-    private val recheckOkMs: Long = 60_000,
-    private val backoffStartMs: Long = 2_000,
-    private val backoffMaxMs: Long = 30_000,
+    private val recheckOkMs: Long = 6_000,
+    private val backoffStartMs: Long = 1_500,
+    private val backoffMaxMs: Long = 6_000,
 ) {
     private val network: StateFlow<Boolean> =
         networkUp.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, true)
@@ -72,12 +72,18 @@ class OfflineState(
             }
         }.stateIn(scope, SharingStarted.Eagerly, OfflineReason.ONLINE)
 
+    /** The device really has no way to the internet, whatever the listener chose: no network, or one that gets nowhere. */
+    val disconnected: StateFlow<Boolean> =
+        combine(network, reachable) { up, reached -> !up || !reached }.stateIn(scope, SharingStarted.Eagerly, false)
+
     val offline: StateFlow<Boolean> =
         reason.map { it != OfflineReason.ONLINE }.stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
         scope.launch {
-            combine(network, manual, nudge) { up, force, _ -> up && !force }
+            // Watched whenever there is a network, chosen offline or not: whether the internet really answers is what locks the
+            // switches and shows the banner, and it has to be known the moment it changes.
+            combine(network, nudge) { up, _ -> up }
                 .collectLatest { watching ->
                     if (!watching) {
                         // No network: offline at once, and the next network is probed before it is believed.

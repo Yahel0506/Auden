@@ -103,17 +103,34 @@ class LoopMixTest {
         val near = assertNotNull(plan(analysis(120.0, 200.0), analysis(134.0, 180.0)))
         assertEquals(1.0, near.fold)
         assertEquals(ceil((134.0 - 120) / 2.5).toInt(), near.rampBars)
-        // 111 -> 169 is 58 BPM up, but only 26.5 down to 169's half time: that's the ramp taken
-        val wide = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        // 120 -> 240 is a double time: the ramp is nothing; 240 -> 120 likewise the other way
+        val wide = assertNotNull(plan(analysis(120.0, 200.0), analysis(240.0, 180.0)))
         assertEquals(2.0, wide.fold)
-        assertEquals(ceil((111 - 169.0 / 2) / 2.5).toInt(), wide.rampBars)
-        val slow = assertNotNull(plan(analysis(170.0, 200.0), analysis(80.0, 180.0)))
+        val slow = assertNotNull(plan(analysis(240.0, 200.0), analysis(120.0, 180.0)))
         assertEquals(0.5, slow.fold)
         // the incoming loop can only let go at its own boundary
         for (p in listOf(near, wide, slow)) {
             val inLoopOutBars = LoopMix.LOOP_BARS / p.fold
             assertEquals(0.0, p.totalBars % inLoopOutBars, 1e-9)
         }
+    }
+
+    @Test
+    fun aWideTempoGapIsRampedFasterInFewerBarsNotGivenUpOnOrDraggedOut() {
+        // 104 -> 140 at 2.5 BPM a bar is a 15 bar ramp and 24 bars of the same loops: kept to 12, ramping 6 BPM a bar
+        val wide = assertNotNull(plan(analysis(104.0, 200.0), analysis(140.0, 180.0)))
+        assertTrue(wide.totalBars <= LoopMix.MAX_TOTAL_BARS)
+        assertEquals(6, wide.rampBars)
+        assertEquals(wide.totalBars, wide.enterBars + wide.rampBars + wide.exitBars)
+        // 12 BPM apart is a short mix at the usual rate, and left at it
+        val near = assertNotNull(plan(analysis(149.0, 200.0), analysis(137.0, 180.0)))
+        assertEquals(ceil(12 / LoopMix.MAX_BPM_PER_BAR).toInt(), near.rampBars)
+        // 2-bar loops go round four times in the shortest mix, so that is all they get, ramped to suit
+        val sung = listOf(LoopMix.Span(100.0, 180.2), LoopMix.Span(185.0, 199.0))
+        val short = assertNotNull(plan(analysis(120.0, 200.0), analysis(134.0, 180.0), sung, clear))
+        assertEquals(8, short.totalBars)
+        // and past what any ramp can carry, a plain transition
+        assertNull(plan(analysis(120.0, 200.0), analysis(165.0, 180.0), sung, clear))
     }
 
     @Test
@@ -150,7 +167,7 @@ class LoopMixTest {
 
     @Test
     fun clockWrapsOnlyAtLoopEndsAndTheIncomingSongArrivesAtItsOwnSpeed() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(120.0, 180.0)))
         val clock = LoopMix.Clock(plan)
         // each beat's position follows from the last at the beat's own rate; a wrap only at a loop end
         for (side in LoopMix.Side.entries) {
@@ -188,7 +205,11 @@ class LoopMixTest {
 
     @Test
     fun theOutgoingLoopRepeatsOnePassFewerAndThenPlaysOnPastItsEnd() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        // instrumental from 220 to 250 s by the lyrics and the mask, a voice after: room to play on into
+        val spans = listOf(LoopMix.Span(100.0, 220.0), LoopMix.Span(250.0, 400.0))
+        val out = analysis(111.0, 260.0, listOf(vocals(130.0, 260.0, 0.8f, listOf(130.0 to 250.0))))
+        val plan = assertNotNull(plan(out, analysis(120.0, 180.0), spans, clear))
+        assertTrue(plan.outPlaysOn)
         val clock = LoopMix.Clock(plan)
         val per = plan.out.beats
         val before = kotlin.math.ceil(clock.beats.toDouble() / per).toInt()
@@ -205,8 +226,28 @@ class LoopMixTest {
     }
 
     @Test
+    fun theOutgoingDeckPlaysOnPastItsLoopForAsLongAsNoVoiceComesIn() {
+        val inn = analysis(120.0, 180.0)
+        // instrumental 220-250 s, a voice after: it plays on up to a moment before the voice, fading over that
+        val spans = listOf(LoopMix.Span(100.0, 220.0), LoopMix.Span(250.0, 400.0))
+        val clean = analysis(120.0, 260.0, listOf(vocals(130.0, 260.0, 0.8f, listOf(130.0 to 250.0))))
+        val plan = assertNotNull(plan(clean, inn, spans, clear))
+        assertTrue(plan.outPlaysOn)
+        assertTrue(plan.out.loopEnd + plan.outRunOnSec <= 250.0 + LoopMix.LYRIC_LEAD_SEC + LoopMix.RUN_ON_BLEED_SEC + 1e-9)
+        assertTrue(plan.outRunOnSec >= LoopMix.MIN_RUN_ON_SEC)
+        // a voice at once (the only clear stretch ends where the loop does): it stays on its loop to the end
+        val tight = analysis(120.0, 260.0, listOf(vocals(130.0, 260.0, 0.8f, listOf(210.0 to 216.5))))
+        val immediate = assertNotNull(plan(tight, inn, null, clear))
+        assertTrue(!immediate.outPlaysOn)
+        val clock = LoopMix.Clock(immediate)
+        assertEquals(clock.beats, clock.outReleaseBeat)
+        // not measured is not clear
+        assertTrue(!assertNotNull(plan(analysis(120.0, 260.0), inn)).outPlaysOn)
+    }
+
+    @Test
     fun positionIsNothingBeforeTheMixAndTheLoopStartOnItsFirstBeat() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(120.0, 180.0)))
         val clock = LoopMix.Clock(plan)
         assertNull(LoopMix.positionAt(clock, LoopMix.Side.OUT, -0.1))
         assertEquals(plan.out.loopStart, LoopMix.positionAt(clock, LoopMix.Side.OUT, 0.0)!!, 1e-9)
@@ -215,7 +256,7 @@ class LoopMixTest {
 
     @Test
     fun positionStaysInsideEachLoopWrappingBackToItsStart() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(120.0, 180.0)))
         val clock = LoopMix.Clock(plan)
         var sawWrap = false
         var last = -1.0
@@ -236,7 +277,7 @@ class LoopMixTest {
 
     @Test
     fun theIncomingSongGoesOnFromItsLoopEndInRealTimeAndTheOutgoingOneStops() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(120.0, 180.0)))
         val clock = LoopMix.Clock(plan)
         assertNull(LoopMix.positionAt(clock, LoopMix.Side.OUT, clock.releaseAt + 0.1))
         assertEquals(plan.inn.loopEnd, LoopMix.positionAt(clock, LoopMix.Side.IN, clock.releaseAt)!!, 1e-9)
@@ -245,7 +286,7 @@ class LoopMixTest {
 
     @Test
     fun beatPhaseIsZeroOnEveryScheduledBeat() {
-        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(169.0, 180.0)))
+        val plan = assertNotNull(plan(analysis(111.0, 200.0), analysis(120.0, 180.0)))
         val clock = LoopMix.Clock(plan)
         assertEquals(0.0, LoopMix.beatPhaseAt(clock, clock.beatTimes[5])!!, 1e-9)
         val mid = (clock.beatTimes[5] + clock.beatTimes[6]) / 2
@@ -273,21 +314,24 @@ class LoopMixTest {
     }
 
     @Test
-    fun fallsBackToA1BarLoopWhenOnlyOneCleanBarExists() {
-        // sung everywhere in the search but 180.5-182.5 (one bar)
-        val sung = listOf(LoopMix.Span(100.0, 180.2), LoopMix.Span(182.6, 199.0))
+    fun fallsBackToA2BarLoopWhenNo4CleanBarsExistAndNeverToASingleBar() {
+        // sung everywhere in the search but 180.5-185.0: room for 2 bars (and for one), and no more
+        val sung = listOf(LoopMix.Span(100.0, 180.2), LoopMix.Span(185.0, 199.0))
         val plan = assertNotNull(plan(analysis(120.0, 200.0), analysis(120.0, 180.0), sung, clear))
-        assertEquals(1, plan.out.bars)
-        assertEquals(4 * 0.5, plan.out.loopEnd - plan.out.loopStart, 1e-9)
+        assertEquals(2, plan.out.bars)
+        assertEquals(2 * 4 * 0.5, plan.out.loopEnd - plan.out.loopStart, 1e-9)
+        // room for one bar only: it would go round eight times, so there is no loop mix
+        val tight = listOf(LoopMix.Span(100.0, 180.2), LoopMix.Span(182.6, 199.0))
+        assertNull(plan(analysis(120.0, 200.0), analysis(120.0, 180.0), tight, clear))
     }
 
     @Test
     fun anOpenLinesGuessedTailIsLeftToTheMask() {
-        // Line-synced lyrics: a line every 8 s from 140 s, none with an end, so each reads as
-        // sung until the next. The mask says the singing stops 3 s into each line.
-        val lines = (0 until 8).map { LoopMix.Line((140_000 + it * 8_000).toLong(), null, blank = false) }
+        // Line-synced lyrics: a line every 16 s from 140 s, none with an end, so each reads as
+        // sung until the next. The mask says the singing stops 1 s into each line.
+        val lines = (0 until 4).map { LoopMix.Line((140_000 + it * 16_000).toLong(), null, blank = false) }
         val spans = LoopMix.sungSpans(lines)
-        val quiet = (0 until 8).map { (140.0 + it * 8 + 3) to (140.0 + it * 8 + 8) }
+        val quiet = (0 until 4).map { (140.0 + it * 16 + 1) to (140.0 + it * 16 + 16) }
         val out = analysis(120.0, 200.0, listOf(vocals(130.0, 200.0, 0.8f, quiet)))
         val plan = assertNotNull(plan(out, analysis(120.0, 180.0), spans, clear))
         assertEquals(LoopMix.Check.LYRICS_AND_MASK, plan.out.checkedBy)
@@ -308,6 +352,55 @@ class LoopMixTest {
         // and lines that state their end still veto: sung there, nothing to loop
         val stated = (0 until 20).map { LoopMix.Line((120_000 + it * 4_000).toLong(), (120_000 + it * 4_000 + 3_900).toLong(), blank = false) }
         assertNull(plan(out, analysis(120.0, 180.0), LoopMix.sungSpans(stated), clear))
+    }
+
+    @Test
+    fun theLyricsAloneNeverVouchForALoopTheMaskHearsSingingOnWhereItTellsStretchesApart() {
+        // No synced line anywhere near, but the mask hears a voice all through but two short clear stretches (a chorus left
+        // out of the file, an ad-lib): that is a word cut and repeated, so there is no loop.
+        val out = analysis(120.0, 200.0, listOf(vocals(130.0, 200.0, 0.8f, listOf(145.0 to 149.6, 170.0 to 174.6))))
+        assertNull(plan(out, analysis(120.0, 180.0), clear, clear))
+        // and where the mask has measured it clear, the lyrics finding nothing is confirmed
+        val cleared = analysis(120.0, 200.0, listOf(vocals(130.0, 200.0, 0.8f, listOf(150.0 to 200.0))))
+        assertEquals(LoopMix.Check.LYRICS_AND_MASK, assertNotNull(plan(cleared, analysis(120.0, 180.0), clear, clear)).out.checkedBy)
+    }
+
+    @Test
+    fun aMaskThatCallsTheWholeStretchSungLeavesItToTheLyrics() {
+        // The model hears a voice all through the last minute (a lead guitar taken for one), the lyrics put none after 230 s:
+        // the lyrics decide, and the deck may play on into a stretch they too find clear.
+        val sungThrough = analysis(120.0, 260.0, listOf(vocals(130.0, 260.0, 0.8f)))
+        val spans = listOf(LoopMix.Span(100.0, 230.0))
+        val plan = assertNotNull(plan(sungThrough, analysis(120.0, 180.0), spans, clear))
+        assertEquals(LoopMix.Check.LYRICS, plan.out.checkedBy)
+        assertTrue(plan.outPlaysOn)
+        // a line later on cuts what it plays on into short of it
+        val late = listOf(LoopMix.Span(100.0, 230.0), LoopMix.Span(257.0, 259.9))
+        val capped = assertNotNull(plan(sungThrough, analysis(120.0, 180.0), late, clear))
+        assertTrue(capped.out.loopEnd + capped.outRunOnSec <= 257.0 + LoopMix.LYRIC_LEAD_SEC + LoopMix.RUN_ON_BLEED_SEC + 1e-9)
+        // with no lyrics to go by, the mask is all there is
+        assertNull(plan(sungThrough, analysis(120.0, 180.0), null, clear))
+    }
+
+    @Test
+    fun theOutgoingLoopPrefersOneThatIsNotLeftIntoAWordTheDeckThenPlaysOnInto() {
+        // Instrumental from 170 to 182.6 s, a line after it. Looped as late as possible the deck would let go of its
+        // loop into that line and drop it half sung; the loop that leaves room before it is taken instead.
+        val sung = listOf(LoopMix.Span(100.0, 170.0), LoopMix.Span(182.6, 199.0))
+        val plan = assertNotNull(plan(analysis(120.0, 200.0), analysis(120.0, 180.0), sung, clear))
+        assertTrue(plan.out.loopEnd <= 178.5 + 1e-9, "loop ends at ${plan.out.loopEnd}")
+        // the same with the mask in place of the lyrics
+        val out = analysis(120.0, 200.0, listOf(vocals(130.0, 200.0, 0.8f, listOf(170.0 to 182.5))))
+        assertTrue(assertNotNull(plan(out, analysis(120.0, 180.0), null, clear)).out.loopEnd <= 178.5 + 1e-9)
+    }
+
+    @Test
+    fun withNoLoopThatLeavesRoomAfterItTheBestOneWithoutIsTakenRatherThanNoMix() {
+        // The only instrumental stretch (174.2 to 182.6 s) ends right before a line: no loop has room after it, and a
+        // mix with that flaw is better than a plain crossfade.
+        val sung = listOf(LoopMix.Span(100.0, 174.1), LoopMix.Span(182.6, 199.0))
+        val plan = assertNotNull(plan(analysis(120.0, 200.0), analysis(120.0, 180.0), sung, clear))
+        assertTrue(plan.out.loopEnd <= 182.6)
     }
 
     @Test

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass tuner · Auden</title>
+<style>
+  :root {
+    --bg: #0b0c10; --panel: #14161c; --panel2: #1b1e26; --line: #262a35; --text: #e8eaf0; --dim: #8b91a1;
+    --accent: #5aa2ff; --good: #4cd08a; --bad: #ff6b6b; --warn: #ffb84d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(11,12,16,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 20px; }
+  h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 650; letter-spacing: -.01em; }
+  .chip { font-size: 12px; color: var(--dim); border: 1px solid var(--line); padding: 3px 9px; border-radius: 99px; }
+  .chip b { color: var(--text); font-weight: 600; }
+  .spacer { flex: 1; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #3a4052; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 650; }
+  button.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+  input[type=search], input[type=text] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; min-width: 220px; }
+  label.toggle { display: flex; gap: 6px; align-items: center; color: var(--dim); cursor: pointer; user-select: none; }
+  #status { padding: 0 20px 12px; display: none; }
+  #status.show { display: block; }
+  .job { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .job .top { display: flex; gap: 10px; align-items: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+  .running .dot { background: var(--warn); animation: pulse 1s infinite; }
+  .ok .dot { background: var(--good); }
+  .error .dot { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  pre { margin: 8px 0 0; max-height: 150px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--dim); white-space: pre-wrap; }
+  main { padding: 16px 20px 80px; max-width: 1100px; margin: 0 auto; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--dim); transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  summary .n { color: var(--dim); font-weight: 400; font-size: 12px; }
+  summary .mod { margin-left: auto; font-size: 12px; color: var(--warn); font-weight: 500; }
+  .row { display: grid; grid-template-columns: minmax(260px, 1.7fr) minmax(200px, 1.4fr) 120px 30px; gap: 14px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
+  .row.changed { background: rgba(255,184,77,.06); }
+  .name { font: 14px/1.35 system-ui, sans-serif; }
+  .name b { font-weight: 600; }
+  .name small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--dim); margin-top: 3px; }
+  .name code { display: inline-block; margin-top: 5px; font: 11px ui-monospace, Menlo, monospace; color: #6c7388; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=number] { width: 100%; font: 13px ui-monospace, Menlo, monospace; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .unit { color: var(--dim); font-size: 11px; }
+  .head { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .rst { padding: 4px 0; width: 28px; text-align: center; }
+  .empty { color: var(--dim); text-align: center; padding: 40px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr 1fr; } .row .name { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Glass tuner</h1>
+    <span class="chip">Dispositivo <b id="device">…</b></span>
+    <span class="chip"><b id="count">0</b> parámetros · <b id="modcount">0</b> modificados</span>
+    <span class="spacer"></span>
+    <input id="q" type="search" placeholder="Buscar por nombre, descripción o código…">
+    <label class="toggle"><input id="onlyMod" type="checkbox"> solo modificados</label>
+    <button id="reset" class="danger" title="Vuelve cada parámetro al valor del último commit">Restablecer al último commit</button>
+    <button id="write" title="Escribe los valores en el código sin reinstalar">Guardar en el código</button>
+    <button id="apply" class="primary">Aplicar y reinstalar</button>
+  </div>
+  <div id="status"><div class="job" id="job"><div class="top"><span class="dot"></span><b id="jobTitle"></b><span id="jobTime" class="chip"></span></div><pre id="jobLog"></pre></div></div>
+</header>
+<main id="main"><div class="empty">Cargando parámetros…</div></main>
+
+<script>
+let params = [];          // as the server sent them: value = in the files now, head = in the last commit
+const cur = {};           // id -> value on the sliders
+let polling = null;
+
+const $ = (s) => document.querySelector(s);
+const fmt = (p, v) => p.kind === 'int' ? String(Math.round(v)) : String(+Number(v).toFixed(6));
+const decimals = (step) => { const s = String(step); return s.includes('.') ? s.split('.')[1].length : 0; };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function load() {
+  const data = await api('/api/params');
+  params = data.params;
+  $('#device').textContent = data.device;
+  for (const p of params) cur[p.id] = p.value;
+  render();
+}
+
+const isMod = (p) => Math.abs(cur[p.id] - p.head) > 1e-9;
+const isDirty = (p) => Math.abs(cur[p.id] - p.value) > 1e-9;   // not in the files yet
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const only = $('#onlyMod').checked;
+  const groups = new Map();
+  for (const p of params) {
+    if (q && !(p.name.toLowerCase().includes(q) || (p.title || '').toLowerCase().includes(q) || (p.note || '').toLowerCase().includes(q) || p.group.toLowerCase().includes(q))) continue;
+    if (only && !isMod(p)) continue;
+    if (!groups.has(p.group)) groups.set(p.group, []);
+    groups.get(p.group).push(p);
+  }
+  const openNow = new Set([...document.querySelectorAll('details[open]')].map(d => d.dataset.g));
+  const main = $('#main');
+  main.innerHTML = '';
+  if (!groups.size) main.innerHTML = '<div class="empty">Nada que mostrar.</div>';
+  for (const [g, list] of groups) {
+    const d = document.createElement('details');
+    d.dataset.g = g;
+    if (openNow.has(g) || q || only || groups.size === 1 || g.startsWith('Gota · resortes')) d.open = true;
+    const mods = list.filter(isMod).length;
+    d.innerHTML = `<summary>${g}<span class="n">${list.length}</span><span class="mod">${mods ? mods + ' modificados' : ''}</span></summary>`;
+    for (const p of list) d.appendChild(row(p));
+    main.appendChild(d);
+  }
+  updateCounts();
+}
+
+function row(p) {
+  const el = document.createElement('div');
+  el.className = 'row' + (isMod(p) ? ' changed' : '');
+  el.dataset.id = p.id;
+  const dec = Math.max(decimals(p.step), p.kind === 'int' ? 0 : decimals(p.value));
+  el.innerHTML = `
+    <div class="name"><b>${p.title}</b><small>${p.note || ''}</small><code>${p.name}</code></div>
+    <div><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${cur[p.id]}">
+      <div class="head">${p.file.split('/').pop()}:${p.line} · commit: ${fmt(p, p.head)}${p.unit}</div></div>
+    <div><input type="number" step="${p.step}" value="${fmt(p, cur[p.id])}"><span class="unit">${p.unit}</span></div>
+    <button class="rst" title="Volver al valor del último commit">↺</button>`;
+  const range = el.querySelector('input[type=range]');
+  const num = el.querySelector('input[type=number]');
+  const set = (v) => {
+    v = Number(v);
+    if (!Number.isFinite(v)) return;
+    cur[p.id] = p.kind === 'int' ? Math.round(v) : +v.toFixed(Math.max(dec, 6));
+    el.classList.toggle('changed', isMod(p));
+    updateCounts();
+  };
+  range.addEventListener('input', () => { num.value = fmt(p, range.value); set(range.value); });
+  num.addEventListener('input', () => { range.value = num.value; set(num.value); });
+  el.querySelector('.rst').addEventListener('click', () => { cur[p.id] = p.head; range.value = p.head; num.value = fmt(p, p.head); set(p.head); });
+  return el;
+}
+
+function updateCounts() {
+  $('#count').textContent = params.length;
+  $('#modcount').textContent = params.filter(isMod).length;
+  document.querySelectorAll('details').forEach(d => {
+    const ids = [...d.querySelectorAll('.row')].map(r => r.dataset.id);
+    const n = ids.filter(id => { const p = params.find(x => x.id === id); return isMod(p); }).length;
+    d.querySelector('.mod').textContent = n ? n + ' modificados' : '';
+  });
+}
+
+function values() { return Object.fromEntries(params.map(p => [p.id, cur[p.id]])); }
+
+function busy(on) { for (const id of ['apply', 'reset', 'write']) $('#' + id).disabled = on; }
+
+function showJob(j) {
+  const box = $('#job');
+  $('#status').classList.add('show');
+  box.className = 'job ' + j.state;
+  $('#jobTitle').textContent = j.state === 'running' ? 'Instalando…' : j.state === 'ok' ? j.note : j.state === 'error' ? j.note : 'Listo';
+  $('#jobTime').textContent = j.seconds + ' s';
+  const log = $('#jobLog');
+  log.textContent = j.log.join('\n');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function poll() {
+  clearInterval(polling);
+  const tick = async () => {
+    const j = await api('/api/job');
+    showJob(j);
+    if (j.state !== 'running') { clearInterval(polling); busy(false); await load(); }
+  };
+  polling = setInterval(tick, 1000);
+  tick();
+}
+
+$('#apply').addEventListener('click', async () => {
+  busy(true);
+  const r = await api('/api/apply', { values: values() });
+  if (!r.started) { busy(false); alert('Ya hay una instalación en curso.'); return; }
+  poll();
+});
+
+$('#write').addEventListener('click', async () => {
+  const r = await api('/api/write', { values: values() });
+  await load();
+  $('#status').classList.add('show');
+  $('#job').className = 'job ok';
+  $('#jobTitle').textContent = `Escritos ${r.changed} cambios en el código (sin reinstalar)`;
+  $('#jobTime').textContent = '';
+  $('#jobLog').textContent = '';
+});
+
+$('#reset').addEventListener('click', async () => {
+  if (!confirm('Cada parámetro de esta lista vuelve al valor del último commit. Solo se tocan esas líneas. ¿Seguir?')) return;
+  const r = await api('/api/reset', {});
+  await load();
+  $('#status').classList.add('show');
+  $('#job').className = 'job ok';
+  $('#jobTitle').textContent = `Restablecidos ${r.changed} parámetros al último commit. Pulsa «Aplicar y reinstalar» para verlos en el teléfono.`;
+  $('#jobTime').textContent = '';
+  $('#jobLog').textContent = '';
+});
+
+$('#q').addEventListener('input', render);
+$('#onlyMod').addEventListener('change', render);
+
+load().then(async () => { const j = await api('/api/job'); if (j.state === 'running') { busy(true); poll(); } });
+</script>
+</body>
+</html>

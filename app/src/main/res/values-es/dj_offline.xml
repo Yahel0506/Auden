@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Líneas del paquete de voz del DJ sin conexión: se graban una vez y se guardan en el dispositivo, así que ninguna nombra una canción, un artista ni un álbum. -->
+    <string-array name="dj_offline_artist">
+        <item>Aquí va un set de un artista al que sueles volver.</item>
+        <item>Toca uno de tus artistas de siempre.</item>
+        <item>Pasemos un rato con un artista de tu biblioteca.</item>
+    </string-array>
+    <string-array name="dj_offline_album">
+        <item>Ahora un álbum de tu biblioteca, completo.</item>
+        <item>Vamos a poner un álbum entero que tienes guardado.</item>
+        <item>Aquí tienes un álbum de tu colección.</item>
+    </string-array>
+    <string-array name="dj_offline_playlist">
+        <item>Esto viene de una de tus playlists.</item>
+        <item>Entremos un rato en una de tus playlists.</item>
+        <item>Estas canciones son de una playlist que armaste.</item>
+    </string-array>
+    <string-array name="dj_offline_request">
+        <item>Esto es lo que me pediste.</item>
+        <item>Aquí va un set armado con tu petición.</item>
+        <item>Lo preparé a partir de lo que me pediste.</item>
+    </string-array>
+    <string-array name="dj_offline_theme">
+        <item>Vamos con {what}.</item>
+        <item>Tengo un set de {what} para ti.</item>
+        <item>Toca {what}.</item>
+    </string-array>
+    <string-array name="dj_offline_mix">
+        <item>Vamos a mezclar un poco las cosas.</item>
+        <item>Aquí va un poco de todo de tu biblioteca.</item>
+        <item>Un set variado, con lo que hay en tu dispositivo.</item>
+    </string-array>
+</resources>

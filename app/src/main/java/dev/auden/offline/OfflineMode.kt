@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -35,7 +36,37 @@ object OfflineMode {
 
     val reason: StateFlow<OfflineReason> get() = state?.reason ?: fallbackReason
 
+    /** True while there is no internet for real; the switches of offline mode are locked then (it is on, and cannot be turned off). */
+    val disconnected: StateFlow<Boolean> get() = state?.disconnected ?: fallback
+
     val isOffline: Boolean get() = offline.value
+
+    /**
+     * Offline, and with no way to the internet the app may use: false while the listener chose offline mode and let
+     * streaming through ([AppSettings.offlineStreaming]). Everything that asks YouTube Music or any server reads this;
+     * what shows the device's own music reads [isOffline].
+     */
+    val remoteBlocked: Boolean get() = isOffline && !(manual.value && AppSettings.offlineStreaming.value)
+
+    /** The DJ is the offline one — no internet, or the listener's choice of it: it takes no requests, and its lines are the downloaded ones. */
+    val djOffline: StateFlow<Boolean> by lazy {
+        kotlinx.coroutines.flow.combine(disconnected, AppSettings.offlineDj) { off, only -> off || only }
+            .stateIn(
+                CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                disconnected.value || AppSettings.offlineDj.value,
+            )
+    }
+
+    /** [remoteBlocked] as one flow, made once: a screen collecting a new flow on each draw would never get past its first value. */
+    val remoteBlockedFlow: StateFlow<Boolean> by lazy {
+        kotlinx.coroutines.flow.combine(offline, manual, AppSettings.offlineStreaming) { off, by, streaming -> off && !(by && streaming) }
+            .stateIn(
+                CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                remoteBlocked,
+            )
+    }
 
     /** Offline by the listener's choice, which stays until they turn it off. */
     val manual: StateFlow<Boolean> get() = AppSettings.offlineForced
@@ -80,7 +111,11 @@ object OfflineMode {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(current()) }
             override fun onLost(network: Network) { trySend(current()) }
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) { trySend(current()) }
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                trySend(current())
+                // The system's own verdict on the connection changed (validated, or no longer): look for real at once.
+                state?.recheck()
+            }
         }
         runCatching { manager.registerDefaultNetworkCallback(callback) }
         awaitClose { runCatching { manager.unregisterNetworkCallback(callback) } }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -74,14 +75,16 @@ private const val TAG = "MixCoverVideos"
  * it, and no frame is missed whatever the phone is doing). What Home plays afterwards is just the file.
  */
 object AppMixCoverVideos : MixCoverVideos {
-    private const val WIDTH = 576
-    private const val HEIGHT = 768
-    private const val DPI = 480
-    private const val FPS = 20
-    private const val BITRATE = 1_800_000
+    // A card's cover is 3:4 with room kept for its caption; a page's, and the Library grid's, is square and centred.
+    // The dpi follows the width, so both are the same 192 dp across and the scene lays out the same way in each.
+    private const val CARD_WIDTH = 720
+    private const val CARD_HEIGHT = 960
+    private const val PAGE_SIDE = 900
+    private const val FPS = 30
+    private const val BITRATE = 5_000_000
     private const val WARM_FRAMES = 90
-    private const val VERSION = 2
-    private const val KEEP_MS = 4L * 24 * 3600 * 1000
+    private const val VERSION = 4
+    private const val SETTLE_MS = 4_000L
 
     private lateinit var app: Application
     private var top = WeakReference<Activity>(null)
@@ -107,28 +110,77 @@ object AppMixCoverVideos : MixCoverVideos {
 
     private fun dir() = File(app.filesDir, "mix_cover_videos").also { it.mkdirs() }
 
-    private fun fileFor(kind: TopPickKind, images: List<String>, label: String): File {
+    private fun fileFor(kind: TopPickKind, images: List<String>, label: String, page: Boolean): File {
         val key = MessageDigest.getInstance("SHA-1")
-            .digest("$VERSION|${kind.name}|$label|${images.joinToString("|")}".toByteArray())
+            .digest("$VERSION|${if (page) "page" else "card"}|${kind.name}|$label|${images.joinToString("|")}".toByteArray())
             .joinToString("") { "%02x".format(it) }.take(24)
         return File(dir(), "$key.mp4")
     }
 
+    private val posters = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(8)
+
+    override fun peekPoster(url: String) = posters.get(url)
+
+    override suspend fun poster(url: String): androidx.compose.ui.graphics.ImageBitmap? {
+        posters.get(url)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val retriever = android.media.MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(File(java.net.URI(url)).path)
+                retriever.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?.asImageBitmap()?.also { posters.put(url, it) }
+            } catch (t: Throwable) {
+                Log.w(TAG, "poster: $t")
+                null
+            } finally {
+                runCatching { retriever.release() }
+            }
+        }
+    }
+
     @Composable
-    override fun urlFor(kind: TopPickKind, images: List<String>, label: String): String? {
+    override fun urlFor(kind: TopPickKind, images: List<String>, label: String, page: Boolean): String? {
         if (images.isEmpty()) return null
-        val file = remember(kind, images, label) { fileFor(kind, images, label) }
+        val file = remember(kind, images, label, page) { fileFor(kind, images, label, page) }
         landed.intValue // read, so a video landing asks again
         if (file.exists()) return file.toURI().toString()
         LaunchedEffect(file) {
             // Not while the card is still arriving or the page is moving: let Home settle first.
             delay(3_000)
-            enqueue(kind, images, label, file)
+            enqueue(kind, images, label, page, file)
+            // The page and the Library's grid want the square one: made right behind the card's, so it is there when opened.
+            if (!page) enqueue(kind, images, label, true, fileFor(kind, images, label, true))
         }
         return null
     }
 
-    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, file: File) {
+    /** Films a cover's two videos ahead of time, for a list not on screen yet. */
+    fun prefilm(kind: TopPickKind, images: List<String>, label: String) {
+        if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return
+        for (page in listOf(false, true)) enqueue(kind, images, label, page, fileFor(kind, images, label, page))
+    }
+
+    /** Whether both of a cover's videos are made, so the list can go on screen with its cover already moving. */
+    fun isReady(kind: TopPickKind, images: List<String>, label: String): Boolean {
+        if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return true
+        return fileFor(kind, images, label, false).exists() && fileFor(kind, images, label, true).exists()
+    }
+
+    /** Deletes every video but these covers': a cover is made again each hour, and they would pile up. */
+    fun keepOnly(covers: List<Triple<TopPickKind, List<String>, String>>) {
+        if (!::app.isInitialized) return
+        val names = covers.flatMap { (kind, images, label) ->
+            listOf(false, true).map { fileFor(kind, images, label, it).name }
+        }.toSet()
+        val settled = System.currentTimeMillis() - 30 * 60_000L
+        dir().listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".tmp") !in names && f.lastModified() < settled && f.delete()) {
+                scope.launch { asked.remove(f.name) }
+            }
+        }
+    }
+
+    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File) {
         if (!asked.add(file.name)) return
         scope.launch {
             queue.withLock {
@@ -140,23 +192,20 @@ object AppMixCoverVideos : MixCoverVideos {
                 val tmp = File(file.parentFile, file.name + ".tmp")
                 val ok = runCatching {
                     withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
-                        film(top.get()!!, kind, images, label, tmp)
+                        film(top.get()!!, kind, images, label, page, tmp)
                     }
                 }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
                 if (ok && tmp.renameTo(file)) {
                     landed.intValue++
-                    prune(file)
+                    // Filming takes the main thread whole: the next one waits until this card has mounted its player
+                    // and is moving, instead of leaving it still for as long as the next film is warming up.
+                    delay(SETTLE_MS)
                 } else {
                     tmp.delete()
                     asked.remove(file.name) // tried again the next time Home asks
                 }
             }
         }
-    }
-
-    private fun prune(keep: File) {
-        val limit = System.currentTimeMillis() - KEEP_MS
-        dir().listFiles()?.forEach { if (it != keep && it.lastModified() < limit) it.delete() }
     }
 
     private class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
@@ -178,13 +227,16 @@ object AppMixCoverVideos : MixCoverVideos {
         }
     }
 
-    private suspend fun film(host: Activity, kind: TopPickKind, images: List<String>, label: String, out: File): Boolean {
+    private suspend fun film(host: Activity, kind: TopPickKind, images: List<String>, label: String, page: Boolean, out: File): Boolean {
+        val width = if (page) PAGE_SIDE else CARD_WIDTH
+        val height = if (page) PAGE_SIDE else CARD_HEIGHT
+        val dpi = 600 * width / CARD_WIDTH
         val frames = mixCoverPeriodMs(kind) * FPS / 1000
         val phase = mutableFloatStateOf(0f)
         val owner = Owner()
 
         // The encoder: frames come in on a surface, the display below draws onto it.
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
+        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
             setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
@@ -197,10 +249,10 @@ object AppMixCoverVideos : MixCoverVideos {
 
         // While the scene is still loading its pictures nothing is kept: the display feeds this reader, which
         // throws each frame away, and is pointed at the encoder only once it is warm.
-        val reader = ImageReader.newInstance(WIDTH, HEIGHT, PixelFormat.RGBA_8888, 2)
+        val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
         reader.setOnImageAvailableListener({ r -> r.acquireLatestImage()?.close() }, null)
         val display = (app.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).createVirtualDisplay(
-            "mix-cover", WIDTH, HEIGHT, DPI, reader.surface,
+            "mix-cover", width, height, dpi, reader.surface,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY,
         )
         val written = AtomicInteger(0)
@@ -262,7 +314,7 @@ object AppMixCoverVideos : MixCoverVideos {
                                 ) {
                                     Box(Modifier.fillMaxSize()) {
                                         // The card's own cover, without the caption's shade: that goes over the video.
-                                        MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = true, shade = false)
+                                        MixCoverArt(kind, images, Modifier.fillMaxSize(), label = label, motion = true, shade = false, captionSpace = !page)
                                     }
                                 }
                             }

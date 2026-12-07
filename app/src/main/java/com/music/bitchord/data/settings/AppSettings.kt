@@ -392,6 +392,14 @@ object AppSettings {
 
     /** Offline mode turned on by hand from the account sheet, whether or not there is a connection. See `OfflineMode`. */
     val offlineForced = MutableStateFlow(false)
+    /** Offline mode, by choice: streaming music not on the device is still shown and played. */
+    val offlineStreaming = MutableStateFlow(false)
+    /** Offline mode: lyrics are looked up by themselves; off, they are looked up from the lyrics page when asked. */
+    val offlineLyrics = MutableStateFlow(true)
+    /** Offline mode: Top Picks are made of songs that can be played with no connection only. */
+    val offlineTopPicks = MutableStateFlow(false)
+    /** Offline mode: the DJ works from the music on the device alone. */
+    val offlineDj = MutableStateFlow(false)
 
     /**
      * Treats addons that declare `checkValidLossless` as if a lossless output
@@ -774,6 +782,16 @@ object AppSettings {
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
 
     /**
+     * Which of the three kinds of song the Downloads list holds are shown: downloaded, in the cache, or on the device.
+     * All of them to begin with; the list is never left with none.
+     */
+    /** The Downloads list's technical line (format, bitrate) and the mark of where each song came from: off until asked. */
+    val downloadsTechnical = MutableStateFlow(false)
+    /** What the Downloads list shows until the listener chooses: what was downloaded and the device's own music, not the cache. */
+    val DEFAULT_DOWNLOADS_SOURCES: Set<DownloadsSource> = setOf(DownloadsSource.DOWNLOADED, DownloadsSource.LOCAL)
+    val downloadsSources = MutableStateFlow(DEFAULT_DOWNLOADS_SOURCES)
+
+    /**
      * List or grid for every Library section (Playlists, Artists, Albums, Podcasts), one choice for all of them so
      * the sections look alike; a list until the listener picks the grid.
      */
@@ -831,6 +849,13 @@ object AppSettings {
      * [togglePinnedPlaylist], the only way this is ever written.
      */
     val pinnedPlaylists = MutableStateFlow<List<String>>(emptyList())
+
+    /**
+     * Ids of the library playlists kept up to date from their source on their own: each time the app is opened they are
+     * read again and what changed there is merged in, as "Update from its source" does by hand. See
+     * [dev.auden.transfer.PlaylistAutoRefresh].
+     */
+    val autoRefreshPlaylists = MutableStateFlow<Set<String>>(emptySet())
 
     /** How many playlists [pinnedPlaylists] can hold at once. */
     const val MAX_PINNED_PLAYLISTS = 6
@@ -1129,6 +1154,18 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
+        // The offline mode's options start from their defaults once, whatever was chosen while they were being tried:
+        // streaming off, lyrics on, offline Top Picks off, offline DJ only off.
+        if (!prefs.getBoolean(KEY_OFFLINE_DEFAULTS_SET, false)) {
+            prefs.edit()
+                .remove(KEY_OFFLINE_STREAMING).remove(KEY_OFFLINE_LYRICS).remove(KEY_OFFLINE_TOP_PICKS).remove(KEY_OFFLINE_DJ)
+                .putBoolean(KEY_OFFLINE_DEFAULTS_SET, true)
+                .apply()
+        }
+        offlineStreaming.value = prefs.getBoolean(KEY_OFFLINE_STREAMING, false)
+        offlineLyrics.value = prefs.getBoolean(KEY_OFFLINE_LYRICS, true)
+        offlineTopPicks.value = prefs.getBoolean(KEY_OFFLINE_TOP_PICKS, false)
+        offlineDj.value = prefs.getBoolean(KEY_OFFLINE_DJ, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         assumeLosslessOutput.value = prefs.getBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, false)
         com.music.bitchord.playback.audio.LosslessOutput.setAssumed(assumeLosslessOutput.value)
@@ -1194,6 +1231,8 @@ object AppSettings {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                // The device-music and cache folders are gone from the Library: Downloads holds them now.
+                if (id == "local:all" || id == "local:cache") return@mapNotNull null
                 RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() }, o.optLong("at", 0L))
             }
         }.getOrDefault(emptyList())
@@ -1269,6 +1308,10 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        downloadsTechnical.value = prefs.getBoolean(KEY_DOWNLOADS_TECHNICAL, false)
+        downloadsSources.value = prefs.getString(KEY_DOWNLOADS_SOURCES, null)
+            ?.split(",")?.mapNotNull { name -> DownloadsSource.entries.firstOrNull { it.name == name } }?.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: DEFAULT_DOWNLOADS_SOURCES
         librarySectionViewType.value = readLibraryViewType(KEY_LIBRARY_SECTION_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
@@ -1296,6 +1339,7 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        autoRefreshPlaylists.value = prefs.getString(KEY_AUTO_REFRESH_PLAYLISTS, null)?.split(",")?.filter { it.isNotBlank() }?.toSet().orEmpty()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
@@ -1477,6 +1521,26 @@ object AppSettings {
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
+    }
+
+    fun setOfflineStreaming(value: Boolean) {
+        offlineStreaming.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_STREAMING, value).apply()
+    }
+
+    fun setOfflineLyrics(value: Boolean) {
+        offlineLyrics.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_LYRICS, value).apply()
+    }
+
+    fun setOfflineTopPicks(value: Boolean) {
+        offlineTopPicks.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_TOP_PICKS, value).apply()
+    }
+
+    fun setOfflineDj(value: Boolean) {
+        offlineDj.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_DJ, value).apply()
     }
 
     fun setOfflineForced(value: Boolean) {
@@ -1767,6 +1831,7 @@ object AppSettings {
 
     /** Puts [source] first among what was played lately, once. */
     fun recordRecentSource(played: RecentSource) {
+        if (played.id == "local:all" || played.id == "local:cache") return
         // Dated when it is played, so Recents can be mixed with what was saved (see LibraryOrder.recents).
         val source = if (played.at > 0) played else played.copy(at = System.currentTimeMillis())
         // Already first with a picture, and the one it has: nothing to write. (A different one — an artist's own,
@@ -2320,6 +2385,27 @@ object AppSettings {
         prefs.edit().putString(KEY_LIBRARY_SECTION_VIEW_TYPE, value.name).apply()
     }
 
+    /** Shows or hides one kind of song in the Downloads list; the last one showing cannot be hidden. */
+    fun toggleDownloadsTechnical() {
+        val next = !downloadsTechnical.value
+        downloadsTechnical.value = next
+        prefs.edit().putBoolean(KEY_DOWNLOADS_TECHNICAL, next).apply()
+    }
+
+    /** Every kind of song showing again. */
+    fun resetDownloadsSources() {
+        downloadsSources.value = DEFAULT_DOWNLOADS_SOURCES
+        prefs.edit().remove(KEY_DOWNLOADS_SOURCES).apply()
+    }
+
+    fun toggleDownloadsSource(source: DownloadsSource) {
+        val current = downloadsSources.value
+        val next = if (source in current) current - source else current + source
+        if (next.isEmpty()) return
+        downloadsSources.value = next
+        prefs.edit().putString(KEY_DOWNLOADS_SOURCES, next.joinToString(",") { it.name }).apply()
+    }
+
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
@@ -2608,6 +2694,11 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_OFFLINE_FORCED = "offline_forced"
+    private const val KEY_OFFLINE_DEFAULTS_SET = "offline_defaults_set"
+    private const val KEY_OFFLINE_STREAMING = "offline_streaming"
+    private const val KEY_OFFLINE_LYRICS = "offline_lyrics"
+    private const val KEY_OFFLINE_TOP_PICKS = "offline_top_picks"
+    private const val KEY_OFFLINE_DJ = "offline_dj"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_ASSUME_LOSSLESS_OUTPUT = "assume_lossless_output"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
@@ -2697,6 +2788,8 @@ object AppSettings {
     private const val KEY_SHOW_CACHE_FOLDER = "show_cache_folder"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
+    private const val KEY_DOWNLOADS_SOURCES = "downloads_sources"
+    private const val KEY_DOWNLOADS_TECHNICAL = "downloads_technical"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_LIBRARY_SECTION_VIEW_TYPE = "library_section_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
@@ -2709,6 +2802,17 @@ object AppSettings {
     private const val KEY_SMB_SHARE = "smb_share"
     private const val KEY_SMB_BASE_PATH = "smb_base_path"
     private const val KEY_SMB_USERNAME = "smb_username"
+    /** Turns keeping [playlistId] up to date from its source on or off; returns whether it is on afterwards. */
+    fun toggleAutoRefreshPlaylist(playlistId: String): Boolean {
+        val current = autoRefreshPlaylists.value
+        val updated = if (playlistId in current) current - playlistId else current + playlistId
+        autoRefreshPlaylists.value = updated
+        prefs.edit().putString(KEY_AUTO_REFRESH_PLAYLISTS, updated.joinToString(",")).apply()
+        return playlistId in updated
+    }
+
+    private const val KEY_AUTO_REFRESH_PLAYLISTS = "auto_refresh_playlists"
+
     /** Takes [ids] out of the pins: lists that no longer show anywhere must not count against the limit. */
     fun unpinAll(ids: Collection<String>) {
         val updated = pinnedPlaylists.value.filterNot { it in ids }

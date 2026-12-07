@@ -72,8 +72,28 @@ fun libraryLinks(
     // your music", never what an account holds live. Nothing carries a mark of where it came from.
     val followed by dev.auden.library.FollowedArtists.items(androidx.compose.ui.platform.LocalContext.current)
         .collectAsStateWithLifecycle(emptyList())
-    val artistItems = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
-    val podcastItems = followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+    // Offline only: the artists and the albums of the music that can be played with no connection stand in the sections
+    // alongside what the library holds, with the photos kept for them. Online they are not there.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offline by dev.auden.offline.OfflineMode.offline.collectAsStateWithLifecycle()
+    // Offline with streaming left off: only what has something to play on the device is listed.
+    val onlyHere by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
+    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
+        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
+        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
+    }
+    val offlineArtistNames = offlineArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
+    // Offline with streaming left off: an artist is the one the device's own music has (its page opens what is here),
+    // not the YouTube Music page of a followed one, which would need the connection.
+    val followedArtists = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
+        .filter { !onlyHere }
+    val heldArtistNames = followedArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
+    val artistItems = followedArtists + offlineArtists.filter { it.title.trim().lowercase() !in heldArtistNames }
+    val heldAlbumTitles = albumItems.mapTo(HashSet()) { it.title.trim().lowercase() }
+    val allAlbumItems = albumItems + offlineAlbums.filter { it.title.trim().lowercase() !in heldAlbumTitles }
+    val podcastItems = if (onlyHere) emptyList() else followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
     fun sectionRow(id: String, title: String, icon: ImageVector, items: List<ShelfItem>, always: Boolean = false): LibraryLink? {
         // One row per list, however many sources hold it: Mis favoritas comes both as the device's liked list and as one
         // of its offline playlists, and a list keyed twice is a crash the moment it scrolls into view.
@@ -89,9 +109,9 @@ fun libraryLinks(
     val podcastsTitle = org.jetbrains.compose.resources.stringResource(Res.string.library_podcasts)
     val order by AppSettings.libraryLinkOrder.collectAsStateWithLifecycle()
     return listOfNotNull(
+        // One list for everything on the phone: downloaded songs, the device's own music and the cached songs, which
+        // its filter tells apart (see LocalFolder).
         link(stringResource(R.string.downloads), "local:downloads"),
-        link(stringResource(R.string.local_music), "local:all"),
-        link(stringResource(R.string.cached_songs), CACHE_FOLDER_BROWSE_ID),
         // Only once set up in Sources; unconfigured, they'd just be dead ends.
         link(stringResource(R.string.webdav), com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
             .takeIf { webdavConfigured.isNotBlank() },
@@ -101,7 +121,7 @@ fun libraryLinks(
         // fill. Empty, it says how to (see LibraryListPage).
         sectionRow("shelf:playlists", playlistsTitle, SfIcons.PlaylistPlay, deviceItems, always = true),
         sectionRow("shelf:artists", artistsTitle, SfIcons.Artist, artistItems, always = true),
-        sectionRow("shelf:albums", albumsTitle, SfIcons.Album, albumItems, always = true),
+        sectionRow("shelf:albums", albumsTitle, SfIcons.Album, allAlbumItems, always = true),
         sectionRow("shelf:podcasts", podcastsTitle, SfIcons.Radio, podcastItems, always = true),
     ).let { all ->
         // In the order the editing left them in; what it has not heard of stands after them, as it came.

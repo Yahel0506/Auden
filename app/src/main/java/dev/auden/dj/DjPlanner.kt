@@ -40,6 +40,11 @@ class DjPlanner(
     private val pastThemes: List<String> = emptyList(),
     /** The songs earlier sets opened on, oldest first: the one song a set is announced with is not a repeat. */
     pastOpeners: List<String> = emptyList(),
+    /**
+     * A surprise draws on every kind of set the library can make — an artist, a genre, a decade, an album — and not only
+     * on moods and playlists: for a library that is all the DJ has (offline), where playlists would otherwise be every set.
+     */
+    private val varied: Boolean = false,
 ) {
     private val rng = Random(seed)
     private val pool = pool.toMutableList()
@@ -189,7 +194,9 @@ class DjPlanner(
         "favorites" -> 0.7
         "fresh" -> 0.6
         // The listener's playlists are many, and a family of their own: a share, not the whole menu.
-        "playlist" -> 0.5
+        "playlist" -> if (varied) 0.25 else 0.5
+        "artist", "genre" -> if (varied) 0.9 else 0.8
+        "decade", "album" -> if (varied) 0.7 else 0.8
         else -> 0.8
     }
 
@@ -218,7 +225,7 @@ class DjPlanner(
             val tracks = eligible(theme, surprise, allowResting)
             // A surprise needs enough different artists to give each one place; a theme that is one
             // artist's alone is not a surprise, whatever its songs.
-            val enough = if (surprise) distinctArtists(tracks) >= MIN_BLOCK else tracks.size >= MIN_BLOCK
+            val enough = if (surprise && !singleArtist(theme)) distinctArtists(tracks) >= MIN_BLOCK else tracks.size >= MIN_BLOCK
             if (!enough) null else Candidate(theme, tracks)
         }
 
@@ -228,6 +235,9 @@ class DjPlanner(
      * listener with no tags and no plays — so the DJ plays instead of giving up.
      * Empty only when the pool itself is empty: nothing left to play at all.
      */
+    /** A set that is one artist's (or one album's) by nature, even on a surprise, for a varied DJ. */
+    private fun singleArtist(theme: DjTheme) = varied && (theme is DjTheme.ByArtist || theme is DjTheme.ByAlbum)
+
     private fun mixCandidates(): List<Candidate> {
         val tracks = eligible(DjTheme.Mix, surprise = false, allowResting = true)
         return if (tracks.isEmpty()) emptyList() else listOf(Candidate(DjTheme.Mix, tracks))
@@ -247,6 +257,15 @@ class DjPlanner(
             // The listener's own playlists: a wide, personal source that is not just what they played most.
             scope.flatMap { it.playlists }.groupingBy { it }.eachCount()
                 .forEach { (name, n) -> if (n >= MIN_BLOCK) out += DjTheme.ByPlaylist(name) }
+            if (varied) {
+                scope.groupBy { it.leadArtist.lowercase(Locale.ROOT) }.forEach { (_, ts) ->
+                    if (ts.size >= MIN_BLOCK) out += DjTheme.ByArtist(ts.first().leadArtist)
+                }
+                scope.mapNotNull { it.decade }.groupingBy { it }.eachCount().forEach { (d, n) -> if (n >= MIN_BLOCK) out += DjTheme.ByDecade(d) }
+                scope.mapNotNull { it.genreKey }.groupingBy { it }.eachCount().forEach { (g, n) -> if (n >= MIN_BLOCK) out += DjTheme.ByGenre(g) }
+                scope.filter { !it.album.isNullOrBlank() }.groupBy { it.album!!.lowercase(Locale.ROOT) to it.leadArtist.lowercase(Locale.ROOT) }
+                    .forEach { (_, ts) -> if (ts.size >= MIN_BLOCK) out += DjTheme.ByAlbum(ts.first().album!!, ts.first().leadArtist) }
+            }
         } else {
             scope.groupBy { it.leadArtist.lowercase(Locale.ROOT) }.forEach { (_, ts) ->
                 if (ts.size >= MIN_BLOCK) out += DjTheme.ByArtist(ts.first().leadArtist)
@@ -293,6 +312,8 @@ class DjPlanner(
             it.id !in used && it.leadArtist.lowercase(Locale.ROOT) !in avoidedArtists && matches(theme, it)
         }
         if (!surprise) return base
+        // One artist's set, or one album, has no variety of artists to rest.
+        if (singleArtist(theme)) return base.filter { it.id !in recently }.takeIf { it.size >= MIN_BLOCK } ?: base
         // What the DJ played lately is left out while the theme has plenty else; with little, it stays in.
         val fresher = base.filter { it.id !in recently }
         val open = if (distinctArtists(fresher) >= 2 * MIN_BLOCK) fresher else base
@@ -319,7 +340,7 @@ class DjPlanner(
             DjTheme.Rediscover -> if (evening || hour !in 5..11) 0.9 else 0.4
             DjTheme.Fresh -> 0.6
             DjTheme.Discover -> 0.7
-            is DjTheme.ByPlaylist -> 0.9
+            is DjTheme.ByPlaylist -> if (varied) 0.6 else 0.9
             is DjTheme.ByRequest -> 0.0
             else -> 0.5
         }
@@ -385,14 +406,14 @@ class DjPlanner(
     private fun assemble(theme: DjTheme, eligible: List<DjTrack>, surprise: Boolean): List<DjTrack> {
         val artists = distinctArtists(eligible)
         // A mix has no theme to fill: it plays what there is, up to a full set.
-        val n = if (theme is DjTheme.Mix) minOf(blockSize, eligible.size) else if (surprise) minOf(blockSize, artists) else minOf(blockSize, eligible.size)
+        val n = if (theme is DjTheme.Mix || singleArtist(theme)) minOf(blockSize, eligible.size) else if (surprise) minOf(blockSize, artists) else minOf(blockSize, eligible.size)
         if (theme is DjTheme.ByAlbum) return eligible.sortedBy { it.trackNumber ?: Int.MAX_VALUE }.take(n)
         if (theme == DjTheme.Fresh) return eligible.sortedByDescending { it.addedAt }.take(n)
 
         // A surprise gives each artist one place in its set. A request keeps the artist it names, and
         // otherwise allows two of an artist. A mix has no such rule: it plays what there is.
         val artistCap = when {
-            theme is DjTheme.Mix -> n
+            theme is DjTheme.Mix || singleArtist(theme) -> n
             !surprise -> if (theme is DjTheme.ByArtist) n else 2
             else -> 1
         }

@@ -363,7 +363,7 @@ object ListeningStats {
     }
 
     /**
-     * One calendar [year] in full, for the Replay year story.
+     * One Replay [year] in full, for the Replay year story: from December of the year before to the 30th of November.
      *
      * Apart from [summary] because it needs a year the periods can't name: from
      * January the 1st to the 15th the story is still about the year that just
@@ -378,7 +378,11 @@ object ListeningStats {
     suspend fun year(year: Int): ReplayYearData = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
-        val months = allMonths().filter { it.year == year }
+        // A Replay year runs from December of the year before to the end of November: what is listened to from the first
+        // of December on belongs to the next year's Replay, and is left out of this one.
+        val first = YearMonth.of(year - 1, 12)
+        val last = YearMonth.of(year, 11)
+        val months = allMonths().filter { it >= first && it <= last }
         val merged = MergedBucket()
         val dayMs = HashMap<String, Long>()
         val monthTops = ArrayList<ReplayMonthTop>()
@@ -453,9 +457,58 @@ object ListeningStats {
     private fun read(key: String): StoredBucket? {
         val file = File(directory, "$key.json")
         if (!file.exists()) return null
-        return runCatching { json.decodeFromString(StoredBucket.serializer(), file.readText()) }
+        return runCatching { json.decodeFromString(StoredBucket.serializer(), file.readText()).withUsableArt() }
             .onFailure { Log.w(TAG, "Discarding unreadable listening bucket $key", it) }
             .getOrNull()
+    }
+
+    // ── Pictures that are gone ──────────────────────────────────────────────
+
+    /**
+     * Track pictures learned from every month read so far, by track id. A song played from a download is recorded
+     * with the picture file saved beside it, and that file can be gone later (cleared, or made by another install of
+     * the app); the song's own remote picture, seen in any month, stands in for it.
+     */
+    private val remoteArt = HashMap<String, String>()
+
+    private fun isRemote(art: String?) = art != null && (art.startsWith("http://") || art.startsWith("https://"))
+
+    /** A picture that names a file on this phone which cannot be read now. */
+    private fun isGone(art: String?): Boolean =
+        art != null && art.startsWith("file:") && !runCatching { java.io.File(java.net.URI(art)).canRead() }.getOrDefault(false)
+
+    private val youTubeId = Regex("[A-Za-z0-9_-]{11}")
+
+    /**
+     * This bucket with every picture the phone can show: one whose file is gone becomes the track's remote picture —
+     * from this month or another, or, for a streamed song, its YouTube thumbnail — the album's from its tracks, the
+     * artist's from theirs. Nothing is lost that was there: what could still be read is left as it was.
+     */
+    private fun StoredBucket.withUsableArt(): StoredBucket {
+        synchronized(remoteArt) {
+            tracks.forEach { if (isRemote(it.art)) remoteArt[it.id] = it.art!! }
+            val byAlbumId = HashMap<String, String>()
+            val byAlbumName = HashMap<String, String>()
+            val byArtist = HashMap<String, String>()
+            tracks.forEach { t ->
+                val picture = t.art?.takeIf(::isRemote) ?: remoteArt[t.id] ?: return@forEach
+                t.albumId?.let { byAlbumId.putIfAbsent(it, picture) }
+                t.album?.takeIf { it.isNotBlank() }?.let { byAlbumName.putIfAbsent(it.trim().lowercase(Locale.ROOT), picture) }
+                (primaryArtist(t.artist) ?: t.artist).takeIf { it.isNotBlank() }?.let { byArtist.putIfAbsent(it.lowercase(Locale.ROOT), picture) }
+            }
+            tracks.forEach { t ->
+                if (isGone(t.art)) {
+                    t.art = remoteArt[t.id] ?: t.id.takeIf { youTubeId.matches(it) }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+                }
+            }
+            albums.forEach { a ->
+                if (isGone(a.art)) a.art = a.id?.let { byAlbumId[it] } ?: byAlbumName[a.name.trim().lowercase(Locale.ROOT)]
+            }
+            artists.forEach { a ->
+                if (isGone(a.art)) a.art = byArtist[a.name.lowercase(Locale.ROOT)]
+            }
+        }
+        return this
     }
 
     // ── Housekeeping ────────────────────────────────────────────────────────
