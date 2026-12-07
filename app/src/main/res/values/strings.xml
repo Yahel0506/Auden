@@ -2609,6 +2609,7 @@
     <string name="offline_dj_ready">Offline DJ voice downloaded</string>
     <string name="offline_dj_error">Could not download: %1$s</string>
     <string name="offline_dj_unavailable">This build cannot download the DJ\'s voice</string>
+    <string name="no_internet_banner">No internet connection</string>
     <string name="clear_filters">Clear filters</string>
     <string name="filter_music">Filter music</string>
     <string name="filter_section">Filter</string>

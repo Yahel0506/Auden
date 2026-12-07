@@ -2740,6 +2740,7 @@
     <string name="offline_dj_ready">Voz del DJ sin conexión descargada</string>
     <string name="offline_dj_error">No se pudo descargar: %1$s</string>
     <string name="offline_dj_unavailable">Esta versión no puede descargar la voz del DJ</string>
+    <string name="no_internet_banner">No hay conexión a internet</string>
     <string name="clear_filters">Borrar filtros</string>
     <string name="filter_music">Filtrar música</string>
     <string name="filter_section">Filtrar</string>

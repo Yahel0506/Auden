@@ -391,8 +391,7 @@ object DjSession {
         // Asked each time, not once: a setting changed while the DJ is on takes effect at the next line.
         /** No way to the internet: the DJ works from the music on the device alone, with no voice and no discoveries. */
         /** Offline mode is on: the DJ plays the library alone, never the catalogue (no searches, no discoveries, no charts). */
-        private val noInternet = dev.auden.offline.OfflineMode.isOffline &&
-            dev.auden.offline.OfflineMode.reason.value != dev.auden.offline.OfflineReason.MANUAL
+        private val noInternet = dev.auden.offline.OfflineMode.disconnected.value
         /**
          * The offline DJ: nothing asks the internet, the music is what is on the device and the lines are the downloaded
          * ones. It is what the DJ is whenever there is no internet, and, by the listener's choice, with one too.
@@ -484,12 +483,27 @@ object DjSession {
             // The cover the notification and the lock screen show while the DJ speaks, drawn once and kept.
             coverUri = withContext(Dispatchers.IO) { DjCoverArt.ensure(app) }
             ensureOpen()
-            val loaded = DjPool.load(app, libraryOnly = offlineMode).let { all ->
+            // The offline DJ plays what is on the device, all of it; the DJ with a connection and offline mode on, the library.
+            val loaded = DjPool.load(app, libraryOnly = offlineMode && !local).let { all ->
                 if (!deviceOnly) all else {
                     val here = runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet())
                     val kept = all.tracks.filter { it.localUri != null || it.id in here }
                     val keptIds = kept.mapTo(HashSet()) { it.id }
-                    DjPool.Loaded(kept, all.songs.filterKeys { it in keptIds })
+                    val songs = all.songs.filterKeys { it in keptIds }.toMutableMap()
+                    val tracks = kept.toMutableList()
+                    if (local) {
+                        // Downloads, device files and cached songs the library never held are the offline DJ's too.
+                        val have = HashSet(keptIds)
+                        runCatching { dev.auden.offline.OfflineSearch.songs(app) }.getOrDefault(emptyList()).forEach { song ->
+                            if (song.title.isBlank() || !have.add(song.videoId)) return@forEach
+                            tracks += DjTrack(
+                                id = song.videoId, title = song.title, artist = song.artist.ifBlank { "—" }, album = song.albumName,
+                                art = song.thumbnailUrl, localUri = song.localUri,
+                            )
+                            songs[song.videoId] = song
+                        }
+                    }
+                    DjPool.Loaded(tracks, songs)
                 }
             }
             // A listener with little or nothing played has no taste to draw on: the DJ plays what YouTube Music's own

@@ -72,6 +72,10 @@ class OfflineState(
             }
         }.stateIn(scope, SharingStarted.Eagerly, OfflineReason.ONLINE)
 
+    /** The device really has no way to the internet, whatever the listener chose: no network, or one that gets nowhere. */
+    val disconnected: StateFlow<Boolean> =
+        combine(network, reachable) { up, reached -> !up || !reached }.stateIn(scope, SharingStarted.Eagerly, false)
+
     val offline: StateFlow<Boolean> =
         reason.map { it != OfflineReason.ONLINE }.stateIn(scope, SharingStarted.Eagerly, false)
 

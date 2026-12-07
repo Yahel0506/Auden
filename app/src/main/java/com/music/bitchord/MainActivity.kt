@@ -47,6 +47,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -582,13 +585,86 @@ class MainActivity : AppCompatActivity() {
                 }
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                     if ((welcomeDone || !welcoming) && (!splashing || appStarted)) {
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
-                            BitChordApp(
-                                darkTheme = darkTheme,
-                                windowWidth = maxWidth,
-                                windowHeight = maxHeight,
-                                appBackdrop = appBackdrop,
+                        // With no internet for real, the app gives up a strip at the top to a banner, and its corners round.
+                        // It is always laid out this way, the strip closed while there is a connection, so the app is the same
+                        // composition with and without the banner.
+                        val noInternet by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
+                        val bannerOpen by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (noInternet) 1f else 0f,
+                            animationSpec = androidx.compose.animation.core.tween(320, easing = FastOutSlowInEasing),
+                            label = "no internet banner",
+                        )
+                        val bannerDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val statusTop = WindowInsets.statusBars.getTop(bannerDensity)
+                        val bodyPx = with(bannerDensity) { NO_INTERNET_BODY.toPx() }
+                        val stripPx = (statusTop + bodyPx) * bannerOpen
+                        // Not the whole status bar is hidden under the banner: what is left is the gap between the rounded edge and the bars.
+                        val shiftPx = Math.round(((statusTop - with(bannerDensity) { NO_INTERNET_GAP.toPx() }).coerceAtLeast(0f)) * bannerOpen)
+                        val corner = NO_INTERNET_CORNER * bannerOpen
+                        Box(Modifier.fillMaxSize()) {
+                            // Behind the app, reaching down past its rounded corners: they are cut out of the banner's colour.
+                            if (bannerOpen > 0f) Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .height(with(bannerDensity) { stripPx.toDp() } + corner)
+                                    .background(com.music.bitchord.ui.components.accentColor()),
                             )
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(top = with(bannerDensity) { stripPx.toDp() })
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = corner, topEnd = corner))
+                                    .layout { measurable, constraints ->
+                                        // Laid out as a screen as tall as it was, its status bar above the cut: what is drawn
+                                        // under the banner is the part of the app that the banner already stands for.
+                                        val placeable = measurable.measure(
+                                            constraints.copy(
+                                                minHeight = constraints.maxHeight + shiftPx,
+                                                maxHeight = constraints.maxHeight + shiftPx,
+                                            ),
+                                        )
+                                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -shiftPx) }
+                                    },
+                            ) {
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    BitChordApp(
+                                        darkTheme = darkTheme,
+                                        windowWidth = maxWidth,
+                                        windowHeight = maxHeight,
+                                        appBackdrop = appBackdrop,
+                                    )
+                                }
+                            }
+                            if (bannerOpen > 0f) {
+                                val accent = com.music.bitchord.ui.components.accentColor()
+                                val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+                                Row(
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .height(with(bannerDensity) { stripPx.toDp() })
+                                        .clipToBounds()
+                                        .padding(top = with(bannerDensity) { statusTop.toDp() }),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        com.music.bitchord.ui.icons.SfIcons.CloudOff,
+                                        contentDescription = null,
+                                        tint = onAccent,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(R.string.no_internet_banner),
+                                        color = onAccent,
+                                        fontSize = 12.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(
@@ -6087,6 +6163,7 @@ private fun BitChordApp(
                         backdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop,
                     ) {
                         DjAskMenu(
+                            askable = !dev.auden.offline.OfflineMode.djOffline.value,
                             canSteer = djStarted.running && DjSession.isDjSong(playerSong?.videoId),
                             onSend = { text ->
                                 djMenuUp = false
@@ -8323,6 +8400,13 @@ private suspend fun LazyListState.scrollToTopEased() {
         this.animateScrollToItem(0)
     }
 }
+
+/** The banner shown with no internet: its height under the status bar, and the corners the app takes while it is up. */
+private val NO_INTERNET_BODY = 22.dp
+private val NO_INTERNET_CORNER = 34.dp
+
+/** How much of the app's own status bar room stays under the rounded edge, so its top bar does not touch it. */
+private val NO_INTERNET_GAP = 12.dp
 
 private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1

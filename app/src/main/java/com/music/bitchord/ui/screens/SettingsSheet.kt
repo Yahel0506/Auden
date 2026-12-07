@@ -2313,6 +2313,7 @@ fun SettingsScreen(
         }
 
 
+        val offlineDisconnected by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
         if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
             search,
             dividerStart = ROW_INSET,
@@ -2322,10 +2323,13 @@ fun SettingsScreen(
             row(offlineTitle, "offline", "airplane", "connection") {
                 SettingsRow(
                     title = offlineTitle,
+                    enabled = !offlineDisconnected,
                     trailing = {
+                        // With no internet the mode is on and cannot be turned off.
                         IosSwitch(
-                            checked = offlineForced,
+                            checked = offlineForced || offlineDisconnected,
                             onCheckedChange = dev.auden.offline.OfflineMode::setManual,
+                            enabled = !offlineDisconnected,
                         )
                     },
                     onClick = { dev.auden.offline.OfflineMode.setManual(!offlineForced) },
@@ -2345,7 +2349,8 @@ fun SettingsScreen(
                 SettingsRow(
                     title = streamingTitle,
                     subtitle = stringResource(R.string.offline_streaming_subtitle),
-                    trailing = { IosSwitch(checked = streamingOn, onCheckedChange = AppSettings::setOfflineStreaming) },
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = streamingOn, onCheckedChange = AppSettings::setOfflineStreaming, enabled = !offlineDisconnected) },
                     onClick = { AppSettings.setOfflineStreaming(!streamingOn) },
                 )
             }
@@ -2361,7 +2366,8 @@ fun SettingsScreen(
                 SettingsRow(
                     title = lyricsTitle,
                     subtitle = stringResource(R.string.offline_lyrics_subtitle),
-                    trailing = { IosSwitch(checked = lyricsOn, onCheckedChange = AppSettings::setOfflineLyrics) },
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = lyricsOn, onCheckedChange = AppSettings::setOfflineLyrics, enabled = !offlineDisconnected) },
                     onClick = { AppSettings.setOfflineLyrics(!lyricsOn) },
                 )
             }
@@ -2371,7 +2377,8 @@ fun SettingsScreen(
                 SettingsRow(
                     title = topTitle,
                     subtitle = stringResource(R.string.offline_top_subtitle),
-                    trailing = { IosSwitch(checked = topOn, onCheckedChange = AppSettings::setOfflineTopPicks) },
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = topOn, onCheckedChange = AppSettings::setOfflineTopPicks, enabled = !offlineDisconnected) },
                     onClick = { AppSettings.setOfflineTopPicks(!topOn) },
                 )
             }
@@ -2387,7 +2394,8 @@ fun SettingsScreen(
                 SettingsRow(
                     title = djTitle,
                     subtitle = stringResource(R.string.offline_dj_subtitle),
-                    trailing = { IosSwitch(checked = djOn, onCheckedChange = AppSettings::setOfflineDj) },
+                    enabled = !offlineDisconnected,
+                    trailing = { IosSwitch(checked = djOn, onCheckedChange = AppSettings::setOfflineDj, enabled = !offlineDisconnected) },
                     onClick = { AppSettings.setOfflineDj(!djOn) },
                 )
             }
