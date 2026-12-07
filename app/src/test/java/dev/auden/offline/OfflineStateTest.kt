@@ -108,7 +108,8 @@ class OfflineStateTest {
         val probesWhileForced = rig.probes
         advanceTimeBy(300_000)
         runCurrent()
-        assertEquals("no probing while forced", probesWhileForced, rig.probes)
+        // Forced or not, whether the internet really answers keeps being watched: it locks the switches and shows the banner.
+        assertTrue("probing goes on while forced", rig.probes > probesWhileForced)
         rig.forced.value = false
         runCurrent()
         assertFalse(rig.state.offline.value)

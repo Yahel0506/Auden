@@ -891,6 +891,9 @@ private fun BitChordApp(
         if (wasOffline && !offlineNow) {
             viewModel.loadHome()
             viewModel.loadLibrary()
+        } else if (!wasOffline && offlineNow) {
+            // The connection went: Home is the device's own from this moment, not at the next pull.
+            viewModel.loadHome()
         }
         wasOffline = offlineNow
     }

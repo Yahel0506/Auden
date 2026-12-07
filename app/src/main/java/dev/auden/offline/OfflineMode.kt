@@ -111,7 +111,11 @@ object OfflineMode {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(current()) }
             override fun onLost(network: Network) { trySend(current()) }
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) { trySend(current()) }
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                trySend(current())
+                // The system's own verdict on the connection changed (validated, or no longer): look for real at once.
+                state?.recheck()
+            }
         }
         runCatching { manager.registerDefaultNetworkCallback(callback) }
         awaitClose { runCatching { manager.unregisterNetworkCallback(callback) } }
