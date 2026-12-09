@@ -21,13 +21,6 @@
 - **Keep updated.** An imported playlist has a switch that reads its source each time the app opens and merges what changed.
 - **Covers repaired.** The Library's repair also replaces a streamed song's cover when it is a picture file gone from the phone.
 
-- **Library settings.** Under Appearance, a Library page with two switches: **Separate local music folders** brings Local music and Cached songs back as folders of their own, with Downloads holding only what was downloaded, and **Filter local music** brings back the Songs / Artists / Albums selector, the grid and the extra filters on Downloads, Cached songs and Local music.
-- **Lighter on the phone.** Keeping the Top Picks' songs in the cache now runs only on Wi-Fi, when the phone is not saving power or warm, one song at a time and without asking again for what is whole; the connection check asks the internet every 20 seconds and only while the app is on screen; the playlists of the Library are no longer rebuilt on every redraw; and the covers are only filmed when the phone has a suitable encoder, is not saving power or warm, and is charging or has most of its battery, and their videos stand still while it is saving power or warm. If the app ever closes while filming a cover, covers are no longer filmed on that phone.
-- **Covers with no connection.** When a cover cannot be fetched, the same cover at another size that is already on the phone stands in for it, so the rows, the playlists' mosaics and the Library no longer show grey squares for music that was played before.
-- **A note on the merged Downloads.** The first launch after the update shows a short note on why Local music and Cached songs are one list in Downloads, where the artists and albums went, and a button to separate the folders again; it is not shown on a fresh install.
-- **A lighter Replay banner.** The two copies of the drops are now one clip made beforehand, so Home decodes one video instead of two and no longer blends a layer over it on every frame; and keeping the Top Picks' songs in the cache now waits for the phone to be charging or nearly full.
-- **Copy last crash report.** In Settings › General › Advanced, one tap copies the last uncaught exception and how the app's process last ended (crash, native crash, not responding, killed for memory), with the phone's details, to send to the developer.
-
 ## Auden DJ
 
 - **Offline DJ.** With no internet the DJ works from the music on the device, with no request to the internet at all. It speaks with lines downloaded once (Settings › DJ › Offline DJ), none of which names a song, an artist or an album but all of which announce the kind of set that comes: a mood, a decade, a genre, your favourites, an artist, an album or a playlist. It takes no typed requests.
