@@ -2774,4 +2774,21 @@
     <string name="filter_cached">במטמון</string>
     <string name="filter_local">במכשיר זה</string>
     <string name="keep_updated">שמור מעודכן</string>
+    <string name="copy_crash_report">העתק את דוח הקריסה האחרון</string>
+    <string name="copy_crash_report_subtitle">מעתיק כיצד האפליקציה נסגרה בפעם האחרונה, לשליחה למפתח.</string>
+    <string name="crash_report_copied">דוח הקריסה הועתק</string>
+    <string name="separate_local_folders">הפרד את תיקיות המוזיקה המקומית</string>
+    <string name="separate_local_folders_subtitle">מוזיקה מקומית ושירים במטמון חוזרים להיות תיקיות נפרדות בספרייה, ובהורדות יש רק מה שהורד.</string>
+    <string name="filter_local_music">סנן מוזיקה מקומית</string>
+    <string name="filter_local_music_subtitle">מחזיר את בורר שירים / אמנים / אלבומים, את הרשת ואת המסננים הנוספים להורדות, לשירים במטמון ולמוזיקה מקומית.</string>
+    <string name="library_notice_ok">הבנתי</string>
+    <string name="library_notice_separate">חזרה לתיקיות נפרדות</string>
+    <string name="library_notice_title">הורדות עכשיו מאחד הכול</string>
+    <string name="library_notice_h1">נבנה למצב לא מקוון</string>
+    <string name="library_notice_t1">בלי אינטרנט Auden היא נגן מקומי: כל מה שמתנגן במרחק נגיעה.</string>
+    <string name="library_notice_h2">אמנים ואלבומים, במקומם</string>
+    <string name="library_notice_t2">בורר האמנים והאלבומים כבר לא נמצא בהורדות: מצב לא מקוון שומר את כולם באזורים שלהם בספרייה.</string>
+    <string name="library_notice_h3">אתה מחליט מה יוצג</string>
+    <string name="library_notice_t3">סנן לפי הורדו, במטמון או במכשיר זה, וראה מאין כל שיר מגיע.</string>
+    <string name="library_notice_foot">השינוי הגיע בעדכון הקודם, אבל עכשיו אפשר לבטל אותו בכל רגע דרך הגדרות › מראה › ספרייה.</string>
 </resources>

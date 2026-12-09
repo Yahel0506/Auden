@@ -2838,4 +2838,21 @@
     <string name="filter_cached">W pamięci podręcznej</string>
     <string name="filter_local">Na tym urządzeniu</string>
     <string name="keep_updated">Aktualizuj na bieżąco</string>
+    <string name="copy_crash_report">Kopiuj ostatni raport o awarii</string>
+    <string name="copy_crash_report_subtitle">Kopiuje informacje o ostatnim zamknięciu aplikacji, do wysłania deweloperowi.</string>
+    <string name="crash_report_copied">Skopiowano raport o awarii</string>
+    <string name="separate_local_folders">Rozdziel foldery muzyki lokalnej</string>
+    <string name="separate_local_folders_subtitle">Muzyka lokalna i utwory z pamięci podręcznej znów są osobnymi folderami w Bibliotece, a Pobrane zawiera tylko to, co pobrano.</string>
+    <string name="filter_local_music">Filtruj muzykę lokalną</string>
+    <string name="filter_local_music_subtitle">Przywraca wybór Utwory / Wykonawcy / Albumy, siatkę i dodatkowe filtry w Pobranych, utworach z pamięci podręcznej i muzyce lokalnej.</string>
+    <string name="library_notice_ok">Rozumiem</string>
+    <string name="library_notice_separate">Wróć do osobnych folderów</string>
+    <string name="library_notice_title">Pobrane łączą teraz wszystko</string>
+    <string name="library_notice_h1">Stworzone dla trybu offline</string>
+    <string name="library_notice_t1">Bez internetu Auden jest lokalnym odtwarzaczem: wszystko, co gra, jest pod ręką.</string>
+    <string name="library_notice_h2">Wykonawcy i albumy, na swoim miejscu</string>
+    <string name="library_notice_t2">Wyboru wykonawców i albumów nie ma już w Pobranych: tryb offline zapisuje je wszystkie w odpowiednich sekcjach Biblioteki.</string>
+    <string name="library_notice_h3">Ty decydujesz, co widać</string>
+    <string name="library_notice_t3">Filtruj według Pobrane, W pamięci podręcznej lub Na tym urządzeniu i zobacz, skąd pochodzi każdy utwór.</string>
+    <string name="library_notice_foot">Ta zmiana pojawiła się w poprzedniej aktualizacji, ale teraz możesz ją cofnąć, kiedy chcesz, w Ustawienia › Wygląd › Biblioteka.</string>
 </resources>

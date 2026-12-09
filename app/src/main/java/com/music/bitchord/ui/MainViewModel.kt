@@ -3608,7 +3608,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Downloads.recordIdOf(browseId) != null ->
                 nonEmpty(downloadedPlaylist(browseId)) { text(R.string.downloaded_playlist_empty) }
             browseId == "local:downloads" ->
-                nonEmpty(unifiedDownloads(context, if (filtered) AppSettings.downloadsSources.value else DownloadsSource.entries.toSet())) {
+                nonEmpty(unifiedDownloads(context, when {
+                    // Local music and Cached songs are folders of their own: Downloads is what was downloaded.
+                    AppSettings.separateLocalFolders.value -> setOf(DownloadsSource.DOWNLOADED)
+                    filtered -> AppSettings.downloadsSources.value
+                    else -> DownloadsSource.entries.toSet()
+                })) {
                     text(R.string.downloads_empty)
                 }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()

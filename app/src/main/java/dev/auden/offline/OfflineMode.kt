@@ -122,7 +122,16 @@ object OfflineMode {
     }
 
     /** Whether the internet answers: a tiny request that returns 204, with a short timeout. */
+    @Volatile private var lastReached = true
+
     private suspend fun reachInternet(): Boolean = withContext(Dispatchers.IO) {
+        // Nothing is asked of the network while the app is out of sight: it is checked again the moment it is back, and the
+        // system's own word on the connection (see [networkUp]) still arrives. A request every few seconds from the
+        // background keeps the radio awake for nothing.
+        val foreground = withContext(Dispatchers.Main) {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        }
+        if (!foreground) return@withContext lastReached
         runCatching {
             val connection = URL("https://www.gstatic.com/generate_204").openConnection() as HttpURLConnection
             try {
@@ -135,6 +144,6 @@ object OfflineMode {
             } finally {
                 connection.disconnect()
             }
-        }.getOrDefault(false)
+        }.getOrDefault(false).also { lastReached = it }
     }
 }

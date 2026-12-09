@@ -2764,4 +2764,21 @@
     <string name="filter_cached">Im Cache</string>
     <string name="filter_local">Auf diesem Gerät</string>
     <string name="keep_updated">Aktuell halten</string>
+    <string name="copy_crash_report">Letzten Absturzbericht kopieren</string>
+    <string name="copy_crash_report_subtitle">Kopiert, wie sich die App zuletzt beendet hat, zum Senden an den Entwickler.</string>
+    <string name="crash_report_copied">Absturzbericht kopiert</string>
+    <string name="separate_local_folders">Lokale Musikordner trennen</string>
+    <string name="separate_local_folders_subtitle">Lokale Musik und zwischengespeicherte Songs sind in der Mediathek wieder eigene Ordner, und Downloads enthält nur Heruntergeladenes.</string>
+    <string name="filter_local_music">Lokale Musik filtern</string>
+    <string name="filter_local_music_subtitle">Bringt die Auswahl Songs / Interpreten / Alben, das Raster und die zusätzlichen Filter bei Downloads, zwischengespeicherten Songs und lokaler Musik zurück.</string>
+    <string name="library_notice_ok">Verstanden</string>
+    <string name="library_notice_separate">Zu getrennten Ordnern zurück</string>
+    <string name="library_notice_title">Downloads vereint jetzt alles</string>
+    <string name="library_notice_h1">Gemacht für den Offline-Modus</string>
+    <string name="library_notice_t1">Ohne Internet ist Auden ein lokaler Player: Alles, was spielt, ist einen Fingertipp entfernt.</string>
+    <string name="library_notice_h2">Interpreten und Alben, an ihrem Platz</string>
+    <string name="library_notice_t2">Die Auswahl für Interpreten und Alben gibt es in Downloads nicht mehr: Der Offline-Modus legt sie alle in ihren Bereichen der Mediathek ab.</string>
+    <string name="library_notice_h3">Du entscheidest, was erscheint</string>
+    <string name="library_notice_t3">Filtere nach Heruntergeladen, Im Cache oder Auf diesem Gerät und sieh, woher jeder Song kommt.</string>
+    <string name="library_notice_foot">Diese Änderung kam mit dem vorherigen Update, aber jetzt kannst du sie jederzeit rückgängig machen, unter Einstellungen › Darstellung › Mediathek.</string>
 </resources>

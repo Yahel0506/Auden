@@ -2698,4 +2698,21 @@
     <string name="filter_cached">Trong bộ nhớ đệm</string>
     <string name="filter_local">Trên thiết bị này</string>
     <string name="keep_updated">Luôn cập nhật</string>
+    <string name="copy_crash_report">Sao chép báo cáo sự cố gần nhất</string>
+    <string name="copy_crash_report_subtitle">Sao chép cách ứng dụng đóng lần gần nhất để gửi cho nhà phát triển.</string>
+    <string name="crash_report_copied">Đã sao chép báo cáo sự cố</string>
+    <string name="separate_local_folders">Tách thư mục nhạc cục bộ</string>
+    <string name="separate_local_folders_subtitle">Nhạc cục bộ và Bài hát trong bộ nhớ đệm trở lại thành thư mục riêng trong Thư viện, còn Tải xuống chỉ chứa nội dung đã tải.</string>
+    <string name="filter_local_music">Lọc nhạc cục bộ</string>
+    <string name="filter_local_music_subtitle">Đưa lại bộ chọn Bài hát / Nghệ sĩ / Album, dạng lưới và các bộ lọc bổ sung vào Tải xuống, Bài hát trong bộ nhớ đệm và Nhạc cục bộ.</string>
+    <string name="library_notice_ok">Đã hiểu</string>
+    <string name="library_notice_separate">Quay lại thư mục riêng</string>
+    <string name="library_notice_title">Tải xuống giờ gộp mọi thứ</string>
+    <string name="library_notice_h1">Dành cho chế độ ngoại tuyến</string>
+    <string name="library_notice_t1">Không có internet, Auden là trình phát cục bộ: mọi thứ phát đều chỉ cách một lần chạm.</string>
+    <string name="library_notice_h2">Nghệ sĩ và album, đúng chỗ của chúng</string>
+    <string name="library_notice_t2">Bộ chọn nghệ sĩ và album không còn trong Tải xuống: chế độ ngoại tuyến đã lưu tất cả vào các mục tương ứng trong Thư viện.</string>
+    <string name="library_notice_h3">Bạn chọn nội dung hiển thị</string>
+    <string name="library_notice_t3">Lọc theo Đã tải, Trong bộ nhớ đệm hoặc Trên thiết bị này, và xem mỗi bài đến từ đâu.</string>
+    <string name="library_notice_foot">Thay đổi này đã có ở bản cập nhật trước, nhưng giờ bạn có thể hoàn tác bất cứ lúc nào trong Cài đặt › Giao diện › Thư viện.</string>
 </resources>

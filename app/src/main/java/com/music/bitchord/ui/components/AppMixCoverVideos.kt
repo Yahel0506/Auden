@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.app.Presentation
 import android.content.Context
+import android.os.Build
+import androidx.compose.runtime.mutableStateOf
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.ImageReader
@@ -85,6 +87,7 @@ object AppMixCoverVideos : MixCoverVideos {
     private const val WARM_FRAMES = 90
     private const val VERSION = 4
     private const val SETTLE_MS = 4_000L
+    private const val KEY_FILM_DISABLED = "film_disabled"
 
     private lateinit var app: Application
     private var top = WeakReference<Activity>(null)
@@ -95,8 +98,76 @@ object AppMixCoverVideos : MixCoverVideos {
     /** Bumped each time a video lands, so the cards asking for one look again. */
     private val landed = mutableIntStateOf(0)
 
+    /** Whether the covers' videos play: not while the phone saves power or runs warm. Read in composition. */
+    private val playingState = mutableStateOf(true)
+    override val playing: Boolean get() = playingState.value
+
+    private val prefs get() = app.getSharedPreferences("mix_cover_videos", Context.MODE_PRIVATE)
+
+    /** Set once the process died while filming (a crash in the encoder or the virtual display): filming is then never tried again. */
+    private fun filmingDisabled() = prefs.getBoolean(KEY_FILM_DISABLED, false)
+
+    private fun lockFile() = File(app.filesDir, "mix_cover_film.lock")
+
+    private fun power() = app.getSystemService(android.os.PowerManager::class.java)
+
+    private fun calm(): Boolean {
+        val power = power() ?: return true
+        if (power.isPowerSaveMode) return false
+        if (Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE) return false
+        return true
+    }
+
+    /** Whether an AVC encoder here takes a surface at the sizes filmed; checked once. */
+    private val encoderFits: Boolean by lazy {
+        runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                info.isEncoder && !info.isSoftwareOnly && info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } &&
+                    info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).let { caps ->
+                        caps.colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface) &&
+                            caps.videoCapabilities?.let { v -> v.isSizeSupported(CARD_WIDTH, CARD_HEIGHT) && v.isSizeSupported(PAGE_SIDE, PAGE_SIDE) } == true
+                    }
+            }
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Whether a cover may be filmed now. Filming takes the main thread whole, keeps an encoder and a virtual display busy
+     * and runs the scene a frame at a time: so only on a phone that can (a hardware encoder that fits, no earlier crash
+     * while filming, not a low-memory phone), when it is idle enough to afford it (not saving power, not warm, and
+     * charging or with most of its battery left).
+     */
+    private fun filmAllowed(): Boolean {
+        if (filmingDisabled() || !encoderFits) return false
+        val manager = app.getSystemService(android.app.ActivityManager::class.java)
+        if (manager?.isLowRamDevice == true) return false
+        if (!calm()) return false
+        val battery = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 100) * 100 / it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) } ?: 100
+        val charging = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1).let {
+            it == android.os.BatteryManager.BATTERY_STATUS_CHARGING || it == android.os.BatteryManager.BATTERY_STATUS_FULL
+        }
+        return charging || level >= 60
+    }
+
     fun install(application: Application) {
         app = application
+        // A lock left behind means the last process died in the middle of a film: the encoder or the virtual display took it
+        // down, on this phone. It is not tried again.
+        if (lockFile().exists()) {
+            lockFile().delete()
+            prefs.edit().putBoolean(KEY_FILM_DISABLED, true).apply()
+            Log.w(TAG, "the process died while filming; covers are no longer filmed on this phone")
+        }
+        playingState.value = calm()
+        val refresh = { playingState.value = calm() }
+        application.registerReceiver(
+            object : android.content.BroadcastReceiver() { override fun onReceive(context: Context?, intent: android.content.Intent?) = refresh() },
+            android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+        )
+        if (Build.VERSION.SDK_INT >= 29) {
+            runCatching { power()?.addThermalStatusListener { refresh() } }
+        }
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) { top = WeakReference(activity) }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
@@ -189,12 +260,24 @@ object AppMixCoverVideos : MixCoverVideos {
                 while (ProcessLifecycleOwner.get().lifecycle.currentState < Lifecycle.State.RESUMED || top.get() == null) {
                     delay(2_000)
                 }
+                // Not now: asked again the next time Home asks, and the cover stays on its first frame meanwhile.
+                if (!filmAllowed()) {
+                    asked.remove(file.name)
+                    return@withLock
+                }
                 val tmp = File(file.parentFile, file.name + ".tmp")
-                val ok = runCatching {
-                    withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
-                        film(top.get()!!, kind, images, label, page, tmp)
-                    }
-                }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
+                // Written before the encoder is touched and removed when the film is over: found at the next start, it says the
+                // process was lost in between.
+                runCatching { lockFile().writeText(file.name) }
+                val ok = try {
+                    runCatching {
+                        withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
+                            film(top.get()!!, kind, images, label, page, tmp)
+                        }
+                    }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
+                } finally {
+                    runCatching { lockFile().delete() }
+                }
                 if (ok && tmp.renameTo(file)) {
                     landed.intValue++
                     // Filming takes the main thread whole: the next one waits until this card has mounted its player

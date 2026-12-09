@@ -2758,4 +2758,21 @@
     <string name="filter_cached">已缓存</string>
     <string name="filter_local">在此设备上</string>
     <string name="keep_updated">保持更新</string>
+    <string name="copy_crash_report">复制最近的崩溃报告</string>
+    <string name="copy_crash_report_subtitle">复制应用上次关闭的情况，以便发送给开发者。</string>
+    <string name="crash_report_copied">已复制崩溃报告</string>
+    <string name="separate_local_folders">分开本地音乐文件夹</string>
+    <string name="separate_local_folders_subtitle">本地音乐和缓存歌曲在资料库中重新成为各自的文件夹，下载中只包含已下载的内容。</string>
+    <string name="filter_local_music">筛选本地音乐</string>
+    <string name="filter_local_music_subtitle">在下载、缓存歌曲和本地音乐中恢复歌曲 / 艺人 / 专辑选择器、网格视图和额外筛选。</string>
+    <string name="library_notice_ok">知道了</string>
+    <string name="library_notice_separate">改回分开的文件夹</string>
+    <string name="library_notice_title">“下载”现在汇集了一切</string>
+    <string name="library_notice_h1">为离线模式而设计</string>
+    <string name="library_notice_t1">没有网络时，Auden 就是本地播放器：能播放的一切只需一次点击。</string>
+    <string name="library_notice_h2">艺人和专辑，各归其位</string>
+    <string name="library_notice_t2">“下载”里的艺人和专辑选择器已移除：离线模式会把它们都保存在资料库各自的分区中。</string>
+    <string name="library_notice_h3">显示什么由你决定</string>
+    <string name="library_notice_t3">按“已下载”“已缓存”或“在此设备上”筛选，还能看到每首歌的来源。</string>
+    <string name="library_notice_foot">这一改动随上一次更新到来，但现在你可以随时在 设置 › 外观 › 资料库 中还原。</string>
 </resources>

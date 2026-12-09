@@ -2748,4 +2748,21 @@
     <string name="filter_downloaded">Descargadas</string>
     <string name="filter_cached">En caché</string>
     <string name="filter_local">Local</string>
+    <string name="copy_crash_report">Copiar el último informe de fallo</string>
+    <string name="copy_crash_report_subtitle">Copia cómo se cerró la app la última vez, para enviarlo al desarrollador.</string>
+    <string name="crash_report_copied">Informe de fallo copiado</string>
+    <string name="separate_local_folders">Separar carpetas de música local</string>
+    <string name="separate_local_folders_subtitle">Música local y Canciones en caché vuelven a ser carpetas propias en la Biblioteca, y Descargas contiene solo lo descargado.</string>
+    <string name="filter_local_music">Filtrar música local</string>
+    <string name="filter_local_music_subtitle">Devuelve el selector Canciones / Artistas / Álbumes, la cuadrícula y los filtros extra a Descargas, Canciones en caché y Música local.</string>
+    <string name="library_notice_ok">Entendido</string>
+    <string name="library_notice_separate">Regresar a carpetas separadas</string>
+    <string name="library_notice_title">Descargas ahora lo reúne todo</string>
+    <string name="library_notice_h1">Pensado para el modo sin conexión</string>
+    <string name="library_notice_t1">Sin internet, Auden es un reproductor local: todo lo que suena está a un toque.</string>
+    <string name="library_notice_h2">Artistas y álbumes, en su lugar</string>
+    <string name="library_notice_t2">El selector de artistas y álbumes ya no está en Descargas: el modo sin conexión los guarda todos en sus secciones de la Biblioteca.</string>
+    <string name="library_notice_h3">Tú decides qué ver</string>
+    <string name="library_notice_t3">Filtra por Descargadas, En caché o En este dispositivo, y mira de dónde viene cada canción.</string>
+    <string name="library_notice_foot">Este cambio llegó con la actualización anterior, pero ahora lo puedes revertir cuando quieras desde Ajustes › Apariencia › Biblioteca.</string>
 </resources>

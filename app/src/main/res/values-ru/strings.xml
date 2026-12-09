@@ -2832,4 +2832,21 @@
     <string name="filter_cached">В кэше</string>
     <string name="filter_local">На этом устройстве</string>
     <string name="keep_updated">Поддерживать актуальным</string>
+    <string name="copy_crash_report">Скопировать последний отчёт о сбое</string>
+    <string name="copy_crash_report_subtitle">Копирует сведения о последнем закрытии приложения, чтобы отправить разработчику.</string>
+    <string name="crash_report_copied">Отчёт о сбое скопирован</string>
+    <string name="separate_local_folders">Разделить папки локальной музыки</string>
+    <string name="separate_local_folders_subtitle">Локальная музыка и песни в кэше снова отдельные папки в медиатеке, а в «Загрузках» только загруженное.</string>
+    <string name="filter_local_music">Фильтр локальной музыки</string>
+    <string name="filter_local_music_subtitle">Возвращает переключатель «Песни / Исполнители / Альбомы», сетку и дополнительные фильтры в «Загрузках», песнях в кэше и локальной музыке.</string>
+    <string name="library_notice_ok">Понятно</string>
+    <string name="library_notice_separate">Вернуть раздельные папки</string>
+    <string name="library_notice_title">Теперь «Загрузки» объединяют всё</string>
+    <string name="library_notice_h1">Создано для офлайн-режима</string>
+    <string name="library_notice_t1">Без интернета Auden — локальный плеер: всё, что играет, под рукой.</string>
+    <string name="library_notice_h2">Исполнители и альбомы — на своём месте</string>
+    <string name="library_notice_t2">Переключателя исполнителей и альбомов в «Загрузках» больше нет: офлайн-режим сам сохраняет их в соответствующих разделах медиатеки.</string>
+    <string name="library_notice_h3">Вы решаете, что показывать</string>
+    <string name="library_notice_t3">Фильтруйте по «Загруженные», «В кэше» или «На этом устройстве» и смотрите, откуда каждая песня.</string>
+    <string name="library_notice_foot">Это изменение появилось в прошлом обновлении, но теперь его можно отменить в любой момент: Настройки › Внешний вид › Медиатека.</string>
 </resources>

@@ -2770,4 +2770,21 @@
     <string name="filter_cached">En cache</string>
     <string name="filter_local">Sur cet appareil</string>
     <string name="keep_updated">Garder à jour</string>
+    <string name="copy_crash_report">Copier le dernier rapport de plantage</string>
+    <string name="copy_crash_report_subtitle">Copie la façon dont l\'app s\'est fermée la dernière fois, à envoyer au développeur.</string>
+    <string name="crash_report_copied">Rapport de plantage copié</string>
+    <string name="separate_local_folders">Séparer les dossiers de musique locale</string>
+    <string name="separate_local_folders_subtitle">La musique locale et les titres en cache redeviennent des dossiers à part dans la bibliothèque, et Téléchargements ne contient que ce qui a été téléchargé.</string>
+    <string name="filter_local_music">Filtrer la musique locale</string>
+    <string name="filter_local_music_subtitle">Rétablit le sélecteur Titres / Artistes / Albums, la grille et les filtres supplémentaires dans Téléchargements, titres en cache et musique locale.</string>
+    <string name="library_notice_ok">Compris</string>
+    <string name="library_notice_separate">Revenir aux dossiers séparés</string>
+    <string name="library_notice_title">Téléchargements réunit désormais tout</string>
+    <string name="library_notice_h1">Pensé pour le mode hors connexion</string>
+    <string name="library_notice_t1">Sans internet, Auden est un lecteur local : tout ce qui se lit est à un toucher.</string>
+    <string name="library_notice_h2">Artistes et albums, à leur place</string>
+    <string name="library_notice_t2">Le sélecteur d\'artistes et d\'albums n\'est plus dans Téléchargements : le mode hors connexion les range tous dans leurs sections de la bibliothèque.</string>
+    <string name="library_notice_h3">Vous choisissez ce qui s\'affiche</string>
+    <string name="library_notice_t3">Filtrez par Téléchargés, En cache ou Sur cet appareil, et voyez d\'où vient chaque titre.</string>
+    <string name="library_notice_foot">Ce changement est arrivé avec la mise à jour précédente, mais vous pouvez maintenant l\'annuler quand vous voulez depuis Réglages › Apparence › Bibliothèque.</string>
 </resources>

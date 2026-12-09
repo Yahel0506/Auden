@@ -13,6 +13,7 @@ import com.music.bitchord.data.model.SearchHistoryEntity
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.playback.AudioCache
 import dev.auden.library.LocalPlaylists
@@ -36,11 +37,15 @@ object OfflineSearch {
     private const val ALL_BROWSE = 4
 
     /** Where a song was found: which folder page its album and artist groupings are opened from. */
-    private enum class Where(val folder: String) {
-        // One list holds all three now (see the Downloads folder), so a grouping of any of them opens from it.
+    private enum class Where(private val own: String) {
         DOWNLOADS("local:downloads"),
-        DEVICE("local:downloads"),
-        CACHE("local:downloads"),
+        DEVICE("local:all"),
+        CACHE("local:cache"),
+        ;
+
+        // One list holds all three (see the Downloads folder), so a grouping of any of them opens from it, unless the
+        // folders were asked back apart in the Library settings.
+        val folder: String get() = if (AppSettings.separateLocalFolders.value) own else "local:downloads"
     }
 
     private class Entry(val song: Song, val where: Where) {

@@ -32,28 +32,38 @@ fun SignInBannerBackground(modifier: Modifier, motion: Boolean, forceDark: Boole
     // The Replay banner is made on the dark clip whatever the theme.
     val p = if (forceDark) androidx.compose.runtime.remember { com.music.bitchord.ui.welcome.WelcomePalette(light = false) } else com.music.bitchord.ui.welcome.welcomePalette()
     BoxWithConstraints(modifier.clip(shape).background(p.bg), contentAlignment = Alignment.Center) {
-        WelcomeVideo(
-            intro = null, loop = p.dropsLoop, play = motion,
-            modifier = Modifier.requiredSize(maxWidth), square = false,
-        )
-        if (doubled) {
-            // A second copy of the drops laid over the first, turned about and larger, added to it as light, and half a
-            // loop out of step: the loop is black for its last stretch, and that is when the other copy is at its busiest.
+        if (doubled && forceDark) {
+            // The two copies of the drops, laid one over the other, made into a single clip beforehand (the second turned
+            // about, larger, added to the first as light and 0.6 s out of step, as they were put together here): one video
+            // decoded instead of two, and no offscreen layer blended over it on every frame.
             WelcomeVideo(
-                intro = null, loop = p.dropsLoop, play = motion, startMs = SECOND_COPY_OFFSET_MS,
-                modifier = Modifier
-                    .requiredSize(maxWidth)
-                    .graphicsLayer { scaleX = -1.45f; scaleY = 1.45f; rotationZ = 180f }
-                    .drawWithContent {
-                        drawIntoCanvas { canvas ->
-                            val paint = Paint().apply { blendMode = BlendMode.Screen }
-                            canvas.saveLayer(Rect(Offset.Zero, size), paint)
-                            drawContent()
-                            canvas.restore()
-                        }
-                    },
-                square = false,
+                intro = null, loop = R.raw.welcome_drops_loop_doubled, play = motion,
+                modifier = Modifier.requiredSize(maxWidth), square = false,
             )
+        } else {
+            WelcomeVideo(
+                intro = null, loop = p.dropsLoop, play = motion,
+                modifier = Modifier.requiredSize(maxWidth), square = false,
+            )
+            if (doubled) {
+                // A second copy of the drops laid over the first, turned about and larger, added to it as light, and half a
+                // loop out of step: the loop is black for its last stretch, and that is when the other copy is at its busiest.
+                WelcomeVideo(
+                    intro = null, loop = p.dropsLoop, play = motion, startMs = SECOND_COPY_OFFSET_MS,
+                    modifier = Modifier
+                        .requiredSize(maxWidth)
+                        .graphicsLayer { scaleX = -1.45f; scaleY = 1.45f; rotationZ = 180f }
+                        .drawWithContent {
+                            drawIntoCanvas { canvas ->
+                                val paint = Paint().apply { blendMode = BlendMode.Screen }
+                                canvas.saveLayer(Rect(Offset.Zero, size), paint)
+                                drawContent()
+                                canvas.restore()
+                            }
+                        },
+                    square = false,
+                )
+            }
         }
         Box(Modifier.matchParentSize().liquidGlassRim(shape).border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
     }

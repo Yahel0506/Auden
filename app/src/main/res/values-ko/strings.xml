@@ -2598,4 +2598,21 @@
     <string name="filter_cached">캐시됨</string>
     <string name="filter_local">이 기기</string>
     <string name="keep_updated">최신 상태 유지</string>
+    <string name="copy_crash_report">마지막 충돌 보고서 복사</string>
+    <string name="copy_crash_report_subtitle">앱이 마지막으로 종료된 방식을 복사합니다. 개발자에게 보낼 때 사용하세요.</string>
+    <string name="crash_report_copied">충돌 보고서를 복사했습니다</string>
+    <string name="separate_local_folders">로컬 음악 폴더 분리</string>
+    <string name="separate_local_folders_subtitle">로컬 음악과 캐시된 곡이 라이브러리에서 다시 별도의 폴더가 되고, 다운로드에는 다운로드한 항목만 남습니다.</string>
+    <string name="filter_local_music">로컬 음악 필터</string>
+    <string name="filter_local_music_subtitle">다운로드, 캐시된 곡, 로컬 음악에 곡 / 아티스트 / 앨범 선택기, 격자 보기, 추가 필터를 되돌립니다.</string>
+    <string name="library_notice_ok">확인</string>
+    <string name="library_notice_separate">분리된 폴더로 되돌리기</string>
+    <string name="library_notice_title">다운로드가 이제 모든 것을 모았습니다</string>
+    <string name="library_notice_h1">오프라인 모드를 위해 만들었습니다</string>
+    <string name="library_notice_t1">인터넷이 없으면 Auden은 로컬 플레이어입니다. 재생되는 모든 것이 한 번의 탭이면 됩니다.</string>
+    <string name="library_notice_h2">아티스트와 앨범은 제자리에</string>
+    <string name="library_notice_t2">다운로드에서 아티스트·앨범 선택기는 사라졌습니다. 오프라인 모드가 모두 라이브러리의 각 섹션에 저장해 둡니다.</string>
+    <string name="library_notice_h3">무엇을 볼지는 직접 정하세요</string>
+    <string name="library_notice_t3">다운로드됨, 캐시됨, 이 기기로 필터링하고 각 곡의 출처를 확인하세요.</string>
+    <string name="library_notice_foot">이 변경은 지난 업데이트에서 적용되었지만, 이제 설정 › 모양 › 라이브러리에서 언제든 되돌릴 수 있습니다.</string>
 </resources>

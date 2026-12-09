@@ -787,6 +787,10 @@ object AppSettings {
      */
     /** The Downloads list's technical line (format, bitrate) and the mark of where each song came from: off until asked. */
     val downloadsTechnical = MutableStateFlow(false)
+    /** Library: Local music and Cached songs are folders of their own again, and Downloads holds only what was downloaded. */
+    val separateLocalFolders = MutableStateFlow(false)
+    /** Library: the Songs / Artists / Albums selector (and the grid) is back on Downloads, as on the other folders. */
+    val filterLocalMusic = MutableStateFlow(false)
     /** What the Downloads list shows until the listener chooses: what was downloaded and the device's own music, not the cache. */
     val DEFAULT_DOWNLOADS_SOURCES: Set<DownloadsSource> = setOf(DownloadsSource.DOWNLOADED, DownloadsSource.LOCAL)
     val downloadsSources = MutableStateFlow(DEFAULT_DOWNLOADS_SOURCES)
@@ -1231,8 +1235,8 @@ object AppSettings {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                // The device-music and cache folders are gone from the Library: Downloads holds them now.
-                if (id == "local:all" || id == "local:cache") return@mapNotNull null
+                // The device-music and cache folders are gone from the Library (Downloads holds them) unless they were asked back.
+                if ((id == "local:all" || id == "local:cache") && !separateLocalFolders.value) return@mapNotNull null
                 RecentSource(id, o.optString("title"), o.optString("thumb").takeIf { it.isNotBlank() }, o.optLong("at", 0L))
             }
         }.getOrDefault(emptyList())
@@ -1309,6 +1313,8 @@ object AppSettings {
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
         downloadsTechnical.value = prefs.getBoolean(KEY_DOWNLOADS_TECHNICAL, false)
+        separateLocalFolders.value = prefs.getBoolean(KEY_SEPARATE_LOCAL_FOLDERS, false)
+        filterLocalMusic.value = prefs.getBoolean(KEY_FILTER_LOCAL_MUSIC, false)
         downloadsSources.value = prefs.getString(KEY_DOWNLOADS_SOURCES, null)
             ?.split(",")?.mapNotNull { name -> DownloadsSource.entries.firstOrNull { it.name == name } }?.toSet()
             ?.takeIf { it.isNotEmpty() } ?: DEFAULT_DOWNLOADS_SOURCES
@@ -1799,6 +1805,29 @@ object AppSettings {
         return true
     }
 
+    /**
+     * Whether the note about the merged Downloads folder is shown on this launch: once, on the first launch after the update
+     * that brought it, and never on a fresh install (an app that was never updated has no old folders to explain). Asking
+     * answers for good for the cases that need no showing; [markLibraryNoticeSeen] closes the other.
+     */
+    fun shouldShowLibraryNotice(context: Context): Boolean {
+        if (prefs.getBoolean(KEY_LIBRARY_NOTICE_SEEN, false)) return false
+        if (!prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)) {
+            markLibraryNoticeSeen()
+            return false
+        }
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        if (info != null && info.firstInstallTime == info.lastUpdateTime) {
+            markLibraryNoticeSeen()
+            return false
+        }
+        return true
+    }
+
+    fun markLibraryNoticeSeen() {
+        prefs.edit().putBoolean(KEY_LIBRARY_NOTICE_SEEN, true).apply()
+    }
+
     fun markWelcomeSeen() {
         prefs.edit().putString(KEY_WELCOME_SEEN, WELCOME_ID).apply()
     }
@@ -1831,7 +1860,7 @@ object AppSettings {
 
     /** Puts [source] first among what was played lately, once. */
     fun recordRecentSource(played: RecentSource) {
-        if (played.id == "local:all" || played.id == "local:cache") return
+        if ((played.id == "local:all" || played.id == "local:cache") && !separateLocalFolders.value) return
         // Dated when it is played, so Recents can be mixed with what was saved (see LibraryOrder.recents).
         val source = if (played.at > 0) played else played.copy(at = System.currentTimeMillis())
         // Already first with a picture, and the one it has: nothing to write. (A different one — an artist's own,
@@ -2386,6 +2415,16 @@ object AppSettings {
     }
 
     /** Shows or hides one kind of song in the Downloads list; the last one showing cannot be hidden. */
+    fun setSeparateLocalFolders(value: Boolean) {
+        separateLocalFolders.value = value
+        prefs.edit().putBoolean(KEY_SEPARATE_LOCAL_FOLDERS, value).apply()
+    }
+
+    fun setFilterLocalMusic(value: Boolean) {
+        filterLocalMusic.value = value
+        prefs.edit().putBoolean(KEY_FILTER_LOCAL_MUSIC, value).apply()
+    }
+
     fun toggleDownloadsTechnical() {
         val next = !downloadsTechnical.value
         downloadsTechnical.value = next
@@ -2745,6 +2784,7 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
+    private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"
 
     /** Names the welcome in the saved setting: a new welcome for a later update is a new id. */
     private const val WELCOME_ID = "rebrand-2"
@@ -2790,6 +2830,8 @@ object AppSettings {
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_DOWNLOADS_SOURCES = "downloads_sources"
     private const val KEY_DOWNLOADS_TECHNICAL = "downloads_technical"
+    private const val KEY_SEPARATE_LOCAL_FOLDERS = "separate_local_folders"
+    private const val KEY_FILTER_LOCAL_MUSIC = "filter_local_music"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_LIBRARY_SECTION_VIEW_TYPE = "library_section_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"

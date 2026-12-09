@@ -47,9 +47,9 @@ class OfflineState(
     forced: Flow<Boolean>,
     private val probe: suspend () -> Boolean,
     private val failuresToGoOffline: Int = 2,
-    private val recheckOkMs: Long = 6_000,
-    private val backoffStartMs: Long = 1_500,
-    private val backoffMaxMs: Long = 6_000,
+    private val recheckOkMs: Long = 20_000,
+    private val backoffStartMs: Long = 2_000,
+    private val backoffMaxMs: Long = 10_000,
 ) {
     private val network: StateFlow<Boolean> =
         networkUp.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, true)

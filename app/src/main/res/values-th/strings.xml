@@ -2764,4 +2764,21 @@
     <string name="filter_cached">ในแคช</string>
     <string name="filter_local">ในอุปกรณ์นี้</string>
     <string name="keep_updated">อัปเดตอยู่เสมอ</string>
+    <string name="copy_crash_report">คัดลอกรายงานการขัดข้องล่าสุด</string>
+    <string name="copy_crash_report_subtitle">คัดลอกข้อมูลการปิดแอปครั้งล่าสุด เพื่อส่งให้นักพัฒนา</string>
+    <string name="crash_report_copied">คัดลอกรายงานแล้ว</string>
+    <string name="separate_local_folders">แยกโฟลเดอร์เพลงในเครื่อง</string>
+    <string name="separate_local_folders_subtitle">เพลงในเครื่องและเพลงในแคชกลับมาเป็นโฟลเดอร์แยกในคลังเพลง และดาวน์โหลดจะมีเฉพาะที่ดาวน์โหลดมา</string>
+    <string name="filter_local_music">กรองเพลงในเครื่อง</string>
+    <string name="filter_local_music_subtitle">นำตัวเลือกเพลง / ศิลปิน / อัลบั้ม ตารางกริด และตัวกรองเพิ่มเติมกลับมาใน ดาวน์โหลด เพลงในแคช และเพลงในเครื่อง</string>
+    <string name="library_notice_ok">เข้าใจแล้ว</string>
+    <string name="library_notice_separate">กลับไปใช้โฟลเดอร์แยก</string>
+    <string name="library_notice_title">ดาวน์โหลดรวมทุกอย่างไว้แล้ว</string>
+    <string name="library_notice_h1">สร้างมาเพื่อโหมดออฟไลน์</string>
+    <string name="library_notice_t1">เมื่อไม่มีอินเทอร์เน็ต Auden คือเครื่องเล่นในเครื่อง: ทุกอย่างที่เล่นได้อยู่แค่ปลายนิ้ว</string>
+    <string name="library_notice_h2">ศิลปินและอัลบั้ม อยู่ในที่ของมัน</string>
+    <string name="library_notice_t2">ตัวเลือกศิลปินและอัลบั้มไม่มีใน ดาวน์โหลด แล้ว: โหมดออฟไลน์เก็บทั้งหมดไว้ในส่วนของตัวเองในคลังเพลง</string>
+    <string name="library_notice_h3">คุณเลือกสิ่งที่แสดงได้</string>
+    <string name="library_notice_t3">กรองตาม ดาวน์โหลดแล้ว ในแคช หรือในอุปกรณ์นี้ และดูว่าแต่ละเพลงมาจากไหน</string>
+    <string name="library_notice_foot">การเปลี่ยนแปลงนี้มาในอัปเดตก่อนหน้า แต่ตอนนี้คุณย้อนกลับได้ทุกเมื่อที่ การตั้งค่า › รูปลักษณ์ › คลังเพลง</string>
 </resources>

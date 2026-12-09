@@ -2708,4 +2708,21 @@
     <string name="filter_cached">In cache</string>
     <string name="filter_local">Su questo dispositivo</string>
     <string name="keep_updated">Mantieni aggiornata</string>
+    <string name="copy_crash_report">Copia l\'ultimo rapporto di arresto anomalo</string>
+    <string name="copy_crash_report_subtitle">Copia come si è chiusa l\'app l\'ultima volta, da inviare allo sviluppatore.</string>
+    <string name="crash_report_copied">Rapporto copiato</string>
+    <string name="separate_local_folders">Separa le cartelle della musica locale</string>
+    <string name="separate_local_folders_subtitle">Musica locale e brani in cache tornano a essere cartelle a parte nella libreria, e Download contiene solo ciò che è stato scaricato.</string>
+    <string name="filter_local_music">Filtra la musica locale</string>
+    <string name="filter_local_music_subtitle">Riporta il selettore Brani / Artisti / Album, la griglia e i filtri extra in Download, brani in cache e musica locale.</string>
+    <string name="library_notice_ok">Capito</string>
+    <string name="library_notice_separate">Torna alle cartelle separate</string>
+    <string name="library_notice_title">Download ora riunisce tutto</string>
+    <string name="library_notice_h1">Pensato per la modalità offline</string>
+    <string name="library_notice_t1">Senza internet Auden è un player locale: tutto ciò che suona è a un tocco.</string>
+    <string name="library_notice_h2">Artisti e album, al loro posto</string>
+    <string name="library_notice_t2">Il selettore di artisti e album non c\'è più in Download: la modalità offline li tiene tutti nelle rispettive sezioni della libreria.</string>
+    <string name="library_notice_h3">Scegli tu cosa vedere</string>
+    <string name="library_notice_t3">Filtra per Scaricati, In cache o Su questo dispositivo e guarda da dove viene ogni brano.</string>
+    <string name="library_notice_foot">Questa modifica è arrivata con l\'aggiornamento precedente, ma ora puoi annullarla quando vuoi da Impostazioni › Aspetto › Libreria.</string>
 </resources>

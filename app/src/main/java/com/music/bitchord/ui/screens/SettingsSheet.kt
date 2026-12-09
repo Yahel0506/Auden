@@ -1667,6 +1667,32 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.LIBRARY)) SearchableSettingsGroup(
+            search,
+            dividerStart = ROW_INSET,
+        ) {
+            val separateFolders by AppSettings.separateLocalFolders.collectAsStateWithLifecycle()
+            val separateTitle = stringResource(R.string.separate_local_folders)
+            row(separateTitle, "library", "folders", "downloads", "cache", "local music") {
+                SettingsRow(
+                    title = separateTitle,
+                    subtitle = stringResource(R.string.separate_local_folders_subtitle),
+                    trailing = { IosSwitch(checked = separateFolders, onCheckedChange = AppSettings::setSeparateLocalFolders) },
+                    onClick = { AppSettings.setSeparateLocalFolders(!separateFolders) },
+                )
+            }
+            val filterLocal by AppSettings.filterLocalMusic.collectAsStateWithLifecycle()
+            val filterLocalTitle = stringResource(R.string.filter_local_music)
+            row(filterLocalTitle, "library", "songs", "artists", "albums", "tabs", "grid") {
+                SettingsRow(
+                    title = filterLocalTitle,
+                    subtitle = stringResource(R.string.filter_local_music_subtitle),
+                    trailing = { IosSwitch(checked = filterLocal, onCheckedChange = AppSettings::setFilterLocalMusic) },
+                    onClick = { AppSettings.setFilterLocalMusic(!filterLocal) },
+                )
+            }
+        }
+
         if (shows(SettingsCategory.NOW_PLAYING)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.settings_block_player_art),
@@ -2287,6 +2313,25 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowNerdStats(!nerdStats) },
+                )
+            }
+            val crashReportTitle = stringResource(R.string.copy_crash_report)
+            val crashReportContext = LocalContext.current
+            val crashReportScope = androidx.compose.runtime.rememberCoroutineScope()
+            row(crashReportTitle, "crash", "log", "bug", "report") {
+                SettingsRow(
+                    title = crashReportTitle,
+                    subtitle = stringResource(R.string.copy_crash_report_subtitle),
+                    onClick = {
+                        crashReportScope.launch {
+                            val report = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                com.music.bitchord.data.CrashReport.text(crashReportContext)
+                            }
+                            val clipboard = crashReportContext.getSystemService(android.content.ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Auden crash report", report))
+                            Toast.makeText(crashReportContext, crashReportContext.getString(R.string.crash_report_copied), Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 )
             }
         }
@@ -3542,6 +3587,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     APPEARANCE(R.string.appearance),
     NOW_PLAYING(R.string.now_playing),
     LYRICS(R.string.settings_block_lyrics),
+    LIBRARY(R.string.library),
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
     OFFLINE(R.string.offline_mode),
@@ -3559,6 +3605,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             APPEARANCE -> Icons.Rounded.Palette
             NOW_PLAYING -> Icons.Rounded.Album
             LYRICS -> Icons.Rounded.Lyrics
+            LIBRARY -> androidx.compose.material.icons.Icons.Rounded.LibraryMusic
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
             OFFLINE -> com.music.bitchord.ui.icons.SfIcons.CloudOff
@@ -3573,7 +3620,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         )
 
         /** Pages opened from another page's card rather than from the main one. */
-        val appearanceChildren: List<SettingsCategory> = listOf(NOW_PLAYING, LYRICS)
+        val appearanceChildren: List<SettingsCategory> = listOf(NOW_PLAYING, LYRICS, LIBRARY)
     }
 }
 
