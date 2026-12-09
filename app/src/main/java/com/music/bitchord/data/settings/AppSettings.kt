@@ -1805,6 +1805,29 @@ object AppSettings {
         return true
     }
 
+    /**
+     * Whether the note about the merged Downloads folder is shown on this launch: once, on the first launch after the update
+     * that brought it, and never on a fresh install (an app that was never updated has no old folders to explain). Asking
+     * answers for good for the cases that need no showing; [markLibraryNoticeSeen] closes the other.
+     */
+    fun shouldShowLibraryNotice(context: Context): Boolean {
+        if (prefs.getBoolean(KEY_LIBRARY_NOTICE_SEEN, false)) return false
+        if (!prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)) {
+            markLibraryNoticeSeen()
+            return false
+        }
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        if (info != null && info.firstInstallTime == info.lastUpdateTime) {
+            markLibraryNoticeSeen()
+            return false
+        }
+        return true
+    }
+
+    fun markLibraryNoticeSeen() {
+        prefs.edit().putBoolean(KEY_LIBRARY_NOTICE_SEEN, true).apply()
+    }
+
     fun markWelcomeSeen() {
         prefs.edit().putString(KEY_WELCOME_SEEN, WELCOME_ID).apply()
     }
@@ -2761,6 +2784,7 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
+    private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"
 
     /** Names the welcome in the saved setting: a new welcome for a later update is a new id. */
     private const val WELCOME_ID = "rebrand-2"

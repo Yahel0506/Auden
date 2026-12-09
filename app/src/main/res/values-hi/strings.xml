@@ -2771,4 +2771,14 @@
     <string name="separate_local_folders_subtitle">लोकल संगीत और कैश के गाने लाइब्रेरी में फिर से अलग फ़ोल्डर बन जाते हैं, और डाउनलोड में केवल डाउनलोड किया हुआ रहता है।</string>
     <string name="filter_local_music">लोकल संगीत फ़िल्टर करें</string>
     <string name="filter_local_music_subtitle">डाउनलोड, कैश के गाने और लोकल संगीत में गाने / कलाकार / एल्बम चयनकर्ता, ग्रिड और अतिरिक्त फ़िल्टर वापस लाता है।</string>
+    <string name="library_notice_ok">समझ गया</string>
+    <string name="library_notice_separate">अलग फ़ोल्डरों पर वापस जाएँ</string>
+    <string name="library_notice_title">डाउनलोड अब सब कुछ एक साथ लाता है</string>
+    <string name="library_notice_h1">ऑफ़लाइन मोड के लिए बना</string>
+    <string name="library_notice_t1">इंटरनेट न होने पर Auden एक लोकल प्लेयर है: जो भी चलता है, बस एक टैप दूर है।</string>
+    <string name="library_notice_h2">कलाकार और एल्बम, अपनी जगह पर</string>
+    <string name="library_notice_t2">कलाकार और एल्बम चयनकर्ता अब डाउनलोड में नहीं है: ऑफ़लाइन मोड उन सबको लाइब्रेरी के अपने-अपने सेक्शन में रखता है।</string>
+    <string name="library_notice_h3">क्या दिखे, यह आप तय करें</string>
+    <string name="library_notice_t3">डाउनलोड किए गए, कैश में या इस डिवाइस पर से फ़िल्टर करें, और देखें कि हर गाना कहाँ से आया।</string>
+    <string name="library_notice_foot">यह बदलाव पिछले अपडेट में आया था, लेकिन अब आप इसे कभी भी सेटिंग › दिखावट › लाइब्रेरी से वापस कर सकते हैं।</string>
 </resources>

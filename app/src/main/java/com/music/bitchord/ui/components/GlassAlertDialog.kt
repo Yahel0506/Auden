@@ -47,6 +47,8 @@ fun GlassAlertDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    /** The answer to press in the accent at full strength, not tinted: for a note that wants its first answer seen. */
+    solidConfirm: Boolean = false,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER)
@@ -121,7 +123,7 @@ fun GlassAlertDialog(
                             .fillMaxWidth()
                             .padding(horizontal = ALERT_ACTION_INSET, vertical = 3.dp)
                             .clip(CircleShape)
-                            .background(accentColor().copy(alpha = 0.18f)),
+                            .background(if (solidConfirm) accentColor() else accentColor().copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) { confirmButton() }
                     dismissButton?.let {

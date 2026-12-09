@@ -2765,4 +2765,14 @@
     <string name="separate_local_folders_subtitle">本機音樂和快取歌曲在資料庫中重新成為各自的資料夾，下載中只包含已下載的內容。</string>
     <string name="filter_local_music">篩選本機音樂</string>
     <string name="filter_local_music_subtitle">在下載、快取歌曲和本機音樂中恢復歌曲 / 藝人 / 專輯選擇器、格狀檢視和額外篩選。</string>
+    <string name="library_notice_ok">知道了</string>
+    <string name="library_notice_separate">改回分開的資料夾</string>
+    <string name="library_notice_title">「下載」現在匯集了一切</string>
+    <string name="library_notice_h1">為離線模式而設計</string>
+    <string name="library_notice_t1">沒有網路時，Auden 就是本機播放器：能播放的一切只需一次點擊。</string>
+    <string name="library_notice_h2">藝人和專輯，各歸其位</string>
+    <string name="library_notice_t2">「下載」裡的藝人和專輯選擇器已移除：離線模式會把它們都儲存在資料庫各自的分區中。</string>
+    <string name="library_notice_h3">顯示什麼由你決定</string>
+    <string name="library_notice_t3">依「已下載」「已快取」或「在此裝置上」篩選，還能看到每首歌的來源。</string>
+    <string name="library_notice_foot">這項變更隨上一次更新到來，但現在你可以隨時在 設定 › 外觀 › 資料庫 中還原。</string>
 </resources>

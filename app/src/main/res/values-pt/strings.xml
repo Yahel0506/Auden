@@ -2781,4 +2781,14 @@
     <string name="separate_local_folders_subtitle">Música local e Músicas em cache voltam a ser pastas próprias na Biblioteca, e Downloads contém apenas o que foi baixado.</string>
     <string name="filter_local_music">Filtrar música local</string>
     <string name="filter_local_music_subtitle">Traz de volta o seletor Músicas / Artistas / Álbuns, a grade e os filtros extras em Downloads, Músicas em cache e Música local.</string>
+    <string name="library_notice_ok">Entendi</string>
+    <string name="library_notice_separate">Voltar às pastas separadas</string>
+    <string name="library_notice_title">Downloads agora reúne tudo</string>
+    <string name="library_notice_h1">Feito para o modo offline</string>
+    <string name="library_notice_t1">Sem internet, o Auden é um player local: tudo o que toca está a um toque.</string>
+    <string name="library_notice_h2">Artistas e álbuns, no lugar deles</string>
+    <string name="library_notice_t2">O seletor de artistas e álbuns saiu de Downloads: o modo offline guarda todos nas respectivas seções da biblioteca.</string>
+    <string name="library_notice_h3">Você escolhe o que ver</string>
+    <string name="library_notice_t3">Filtre por Baixadas, Em cache ou Neste dispositivo e veja de onde vem cada música.</string>
+    <string name="library_notice_foot">Esta mudança chegou com a atualização anterior, mas agora você pode revertê-la quando quiser em Ajustes › Aparência › Biblioteca.</string>
 </resources>

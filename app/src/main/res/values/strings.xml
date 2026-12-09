@@ -2624,4 +2624,14 @@
     <string name="separate_local_folders_subtitle">Local music and Cached songs come back as folders of their own in the Library, and Downloads holds only what was downloaded.</string>
     <string name="filter_local_music">Filter local music</string>
     <string name="filter_local_music_subtitle">Brings back the Songs / Artists / Albums selector, the grid and the extra filters on Downloads, Cached songs and Local music.</string>
+    <string name="library_notice_ok">Got it</string>
+    <string name="library_notice_separate">Go back to separate folders</string>
+    <string name="library_notice_title">Downloads now brings it all together</string>
+    <string name="library_notice_h1">Made for offline mode</string>
+    <string name="library_notice_t1">With no internet, Auden is a local player: everything that plays is one tap away.</string>
+    <string name="library_notice_h2">Artists and albums, in their own place</string>
+    <string name="library_notice_t2">The artist and album selector is gone from Downloads: offline mode already keeps all of them in their Library sections.</string>
+    <string name="library_notice_h3">You choose what shows</string>
+    <string name="library_notice_t3">Filter by Downloaded, Cached or On this device, and see where each song comes from.</string>
+    <string name="library_notice_foot">This change came with the previous update, but now you can revert it whenever you like from Settings › Appearance › Library.</string>
 </resources>

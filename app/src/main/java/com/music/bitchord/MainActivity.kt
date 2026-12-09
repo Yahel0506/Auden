@@ -578,6 +578,8 @@ class MainActivity : AppCompatActivity() {
                 // splash or the welcome is playing: it starts when the welcome is dismissed, and the welcome stays
                 // up until it is in, then fades away over a finished app.
                 var welcomeDone by rememberSaveable { mutableStateOf(false) }
+                // Once, after the update that merged the device folders into Downloads; never on a fresh install.
+                var libraryNotice by rememberSaveable { mutableStateOf(AppSettings.shouldShowLibraryNotice(this@MainActivity)) }
                 androidx.compose.runtime.LaunchedEffect(welcomeDone) {
                     if (!welcomeDone) return@LaunchedEffect
                     repeat(4) { androidx.compose.runtime.withFrameNanos { } }
@@ -676,6 +678,9 @@ class MainActivity : AppCompatActivity() {
                             AppSettings.markWelcomeSeen()
                             welcomeDone = true
                         })
+                    }
+                    if (libraryNotice && !welcoming && !splashing && appStarted) {
+                        com.music.bitchord.ui.components.LibraryNotice(onDone = { libraryNotice = false })
                     }
                     if (splashing) {
                         com.music.bitchord.ui.splash.LaunchSplash(

@@ -2766,4 +2766,14 @@
     <string name="separate_local_folders_subtitle">ローカル音楽とキャッシュした曲がライブラリで再び別のフォルダになり、ダウンロードにはダウンロードしたものだけが入ります。</string>
     <string name="filter_local_music">ローカル音楽をフィルター</string>
     <string name="filter_local_music_subtitle">ダウンロード、キャッシュした曲、ローカル音楽に、曲 / アーティスト / アルバムの切り替え、グリッド、追加フィルターを戻します。</string>
+    <string name="library_notice_ok">わかりました</string>
+    <string name="library_notice_separate">フォルダを分ける</string>
+    <string name="library_notice_title">ダウンロードがすべてをひとつにまとめました</string>
+    <string name="library_notice_h1">オフラインモードのために</string>
+    <string name="library_notice_t1">インターネットがないとき、Audenはローカルプレーヤーです。再生できるものはすべてワンタップ。</string>
+    <string name="library_notice_h2">アーティストとアルバムは、それぞれの場所に</string>
+    <string name="library_notice_t2">ダウンロードのアーティスト・アルバム切り替えはなくなりました。オフラインモードがすべてライブラリの各セクションに保存します。</string>
+    <string name="library_notice_h3">表示するものは自分で選べます</string>
+    <string name="library_notice_t3">「ダウンロード済み」「キャッシュ済み」「このデバイス内」で絞り込み、各曲の出どころも分かります。</string>
+    <string name="library_notice_foot">この変更は前回のアップデートで入りましたが、設定 › 外観 › ライブラリからいつでも元に戻せるようになりました。</string>
 </resources>

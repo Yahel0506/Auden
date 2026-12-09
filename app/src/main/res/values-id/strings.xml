@@ -2765,4 +2765,14 @@
     <string name="separate_local_folders_subtitle">Musik lokal dan Lagu di cache kembali menjadi folder tersendiri di Pustaka, dan Unduhan hanya berisi yang diunduh.</string>
     <string name="filter_local_music">Filter musik lokal</string>
     <string name="filter_local_music_subtitle">Mengembalikan pemilih Lagu / Artis / Album, tampilan kisi, dan filter tambahan di Unduhan, Lagu di cache, dan Musik lokal.</string>
+    <string name="library_notice_ok">Mengerti</string>
+    <string name="library_notice_separate">Kembali ke folder terpisah</string>
+    <string name="library_notice_title">Unduhan kini menyatukan semuanya</string>
+    <string name="library_notice_h1">Dibuat untuk mode offline</string>
+    <string name="library_notice_t1">Tanpa internet, Auden adalah pemutar lokal: semua yang diputar hanya satu ketukan.</string>
+    <string name="library_notice_h2">Artis dan album, di tempatnya</string>
+    <string name="library_notice_t2">Pemilih artis dan album sudah tidak ada di Unduhan: mode offline menyimpan semuanya di bagian masing-masing di Pustaka.</string>
+    <string name="library_notice_h3">Kamu yang memilih apa yang tampil</string>
+    <string name="library_notice_t3">Filter menurut Diunduh, Di cache, atau Di perangkat ini, dan lihat asal tiap lagu.</string>
+    <string name="library_notice_foot">Perubahan ini hadir di pembaruan sebelumnya, tetapi sekarang kamu bisa membatalkannya kapan saja dari Pengaturan › Tampilan › Pustaka.</string>
 </resources>

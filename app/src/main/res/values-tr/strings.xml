@@ -2728,4 +2728,14 @@
     <string name="separate_local_folders_subtitle">Yerel müzik ve önbellekteki şarkılar Kitaplık\'ta yeniden ayrı klasörler olur, İndirilenler yalnızca indirilenleri içerir.</string>
     <string name="filter_local_music">Yerel müziği filtrele</string>
     <string name="filter_local_music_subtitle">İndirilenler, önbellekteki şarkılar ve yerel müzikte Şarkılar / Sanatçılar / Albümler seçicisini, ızgarayı ve ek filtreleri geri getirir.</string>
+    <string name="library_notice_ok">Anladım</string>
+    <string name="library_notice_separate">Ayrı klasörlere dön</string>
+    <string name="library_notice_title">İndirilenler artık her şeyi bir araya getiriyor</string>
+    <string name="library_notice_h1">Çevrimdışı mod için tasarlandı</string>
+    <string name="library_notice_t1">İnternet yokken Auden yerel bir oynatıcıdır: çalan her şey tek dokunuş uzakta.</string>
+    <string name="library_notice_h2">Sanatçılar ve albümler kendi yerinde</string>
+    <string name="library_notice_t2">Sanatçı ve albüm seçicisi İndirilenler\'den kalktı: çevrimdışı mod hepsini Kitaplık\'taki kendi bölümlerinde tutar.</string>
+    <string name="library_notice_h3">Neyin görüneceğine sen karar verirsin</string>
+    <string name="library_notice_t3">İndirilenler, Önbellekte veya Bu cihazda diye filtrele ve her şarkının nereden geldiğini gör.</string>
+    <string name="library_notice_foot">Bu değişiklik önceki güncellemeyle geldi, ama artık istediğin zaman Ayarlar › Görünüm › Kitaplık\'tan geri alabilirsin.</string>
 </resources>
