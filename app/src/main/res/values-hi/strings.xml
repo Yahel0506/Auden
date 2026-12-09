@@ -2764,4 +2764,11 @@
     <string name="filter_cached">कैश में</string>
     <string name="filter_local">इस डिवाइस पर</string>
     <string name="keep_updated">अपडेट रखें</string>
+    <string name="copy_crash_report">आख़िरी क्रैश रिपोर्ट कॉपी करें</string>
+    <string name="copy_crash_report_subtitle">ऐप आख़िरी बार कैसे बंद हुआ, यह कॉपी करता है, डेवलपर को भेजने के लिए।</string>
+    <string name="crash_report_copied">क्रैश रिपोर्ट कॉपी हो गई</string>
+    <string name="separate_local_folders">लोकल संगीत फ़ोल्डर अलग करें</string>
+    <string name="separate_local_folders_subtitle">लोकल संगीत और कैश के गाने लाइब्रेरी में फिर से अलग फ़ोल्डर बन जाते हैं, और डाउनलोड में केवल डाउनलोड किया हुआ रहता है।</string>
+    <string name="filter_local_music">लोकल संगीत फ़िल्टर करें</string>
+    <string name="filter_local_music_subtitle">डाउनलोड, कैश के गाने और लोकल संगीत में गाने / कलाकार / एल्बम चयनकर्ता, ग्रिड और अतिरिक्त फ़िल्टर वापस लाता है।</string>
 </resources>

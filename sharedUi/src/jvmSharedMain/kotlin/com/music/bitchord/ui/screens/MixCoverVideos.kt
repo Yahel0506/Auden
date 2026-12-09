@@ -44,6 +44,12 @@ interface MixCoverVideos {
 
     /** The video's first frame, read off the file. */
     suspend fun poster(url: String): ImageBitmap? = null
+
+    /**
+     * Whether the videos may move: false while the phone is saving power or running warm, when each one is a decoder
+     * kept busy for nothing but looks. The cover then shows its first frame. Read in composition, so a change reaches the cards.
+     */
+    val playing: Boolean get() = true
 }
 
 private object NoMixCoverVideos : MixCoverVideos {
@@ -181,7 +187,7 @@ internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String
         } else {
             TravellingScene(kind, images, label, page, Modifier.fillMaxSize())
         }
-        if (canvas != null && !travelling) {
+        if (canvas != null && !travelling && LocalMixCoverVideos.current.playing) {
             CanvasArtworkPlayer(
                 canvas = canvas,
                 isPlaying = true,

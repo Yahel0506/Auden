@@ -21,6 +21,10 @@
 - **Mantener actualizada.** Una playlist importada tiene un interruptor que lee su origen cada vez que se abre la app y une lo que cambió.
 - **Portadas reparadas.** La reparación de la Biblioteca también reemplaza la portada de una canción en streaming cuando es un archivo de imagen que ya no está en el móvil.
 
+- **Ajustes de la Biblioteca.** En Apariencia, una página Biblioteca con dos interruptores: **Separar carpetas de música local** devuelve Música local y Canciones en caché como carpetas propias, con Descargas conteniendo solo lo descargado, y **Filtrar música local** devuelve el selector Canciones / Artistas / Álbumes, la cuadrícula y los filtros extra a Descargas, Canciones en caché y Música local.
+- **Más ligera para el móvil.** Guardar en caché las canciones de los Top Picks corre ahora solo con Wi-Fi, con el móvil sin ahorro de batería y sin calentarse, de una en una y sin volver a pedir lo que ya está completo; la comprobación de conexión pregunta a internet cada 20 segundos y solo con la app a la vista; las playlists de la Biblioteca ya no se reconstruyen en cada redibujado; y las portadas solo se filman si el móvil tiene un codificador adecuado, no está en ahorro ni caliente, y está cargando o con casi toda la batería, y sus vídeos se quedan quietos mientras ahorra batería o está caliente. Si la app se cierra alguna vez mientras filma una portada, ya no se filman portadas en ese móvil.
+- **Copiar el último informe de fallo.** En Ajustes › General › Avanzado, un toque copia la última excepción no capturada y cómo terminó por última vez el proceso de la app (fallo, fallo nativo, sin responder, cierre por memoria), con los datos del móvil, para enviarlo al desarrollador.
+
 ## Auden DJ
 
 - **DJ sin conexión.** Sin internet el DJ trabaja con la música del dispositivo, sin ninguna petición a internet. Habla con frases descargadas una vez (Ajustes › DJ › DJ sin conexión), ninguna de las cuales nombra una canción, un artista ni un álbum, pero todas anuncian el tipo de set que viene: un ánimo, una década, un género, tus favoritas, un artista, un álbum o una playlist. No admite peticiones escritas.

@@ -2838,4 +2838,11 @@
     <string name="filter_cached">W pamięci podręcznej</string>
     <string name="filter_local">Na tym urządzeniu</string>
     <string name="keep_updated">Aktualizuj na bieżąco</string>
+    <string name="copy_crash_report">Kopiuj ostatni raport o awarii</string>
+    <string name="copy_crash_report_subtitle">Kopiuje informacje o ostatnim zamknięciu aplikacji, do wysłania deweloperowi.</string>
+    <string name="crash_report_copied">Skopiowano raport o awarii</string>
+    <string name="separate_local_folders">Rozdziel foldery muzyki lokalnej</string>
+    <string name="separate_local_folders_subtitle">Muzyka lokalna i utwory z pamięci podręcznej znów są osobnymi folderami w Bibliotece, a Pobrane zawiera tylko to, co pobrano.</string>
+    <string name="filter_local_music">Filtruj muzykę lokalną</string>
+    <string name="filter_local_music_subtitle">Przywraca wybór Utwory / Wykonawcy / Albumy, siatkę i dodatkowe filtry w Pobranych, utworach z pamięci podręcznej i muzyce lokalnej.</string>
 </resources>

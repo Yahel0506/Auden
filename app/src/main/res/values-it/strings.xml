@@ -2708,4 +2708,11 @@
     <string name="filter_cached">In cache</string>
     <string name="filter_local">Su questo dispositivo</string>
     <string name="keep_updated">Mantieni aggiornata</string>
+    <string name="copy_crash_report">Copia l\'ultimo rapporto di arresto anomalo</string>
+    <string name="copy_crash_report_subtitle">Copia come si è chiusa l\'app l\'ultima volta, da inviare allo sviluppatore.</string>
+    <string name="crash_report_copied">Rapporto copiato</string>
+    <string name="separate_local_folders">Separa le cartelle della musica locale</string>
+    <string name="separate_local_folders_subtitle">Musica locale e brani in cache tornano a essere cartelle a parte nella libreria, e Download contiene solo ciò che è stato scaricato.</string>
+    <string name="filter_local_music">Filtra la musica locale</string>
+    <string name="filter_local_music_subtitle">Riporta il selettore Brani / Artisti / Album, la griglia e i filtri extra in Download, brani in cache e musica locale.</string>
 </resources>

@@ -2698,4 +2698,11 @@
     <string name="filter_cached">Trong bộ nhớ đệm</string>
     <string name="filter_local">Trên thiết bị này</string>
     <string name="keep_updated">Luôn cập nhật</string>
+    <string name="copy_crash_report">Sao chép báo cáo sự cố gần nhất</string>
+    <string name="copy_crash_report_subtitle">Sao chép cách ứng dụng đóng lần gần nhất để gửi cho nhà phát triển.</string>
+    <string name="crash_report_copied">Đã sao chép báo cáo sự cố</string>
+    <string name="separate_local_folders">Tách thư mục nhạc cục bộ</string>
+    <string name="separate_local_folders_subtitle">Nhạc cục bộ và Bài hát trong bộ nhớ đệm trở lại thành thư mục riêng trong Thư viện, còn Tải xuống chỉ chứa nội dung đã tải.</string>
+    <string name="filter_local_music">Lọc nhạc cục bộ</string>
+    <string name="filter_local_music_subtitle">Đưa lại bộ chọn Bài hát / Nghệ sĩ / Album, dạng lưới và các bộ lọc bổ sung vào Tải xuống, Bài hát trong bộ nhớ đệm và Nhạc cục bộ.</string>
 </resources>

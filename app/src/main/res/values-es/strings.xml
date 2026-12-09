@@ -2748,4 +2748,11 @@
     <string name="filter_downloaded">Descargadas</string>
     <string name="filter_cached">En caché</string>
     <string name="filter_local">Local</string>
+    <string name="copy_crash_report">Copiar el último informe de fallo</string>
+    <string name="copy_crash_report_subtitle">Copia cómo se cerró la app la última vez, para enviarlo al desarrollador.</string>
+    <string name="crash_report_copied">Informe de fallo copiado</string>
+    <string name="separate_local_folders">Separar carpetas de música local</string>
+    <string name="separate_local_folders_subtitle">Música local y Canciones en caché vuelven a ser carpetas propias en la Biblioteca, y Descargas contiene solo lo descargado.</string>
+    <string name="filter_local_music">Filtrar música local</string>
+    <string name="filter_local_music_subtitle">Devuelve el selector Canciones / Artistas / Álbumes, la cuadrícula y los filtros extra a Descargas, Canciones en caché y Música local.</string>
 </resources>

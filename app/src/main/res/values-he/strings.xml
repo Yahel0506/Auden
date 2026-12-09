@@ -2774,4 +2774,11 @@
     <string name="filter_cached">במטמון</string>
     <string name="filter_local">במכשיר זה</string>
     <string name="keep_updated">שמור מעודכן</string>
+    <string name="copy_crash_report">העתק את דוח הקריסה האחרון</string>
+    <string name="copy_crash_report_subtitle">מעתיק כיצד האפליקציה נסגרה בפעם האחרונה, לשליחה למפתח.</string>
+    <string name="crash_report_copied">דוח הקריסה הועתק</string>
+    <string name="separate_local_folders">הפרד את תיקיות המוזיקה המקומית</string>
+    <string name="separate_local_folders_subtitle">מוזיקה מקומית ושירים במטמון חוזרים להיות תיקיות נפרדות בספרייה, ובהורדות יש רק מה שהורד.</string>
+    <string name="filter_local_music">סנן מוזיקה מקומית</string>
+    <string name="filter_local_music_subtitle">מחזיר את בורר שירים / אמנים / אלבומים, את הרשת ואת המסננים הנוספים להורדות, לשירים במטמון ולמוזיקה מקומית.</string>
 </resources>

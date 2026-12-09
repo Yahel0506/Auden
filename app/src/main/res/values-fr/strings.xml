@@ -2770,4 +2770,11 @@
     <string name="filter_cached">En cache</string>
     <string name="filter_local">Sur cet appareil</string>
     <string name="keep_updated">Garder à jour</string>
+    <string name="copy_crash_report">Copier le dernier rapport de plantage</string>
+    <string name="copy_crash_report_subtitle">Copie la façon dont l\'app s\'est fermée la dernière fois, à envoyer au développeur.</string>
+    <string name="crash_report_copied">Rapport de plantage copié</string>
+    <string name="separate_local_folders">Séparer les dossiers de musique locale</string>
+    <string name="separate_local_folders_subtitle">La musique locale et les titres en cache redeviennent des dossiers à part dans la bibliothèque, et Téléchargements ne contient que ce qui a été téléchargé.</string>
+    <string name="filter_local_music">Filtrer la musique locale</string>
+    <string name="filter_local_music_subtitle">Rétablit le sélecteur Titres / Artistes / Albums, la grille et les filtres supplémentaires dans Téléchargements, titres en cache et musique locale.</string>
 </resources>

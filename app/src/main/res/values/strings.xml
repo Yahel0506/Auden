@@ -2617,4 +2617,11 @@
     <string name="filter_downloaded">Downloaded</string>
     <string name="filter_cached">Cached</string>
     <string name="filter_local">On this device</string>
+    <string name="copy_crash_report">Copy last crash report</string>
+    <string name="copy_crash_report_subtitle">Copies how the app last closed, to send to the developer.</string>
+    <string name="crash_report_copied">Crash report copied</string>
+    <string name="separate_local_folders">Separate local music folders</string>
+    <string name="separate_local_folders_subtitle">Local music and Cached songs come back as folders of their own in the Library, and Downloads holds only what was downloaded.</string>
+    <string name="filter_local_music">Filter local music</string>
+    <string name="filter_local_music_subtitle">Brings back the Songs / Artists / Albums selector, the grid and the extra filters on Downloads, Cached songs and Local music.</string>
 </resources>

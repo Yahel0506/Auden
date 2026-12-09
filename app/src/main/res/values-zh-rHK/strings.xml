@@ -2760,4 +2760,11 @@
     <string name="filter_cached">已快取</string>
     <string name="filter_local">在此裝置上</string>
     <string name="keep_updated">保持更新</string>
+    <string name="copy_crash_report">複製最近的當機報告</string>
+    <string name="copy_crash_report_subtitle">複製應用程式上次關閉的情況，以便傳送給開發者。</string>
+    <string name="crash_report_copied">已複製當機報告</string>
+    <string name="separate_local_folders">分開本機音樂資料夾</string>
+    <string name="separate_local_folders_subtitle">本機音樂和快取歌曲在資料庫中重新成為各自的資料夾，下載中只包含已下載的內容。</string>
+    <string name="filter_local_music">篩選本機音樂</string>
+    <string name="filter_local_music_subtitle">在下載、快取歌曲和本機音樂中恢復歌曲 / 藝人 / 專輯選擇器、格狀檢視和額外篩選。</string>
 </resources>

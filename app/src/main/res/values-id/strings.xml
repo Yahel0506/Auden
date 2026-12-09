@@ -2758,4 +2758,11 @@
     <string name="filter_cached">Di cache</string>
     <string name="filter_local">Di perangkat ini</string>
     <string name="keep_updated">Tetap perbarui</string>
+    <string name="copy_crash_report">Salin laporan kerusakan terakhir</string>
+    <string name="copy_crash_report_subtitle">Menyalin cara aplikasi terakhir kali tertutup, untuk dikirim ke pengembang.</string>
+    <string name="crash_report_copied">Laporan kerusakan disalin</string>
+    <string name="separate_local_folders">Pisahkan folder musik lokal</string>
+    <string name="separate_local_folders_subtitle">Musik lokal dan Lagu di cache kembali menjadi folder tersendiri di Pustaka, dan Unduhan hanya berisi yang diunduh.</string>
+    <string name="filter_local_music">Filter musik lokal</string>
+    <string name="filter_local_music_subtitle">Mengembalikan pemilih Lagu / Artis / Album, tampilan kisi, dan filter tambahan di Unduhan, Lagu di cache, dan Musik lokal.</string>
 </resources>

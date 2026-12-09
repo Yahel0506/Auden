@@ -2774,4 +2774,11 @@
     <string name="filter_cached">Em cache</string>
     <string name="filter_local">Neste dispositivo</string>
     <string name="keep_updated">Manter atualizada</string>
+    <string name="copy_crash_report">Copiar o último relatório de falha</string>
+    <string name="copy_crash_report_subtitle">Copia como o app foi encerrado da última vez, para enviar ao desenvolvedor.</string>
+    <string name="crash_report_copied">Relatório de falha copiado</string>
+    <string name="separate_local_folders">Separar pastas de música local</string>
+    <string name="separate_local_folders_subtitle">Música local e Músicas em cache voltam a ser pastas próprias na Biblioteca, e Downloads contém apenas o que foi baixado.</string>
+    <string name="filter_local_music">Filtrar música local</string>
+    <string name="filter_local_music_subtitle">Traz de volta o seletor Músicas / Artistas / Álbuns, a grade e os filtros extras em Downloads, Músicas em cache e Música local.</string>
 </resources>

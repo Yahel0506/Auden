@@ -1638,12 +1638,18 @@ object AudioCache {
         val wanted = videoIds.filter { id ->
             id.length == 11 && SourceRegistry.parseTrackKey(id) == null && id !in Downloads.saved.value
         }.distinct()
+        // The same list again while it is being kept: nothing to start over.
+        if (wanted == keepWanted && keepJob?.isActive == true) return
+        keepWanted = wanted
         evictor.keptKeys = wanted.toSet()
         keepJob?.cancel()
         if (wanted.isEmpty()) return
         keepJob = scope.launch {
             for (id in wanted) {
-                if (isOffline() || dev.auden.offline.OfflineMode.isOffline) return@launch
+                // Only while it costs the phone nothing it would notice: on Wi-Fi, not saving power, not warm, and online.
+                if (!keepAllowed()) return@launch
+                // What is whole already is not resolved or fetched again: that alone is a request to YouTube per song.
+                if (isFullyCached(Uri.parse("bitchord://watch?v=$id"))) continue
                 runCatching {
                     fetch(id, 0, PRELOAD_BYTES)
                     repeat(MAX_ATTEMPTS) { attempt ->
@@ -1651,8 +1657,26 @@ object AudioCache {
                         if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS)
                     }
                 }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                // One song at a time with a rest between: kept in the background, never a load.
+                delay(KEEP_GAP_MS)
             }
         }
+    }
+
+    private var keepWanted: List<String> = emptyList()
+
+    private const val KEEP_GAP_MS = 4_000L
+
+    /** Whether keeping songs may run now: online, on an unmetered network, not in power saving and not warm. */
+    private fun keepAllowed(): Boolean {
+        if (isOffline() || dev.auden.offline.OfflineMode.isOffline) return false
+        val context = appContext
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        if (connectivity == null || connectivity.isActiveNetworkMetered) return false
+        val power = context.getSystemService(android.os.PowerManager::class.java) ?: return false
+        if (power.isPowerSaveMode) return false
+        if (android.os.Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_LIGHT) return false
+        return true
     }
 
     /** @return true once every range of [videoId] is on disk. */

@@ -1459,28 +1459,33 @@ private fun BitChordApp(
         AppSettings.unpinAll(pinnedNow.filter { it !in known && !it.startsWith(SPOTIFY_PAGE_PREFIX) })
         moved.forEach { AppSettings.togglePinnedPlaylist(it) }
     }
-    val offlinePlaylistItems = offlinePlaylists.filter { it.songs.isNotEmpty() }.map { playlist ->
-        ShelfItem(
-            title = playlist.title,
-            subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
-            videoId = null,
-            browseId = playlist.browseId,
-        )
+    // Built once per change of the lists, not on every recomposition of the app: each cover asks for a hash and the disk.
+    val playlistSubtitleFormat = stringResource(R.string.local_playlist_subtitle, 0)
+    val offlinePlaylistItems = remember(offlinePlaylists, playlistSubtitleFormat) {
+        offlinePlaylists.filter { it.songs.isNotEmpty() }.map { playlist ->
+            ShelfItem(
+                title = playlist.title,
+                subtitle = context.getString(R.string.local_playlist_subtitle, playlist.songs.size),
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                videoId = null,
+                browseId = playlist.browseId,
+            )
+        }
     }
-    val localPlaylistItems = localPlaylists.map { playlist ->
-        coverRevision
-        // The library is Auden's own: a list brought from Spotify or YouTube Music is just a list here, with no
-        // mark of where it came from (that stays a hidden hint, for "Update from its source").
-        ShelfItem(
-            title = playlist.title,
-            subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = dev.auden.library.PlaylistCovers.coverFor(context, playlist)
-                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-            videoId = null,
-            browseId = playlist.browseId,
-            addedAt = playlist.updatedAt,
-        )
+    val localPlaylistItems = remember(localPlaylists, coverRevision, playlistSubtitleFormat) {
+        localPlaylists.map { playlist ->
+            // The library is Auden's own: a list brought from Spotify or YouTube Music is just a list here, with no
+            // mark of where it came from (that stays a hidden hint, for "Update from its source").
+            ShelfItem(
+                title = playlist.title,
+                subtitle = context.getString(R.string.local_playlist_subtitle, playlist.songs.size),
+                thumbnailUrl = dev.auden.library.PlaylistCovers.coverFor(context, playlist)
+                    ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                videoId = null,
+                browseId = playlist.browseId,
+                addedAt = playlist.updatedAt,
+            )
+        }
     }
     // What a browse id is recorded under in Downloads.collections, when it names
     // a release downloaded whole — see BrowseTarget.downloadId. A downloaded
@@ -3977,12 +3982,13 @@ private fun BitChordApp(
                                     if (isDownloads) Downloads.collectionsAmong(folderSongs) else emptyList()
                                 }
                                 val downloadsTechnical by AppSettings.downloadsTechnical.collectAsStateWithLifecycle()
+                                val filterLocalMusic by AppSettings.filterLocalMusic.collectAsStateWithLifecycle()
                                 LocalFolder(
                                     libraryTabs = page.browseId == "local:all",
                                     state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
                                     sort = folderSortOf(page.browseId),
                                     // The Downloads list is a plain list, as any playlist is: no grid.
-                                    viewType = if (isDownloads) LibraryViewType.LIST else folderViewTypeOf(page.browseId),
+                                    viewType = if (isDownloads && !filterLocalMusic) LibraryViewType.LIST else folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache,
                                     technical = if (isDownloads) downloadsTechnical else null,
@@ -4011,8 +4017,9 @@ private fun BitChordApp(
                                     onDownload = if (isCache) downloadFromCache else null,
                                     tabs = when {
                                         isDevice -> LocalFolderTab.DEVICE
-                                        // Downloaded, cached and on-device songs, all in one list: no tabs to choose between.
-                                        isDownloads -> listOf(LocalFolderTab.SONGS)
+                                        // Downloaded, cached and on-device songs, all in one list: no tabs to choose between,
+                                        // unless the selector was asked back in the Library settings.
+                                        isDownloads && !filterLocalMusic -> listOf(LocalFolderTab.SONGS)
                                         else -> LocalFolderTab.BASIC
                                     },
                                     playlists = if (isDevice) offlinePlaylistGroups else emptyList(),
@@ -5092,7 +5099,7 @@ private fun BitChordApp(
                                 // with the app's other frosted overlays further
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
-                                if (isLocalDetail && detail.browseId == "local:downloads") {
+                                if (isLocalDetail && detail.browseId == "local:downloads" && !AppSettings.separateLocalFolders.value) {
                                     IconButton(onClick = { folderFilterOpen = true }) {
                                         Icon(
                                             Icons.Rounded.FilterList,
@@ -7424,7 +7431,7 @@ private fun BitChordApp(
                     hazeState = hazeState,
                     sort = folderSortOf(menuFolder),
                     viewType = viewType,
-                    downloads = downloadsFolder,
+                    downloads = downloadsFolder && !AppSettings.filterLocalMusic.value,
                     onSort = { option ->
                         if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
                         else AppSettings.setLocalMusicSort(option)

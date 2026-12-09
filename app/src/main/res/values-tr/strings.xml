@@ -2721,4 +2721,11 @@
     <string name="filter_cached">Önbellekte</string>
     <string name="filter_local">Bu cihazda</string>
     <string name="keep_updated">Güncel tut</string>
+    <string name="copy_crash_report">Son çökme raporunu kopyala</string>
+    <string name="copy_crash_report_subtitle">Uygulamanın en son nasıl kapandığını geliştiriciye göndermek için kopyalar.</string>
+    <string name="crash_report_copied">Çökme raporu kopyalandı</string>
+    <string name="separate_local_folders">Yerel müzik klasörlerini ayır</string>
+    <string name="separate_local_folders_subtitle">Yerel müzik ve önbellekteki şarkılar Kitaplık\'ta yeniden ayrı klasörler olur, İndirilenler yalnızca indirilenleri içerir.</string>
+    <string name="filter_local_music">Yerel müziği filtrele</string>
+    <string name="filter_local_music_subtitle">İndirilenler, önbellekteki şarkılar ve yerel müzikte Şarkılar / Sanatçılar / Albümler seçicisini, ızgarayı ve ek filtreleri geri getirir.</string>
 </resources>

@@ -2759,4 +2759,11 @@
     <string name="filter_cached">キャッシュ済み</string>
     <string name="filter_local">このデバイス内</string>
     <string name="keep_updated">最新の状態を保つ</string>
+    <string name="copy_crash_report">最後のクラッシュレポートをコピー</string>
+    <string name="copy_crash_report_subtitle">アプリが最後にどのように終了したかをコピーします。開発者への送信用です。</string>
+    <string name="crash_report_copied">クラッシュレポートをコピーしました</string>
+    <string name="separate_local_folders">ローカル音楽のフォルダを分ける</string>
+    <string name="separate_local_folders_subtitle">ローカル音楽とキャッシュした曲がライブラリで再び別のフォルダになり、ダウンロードにはダウンロードしたものだけが入ります。</string>
+    <string name="filter_local_music">ローカル音楽をフィルター</string>
+    <string name="filter_local_music_subtitle">ダウンロード、キャッシュした曲、ローカル音楽に、曲 / アーティスト / アルバムの切り替え、グリッド、追加フィルターを戻します。</string>
 </resources>
