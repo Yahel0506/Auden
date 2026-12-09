@@ -1676,6 +1676,13 @@ object AudioCache {
         val power = context.getSystemService(android.os.PowerManager::class.java) ?: return false
         if (power.isPowerSaveMode) return false
         if (android.os.Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_LIGHT) return false
+        // Resolving a song runs YouTube's player script, which is real work for the processor: kept songs are fetched while the
+        // phone is charging or nearly full, never on a battery that is running down.
+        val battery = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 100) * 100 / it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) } ?: 100
+        val status = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL
+        if (!charging && level < 80) return false
         return true
     }
 

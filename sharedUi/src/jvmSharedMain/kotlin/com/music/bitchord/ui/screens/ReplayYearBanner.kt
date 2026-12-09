@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -121,13 +122,14 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
         // swelling to its thickest at the middle, as light does along the edge of a lens; a fainter one comes the other
         // way round. The thickness is made of three rings of rising width, each shown over a shorter stretch.
         Box(
-            Modifier.matchParentSize().drawWithContent {
-                drawContent()
+            Modifier.matchParentSize().drawWithCache {
+                // Made once per size, not once per frame: a path made anew each frame is a clip mask rasterised on the
+                // CPU each frame (five of them), where the same path is rasterised once and reused.
                 val radius = 26.dp.toPx()
                 val reach = size.width + size.height
-                val turn = angle.value
-                for ((width, span, strength, lead) in RIM_ARCS) {
-                    val stroke = width.toPx()
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val rings = RIM_ARCS.map { arc ->
+                    val stroke = arc.width.toPx()
                     val outer = RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))
                     val inner = RoundRect(stroke, stroke, size.width - stroke, size.height - stroke, CornerRadius((radius - stroke).coerceAtLeast(0f)))
                     val ring = Path().apply {
@@ -135,20 +137,28 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
                         addRoundRect(outer)
                         addRoundRect(inner)
                     }
-                    clipPath(ring) {
-                        rotate(turn * lead, pivot = center) {
-                            drawRect(
-                                brush = Brush.sweepGradient(
-                                    0.00f to Color.Transparent,
-                                    (0.25f - span / 2) to Color.Transparent,
-                                    0.25f to Color.White.copy(alpha = strength),
-                                    (0.25f + span / 2) to Color.Transparent,
-                                    1.00f to Color.Transparent,
-                                    center = center,
-                                ),
-                                topLeft = Offset(center.x - reach, center.y - reach),
-                                size = Size(reach * 2, reach * 2),
-                            )
+                    val brush = Brush.sweepGradient(
+                        0.00f to Color.Transparent,
+                        (0.25f - arc.span / 2) to Color.Transparent,
+                        0.25f to Color.White.copy(alpha = arc.strength),
+                        (0.25f + arc.span / 2) to Color.Transparent,
+                        1.00f to Color.Transparent,
+                        center = center,
+                    )
+                    Triple(ring, brush, arc.lead)
+                }
+                onDrawWithContent {
+                    drawContent()
+                    val turn = angle.value
+                    for ((ring, brush, lead) in rings) {
+                        clipPath(ring) {
+                            rotate(turn * lead, pivot = center) {
+                                drawRect(
+                                    brush = brush,
+                                    topLeft = Offset(center.x - reach, center.y - reach),
+                                    size = Size(reach * 2, reach * 2),
+                                )
+                            }
                         }
                     }
                 }
