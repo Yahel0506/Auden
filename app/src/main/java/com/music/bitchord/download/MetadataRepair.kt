@@ -330,6 +330,49 @@ object MetadataRepair {
         }
 
     /**
+     * The cover of a downloaded song, taken from its own file: the picture its tags carry, or, for a container whose
+     * cover the platform's reader cannot see, the copy kept beside it when it was downloaded.
+     *
+     * A file with no cover at all gets one only when [allowWeb] says there is a connection to fetch it over: the cover
+     * is looked for on the web, written into the file's tags (nothing else of it changes) and returned. Null for a song
+     * that is not a download of this app, or that has no cover and could not be given one.
+     */
+    suspend fun coverOf(context: Context, song: Song, allowWeb: Boolean): ByteArray? = withContext(Dispatchers.IO) {
+        val saved = Downloads.savedMetadata.value[song.videoId] ?: return@withContext null
+        val uri = Downloads.savedUri(context, song.videoId) ?: return@withContext null
+        val before = readTags(context, uri)
+        before?.picture?.let { return@withContext it }
+        // The reader cannot see a WebM/Opus attachment; the sidecar written with the download is that same picture.
+        saved.thumbnailUrl?.takeIf { it.startsWith("file:") }?.let { sidecar ->
+            runCatching { java.io.File(java.net.URI(sidecar)).takeIf { it.isFile }?.readBytes() }.getOrNull()
+                ?.takeIf { it.isNotEmpty() && decodes(it) }?.let { return@withContext it }
+        }
+        if (!allowWeb || before == null) return@withContext null
+        val name = DownloadStore.relativeName(context, uri) ?: uri.lastPathSegment.orEmpty()
+        val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val urls = listOfNotNull(song.thumbnailUrl, saved.thumbnailUrl).filter { it.startsWith("http") }
+        val cover = coverFor(song.videoId, urls) ?: return@withContext null
+        if (MediaTagger.carriesTags(extension)) {
+            val track = song.copy(
+                title = before.title?.takeIf { it.isNotBlank() } ?: song.title.ifBlank { saved.title },
+                artist = before.artist?.takeIf { it.isNotBlank() } ?: song.artist.ifBlank { saved.artist },
+                albumName = before.album?.takeIf { it.isNotBlank() } ?: song.albumName ?: saved.albumName,
+            )
+            val wrote = MediaTagger.embed(
+                context = context,
+                uri = uri,
+                track = track,
+                extension = extension,
+                lyrics = lyricsFor(context, song, uri, true),
+                artwork = cover,
+                extras = extrasFor(song, before, true),
+            )
+            if (wrote && coverUnreadable(extension)) markCover(context, uri)
+        }
+        cover.bytes
+    }
+
+    /**
      * Rewrites the tags of a device file to those of the song its accepted
      * suggestion points at: title, artist and album replace what the file said,
      * and a cover is added where it has none. Unlike [repairSong] this does

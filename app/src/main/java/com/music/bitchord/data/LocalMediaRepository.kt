@@ -550,7 +550,7 @@ object LocalMediaRepository {
                 // MediaStore doesn't index. Media3 reads it for the notification,
                 // and only this makes the player show it too (#1352).
                 if (scanned?.artworkUrl == null) {
-                    embeddedArt = cachedEmbeddedArt(File(context.cacheDir, EMBEDDED_ART_DIR), uriStr, retriever.embeddedPicture)
+                    embeddedArt = cachedEmbeddedArt(File(context.filesDir, EMBEDDED_ART_DIR), uriStr, retriever.embeddedPicture)
                 }
             } finally {
                 retriever.release()
