@@ -34,7 +34,7 @@ import kotlin.random.Random
 /**
  * The lists Auden makes for the listener each day, from what they play: **In loop** (the thirty songs they repeat
  * most), a **genre mix** of only artists they already play, **new music** along their lines, and **because you like**
- * a song they play over and over. Each is a real list — its songs are kept and its page opens like a playlist's —
+ * a song they play over and over. 
  * and each is made again once a day, or the first time it can be (offline, a list that needs YouTube Music waits).
  *
  * What is played is the device's own record ([ListeningStats]); YouTube Music's radio is only asked, as nobody, for
@@ -50,6 +50,10 @@ object GeneratedMixes {
 
     /** Fewer songs than this and the list is not worth showing. */
     private const val MIN_SONGS = 6
+    private const val TOP_ARTISTS = 40
+    private const val SAME_GENRE_OVERLAP = 0.7
+    private const val ARTISTS_POOL = 14
+    private const val ARTISTS_IN_MIX = 6
     private const val LIKES_SIZE = 50
     private const val REDISCOVER_AFTER_DAYS = 45L
     private const val DAY_MS = 86_400_000L
@@ -79,6 +83,23 @@ object GeneratedMixes {
         TopPickKind.IN_LOOP, TopPickKind.NEW_FOR_YOU, TopPickKind.LIKES_MIX, TopPickKind.BECAUSE_YOU_LIKE,
         TopPickKind.GENRE_MIX, TopPickKind.DEEP_CUTS, TopPickKind.REDISCOVER, TopPickKind.ONE_YEAR_AGO,
     )
+
+    /** Each list's place, by the id of the list in it. */
+    private val GENRE_SLOTS = listOf("genre")
+    private val slots = listOf("loop", "new", "likes", "because") + GENRE_SLOTS + listOf("deep", "rediscover", "year")
+
+    private fun kindOf(slot: String): TopPickKind = when {
+        slot.startsWith("genre") -> TopPickKind.GENRE_MIX
+        else -> when (slot) {
+            "loop" -> TopPickKind.IN_LOOP
+            "new" -> TopPickKind.NEW_FOR_YOU
+            "likes" -> TopPickKind.LIKES_MIX
+            "because" -> TopPickKind.BECAUSE_YOU_LIKE
+            "deep" -> TopPickKind.DEEP_CUTS
+            "rediscover" -> TopPickKind.REDISCOVER
+            else -> TopPickKind.ONE_YEAR_AGO
+        }
+    }
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -116,31 +137,32 @@ object GeneratedMixes {
         val stored = withContext(Dispatchers.IO) { read(file) }
         if (_mixes.value.isEmpty() && stored.isNotEmpty()) _mixes.value = stored
         withContext(Dispatchers.IO) { loadStaged(app) }
-        val current = _mixes.value.associateBy { it.kind }
-        val promoted = HashMap<TopPickKind, Mix>()
-        val wanted = mutableListOf<TopPickKind>()
-        for (kind in order) {
-            val cur = current[kind]
+        val current = _mixes.value.associateBy { it.id }
+        val promoted = HashMap<String, Mix>()
+        val wanted = mutableListOf<String>()
+        for (slot in slots) {
+            val kind = kindOf(slot)
+            val cur = current[slot]
             val stamp = if (kind == TopPickKind.IN_LOOP) slot else today
             if (!force && cur?.day == stamp) continue
-            val next = if (force) null else synchronized(stagedLock) { staged[kind] }
+            val next = if (force) null else synchronized(stagedLock) { staged[slot] }
             when {
                 // A year-ago list is about its own date: one staged for another day is not used.
                 next != null && !(kind == TopPickKind.ONE_YEAR_AGO && next.mix.day != today) &&
                     (cur == null || AppMixCoverVideos.isReady(kind, next.mix.images, next.mix.title) || tooOld(cur, now)) -> {
-                    promoted[kind] = next.mix.copy(day = stamp)
-                    synchronized(stagedLock) { staged.remove(kind) }
+                    promoted[slot] = next.mix.copy(day = stamp)
+                    synchronized(stagedLock) { staged.remove(slot) }
                 }
                 // Not ready yet, and what is on screen is recent enough: it stays until the next one is.
                 cur != null && !force && !tooOld(cur, now) -> Unit
-                else -> wanted += kind
+                else -> wanted += slot
             }
         }
         val built = if (wanted.isEmpty()) emptyMap() else runCatching { build(app, today, slot, wanted) }
             .onFailure { Log.w("GeneratedMixes", "could not build: ${it.message}") }
             .getOrDefault(emptyList())
-            .associateBy { it.kind }
-        val merged = order.mapNotNull { promoted[it] ?: built[it] ?: current[it] }
+            .associateBy { it.id }
+        val merged = slots.mapNotNull { promoted[it] ?: built[it] ?: current[it] }
         if (promoted.isNotEmpty()) withContext(Dispatchers.IO) { saveStaged(app) }
         if (merged != _mixes.value) {
             _mixes.value = merged
@@ -163,7 +185,7 @@ object GeneratedMixes {
     private class Staged(val mix: Mix, val builtAt: Long, val plays: Int)
 
     private val stagedLock = Any()
-    private val staged = HashMap<TopPickKind, Staged>()
+    private val staged = HashMap<String, Staged>()
     private var stagedLoaded = false
     private val stageMutex = Mutex()
     private const val STAGE_REFRESH_MS = 3L * 3_600_000L
@@ -181,16 +203,16 @@ object GeneratedMixes {
             withContext(Dispatchers.IO) { loadStaged(app) }
             val now = LocalDateTime.now()
             val plays = withContext(Dispatchers.IO) { ListeningStats.heardTracks().sumOf { it.plays } }
-            val wanted = order.filter { kind ->
-                val s = synchronized(stagedLock) { staged[kind] }
-                s == null || (kind != TopPickKind.IN_LOOP && System.currentTimeMillis() - s.builtAt > STAGE_REFRESH_MS && plays > s.plays)
+            val wanted = slots.filter { slot ->
+                val s = synchronized(stagedLock) { staged[slot] }
+                s == null || (kindOf(slot) != TopPickKind.IN_LOOP && System.currentTimeMillis() - s.builtAt > STAGE_REFRESH_MS && plays > s.plays)
             }
             if (wanted.isNotEmpty()) {
                 val built = runCatching { build(app, now.toLocalDate().plusDays(1).toString(), slotOf(now.plusHours(1)), wanted) }
                     .onFailure { Log.w("GeneratedMixes", "could not stage: ${it.message}") }
                     .getOrDefault(emptyList())
                 val at = System.currentTimeMillis()
-                synchronized(stagedLock) { built.forEach { staged[it.kind] = Staged(it, at, plays) } }
+                synchronized(stagedLock) { built.forEach { staged[it.id] = Staged(it, at, plays) } }
                 withContext(Dispatchers.IO) { saveStaged(app) }
             }
             synchronized(stagedLock) { staged.values.map { it.mix } }.forEach { AppMixCoverVideos.prefilm(it.kind, it.images, it.title) }
@@ -216,7 +238,7 @@ object GeneratedMixes {
             val file = File(app.filesDir, NEXT_FILE)
             if (!file.exists()) return
             val list = json.decodeFromString<List<StoredStaged>>(file.readText())
-            synchronized(stagedLock) { list.forEach { staged[it.mix.kind] = Staged(fromStored(it.mix), it.builtAt, it.plays) } }
+            synchronized(stagedLock) { list.forEach { staged[it.mix.id] = Staged(fromStored(it.mix), it.builtAt, it.plays) } }
         }
     }
 
@@ -233,7 +255,8 @@ object GeneratedMixes {
     /** Offline mode's own setting: the lists are made of songs that can be played with no connection, and of nothing else. */
     private fun offlineOnly(): Boolean = dev.auden.offline.OfflineMode.isOffline && com.music.bitchord.data.settings.AppSettings.offlineTopPicks.value
 
-    private suspend fun build(app: Context, today: String, slot: String, wanted: List<TopPickKind>): List<Mix> = withContext(Dispatchers.IO) {
+    private suspend fun build(app: Context, today: String, slot: String, wantedSlots: List<String>): List<Mix> = withContext(Dispatchers.IO) {
+        val wanted = wantedSlots.map(::kindOf).toSet()
         val onlyHere = offlineOnly()
         val here = if (onlyHere) runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet()) else emptySet()
         val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 && (!onlyHere || it.id in here) }
@@ -251,7 +274,9 @@ object GeneratedMixes {
         if (TopPickKind.ONE_YEAR_AGO in wanted) oneYearAgo(heard, today)?.let(out::add)
         if (TopPickKind.GENRE_MIX in wanted) {
             val tagged = runCatching { AudenDb.get(app).tracks().all() }.getOrDefault(emptyList())
-            genreMix(app, tagged, heard, daySeed, today)?.let(out::add)
+            val made = genreMixes(app, tagged, heard, here.takeIf { onlyHere }, daySeed, today)
+            // The ids the mixes go under are the genre slots that are due, in order.
+            wantedSlots.filter { kindOf(it) == TopPickKind.GENRE_MIX }.forEachIndexed { i, id -> made.getOrNull(i)?.let { out += it.copy(id = id) } }
         }
         // These ask YouTube Music, as nobody, for songs like the ones the listener plays; the seeds are streamed songs.
         val seeds = ranked.filter { isStream(it.id) && it.plays >= 2 }.take(8)
@@ -280,16 +305,52 @@ object GeneratedMixes {
         return Mix("loop", TopPickKind.IN_LOOP, "", "", covers(songs), songs, slot)
     }
 
-    private suspend fun genreMix(app: Context, tagged: List<dev.auden.library.db.TrackEntity>, heard: List<TrackEntry>, daySeed: Long, today: String): Mix? {
-        val byArtist = heard.groupBy { it.artist.trim() }.filterKeys { it.isNotBlank() }
-        val top = byArtist.entries.sortedByDescending { (_, tracks) -> tracks.sumOf { it.plays } }.take(16)
+    /** One song of a library, and how often it has been played. */
+    private class Cand(val song: Song, var plays: Int)
+
+    private fun primaryArtist(credit: String): String =
+        com.music.bitchord.data.ArtistSplitter.split(credit).firstOrNull() ?: credit.trim()
+
+    /**
+     * Every song the listener has with an artist, by artist: what they have played, and also what they have only kept —
+     * the likes, the playlists, the downloads — since a genre the listener has a lot of music in is theirs whether or not
+     * it is what they put on lately. [here] limits it to what plays with no connection.
+     */
+    private suspend fun libraryByArtist(app: Context, heard: List<TrackEntry>, here: Set<String>?): Map<String, Map<String, Cand>> {
+        val byArtist = HashMap<String, LinkedHashMap<String, Cand>>()
+        fun add(song: Song, plays: Int) {
+            if (song.title.isBlank() || song.videoId.isBlank()) return
+            if (here != null && song.videoId !in here && song.localUri == null) return
+            val artist = primaryArtist(song.artist)
+            if (artist.isBlank() || artist.startsWith("<unknown", ignoreCase = true)) return
+            val bucket = byArtist.getOrPut(artist) { LinkedHashMap() }
+            val own = bucket[song.videoId]
+            if (own == null) bucket[song.videoId] = Cand(song, plays) else own.plays = maxOf(own.plays, plays)
+        }
+        heard.forEach { add(toSong(it), it.plays) }
+        OfflinePlaylists.playlists.value.firstOrNull { it.isLiked }?.songs.orEmpty().forEach { add(it, 0) }
+        dev.auden.library.LocalPlaylists.playlists.value.forEach { list -> list.songs.forEach { add(it, 0) } }
+        runCatching { com.music.bitchord.download.Downloads.getDownloadedSongs(app) }.getOrDefault(emptyList()).forEach { add(it, 0) }
+        return byArtist
+    }
+
+    /** How much of the listener's library an artist is: the songs kept, and what was played of them counted for a part. */
+    private fun presence(songs: Map<String, Cand>): Double = songs.size + 0.25 * songs.values.sumOf { it.plays }
+
+    /**
+     * The day's genre mix (one per [GENRE_SLOTS] slot, each of another genre), from the artists the listener has the most of — whether they play
+     * them most or only keep them. The genres come from the whole library, not from the few most played.
+     */
+    private suspend fun genreMixes(app: Context, tagged: List<dev.auden.library.db.TrackEntity>, heard: List<TrackEntry>, here: Set<String>?, daySeed: Long, today: String): List<Mix> {
+        val library = libraryByArtist(app, heard, here)
+        val top = library.entries.sortedByDescending { presence(it.value) }.take(TOP_ARTISTS)
         // Genres from Last.fm when this build has its key, and from the tags of files in the library besides.
-        val library = tagged.filter { !it.genre.isNullOrBlank() }.groupBy({ it.artist.trim().lowercase(Locale.ROOT) }, { it.genre!!.lowercase(Locale.ROOT) })
+        val tags = tagged.filter { !it.genre.isNullOrBlank() }.groupBy({ primaryArtist(it.artist).lowercase(Locale.ROOT) }, { it.genre!!.lowercase(Locale.ROOT) })
         seedAppleGenres(app)
         val genresOf = top.associate { (artist, _) ->
             ArtistFacts.fetchForDj(artist)
             val lastFm = ArtistFacts.genresForDj(artist)
-            val files = library[artist.lowercase(Locale.ROOT)].orEmpty()
+            val files = tags[artist.lowercase(Locale.ROOT)].orEmpty()
             // Apple's catalogue files every artist under one main genre, with no key: what groups them when neither
             // Last.fm (a key this build may not have) nor the files' own tags say anything.
             val apple = if (lastFm.isEmpty() && files.isEmpty()) listOfNotNull(AppleArtistGenres.genreOf(artist)) else emptyList()
@@ -298,28 +359,76 @@ object GeneratedMixes {
         }
         saveAppleGenres(app)
         val weight = HashMap<String, Int>()
-        val members = HashMap<String, MutableList<String>>()
-        top.forEach { (artist, tracks) ->
-            val plays = tracks.sumOf { it.plays }
+        val members = LinkedHashMap<String, MutableList<String>>()
+        top.forEach { (artist, songs) ->
+            val share = presence(songs).toInt().coerceAtLeast(1)
             genresOf[artist].orEmpty().forEach { genre ->
-                weight[genre] = (weight[genre] ?: 0) + plays
+                weight[genre] = (weight[genre] ?: 0) + share
                 members.getOrPut(genre) { mutableListOf() } += artist
             }
         }
-        val genres = weight.entries.filter { (genre, _) -> members[genre].orEmpty().size >= 2 }.sortedByDescending { it.value }
-        if (genres.isEmpty()) return null
-        val genre = genres[(daySeed % minOf(3, genres.size)).toInt()].key
-        val artists = members.getValue(genre).take(6)
-        // Only these artists, their most played first, one song from each in turn.
-        val queues = artists.map { artist -> byArtist.getValue(artist).sortedByDescending { it.plays }.toMutableList() }
-        val picked = mutableListOf<TrackEntry>()
-        while (picked.size < SIZE && queues.any { it.isNotEmpty() }) queues.forEach { q -> if (q.isNotEmpty() && picked.size < SIZE) picked += q.removeAt(0) }
-        if (picked.size < MIN_SONGS) return null
-        val songs = picked.map(::toSong)
-        // Three portraits first — the cover's strips — then sleeves for when an artist has no photograph.
-        val faces = artists.mapNotNull { ArtistFacts.imageFor(it).artworkAt(COVER_PX) }.distinct().take(3).let { it + covers(songs, 3 - it.size + 1) }
-        val title = genre.split(' ', '-').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
-        return Mix("genre", TopPickKind.GENRE_MIX, title, artists.take(3).joinToString(", "), faces.distinct().take(4), songs, today)
+        val rng = rngFor(daySeed)
+        val out = mutableListOf<Mix>()
+        for (genre in chooseGenres(weight, members, rng)) {
+            if (out.size >= GENRE_SLOTS.size) break
+            val artists = chooseArtists(members.getValue(genre), rng)
+            // Only these artists, one song from each in turn: a few of an artist's best, in a different order each day.
+            val queues = artists.map { artist ->
+                val own = library.getValue(artist).values.sortedByDescending { it.plays }
+                (own.take(6).shuffled(Random(rng.nextLong())) + own.drop(6)).toMutableList()
+            }
+            val picked = mutableListOf<Song>()
+            while (picked.size < SIZE && queues.any { it.isNotEmpty() }) queues.forEach { q -> if (q.isNotEmpty() && picked.size < SIZE) picked += q.removeAt(0).song }
+            if (picked.size < MIN_SONGS) continue
+            // Three portraits first — the cover's strips — then sleeves for when an artist has no photograph.
+            val faces = artists.mapNotNull { ArtistFacts.imageFor(it).artworkAt(COVER_PX) }.distinct().take(3).let { it + covers(picked, 3 - it.size + 1) }
+            val title = genre.split(' ', '-').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
+            out += Mix("genre", TopPickKind.GENRE_MIX, title, artists.take(3).joinToString(", "), faces.distinct().take(4), picked, today)
+        }
+        return out
+    }
+
+    /**
+     * A generator for the day's choices. A day's seed is the hash of its date, one more than yesterday's, and
+     * [java.util.Random] seeded with neighbouring numbers answers its first draws nearly the same: the seed is scrambled first.
+     */
+    internal fun rngFor(seed: Long): java.util.Random {
+        var z = seed + -0x61c8864680b583ebL
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return java.util.Random(z xor (z ushr 31))
+    }
+
+    /**
+     * The genres of the library in the order today's mixes are made of them: every genre with at least two artists, each
+     * sound once (genres that are the same listening under another name — "rock", "alternative", "alternative rock" over the
+     * same artists — count as one), drawn at random with a weight that grows with how much music the listener has in
+     * it, but only as its square root: a genre of a few artists comes up on its own days and is not shut out by the one
+     * the listener plays most.
+     */
+    internal fun chooseGenres(weight: Map<String, Int>, members: Map<String, List<String>>, rng: java.util.Random): List<String> {
+        val ranked = weight.entries.filter { (genre, _) -> members[genre].orEmpty().size >= 2 }.sortedByDescending { it.value }
+        val distinct = mutableListOf<String>()
+        for ((genre, _) in ranked) {
+            val mine = members.getValue(genre).toSet()
+            val same = distinct.any { other ->
+                val theirs = members.getValue(other).toSet()
+                (mine intersect theirs).size.toDouble() / minOf(mine.size, theirs.size) >= SAME_GENRE_OVERLAP
+            }
+            if (!same) distinct += genre
+        }
+        // Few separate genres: whatever the listener has, in its own variants, rather than one forever.
+        val pool = if (distinct.size >= 3) distinct else ranked.map { it.key }
+        // Weighted draw without replacement: the smallest of -ln(u)/w comes first.
+        return pool.sortedBy { genre -> -Math.log(1.0 - rng.nextDouble()) / Math.sqrt(weight.getValue(genre).toDouble().coerceAtLeast(1.0)) }
+    }
+
+    /** Up to six of a genre's artists: the one played most always, the rest drawn from the others so the faces change from day to day. */
+    internal fun chooseArtists(inGenre: List<String>, rng: java.util.Random): List<String> {
+        val pool = inGenre.distinct().take(ARTISTS_POOL)
+        if (pool.size <= ARTISTS_IN_MIX) return pool
+        val rest = pool.drop(1).toMutableList().also { java.util.Collections.shuffle(it, rng) }
+        return listOf(pool.first()) + rest.take(ARTISTS_IN_MIX - 1)
     }
 
     private suspend fun because(seed: TrackEntry, today: String): Mix? {
