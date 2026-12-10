@@ -96,8 +96,14 @@ object OfflineSearch {
      * them (see [ArtistPhotoStore]) where there is one. Each opens its page from the folder it was found in.
      */
     suspend fun artistCards(context: Context): List<ShelfItem> {
+        val all = entries(context)
+        // Off the main thread, which is where the Library asks from: splitting and sorting every song is real work.
+        return withContext(Dispatchers.Default) { artistCardsOf(all) }
+    }
+
+    private fun artistCardsOf(all: List<Entry>): List<ShelfItem> {
         val found = LinkedHashMap<String, Pair<String, Entry>>()
-        for (entry in entries(context)) {
+        for (entry in all) {
             for (name in ArtistSplitter.split(entry.song.artist).ifEmpty { listOf(entry.song.artist) }) {
                 val key = fold(name)
                 if (key.isBlank() || key.startsWith("<unknown") || key == "unknown artist") continue
@@ -113,13 +119,18 @@ object OfflineSearch {
                 browseId = LocalGroups.artistPageId(entry.where.folder, name),
                 isArtist = true,
             )
-        }.sortedBy { fold(it.title) }
+        }.sortedByFolded()
     }
 
     /** The albums of everything that can be played with no connection, as the Library's cards. */
     suspend fun albumCards(context: Context): List<ShelfItem> {
+        val all = entries(context)
+        return withContext(Dispatchers.Default) { albumCardsOf(all) }
+    }
+
+    private fun albumCardsOf(all: List<Entry>): List<ShelfItem> {
         val found = LinkedHashMap<String, Triple<String, Entry, List<Entry>>>()
-        val byAlbum = entries(context).filter { it.album.isNotBlank() }.groupBy { fold(it.song.albumName.orEmpty()) }
+        val byAlbum = all.filter { it.album.isNotBlank() }.groupBy { fold(it.song.albumName.orEmpty()) }
         for ((key, group) in byAlbum) {
             val lead = group.first()
             found[key] = Triple(lead.song.albumName.orEmpty().trim(), lead, group)
@@ -132,7 +143,7 @@ object OfflineSearch {
                 videoId = null,
                 browseId = LocalGroups.albumPageId(lead.where.folder, name),
             )
-        }.sortedBy { fold(it.title) }
+        }.sortedByFolded()
     }
 
     /** Forgets what was read, for the next search to read the device again. */
@@ -325,9 +336,18 @@ object OfflineSearch {
     // ---- Words ------------------------------------------------------------------------------------------------------
 
     /** Lower case and without accents, so "Cafe" finds "Café". */
+    /** Sorted by title with each title folded once, not at every comparison. */
+    private fun List<ShelfItem>.sortedByFolded(): List<ShelfItem> =
+        map { fold(it.title) to it }.sortedBy { it.first }.map { it.second }
+
+    // Built once: fold runs for every song of the device, and compiling these on each call made a Library of a few
+    // thousand songs a stall of its own, offline, where the artists and albums are read from the device's music.
+    private val MARKS = Regex("\\p{Mn}+")
+    private val SPACES = Regex("\\s+")
+
     private fun fold(text: String): String =
         Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(MARKS, "")
+            .replace(SPACES, " ")
             .trim()
 }

@@ -1167,13 +1167,18 @@ private fun BitChordApp(
     }
     // Offline, a list keeps every one of its songs: those with nothing to play here stand dark and blocked (see [LocalOfflineBlocked]).
     val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { it }
-    val offlineBlocked = remember(hideStreaming, hereIds) {
+    val offlineBlocked = remember(hideStreaming, hereIds, savedForHere.size) {
+        val contentHere = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         if (!hideStreaming) null
         else com.music.bitchord.ui.components.OfflineBlocked(
             song = { !dev.auden.offline.OfflineSearch.isHere(it, hereIds) },
             item = { item ->
                 if (item.videoId != null) !(item.localUri != null || item.videoId in hereIds)
-                else !dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds)
+                else {
+                    // Asked by every card at each composition, and a list is searched song by song: answered once per list.
+                    val key = item.browseId.orEmpty()
+                    contentHere.getOrPut(key) { dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds) }.not()
+                }
             },
         )
     }
