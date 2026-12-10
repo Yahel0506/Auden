@@ -88,13 +88,13 @@ class PhraseBarAutomixTest {
     }
 
     @Test
-    fun aSlowerIncomingSongIsStillSpedUpToMatchUnderPhraseMode() {
+    fun aSlowerIncomingSongKeepsItsSpeedUnderPhraseModeAndTheOutgoingOneComesPartWayDown() {
         val current = track("a", 120.0, "C major", vocal = 0.1)
         val next = track("b", 111.0, "C major", vocal = 0.1)
         val plan = plan(current, next, PHRASE_BARS_SHORT)
         assertEquals(TransitionStyle.DJ_BLEND, plan.transitionStyle)
-        assertEquals(120.0 / 111.0, plan.incomingPlaybackRate, 1e-3)
-        assertEquals(1.0, plan.outgoingPlaybackRate, "an audible deck must never change speed")
+        assertEquals(1.0, plan.incomingPlaybackRate, "the incoming song never changes speed")
+        assertEquals(111.0 / 120.0 + (1 - 111.0 / 120.0) / 2, plan.outgoingPlaybackRate, 2e-3)
     }
 
     @Test

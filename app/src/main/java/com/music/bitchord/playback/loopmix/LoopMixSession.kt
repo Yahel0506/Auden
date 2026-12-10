@@ -224,13 +224,13 @@ class LoopMixSession private constructor(
                 ),
             )
 
-            // Gains: the outgoing deck takes over from its song, the incoming loop
-            // rises over the entry and the ramp, the outgoing one falls away.
+            // Gains: the outgoing deck takes over from its song and rides the tempo to the incoming one's alone; the
+            // incoming loop then rises at its own tempo while the outgoing one falls away.
             val h = LoopMix.HANDOVER_SEC
-            // The outgoing deck's gain: held through the entry, easing to 0.6 over the ramp and to nothing at the release.
+            // The outgoing deck's gain: held through the tempo ramp, easing to 0.6 as the incoming loop comes in and to nothing at the release.
             // Where it plays on into its song past the loop, it is faded out over just the stretch it was given (see
             // [LoopMix.Plan.outRunOnSec]) so a voice that follows is not heard.
-            var gainTimes = doubleArrayOf(-h, 0.0, clock.enterEnd, clock.rampEnd, clock.releaseAt)
+            var gainTimes = doubleArrayOf(-h, 0.0, clock.arriveAt, clock.enterEnd, clock.releaseAt)
             var gainValues = floatArrayOf(0f, 1f, 1f, 0.6f, 0f)
             if (plan.outPlaysOn && outReleaseBeat < clock.beats) {
                 val from = clock.beatTimes[outReleaseBeat]
@@ -266,10 +266,10 @@ class LoopMixSession private constructor(
             renderer.setEnvelope(LoopMixRenderer.OUT, LoopMixRenderer.KIND_GAIN, gainTimes, gainValues)
             renderer.setEnvelope(
                 LoopMixRenderer.IN, LoopMixRenderer.KIND_GAIN,
-                doubleArrayOf(0.0, clock.enterEnd, clock.rampEnd),
-                floatArrayOf(0f, 0.55f, 1f),
+                doubleArrayOf(0.0, clock.arriveAt, clock.enterEnd, clock.fullAt),
+                floatArrayOf(0f, 0f, 0.55f, 1f),
             )
-            // Bass: the incoming loop comes in without it; they swap over one bar mid-ramp.
+            // Bass: the incoming loop comes in without it; they swap over one bar once it is in.
             val swapFrom = clock.handoffAt - clock.swapBar / 2
             val swapTo = clock.handoffAt + clock.swapBar / 2
             val cut = LoopMix.BASS_CUT_DB.toFloat()
@@ -281,10 +281,10 @@ class LoopMixSession private constructor(
                 LoopMixRenderer.IN, LoopMixRenderer.KIND_LOW_DB,
                 doubleArrayOf(swapFrom, swapTo), floatArrayOf(cut, 0f),
             )
-            // The outgoing loop drains away through a rising high-pass once the tempo has arrived.
+            // The outgoing loop drains away through a rising high-pass once the incoming loop is at full level.
             renderer.setEnvelope(
                 LoopMixRenderer.OUT, LoopMixRenderer.KIND_HIGH_PASS_HZ,
-                doubleArrayOf(clock.rampEnd, clock.releaseAt),
+                doubleArrayOf(clock.fullAt, clock.releaseAt),
                 floatArrayOf(LoopMix.HIGH_PASS_FROM_HZ.toFloat(), LoopMix.HIGH_PASS_TO_HZ.toFloat()),
                 exponential = true,
             )

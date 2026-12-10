@@ -117,10 +117,11 @@ class LoopMixTest {
 
     @Test
     fun aWideTempoGapIsRampedFasterInFewerBarsNotGivenUpOnOrDraggedOut() {
-        // 104 -> 140 at 2.5 BPM a bar is a 15 bar ramp and 24 bars of the same loops: kept to 12, ramping 6 BPM a bar
-        val wide = assertNotNull(plan(analysis(104.0, 200.0), analysis(140.0, 180.0)))
+        // 104 -> 140 would take the outgoing song more than 12% off its own tempo: left to the blends
+        assertNull(plan(analysis(104.0, 200.0), analysis(140.0, 180.0)))
+        // 110 -> 122 (11%): a 5 bar ramp in the 12 bars the loops allow
+        val wide = assertNotNull(plan(analysis(110.0, 200.0), analysis(122.0, 180.0)))
         assertTrue(wide.totalBars <= LoopMix.MAX_TOTAL_BARS)
-        assertEquals(6, wide.rampBars)
         assertEquals(wide.totalBars, wide.enterBars + wide.rampBars + wide.exitBars)
         // 12 BPM apart is a short mix at the usual rate, and left at it
         val near = assertNotNull(plan(analysis(149.0, 200.0), analysis(137.0, 180.0)))
@@ -435,5 +436,20 @@ class LoopMixTest {
     @Test
     fun noMaskAndNoLyricsMeansNoLoop() {
         assertNull(plan(analysis(120.0, 200.0), analysis(120.0, 180.0), null, null))
+    }
+
+    @Test
+    fun theIncomingDeckRunsAtItsOwnTempoFromTheMomentItComesIn() {
+        val plan = assertNotNull(plan(analysis(120.0, 200.0), analysis(132.0, 180.0)))
+        val clock = LoopMix.Clock(plan)
+        // The tempo is all arrived before the incoming loop starts to rise, and never moves again.
+        for (k in clock.rampTo until clock.beats) assertEquals(plan.targetBpm, clock.tempo(k), 1e-9)
+        assertTrue(clock.arriveAt < clock.enterEnd && clock.enterEnd <= clock.fullAt && clock.fullAt <= clock.releaseAt)
+        // Between two beats of the mix the incoming deck covers one of its own beats in one beat's time: rate 1.
+        for (k in clock.rampTo until clock.beats) {
+            val deckSeconds = clock.beatTimes[k + 1] - clock.beatTimes[k]
+            val songSeconds = clock.inPositionAt(k + 1) - clock.inPositionAt(k)
+            assertEquals(1.0, songSeconds / deckSeconds, 1e-9)
+        }
     }
 }
