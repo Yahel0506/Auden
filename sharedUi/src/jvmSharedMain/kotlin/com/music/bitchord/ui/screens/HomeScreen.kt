@@ -79,6 +79,7 @@ import com.music.bitchord.ui.components.cardCoverSharedElement
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -448,6 +449,7 @@ private fun RecentTrackRow(
         isCurrent = isCurrent,
         isPlaying = isPlaying,
         isVideo = item.isVideo,
+        blocked = com.music.bitchord.ui.components.LocalOfflineBlocked.current?.item?.invoke(item) == true,
     )
 }
 
@@ -467,12 +469,16 @@ fun CompactTrackRow(
     isPlaying: Boolean = false,
     /** A music video: its thumbnail at 16:9 rather than squared off. */
     isVideo: Boolean = false,
+    /** Offline with nothing to play here: dark, and nothing happens on a tap. */
+    blocked: Boolean = false,
 ) {
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (blocked) 0.38f else 1f, label = "row availability")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress)
+            .alpha(dim)
+            .longPressMenuClickable(onClick = if (blocked) ({}) else onClick, onLongClick = if (blocked) null else onLongPress)
+            .contextClick(if (blocked) null else onLongPress)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -892,10 +898,13 @@ fun VideoShelfCard(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    val blocked = com.music.bitchord.ui.components.LocalOfflineBlocked.current?.item?.invoke(item) == true
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (blocked) 0.38f else 1f, label = "card availability")
     Column(
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .alpha(dim)
+            .longPressMenuClickable(onClick = if (blocked) ({}) else onClick, onLongClick = if (blocked) null else onLongPress)
+            .contextClick(if (blocked) null else onLongPress),
     ) {
         Box(
             modifier = Modifier
@@ -1063,8 +1072,11 @@ internal fun ShelfCard(
     // The list the player is on, marked where cards ask for it (the Library): its name in the accent, bars beside it.
     val onAir = LocalMarkNowPlaying.current && nowPlaying.matches(item.browseId)
     val coverToken = com.music.bitchord.ui.components.rememberCoverToken()
+    val blocked = com.music.bitchord.ui.components.LocalOfflineBlocked.current?.item?.invoke(item) == true
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (blocked) 0.38f else 1f, label = "card availability")
     Column(
         modifier = modifier
+            .alpha(dim)
             // The finger going down marks this card as the one a page may open from, a moment before the tap
             // completes, so its cover is already shared when the page starts to open.
             .pointerInput(coverToken) {
@@ -1075,11 +1087,13 @@ internal fun ShelfCard(
             }
             .longPressMenuClickable(
                 onClick = {
-                    // This card's cover is the one that travels to the page.
-                    item.browseId?.let { com.music.bitchord.ui.components.CoverTransitionTarget.key = com.music.bitchord.ui.components.cardCoverKey(it, coverSection) }
-                    onClick()
+                    if (!blocked) {
+                        // This card's cover is the one that travels to the page.
+                        item.browseId?.let { com.music.bitchord.ui.components.CoverTransitionTarget.key = com.music.bitchord.ui.components.cardCoverKey(it, coverSection) }
+                        onClick()
+                    }
                 },
-                onLongClick = onLongPress,
+                onLongClick = if (blocked) null else onLongPress,
             )
             .contextClick(onLongPress),
     ) {

@@ -74,6 +74,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
         com.music.bitchord.ui.screens.installMixGlass(com.music.bitchord.ui.components.AppMixGlass)
+        com.music.bitchord.data.LocalCovers.install(this)
         com.music.bitchord.ui.components.AppMixCoverVideos.install(this)
         com.music.bitchord.ui.screens.installMixCoverVideos(com.music.bitchord.ui.components.AppMixCoverVideos)
         // The shared data layer (lyrics, the YouTube Music client) logs to
@@ -340,6 +341,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // the header is attached per request instead. See WebDavCoilAuth.
             .components {
                 // First, so outermost: what the others could not fetch, it looks for among the sizes kept on disk.
+                // Outermost of all: a cover that is the picture of music kept on the phone is read from that picture.
+                add(com.music.bitchord.data.LocalCovers.Swap())
                 add(com.music.bitchord.data.CachedArtworkFallback())
                 add(WebDavCoilAuth())
                 // A larger YouTube cover than the video has 404s; this

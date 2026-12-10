@@ -64,14 +64,20 @@ object SpotifyMatches {
         data object Missing : CachedMatch
     }
 
-    /** The song for [track]: remembered if known, else searched for and remembered. Null when there is none. */
-    suspend fun resolve(context: Context, track: SpotifyTrack): Song? {
+    /**
+     * The song for [track]: remembered if known, else searched for and remembered. Null when there is none.
+     *
+     * A search that could not be made throws, and nothing is remembered: only a catalogue that was asked and had no
+     * such song is kept as a miss, so an outage never turns a whole library into "no match" for days. With
+     * [retryMissing] a remembered miss is searched for again (a transfer the listener asked for).
+     */
+    suspend fun resolve(context: Context, track: SpotifyTrack, retryMissing: Boolean = false): Song? {
         when (val known = cached(context, track.id)) {
             is CachedMatch.Found -> return known.song
-            CachedMatch.Missing -> return null
+            CachedMatch.Missing -> if (!retryMissing) return null
             null -> Unit
         }
-        val match = runCatching { SpotifyImporter.matchTrack(track) }.getOrNull()
+        val match = SpotifyImporter.findTrack(track).getOrThrow()
             ?.let { it.copy(thumbnailUrl = it.thumbnailUrl ?: track.imageUrl, spotifyId = track.id) }
         withContext(Dispatchers.IO) {
             dao(context).put(

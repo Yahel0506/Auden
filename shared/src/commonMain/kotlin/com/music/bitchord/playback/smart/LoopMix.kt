@@ -62,6 +62,9 @@ object LoopMix {
 
     /** The fastest the master tempo moves: past this a ramp is heard as a lurch, not a mix. */
     const val MAX_BPM_PER_BAR = 2.5
+
+    /** The most the outgoing song's tempo may move to meet the incoming one's, as a fraction of its own. */
+    const val MAX_OUTGOING_SHIFT = 0.12
     const val MIN_RAMP_BARS = 2
     const val MAX_RAMP_BARS = 24
 
@@ -274,6 +277,11 @@ object LoopMix {
         val fold = doubleArrayOf(1.0, 2.0, 0.5).minBy { abs(ln(inBpm / it / outBpm)) }
         val target = inBpm / fold
         val gap = abs(target - outBpm)
+        // The outgoing song is the one that moves, all the way to the incoming tempo: a pair further apart than it may
+        // be moved is left to the blends, which keep the incoming song as it is and move the outgoing one less.
+        if (gap / outBpm > MAX_OUTGOING_SHIFT) {
+            return null.also { why?.append("tempo gap ${outBpm.roundToInt()} -> ${inBpm.roundToInt()} is over ${(MAX_OUTGOING_SHIFT * 100).roundToInt()}% of the outgoing tempo") }
+        }
         // the incoming loop lets go only at its own loop boundary: the mix is whole incoming loops
         val inLoopOutBars = inPick.bars / fold
         val comfortableRamp = ceil(gap / MAX_BPM_PER_BAR).toInt().coerceIn(MIN_RAMP_BARS, MAX_RAMP_BARS)
@@ -625,8 +633,14 @@ object LoopMix {
         /** Beats of the mix proper, in outgoing beats; then the incoming song's settle. */
         val beats: Int = plan.totalBars * 4
         val settleBeats: Int = (SETTLE_BARS * 4 / plan.fold).roundToInt()
-        val rampFrom: Int = plan.enterBars * 4
-        val rampTo: Int = (plan.enterBars + plan.rampBars) * 4
+
+        /**
+         * The tempo moves first, with only the outgoing song to be heard; the incoming one comes in once it has arrived,
+         * at its own tempo, and keeps it. So the incoming song is never heard faster or slower than it is.
+         */
+        val rampFrom: Int = 0
+        val rampTo: Int = plan.rampBars * 4
+        val enterTo: Int = (plan.rampBars + plan.enterBars) * 4
 
         /** Master tempo during outgoing beat [k]. */
         fun tempo(k: Int): Double = when {
@@ -640,14 +654,20 @@ object LoopMix {
             for (k in 0 until beats + settleBeats) times[k + 1] = times[k] + 60 / tempo(k)
         }
 
-        val enterEnd: Double get() = beatTimes[rampFrom]
-        val rampEnd: Double get() = beatTimes[rampTo]
+        /** The tempo has arrived at the incoming song's own: the incoming loop starts to come in. */
+        val arriveAt: Double get() = beatTimes[rampTo]
 
-        /** Middle of the ramp: the app moves to the incoming song. */
-        val handoffAt: Double get() = beatTimes[(rampFrom + rampTo) / 2]
+        /** The incoming loop has come in. */
+        val enterEnd: Double get() = beatTimes[enterTo]
 
-        /** One bar at the tempo mid-ramp: how long the bass swap takes. */
-        val swapBar: Double get() = 4 * 60 / tempo((rampFrom + rampTo) / 2)
+        /** The incoming loop is at full level, after the bass swap. */
+        val fullAt: Double get() = beatTimes[min(enterTo + 2 * 4, beats)]
+
+        /** The bass swap: the app moves to the incoming song. */
+        val handoffAt: Double get() = enterEnd
+
+        /** One bar at the incoming tempo: how long the bass swap takes. */
+        val swapBar: Double get() = 4 * 60 / plan.targetBpm
 
         /** The incoming loop lets go; the outgoing one is silent. */
         val releaseAt: Double get() = beatTimes[beats]

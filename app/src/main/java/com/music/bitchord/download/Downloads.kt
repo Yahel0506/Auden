@@ -638,6 +638,7 @@ object Downloads {
     }
 
     private fun forget(videoId: String) {
+        com.music.bitchord.data.LocalCovers.forget(videoId)
         record(saved = { it - videoId }, meta = { it - videoId })
     }
 
@@ -1563,6 +1564,7 @@ object Downloads {
                 pending = null
                 writeFolderCover(context, name, cover)
                 remember(song, track, savedUri, route.downloadFormat, lyricsResult, artworkUri)
+                com.music.bitchord.data.LocalCovers.downloaded(track, artworkUri)
                 DownloadSession.done(id)
                 clear(id)
                 Log.d(TAG, "saved $name")

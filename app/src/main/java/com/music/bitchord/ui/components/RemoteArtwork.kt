@@ -2,6 +2,7 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,9 @@ import com.music.bitchord.data.remote.RemoteArtworkStore
 @Composable
 fun rememberRemoteArtworkUrl(song: Song?): String? {
     val context = LocalContext.current
+    // Music that plays with no connection shows the cover found in its own file, whatever address its row was given.
+    val coversVersion by com.music.bitchord.data.LocalCovers.version.collectAsState()
+    val own = remember(song?.videoId, song?.thumbnailUrl, coversVersion) { com.music.bitchord.data.LocalCovers.forSong(song) }
     val key = song?.let { it.videoId to it.thumbnailUrl }
     var resolved by remember(key) { mutableStateOf(song?.thumbnailUrl) }
     LaunchedEffect(key) {
@@ -39,5 +43,5 @@ fun rememberRemoteArtworkUrl(song: Song?): String? {
             resolved = RemoteArtworkStore.resolveArt(context, song)
         }
     }
-    return resolved
+    return own ?: resolved
 }

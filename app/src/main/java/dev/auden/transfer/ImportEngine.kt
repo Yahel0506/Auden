@@ -148,12 +148,16 @@ class ImportEngine(
         val unmatched = mutableListOf<UnmatchedTrack>()
         val hidden = if (honorHidden) library.hiddenLikes() else emptySet()
         var read = 0
+        var unsearched = 0
+        var unsearchedWhy: String? = null
         val failure = attempt {
             onProgress(ImportProgress(ImportStep.LIKES, ImportStage.READING, null, 0, 0))
             source.likedSongs { page ->
-                val (songs, missed) = playable(page, null) { done ->
+                val (songs, missed, _, errors, why) = playable(page, null) { done ->
                     onProgress(ImportProgress(ImportStep.LIKES, ImportStage.MATCHING, null, read + done, 0))
                 }
+                unsearched += errors
+                if (unsearchedWhy == null) unsearchedWhy = why
                 read += page.size
                 unmatched += missed
                 val wanted = songs.filter { it.videoId !in hidden }
@@ -166,7 +170,10 @@ class ImportEngine(
         return ImportReport(
             likes = tally,
             unmatched = unmatched,
-            failed = listOfNotNull(failure?.let { FailedItem(ImportStep.LIKES, null, it) }),
+            failed = listOfNotNull(
+                failure?.let { FailedItem(ImportStep.LIKES, null, it) },
+                unsearchedWhy?.takeIf { unsearched > 0 }?.let { FailedItem(ImportStep.LIKES, null, "$unsearched songs could not be searched: $it") },
+            ),
         )
     }
 
@@ -203,10 +210,12 @@ class ImportEngine(
                 return@attempt
             }
             val tracks = reader.playlistTracks(target.sourceId)
-            val (songs, missed, taken) = playable(tracks, collection.title) { done ->
+            val (songs, missed, taken, errors, why) = playable(tracks, collection.title) { done ->
                 onProgress(ImportProgress(step, ImportStage.MATCHING, collection.title, done, tracks.size))
             }
             unmatched = missed
+            // Nothing could be looked for: no copy is made of an empty list that a later transfer would then skip.
+            if (errors > 0 && songs.isEmpty()) throw IllegalStateException("$errors songs could not be searched: $why")
             val filled = if (target.kind == OriginKind.ALBUM) {
                 songs.map { it.copy(albumName = it.albumName ?: target.title, thumbnailUrl = it.thumbnailUrl ?: target.thumbnailUrl) }
             } else {
@@ -275,7 +284,14 @@ class ImportEngine(
     }
 
     /** [songs] what [taken] (remote ids, in order) became; [missed] what found no match. */
-    private data class Playable(val songs: List<Song>, val missed: List<UnmatchedTrack>, val taken: List<String>)
+    private data class Playable(
+        val songs: List<Song>,
+        val missed: List<UnmatchedTrack>,
+        val taken: List<String>,
+        /** How many tracks could not be searched for at all (not "no match": nobody was able to answer), and why. */
+        val errors: Int = 0,
+        val error: String? = null,
+    )
 
     /**
      * [tracks] as songs, in their order: YouTube Music's as they are, Spotify's matched (a few at a time, which is
@@ -289,12 +305,20 @@ class ImportEngine(
         if (tracks.none { it.song == null }) return Playable(tracks.mapNotNull { it.song }, emptyList(), tracks.map { it.remoteId })
         val gate = Semaphore(matchParallelism.coerceAtLeast(1))
         val done = AtomicInteger()
+        val errored = java.util.concurrent.ConcurrentHashMap<Int, String>()
         val found = coroutineScope {
-            tracks.map { track ->
+            tracks.mapIndexed { index, track ->
                 async {
                     track.song ?: gate.withPermit {
                         val spotify = track.spotify
-                        val song = spotify?.let { resolver.song(it) }
+                        val song = try {
+                            spotify?.let { resolver.song(it) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            errored[index] = e.message ?: e.javaClass.simpleName
+                            null
+                        }
                         onMatched(done.incrementAndGet())
                         song
                     }
@@ -309,11 +333,13 @@ class ImportEngine(
             if (song != null) {
                 songs += song
                 taken += track.remoteId
+            } else if (errored.containsKey(index)) {
+                // Not found because it could not be looked for: not a miss, and tried again by the next transfer.
             } else {
                 missed += UnmatchedTrack(track.spotify?.title ?: track.remoteId, track.spotify?.artist.orEmpty(), from)
             }
         }
-        return Playable(songs, missed, taken)
+        return Playable(songs, missed, taken, errored.size, errored.values.firstOrNull())
     }
 
     /** Runs [block]; a failure comes back as its message (never null), cancellation goes on up. */

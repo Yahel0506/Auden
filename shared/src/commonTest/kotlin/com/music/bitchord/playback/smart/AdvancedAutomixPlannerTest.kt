@@ -140,28 +140,44 @@ class AdvancedAutomixPlannerTest {
     }
 
     @Test
-    fun aSlowerIncomingSongIsSpedUpToMatch() {
+    fun aSlowerIncomingSongKeepsItsSpeedAndTheOutgoingOneComesPartWayDown() {
         val current = track("a", 120.0, "C major", vocal = 0.1)
         val next = track("b", 111.0, "C major", vocal = 0.1)
         val plan = plan(current, next, advanced = true)
-        assertEquals(TransitionStyle.DJ_BLEND, plan.transitionStyle, "8% apart should now beat-match")
-        assertEquals(120.0 / 111.0, plan.incomingPlaybackRate, 1e-3)
-        assertEquals(1.0, plan.outgoingPlaybackRate)
+        assertEquals(TransitionStyle.DJ_BLEND, plan.transitionStyle, "8% apart still shares a grid once the outgoing song has come part way")
+        assertEquals(1.0, plan.incomingPlaybackRate, "the incoming song never changes speed")
+        // Half of the 8% gap, not all of it.
+        assertEquals(111.0 / 120.0 + (1 - 111.0 / 120.0) / 2, plan.outgoingPlaybackRate, 2e-3)
     }
 
     @Test
-    fun aFasterIncomingSongDoesNotRetempoTheAudibleOutgoingDeck() {
-        // 135 against 120 would need the incoming song slowed by 11%: past the 10% window.
+    fun aFasterIncomingSongIsMetByTheOutgoingDeckPartWayAndNeverTheOtherWayRound() {
+        // 135 against 120 is past what a speed change reaches: nothing is retimed.
         val current = track("a", 120.0, "C major", vocal = 0.1)
         val next = track("b", 135.0, "C major", vocal = 0.1)
         val plan = plan(current, next, advanced = true)
         assertEquals(TransitionStyle.DJ_FILTER, plan.transitionStyle)
-        assertEquals(1.0, plan.incomingPlaybackRate, "past the window the incoming song keeps its tempo")
-        assertEquals(1.0, plan.outgoingPlaybackRate, "an audible deck must never change speed")
-        // Inside the window (130: slowed by 7.7%) both modes slow the incoming song down.
+        assertEquals(1.0, plan.incomingPlaybackRate)
+        assertEquals(1.0, plan.outgoingPlaybackRate)
+        // 130: the outgoing song speeds up toward it by half the gap, in both modes; the incoming one stays put.
         val near = track("c", 130.0, "C major", vocal = 0.1)
-        assertTrue(plan(current, near, advanced = false).incomingPlaybackRate < 1.0)
-        assertEquals(1.0, plan(current, near, advanced = true).outgoingPlaybackRate)
+        for (advanced in listOf(false, true)) {
+            val p = plan(current, near, advanced = advanced)
+            assertEquals(1.0, p.incomingPlaybackRate)
+            assertEquals(1.0 + (130.0 / 120.0 - 1.0) / 2, p.outgoingPlaybackRate, 2e-3)
+        }
+    }
+
+    @Test
+    fun theIncomingSongNeverChangesSpeedAndTheOutgoingOneNeverMovesMoreThanSixPercent() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        for (bpm in 80..170) {
+            for (advanced in listOf(false, true)) {
+                val p = plan(current, track("b", bpm.toDouble(), "C major", vocal = 0.1), advanced = advanced)
+                assertEquals(1.0, p.incomingPlaybackRate, "incoming at $bpm BPM")
+                assertTrue(p.outgoingPlaybackRate in 0.94..1.06, "outgoing ${p.outgoingPlaybackRate} at $bpm BPM")
+            }
+        }
     }
 
     @Test

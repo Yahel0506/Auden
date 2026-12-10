@@ -18,6 +18,38 @@ class ImportEngineTest {
     private fun playlist(sourceId: String, service: Service = Service.YT_MUSIC, kind: OriginKind = OriginKind.PLAYLIST, title: String = sourceId) =
         RemoteCollection(sourceId, service, kind, title, thumbnailUrl = "https://cover/$sourceId")
 
+    // ---- A search that could not be made is not "no match" -------------------
+
+    private class DownResolver : ImportResolver {
+        override suspend fun song(track: com.music.bitchord.data.spotify.SpotifyTrack): com.music.bitchord.data.model.Song? =
+            throw java.io.IOException("search failed")
+        override suspend fun ytAlbum(album: RemoteCollection): RemoteCollection? = null
+        override suspend fun ytArtistId(artist: RemoteArtist): String? = null
+    }
+
+    @Test
+    fun likesWhoseSearchFailedAreReportedAsFailedNotAsWithoutAMatch() = runBlocking {
+        val source = FakeSource(Service.SPOTIFY, likePages = listOf(listOf("a", "b", "c").map { RemoteTrack(it, spotify = spotifyTrack(it)) }))
+
+        val report = engine(DownResolver()).importLikes(source)
+
+        assertEquals(Tally(), report.likes)
+        assertTrue(report.unmatched.isEmpty())
+        assertFalse(report.complete)
+        assertTrue(report.failed.single().reason!!.contains("3 songs could not be searched"))
+    }
+
+    @Test
+    fun aPlaylistWhoseSearchFailedMakesNoCopyToBeSkippedLater() = runBlocking {
+        val list = playlist("sp:1", Service.SPOTIFY)
+        val source = FakeSource(Service.SPOTIFY, tracks = mapOf("sp:1" to listOf(RemoteTrack("a", spotify = spotifyTrack("a")))))
+
+        val report = engine(DownResolver()).importCollection(source, list)
+
+        assertTrue(library.copies.isEmpty())
+        assertFalse(report.complete)
+    }
+
     // ---- Likes ---------------------------------------------------------------
 
     @Test

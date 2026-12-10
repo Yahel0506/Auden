@@ -32,6 +32,7 @@ import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.layout.Column
@@ -177,6 +178,18 @@ fun LibraryScreen(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LibraryEditing.mode = LibraryEditMode.NONE } }
     val onDevice = stringResource(Res.string.on_device)
     val ytMusicTitle = stringResource(Res.string.library_yt_music)
+    // The recents are a grid of up to a dozen covers, some of them scenes, below the folders: the page opens with what is
+    // at its head first, and the covers follow two at a time, a few frames apart, so no single frame has to compose them all.
+    var recentsShown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val recentsWanted = recents.size
+    androidx.compose.runtime.LaunchedEffect(recentsWanted) {
+        if (recentsShown == 0) kotlinx.coroutines.delay(250)
+        while (recentsShown < recentsWanted) {
+            recentsShown = minOf(recentsShown + 2, recentsWanted)
+            kotlinx.coroutines.delay(60)
+        }
+        recentsShown = recentsWanted
+    }
     CompositionLocalProvider(
         LocalMarkNowPlaying provides true,
         com.music.bitchord.ui.components.LocalRoundArtists provides true,
@@ -256,12 +269,13 @@ fun LibraryScreen(
             }
             // What was played lately, as the cards of the lists they were played from — their own cover and name where the
             // Library knows them — in two columns.
-            val recentCards = recents.map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
-            if (recentCards.isNotEmpty() && editing == LibraryEditMode.NONE) {
+            val recentCards = recents.take(recentsShown).map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
+            if (recents.isNotEmpty() && editing == LibraryEditMode.NONE) {
                 item(key = "recents") {
                     MyListsGrid(
                         title = stringResource(Res.string.library_recents),
                         items = recentCards,
+                        total = recents.size,
                         topPicks = topPicks,
                         onItemClick = onShelfItemClick,
                         onItemLongPress = onShelfItemLongPress,
@@ -831,6 +845,8 @@ private fun PinnedGrid(
 private fun MyListsGrid(
     title: String,
     items: List<ShelfItem>,
+    /** How many cards the grid will hold once they have all been put in: the ones not there yet stand as placeholders. */
+    total: Int = items.size,
     topPicks: List<TopPick>,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
@@ -858,7 +874,30 @@ private fun MyListsGrid(
                     if (rowItems.size < 2) Spacer(Modifier.weight(1f))
                 }
             }
+            // The cards still to come, held in their places by the same shapes, so the grid grows into the page instead of
+            // appearing all at once.
+            var pending = total - items.size
+            while (pending > 0) {
+                val inRow = minOf(2, pending)
+                Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
+                    repeat(inRow) { RecentCardSkeleton(Modifier.weight(1f)) }
+                    if (inRow < 2) Spacer(Modifier.weight(1f))
+                }
+                pending -= inRow
+            }
         }
+    }
+}
+
+/** A recent list's card before it is there: its cover, and the two lines under it. */
+@Composable
+private fun RecentCardSkeleton(modifier: Modifier = Modifier) {
+    Column(modifier) {
+        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(12.dp))
+        Spacer(Modifier.height(10.dp))
+        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth(0.72f).height(15.dp), RoundedCornerShape(4.dp))
+        Spacer(Modifier.height(6.dp))
+        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth(0.42f).height(12.dp), RoundedCornerShape(4.dp))
     }
 }
 

@@ -108,10 +108,18 @@ fun TravellingScene(
     onShot: (ImageBitmap) -> Unit = {},
 ) {
     val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    var shot by remember { mutableStateOf<ImageBitmap?>(null) }
+    val key = remember(kind, images, label, page) { "${kind.name}|$page|$label|${images.joinToString("|")}" }
+    // A scene that has been read back once, complete, is not composed again: it is a lens over a dozen layers, and the picture
+    // of it is all a cover that holds still needs. Entering a page and leaving it were most of their cost in these.
+    var shot by remember(key) { mutableStateOf(SceneShots.get(key)) }
+    var final by remember(key) { mutableStateOf(SceneShots.get(key) != null) }
     val travelling = coverIsTravelling()
     val report by androidx.compose.runtime.rememberUpdatedState(onShot)
-    LaunchedEffect(layer, travelling) {
+    LaunchedEffect(layer, travelling, key) {
+        if (final) {
+            shot?.let(report)
+            return@LaunchedEffect
+        }
         if (travelling) return@LaunchedEffect
         // As soon as its pictures are in: looked at every quarter second until the scene has more in it than its
         // background, then now and again. Waiting a set time instead left a page without its colours for a second.
@@ -126,14 +134,21 @@ fun TravellingScene(
             }
             tries++
         }
-        while (true) {
+        // The scene is held still (no motion), so it only changes while its last pictures arrive: a few more looks, and no
+        // more. Reading a layer back is a copy off the GPU at the cover's whole size.
+        repeat(3) {
             kotlinx.coroutines.delay(3_000)
             runCatching { layer.toImageBitmap() }.getOrNull()?.let { shot = it; report(it) }
+        }
+        // Kept, once it is a picture and not a flat colour waiting for its photographs.
+        shot?.takeIf { it.hasPicture() }?.let {
+            SceneShots.put(key, it)
+            final = true
         }
     }
     val held = shot
     Box(modifier) {
-        if (travelling && held != null) {
+        if (held != null && (final || travelling)) {
             Image(held, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Box(
@@ -146,6 +161,15 @@ fun TravellingScene(
             }
         }
     }
+}
+
+/** The covers' scenes already read back, newest used last; the oldest goes when there are more than a screenful and a half. */
+private object SceneShots {
+    private val shots = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 24
+    }
+    fun get(key: String): ImageBitmap? = shots[key]
+    fun put(key: String, value: ImageBitmap) { shots[key] = value }
 }
 
 /** Whether a read-back scene has pictures in it: a flat one is a scene whose images have not arrived. */

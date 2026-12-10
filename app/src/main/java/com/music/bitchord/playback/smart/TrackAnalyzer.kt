@@ -438,7 +438,11 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 // Efficient mode yields to decoding and playback rather than
                 // competing for a core. Thread count remains the speed knob.
                 Process.setThreadPriority(
-                    if (AppSettings.automixPerformanceMode.value == AutomixPerformanceMode.EFFICIENT) {
+                    // Also while the app is on screen: a measurement takes most of a minute of a core, and the screen is
+                    // being drawn on the same cores. With the screen off nothing is competing and it runs at full speed.
+                    if (AppSettings.automixPerformanceMode.value == AutomixPerformanceMode.EFFICIENT ||
+                        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                    ) {
                         Process.THREAD_PRIORITY_BACKGROUND
                     } else {
                         Process.THREAD_PRIORITY_DEFAULT

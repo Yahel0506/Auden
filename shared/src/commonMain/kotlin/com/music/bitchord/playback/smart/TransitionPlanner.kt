@@ -567,13 +567,15 @@ private fun phraseBarPlan(
     // the outgoing octave, stretch only what a speed-up can meet, and never slow
     // the incoming deck under Advanced.
     val policy = assessTransitionTier(analysis, nextAnalysis, advanced)
-    val beatmatched = policy.tier == TransitionTier.BEATMATCHED
     val nextBpm = nextAnalysis.bpm.orZero()
     val alignedIncomingBpm = alignTempoOctave(outgoingBpm, nextBpm)
     val tempoFar = nextBpm > 0 && !stretchReachable(outgoingBpm, nextBpm)
+    val tempoRatio = normalizedTempoRatio(outgoingBpm, nextBpm)
     val mediaRatio =
-        if (nextBpm > 0 && !tempoFar) roundRate(1.0 / normalizedTempoRatio(outgoingBpm, nextBpm)) else 1.0
-    val incomingPlaybackRate = incomingRateFor(mediaRatio, advanced)
+        if (nextBpm > 0 && !tempoFar) blendRatioFor(roundRate(1.0 / tempoRatio)) else 1.0
+    // The incoming song keeps its own speed: the blend's tempo ratio is all the outgoing one's doing.
+    val beatmatched = policy.tier == TransitionTier.BEATMATCHED && gridSharedAfter(tempoRatio, mediaRatio)
+    val incomingPlaybackRate = mediaRatio
     val outgoingPlaybackRate = outgoingRateFor(mediaRatio, advanced)
     val incomingBeatSeconds = if (alignedIncomingBpm > 0) 60.0 / alignedIncomingBpm else beatSeconds
 
@@ -623,7 +625,7 @@ private fun phraseBarPlan(
         handoffDuration = overlapSeconds,
         incomingCueTime = finalIncomingCueTime,
         incomingHandoffTime = incomingHandoffTime,
-        incomingPlaybackRate = incomingPlaybackRate,
+        incomingPlaybackRate = incomingRateFor(incomingPlaybackRate, advanced),
         outgoingPlaybackRate = outgoingPlaybackRate,
         pickupSeconds = audibleStart,
         transitionBeats = overlapBeats,
@@ -1082,9 +1084,13 @@ private fun phraseSwitch(
     // the audible outgoing song is never retimed. A phrase switch that needs
     // more degrades to the vocal-aware filter planner below.
     if (planned.stretchRatio !in MIN_INCOMING_RATE..MAX_INCOMING_RATE) return null
+    // Both decks on one grid is what a phrase switch is for, and the incoming song no longer moves to get there: only a
+    // pair whose tempi the outgoing song's small change brings together qualifies. The rest take the planner below.
+    val blendRatio = blendRatioFor(planned.stretchRatio)
+    if (!gridSharedAfter(1.0 / planned.stretchRatio, blendRatio)) return null
 
     val overlap = planned.transitionEnd - planned.transitionStart
-    val renderedIncomingRate = incomingRateFor(planned.stretchRatio, advanced)
+    val renderedIncomingRate = incomingRateFor(blendRatio, advanced)
     return TransitionPlan(
         markerVisible = true,
         transitionStart = planned.transitionStart,
@@ -1095,7 +1101,7 @@ private fun phraseSwitch(
         incomingCueTime = planned.incomingCueTime,
         incomingHandoffTime = planned.incomingHandoffTime,
         incomingPlaybackRate = renderedIncomingRate,
-        outgoingPlaybackRate = outgoingRateFor(planned.stretchRatio, advanced),
+        outgoingPlaybackRate = outgoingRateFor(blendRatio, advanced),
         pickupSeconds = incomingAudibleStart(nextAnalysis),
         transitionBeats = planned.beats,
         bassSwap = true,
@@ -1121,7 +1127,7 @@ private fun phraseSwitch(
             transitionStart = planned.transitionStart,
             transitionEnd = planned.transitionEnd,
             incomingCueTime = planned.incomingCueTime,
-            incomingPlaybackRate = renderedIncomingRate,
+            incomingPlaybackRate = blendRatio,
         ),
         outgoingBpm = planned.outgoingBpm,
         incomingBpm = planned.incomingBpm,
@@ -1139,19 +1145,46 @@ private data class Overlap(
 )
 
 /**
- * How fast the incoming track plays for a blend whose incoming timeline must
- * run [mediaRatio] times the outgoing one's: the ratio itself, inside the
- * stretch window ([MIN_INCOMING_RATE]..[MAX_INCOMING_RATE]), in both modes.
- * Changing the already-audible outgoing deck's AudioTrack rate causes
- * discontinuities on some Android routes, so only the incoming one moves.
+ * The incoming song never changes speed: it enters at its own tempo and keeps it. Whatever adapting two tempi to each
+ * other takes is done by the outgoing song, in its last bars, when it has been heard through.
  */
 @Suppress("UNUSED_PARAMETER")
-private fun incomingRateFor(mediaRatio: Double, advanced: Boolean): Double =
-    roundRate(clamp(mediaRatio, MIN_INCOMING_RATE, MAX_INCOMING_RATE))
+private fun incomingRateFor(mediaRatio: Double, advanced: Boolean): Double = 1.0
 
-/** The audible outgoing deck is never tempo-shifted. */
+/**
+ * The outgoing deck's rate for a blend whose incoming timeline runs [mediaRatio] times the outgoing one's: what
+ * [blendRatioFor] settled on, seen from the outgoing side. 1.0 when the tempi already agree.
+ */
+@Suppress("UNUSED_PARAMETER")
 private fun outgoingRateFor(mediaRatio: Double, advanced: Boolean): Double =
-    1.0
+    if (mediaRatio.isFinite() && mediaRatio > 0) roundRate(1.0 / mediaRatio) else 1.0
+
+/**
+ * How much of the tempo gap the outgoing song closes, and the most it may move. It does not go all the way to the
+ * incoming tempo — it behaves as if the next song were nearer its own than it is — so the change it makes is small
+ * and, in its last bars, easy not to notice; whatever is left between the two is for the blend to cover.
+ */
+const val OUTGOING_TEMPO_SHARE = 0.5
+const val MAX_OUTGOING_SHIFT = 0.06
+
+/** The tempo gap left, as a fraction, that a blend still counts as sharing one grid. */
+const val MAX_RESIDUAL_GAP = 0.045
+
+/**
+ * The media ratio a blend actually runs at when the full gap would be [fullMediaRatio] (the incoming timeline over the
+ * outgoing one, 1.0 for equal tempi): [OUTGOING_TEMPO_SHARE] of the way there, the outgoing song moving by at most
+ * [MAX_OUTGOING_SHIFT].
+ */
+internal fun blendRatioFor(fullMediaRatio: Double): Double {
+    if (!fullMediaRatio.isFinite() || fullMediaRatio <= 0) return 1.0
+    val eased = 1.0 + (fullMediaRatio - 1.0) * OUTGOING_TEMPO_SHARE
+    val outgoing = clamp(1.0 / eased, 1.0 - MAX_OUTGOING_SHIFT, 1.0 + MAX_OUTGOING_SHIFT)
+    return roundRate(1.0 / outgoing)
+}
+
+/** Whether, with the outgoing song moved to [blendRatio], the two tempi are near enough to share a grid. */
+internal fun gridSharedAfter(tempoRatio: Double, blendRatio: Double): Boolean =
+    abs(tempoRatio * blendRatio - 1.0) <= MAX_RESIDUAL_GAP
 
 private fun roundRate(rate: Double): Double = (rate * 10000).roundToInt() / 10000.0
 
@@ -1324,9 +1357,10 @@ private fun adaptiveOverlap(
         transitionBeats = transitionBeats,
         // The timeline ratio the blend runs at; [mixPlan] splits it between
         // the two players. Advanced stretches anything a speed-up can meet.
+        // The gap the outgoing song closes part of, as a media ratio: the incoming song stays at its own speed.
         incomingPlaybackRate = when {
-            traits != null -> if (traits.tempoFar) 1.0 else roundRate(1 / ratio)
-            1 / ratio in MIN_INCOMING_RATE..MAX_INCOMING_RATE -> roundRate(1 / ratio)
+            traits != null -> if (traits.tempoFar) 1.0 else blendRatioFor(roundRate(1 / ratio))
+            1 / ratio in MIN_INCOMING_RATE..MAX_INCOMING_RATE -> blendRatioFor(roundRate(1 / ratio))
             else -> 1.0
         },
     )
@@ -1706,7 +1740,8 @@ private fun mixPlan(
     val handoffBpm = if (currentBpm > 0) currentBpm else nextBpm
     // Advanced also blends any pair a speed-up matches on two trusted grids —
     // the 5-10% apart that used to be left to a filter ride.
-    val sameBeatBlend = (traits == null || incomingPlaybackRate >= 1.0) && (
+    val tempoGapLeft = currentBpm > 0 && nextBpm > 0 && !gridSharedAfter(normalizedTempoRatio(currentBpm, nextBpm), incomingPlaybackRate)
+    val sameBeatBlend = !tempoGapLeft && (traits == null || incomingPlaybackRate <= 1.02) && (
         currentBpm > 0 && nextBpm > 0 &&
             abs(1 - normalizedTempoRatio(currentBpm, nextBpm)) <= 0.05 &&
             (analysis.beatConfidence.orZero() >= 0.2 || nextAnalysis.beatConfidence.orZero() >= 0.2) ||

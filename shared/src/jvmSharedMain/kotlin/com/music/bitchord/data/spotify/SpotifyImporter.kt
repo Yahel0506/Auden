@@ -158,23 +158,58 @@ object SpotifyImporter {
     /**
      * The YouTube Music song that is [track], or null if there is none: the
      * best candidate by title, artist, length and album, and failing that the
-     * search's first hit.
+     * search's first hit. A search that could not be made is also null here;
+     * [findTrack] tells the two apart.
      */
-    suspend fun matchTrack(track: SpotifyTrack): Song? {
-        val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
-        val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
-            ?.filterIsInstance<SearchResult.Track>()
-            ?.map { it.song }
-            .orEmpty()
-        return TrackMatcher.best(
-            candidates,
-            TrackMatcher.Target(
-                title = track.title,
-                artist = track.artist,
-                durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
-                album = track.album,
-            ),
-        ) ?: candidates.firstOrNull()
+    suspend fun matchTrack(track: SpotifyTrack): Song? = findTrack(track).getOrNull()
+
+    /**
+     * Like [matchTrack], but a search that failed (no connection, a refused or rate-limited request) is a failure and
+     * not an answer: "there is no such song" must only ever mean the catalogue was asked and had none. A failed
+     * search is tried again a couple of times with a wait before it is given up on.
+     */
+    suspend fun findTrack(track: SpotifyTrack): Result<Song?> {
+        val queries = queriesFor(track)
+        for (query in queries) {
+            val candidates = searchWithRetry(query, SearchFilter.SONGS).getOrElse { return Result.failure(it) }
+            pick(track, candidates)?.let { return Result.success(it) }
+        }
+        // The songs-only search can come back empty where the mixed one does not.
+        val mixed = searchWithRetry(queries.first(), SearchFilter.ALL).getOrElse { return Result.failure(it) }
+        return Result.success(pick(track, mixed))
+    }
+
+    private fun pick(track: SpotifyTrack, candidates: List<Song>): Song? = if (candidates.isEmpty()) null else TrackMatcher.best(
+        candidates,
+        TrackMatcher.Target(
+            title = track.title,
+            artist = track.artist,
+            durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
+            album = track.album,
+        ),
+    ) ?: candidates.firstOrNull()
+
+    /** The track as the search is first asked for it, then without the edition and featuring noise a catalogue titles differently. */
+    internal fun queriesFor(track: SpotifyTrack): List<String> {
+        val full = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
+        val bare = listOf(cleanTitle(track.title), track.artist.substringBefore(',')).filter { it.isNotBlank() }.joinToString(" ")
+        return listOf(full, bare).filter { it.isNotBlank() }.distinct()
+    }
+
+    /** "Song (feat. X)", "Song - Remastered 2011", "Song [Live]" → "Song". */
+    internal fun cleanTitle(title: String): String =
+        title.replace(Regex("""\s*[(\[][^)\]]*[)\]]"""), "").replace(Regex("""\s+-\s+.*$"""), "").trim().ifBlank { title }
+
+    private suspend fun searchWithRetry(query: String, filter: SearchFilter): Result<List<Song>> {
+        var last: Result<List<Song>> = Result.failure(IllegalStateException("search not made"))
+        for ((attempt, wait) in longArrayOf(0, 600, 1800).withIndex()) {
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            last = YtMusicRepository.search(query, filter).map { rows ->
+                rows.mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+            }
+            if (last.isSuccess) return last
+        }
+        return last
     }
 
     /** Tracks the embed page lists before it cuts off. */
