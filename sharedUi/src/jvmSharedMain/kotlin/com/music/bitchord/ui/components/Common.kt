@@ -518,6 +518,14 @@ private fun QueueSwipeLabel(playNext: Boolean) {
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+/**
+ * What cannot be played or opened with no connection, while offline: the rows and cards that stay in their lists but stand
+ * dark and unavailable, and come back as soon as the connection does. Null where nothing is blocked.
+ */
+class OfflineBlocked(val song: (Song) -> Boolean, val item: (com.music.bitchord.data.model.ShelfItem) -> Boolean)
+
+val LocalOfflineBlocked = compositionLocalOf<OfflineBlocked?> { null }
+
 @Composable
 private fun SongRowContent(
     song: Song,
@@ -551,15 +559,17 @@ private fun SongRowContent(
     // A Spotify track still being matched to a YouTube Music song, or one that
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
-    val unavailable = song.isMatchMissing
+    val blocked = LocalOfflineBlocked.current?.song?.invoke(song) == true
+    val unavailable = song.isMatchMissing || blocked
+    val dim by animateFloatAsState(if (unavailable) 0.38f else 1f, label = "song row availability")
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (unavailable) 0.45f else 1f)
+            .alpha(dim)
             .background(activeBackground)
             .longPressMenuClickable(
-                onClick = onClick,
-                onLongClick = onLongPress,
+                onClick = if (blocked) ({}) else onClick,
+                onLongClick = if (blocked) null else onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onMore ?: onLongPress)
