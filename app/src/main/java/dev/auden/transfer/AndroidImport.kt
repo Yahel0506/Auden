@@ -52,7 +52,7 @@ class AndroidImportLibrary(context: Context) : ImportLibrary {
 class AndroidImportResolver(context: Context) : ImportResolver {
     private val app = context.applicationContext
 
-    override suspend fun song(track: SpotifyTrack): Song? = runCatching { SpotifyMatches.resolve(app, track) }.getOrNull()
+    override suspend fun song(track: SpotifyTrack): Song? = SpotifyMatches.resolve(app, track, retryMissing = true)
 
     override suspend fun ytAlbum(album: RemoteCollection): RemoteCollection? {
         val query = listOf(album.title, album.subtitle).filter { it.isNotBlank() }.joinToString(" ")
