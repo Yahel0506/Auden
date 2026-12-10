@@ -2765,4 +2765,14 @@
     <string name="library_notice_h3">Tú decides qué ver</string>
     <string name="library_notice_t3">Filtra por Descargadas, En caché o En este dispositivo, y mira de dónde viene cada canción.</string>
     <string name="library_notice_foot">Este cambio llegó con la actualización anterior, pero ahora lo puedes revertir cuando quieras desde Ajustes › Apariencia › Biblioteca.</string>
+    <string name="automix_engine_title">Descargar el motor de Automix</string>
+    <string name="automix_engine_body">Para que la app pese menos, Automix no viene instalado. Su motor es una descarga aparte que se queda en tu móvil. Automix se activa al terminar.</string>
+    <string name="automix_engine_version">Versión %1$s</string>
+    <string name="automix_engine_size">%1$s</string>
+    <string name="automix_engine_progress">%1$s de %2$s</string>
+    <string name="automix_engine_background">Puedes cerrar esto: la descarga sigue y la barra estará aquí cuando vuelvas.</string>
+    <string name="automix_engine_failed">La descarga falló: %1$s</string>
+    <string name="automix_engine_download">Descargar</string>
+    <string name="automix_engine_close">Cerrar</string>
+    <string name="automix_engine_stop">Detener la descarga</string>
 </resources>

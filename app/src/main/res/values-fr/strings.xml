@@ -2787,4 +2787,14 @@
     <string name="library_notice_h3">Vous choisissez ce qui s\'affiche</string>
     <string name="library_notice_t3">Filtrez par Téléchargés, En cache ou Sur cet appareil, et voyez d\'où vient chaque titre.</string>
     <string name="library_notice_foot">Ce changement est arrivé avec la mise à jour précédente, mais vous pouvez maintenant l\'annuler quand vous voulez depuis Réglages › Apparence › Bibliothèque.</string>
+    <string name="automix_engine_title">Download the Automix engine</string>
+    <string name="automix_engine_body">To keep the app light, Automix is not installed with it. Its engine is a separate download that stays on your phone. Automix turns on when it finishes.</string>
+    <string name="automix_engine_version">Version %1$s</string>
+    <string name="automix_engine_size">%1$s</string>
+    <string name="automix_engine_progress">%1$s of %2$s</string>
+    <string name="automix_engine_background">You can close this: the download keeps going, and the bar will be here when you come back.</string>
+    <string name="automix_engine_failed">The download failed: %1$s</string>
+    <string name="automix_engine_download">Download</string>
+    <string name="automix_engine_close">Close</string>
+    <string name="automix_engine_stop">Stop the download</string>
 </resources>

@@ -7493,6 +7493,14 @@ private fun BitChordApp(
             if (sheetInOverlay) accountSheetHost()
             // The YouTube Music account picker, from Transfer and from Audio quality: over the page as any other.
             if (showAccountSelector) profileAlert()
+            // Automix's engine is not in the APK: switching Automix on anywhere raises this offer (see AutomixEngine).
+            val automixOffer by com.music.bitchord.playback.smart.AutomixEngine.offering.collectAsStateWithLifecycle()
+            if (automixOffer) {
+                com.music.bitchord.ui.components.AutomixEngineAlert(
+                    hazeState = hazeState,
+                    onDismiss = com.music.bitchord.playback.smart.AutomixEngine::dismissOffer,
+                )
+            }
 
             BackHandler(enabled = LibraryEditing.mode != LibraryEditMode.NONE) { LibraryEditing.mode = LibraryEditMode.NONE }
 

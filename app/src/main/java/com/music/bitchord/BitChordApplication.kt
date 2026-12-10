@@ -164,6 +164,11 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // After AppSettings: settles whether Automix's engine (not in the APK) is on the phone.
+        com.music.bitchord.playback.smart.AutomixEngine.install(this)
+        com.music.bitchord.playback.smart.NativeAnalysisLibrary.install {
+            check(com.music.bitchord.playback.smart.AutomixEngine.load("libbitchord_analysis.so")) { "The Automix engine is not installed" }
+        }
         // Offline mode: detected on its own, and what the YouTube client reads before it opens a connection.
         dev.auden.offline.OfflineMode.start(this)
         com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.remoteBlocked }

@@ -1509,7 +1509,13 @@ object AppSettings {
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
     }
 
-    fun setSmartFadeEnabled(value: Boolean) {
+    /**
+     * Turning Automix on needs its engine, which is not in the APK: without it this raises the offer to download it
+     * (see [com.music.bitchord.playback.smart.AutomixEngine]) and leaves Automix off, and the engine turns it on itself
+     * when it arrives. [force] is for the engine's own calls.
+     */
+    fun setSmartFadeEnabled(value: Boolean, force: Boolean = false) {
+        if (value && !force && !com.music.bitchord.playback.smart.AutomixEngine.requestOn()) return
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
     }

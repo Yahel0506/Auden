@@ -2776,4 +2776,14 @@
     <string name="library_notice_h3">表示するものは自分で選べます</string>
     <string name="library_notice_t3">「ダウンロード済み」「キャッシュ済み」「このデバイス内」で絞り込み、各曲の出どころも分かります。</string>
     <string name="library_notice_foot">この変更は前回のアップデートで入りましたが、設定 › 外観 › ライブラリからいつでも元に戻せるようになりました。</string>
+    <string name="automix_engine_title">Download the Automix engine</string>
+    <string name="automix_engine_body">To keep the app light, Automix is not installed with it. Its engine is a separate download that stays on your phone. Automix turns on when it finishes.</string>
+    <string name="automix_engine_version">Version %1$s</string>
+    <string name="automix_engine_size">%1$s</string>
+    <string name="automix_engine_progress">%1$s of %2$s</string>
+    <string name="automix_engine_background">You can close this: the download keeps going, and the bar will be here when you come back.</string>
+    <string name="automix_engine_failed">The download failed: %1$s</string>
+    <string name="automix_engine_download">Download</string>
+    <string name="automix_engine_close">Close</string>
+    <string name="automix_engine_stop">Stop the download</string>
 </resources>

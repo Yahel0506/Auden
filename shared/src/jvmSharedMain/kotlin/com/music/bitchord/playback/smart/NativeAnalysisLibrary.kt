@@ -10,13 +10,30 @@ object NativeAnalysisLibrary {
         this.loader = loader
     }
 
-    val available: Boolean by lazy {
-        runCatching {
-            val install = loader
-            if (install != null) install() else System.loadLibrary(LIBRARY_NAME)
-        }.onFailure { AnalysisLog.warn("Analysis library unavailable; Automix will not run", it) }
-            .isSuccess
-    }
+    @Volatile private var loaded = false
+    private var warned = false
+
+    /**
+     * Whether the library is loaded. Tried again at every ask until it loads: on the phone the library arrives with
+     * Automix's engine, after the app has started, so a first failure must not be remembered.
+     */
+    val available: Boolean
+        get() {
+            if (loaded) return true
+            synchronized(this) {
+                if (loaded) return true
+                loaded = runCatching {
+                    val install = loader
+                    if (install != null) install() else System.loadLibrary(LIBRARY_NAME)
+                }.onFailure {
+                    if (!warned) {
+                        warned = true
+                        AnalysisLog.warn("Analysis library unavailable; Automix will not run", it)
+                    }
+                }.isSuccess
+                return loaded
+            }
+        }
 
     /** The name both builds give it, so neither spells it out separately. */
     const val LIBRARY_NAME = "bitchord_analysis"

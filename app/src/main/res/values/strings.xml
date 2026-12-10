@@ -2634,4 +2634,14 @@
     <string name="library_notice_h3">You choose what shows</string>
     <string name="library_notice_t3">Filter by Downloaded, Cached or On this device, and see where each song comes from.</string>
     <string name="library_notice_foot">This change came with the previous update, but now you can revert it whenever you like from Settings › Appearance › Library.</string>
+    <string name="automix_engine_title">Download the Automix engine</string>
+    <string name="automix_engine_body">To keep the app light, Automix is not installed with it. Its engine is a separate download that stays on your phone. Automix turns on when it finishes.</string>
+    <string name="automix_engine_version">Version %1$s</string>
+    <string name="automix_engine_size">%1$s</string>
+    <string name="automix_engine_progress">%1$s of %2$s</string>
+    <string name="automix_engine_background">You can close this: the download keeps going, and the bar will be here when you come back.</string>
+    <string name="automix_engine_failed">The download failed: %1$s</string>
+    <string name="automix_engine_download">Download</string>
+    <string name="automix_engine_close">Close</string>
+    <string name="automix_engine_stop">Stop the download</string>
 </resources>

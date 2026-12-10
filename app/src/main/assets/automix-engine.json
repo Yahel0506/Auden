@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "repo": "Yahel0506/Auden",
+  "tag": "automix-engine-1",
+  "models": [
+    {
+      "name": "beat_this_final0_q8.onnx",
+      "bytes": 23138816,
+      "sha256": "7801f9c1adfd5ff193f37ececa3320bf1fda1ddee2bf7de341cea4c25ffd0acd"
+    },
+    {
+      "name": "vocals_umxhq_int8.onnx",
+      "bytes": 9054206,
+      "sha256": "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb"
+    }
+  ],
+  "natives": {
+    "arm64-v8a": {
+      "archive": {
+        "name": "automix-native-arm64-v8a.zip",
+        "bytes": 10803815,
+        "sha256": "5c5aca18d52c4426c0c8b99498dbecec11623f411b2d92e97c8b592c61ef60ef"
+      },
+      "libs": [
+        {
+          "name": "libonnxruntime.so",
+          "bytes": 28637280,
+          "sha256": "f826d8efb03adf0a84f10e7ba408f9d4cd11b0a2ccd8d08aeb0f7451fb50cacc"
+        },
+        {
+          "name": "libbitchord_analysis.so",
+          "bytes": 471944,
+          "sha256": "622a00616c68adb961ab1aaf78c6be822d35301dc6254ad392287b04a9258166"
+        },
+        {
+          "name": "libbitchord_loopmix.so",
+          "bytes": 421360,
+          "sha256": "ffbb2ff0cb155ad34452df18ec980fe9a55ca5af844124b4757d996b9e5c6244"
+        }
+      ]
+    },
+    "armeabi-v7a": {
+      "archive": {
+        "name": "automix-native-armeabi-v7a.zip",
+        "bytes": 9830486,
+        "sha256": "3c5e8b3b74dbec0be633e4d55328c50c99d5f6704303c898214ce49393be3984"
+      },
+      "libs": [
+        {
+          "name": "libonnxruntime.so",
+          "bytes": 20388560,
+          "sha256": "19e4ab7b9c374d9a3900a6382b2e4978267b8d4b874596c64c8bf49bb7560b47"
+        },
+        {
+          "name": "libbitchord_analysis.so",
+          "bytes": 302964,
+          "sha256": "edbb875d37cdc2491d9aee690536b97b76cccc76d6efff4b392c317f1006875f"
+        },
+        {
+          "name": "libbitchord_loopmix.so",
+          "bytes": 276084,
+          "sha256": "09ec80bf182aede77b9b7f2078a6902033e54f3b5633286b9d949daf85b2bd57"
+        }
+      ]
+    },
+    "x86_64": {
+      "archive": {
+        "name": "automix-native-x86_64.zip",
+        "bytes": 12715119,
+        "sha256": "4de7d4945f43530af36b11272d1fc859526cfc930bfce1f25a0d81c1cbd412d4"
+      },
+      "libs": [
+        {
+          "name": "libonnxruntime.so",
+          "bytes": 34640104,
+          "sha256": "8a31feb45126d981ffac430bd10bc66cfa1036e0864a9fbd80a94121f3085800"
+        },
+        {
+          "name": "libbitchord_analysis.so",
+          "bytes": 475208,
+          "sha256": "d2989852948102485e4cad366c3c43ffb00ecbc7e1aef3cf66d9419a01a3092c"
+        },
+        {
+          "name": "libbitchord_loopmix.so",
+          "bytes": 437096,
+          "sha256": "d0b808dea17fc602c41da6d90d4e23acc5e0703c58a79e8f60b22f7b3856799f"
+        }
+      ]
+    }
+  }
+}

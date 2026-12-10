@@ -125,6 +125,14 @@ android {
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
 
+    // Automix's engine is not in the APK: the two ONNX models stay in src/main/assets (the engine release is packed from
+    // there, see tools/automix-engine/pack.sh) but are not packaged, and ONNX Runtime's native library and Automix's two
+    // own libraries are left out below. The app downloads them when Automix is switched on (AutomixEngine). The rest is
+    // AGP's default pattern, which setting this replaces.
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.onnx"
+    }
+
     defaultConfig {
         applicationId = "dev.auden.app"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
@@ -295,6 +303,9 @@ android {
             // Other x86 libraries bundle their own ONNX Runtime beside the Automix model's. Only
             // emulators run x86; the phones this app targets load the arm copies, which do not collide.
             pickFirsts += setOf("lib/x86/libonnxruntime.so")
+            // Automix's engine, fetched when Automix is switched on (see AutomixEngine). libonnxruntime4j_jni.so, 83 KB,
+            // stays: ONNX Runtime's Java side loads it by name, and it finds the library below already loaded.
+            excludes += setOf("**/libonnxruntime.so", "**/libbitchord_analysis.so", "**/libbitchord_loopmix.so")
         }
     }
     buildFeatures {
