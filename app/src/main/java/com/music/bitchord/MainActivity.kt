@@ -3753,6 +3753,10 @@ private fun BitChordApp(
                     val pageDetailListState = remember(key) {
                         detailListStates.getOrPut(key) { LazyListState() }
                     }
+                    // The covers and loops on a page hold still while it is sliding or fading in or out: both pages are alive for
+                    // those frames, and their motion would be drawn twice over for nobody to see.
+                    val pageMotion = artworkMotion && transition.currentState == EnterExitState.Visible &&
+                        transition.targetState == EnterExitState.Visible
                     val pageContent: @Composable () -> Unit = {
                         if (pageRoute == AppRoute.History) {
                             HistoryScreen(
@@ -4306,7 +4310,7 @@ private fun BitChordApp(
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
-                                artworkMotion = artworkMotion && !showDiwali,
+                                artworkMotion = pageMotion && !showDiwali,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
                                         onShelfLongPress(
@@ -4551,28 +4555,54 @@ private fun BitChordApp(
                                 },
                             )
                             else -> {
-                                val notCopied = downloadedReleases.filterNot { release ->
-                                    localPlaylists.any {
-                                        // Downloaded from the page it was copied from, or from the copy itself.
-                                        it.sourceId == release.id.removePrefix("VL") ||
-                                            it.browseId == release.id ||
-                                            it.id == release.id
+                                // Worked out once for as long as what they are made of stays the same, not on every pass: this branch
+                                // is recomposed for each change of the page, and these lists are the bulk of what it costs.
+                                val notCopied = remember(downloadedReleases, localPlaylists) {
+                                    downloadedReleases.filterNot { release ->
+                                        localPlaylists.any {
+                                            // Downloaded from the page it was copied from, or from the copy itself.
+                                            it.sourceId == release.id.removePrefix("VL") ||
+                                                it.browseId == release.id ||
+                                                it.id == release.id
+                                        }
                                     }
                                 }
                                 // An album brought over or downloaded is in the Albums section, not among the playlists.
-                                val albumCopies = localPlaylists.filter {
-                                    dev.auden.library.LibraryKind.isAlbum(it.kind)
-                                }.mapTo(HashSet()) { it.browseId }
-                                val deviceItemsBase = libraryDeviceItems(notCopied.filter { it.playlist }) +
-                                    offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
-                                val albumItemsNow = (localPlaylistItems.filter { it.browseId in albumCopies } + libraryAlbumItems(notCopied)).let { all ->
-                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                val albumCopies = remember(localPlaylists) {
+                                    localPlaylists.filter { dev.auden.library.LibraryKind.isAlbum(it.kind) }.mapTo(HashSet()) { it.browseId }
                                 }
-                                // The account's Liked Music is a playlist like any other: it has its place in the
-                                // Playlists section, which is the only way in to it.
-                                val likedMusicItem = likedMusicShelfItem(signedIn, libraryState, stringResource(R.string.liked_music))
-                                val deviceItemsNow = (deviceItemsBase + listOfNotNull(likedMusicItem)).let { all ->
-                                    if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                val likedMusicTitle = stringResource(R.string.liked_music)
+                                val releaseDeviceItems = libraryDeviceItems(notCopied.filter { it.playlist })
+                                val releaseAlbumItems = libraryAlbumItems(notCopied)
+                                val (albumItemsNow, deviceItemsNow) = remember(
+                                    releaseDeviceItems, releaseAlbumItems, albumCopies, localPlaylistItems, offlinePlaylistItems, hideStreaming, hereIds,
+                                    signedIn, libraryState, likedMusicTitle,
+                                ) {
+                                    val deviceItemsBase = releaseDeviceItems +
+                                        offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
+                                    val albums = (localPlaylistItems.filter { it.browseId in albumCopies } + releaseAlbumItems).let { all ->
+                                        if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                    }
+                                    // The account's Liked Music is a playlist like any other: it has its place in the
+                                    // Playlists section, which is the only way in to it.
+                                    val likedMusicItem = likedMusicShelfItem(signedIn, libraryState, likedMusicTitle)
+                                    val devices = (deviceItemsBase + listOfNotNull(likedMusicItem)).let { all ->
+                                        if (hideStreaming) all.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else all
+                                    }
+                                    albums to devices
+                                }
+                                val recentSources = AppSettings.recentSources.collectAsStateWithLifecycle().value
+                                val libraryRecents = remember(recentSources, localPlaylistItems, localPlaylists, followedArtistCards, hideStreaming, hereIds) {
+                                    dev.auden.library.LibraryOrder.recents(
+                                        played = recentSources.map { r ->
+                                            ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id, addedAt = r.at)
+                                        },
+                                        saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
+                                            followedArtistCards.filter { it.browseId != null },
+                                        limit = 12,
+                                    ).let { recent ->
+                                        if (hideStreaming) recent.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else recent
+                                    }
                                 }
                                 LibraryScreen(
                                 // Auden's library is its own: what YouTube Music and Spotify hold comes in from
@@ -4633,16 +4663,7 @@ private fun BitChordApp(
                                     },
                                 ),
                                 // What was played and what was saved, one row, by the date of whichever happened last.
-                                recents = dev.auden.library.LibraryOrder.recents(
-                                    played = AppSettings.recentSources.collectAsStateWithLifecycle().value.map { r ->
-                                        ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id, addedAt = r.at)
-                                    },
-                                    saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
-                                        followedArtistCards.filter { it.browseId != null },
-                                    limit = 12,
-                                ).let { recent ->
-                                    if (hideStreaming) recent.filter { dev.auden.offline.OfflineSearch.hasContentHere(it.browseId, hereIds) } else recent
-                                },
+                                recents = libraryRecents,
                                 topPicks = topPicks.orEmpty(),
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.

@@ -53,7 +53,17 @@ fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Mod
     }
     // Held on its first frame until [play]: the intro starts from second 0 only once the screen is the user's.
     androidx.compose.runtime.LaunchedEffect(play) { player.playWhenReady = play }
-    DisposableEffect(player) { onDispose { player.release() } }
+    DisposableEffect(player) {
+        onDispose {
+            // release() waits for the decoder to be torn down, on the thread that draws the page that is leaving: 20 ms and
+            // more on the frame its tab changes. The decoder is handed back at once, with stop(), and the player is let go
+            // of a moment after the page has settled.
+            player.volume = 0f
+            player.stop()
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            handler.postDelayed({ player.release() }, 1_500L)
+        }
+    }
     AndroidView(
         factory = { ctx -> TextureView(ctx).also { player.setVideoTextureView(it) } },
         modifier = if (square) modifier.fillMaxWidth().aspectRatio(1f) else modifier,
