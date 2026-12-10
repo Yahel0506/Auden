@@ -126,7 +126,10 @@ fun TravellingScene(
             }
             tries++
         }
-        while (true) {
+        // The scene is held still (no motion), so it only changes while its last pictures arrive: a few more looks, and no
+        // more. Reading a layer back is a copy off the GPU at the cover's whole size; doing it every few seconds for each cover
+        // on a page was a hitch of its own.
+        repeat(3) {
             kotlinx.coroutines.delay(3_000)
             runCatching { layer.toImageBitmap() }.getOrNull()?.let { shot = it; report(it) }
         }

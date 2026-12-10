@@ -87,12 +87,33 @@ object AppMixCoverVideos : MixCoverVideos {
     private const val WARM_FRAMES = 90
     private const val VERSION = 4
     private const val SETTLE_MS = 4_000L
-    private const val KEY_FILM_DISABLED = "film_disabled"
+    private const val KEY_FILM_STRIKES = "film_strikes"
+    private const val KEY_LAST_FILM = "last_film"
+    private const val MAX_STRIKES = 3
 
     private lateinit var app: Application
     private var top = WeakReference<Activity>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = Mutex()
+
+    /** When a finger last touched the app, so films wait for the phone to be left alone. */
+    private val lastTouch = java.util.concurrent.atomic.AtomicLong(0)
+    private const val IDLE_MS = 4_000L
+
+    private fun idleFor() = android.os.SystemClock.uptimeMillis() - lastTouch.get()
+
+    private class TouchWatcher(private val inner: android.view.Window.Callback) : android.view.Window.Callback by inner {
+        override fun dispatchTouchEvent(event: android.view.MotionEvent?): Boolean {
+            lastTouch.set(android.os.SystemClock.uptimeMillis())
+            return inner.dispatchTouchEvent(event)
+        }
+    }
+
+    private fun watchTouches(activity: Activity) {
+        val window = activity.window ?: return
+        val callback = window.callback ?: return
+        if (callback !is TouchWatcher) window.callback = TouchWatcher(callback)
+    }
     private val asked = HashSet<String>()
 
     /** Bumped each time a video lands, so the cards asking for one look again. */
@@ -104,8 +125,32 @@ object AppMixCoverVideos : MixCoverVideos {
 
     private val prefs get() = app.getSharedPreferences("mix_cover_videos", Context.MODE_PRIVATE)
 
-    /** Set once the process died while filming (a crash in the encoder or the virtual display): filming is then never tried again. */
-    private fun filmingDisabled() = prefs.getBoolean(KEY_FILM_DISABLED, false)
+    /** Filming stops after the process crashed in the middle of it [MAX_STRIKES] times running; a film that ends well clears the count. */
+    private fun filmingDisabled() = prefs.getInt(KEY_FILM_STRIKES, 0) >= MAX_STRIKES
+
+    private fun note(text: String) {
+        prefs.edit().putString(KEY_LAST_FILM, "${java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())} $text").apply()
+    }
+
+    /** What the covers' films did last and whether they are allowed, for the report the listener can copy. */
+    fun report(context: Context): String {
+        val prefs = context.getSharedPreferences("mix_cover_videos", Context.MODE_PRIVATE)
+        val files = File(context.filesDir, "mix_cover_videos").listFiles { f -> f.name.endsWith(".mp4") }.orEmpty()
+        return "cover films: ${files.size} made (${files.sumOf { it.length() } / 1_048_576} MB), strikes ${prefs.getInt(KEY_FILM_STRIKES, 0)}/$MAX_STRIKES — " +
+            (prefs.getString(KEY_LAST_FILM, null) ?: "none tried")
+    }
+
+    /** Whether the process was last taken down by a crash, and not by the user, an update or the system reclaiming memory. */
+    private fun lastExitWasCrash(): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return true
+        return runCatching {
+            val exit = app.getSystemService(android.app.ActivityManager::class.java)
+                .getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull() ?: return true
+            exit.reason == android.app.ApplicationExitInfo.REASON_CRASH ||
+                exit.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE ||
+                exit.reason == android.app.ApplicationExitInfo.REASON_UNKNOWN
+        }.getOrDefault(true)
+    }
 
     private fun lockFile() = File(app.filesDir, "mix_cover_film.lock")
 
@@ -137,27 +182,32 @@ object AppMixCoverVideos : MixCoverVideos {
      * while filming, not a low-memory phone), when it is idle enough to afford it (not saving power, not warm, and
      * charging or with most of its battery left).
      */
-    private fun filmAllowed(): Boolean {
-        if (filmingDisabled() || !encoderFits) return false
+    private fun filmBlocker(): String? {
+        if (filmingDisabled()) return "stopped after $MAX_STRIKES crashes while filming"
+        if (!encoderFits) return "no hardware encoder that fits"
         val manager = app.getSystemService(android.app.ActivityManager::class.java)
-        if (manager?.isLowRamDevice == true) return false
-        if (!calm()) return false
+        if (manager?.isLowRamDevice == true) return "low-RAM phone"
+        if (!calm()) return "battery saver or phone warm"
         val battery = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 100) * 100 / it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) } ?: 100
         val charging = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1).let {
             it == android.os.BatteryManager.BATTERY_STATUS_CHARGING || it == android.os.BatteryManager.BATTERY_STATUS_FULL
         }
-        return charging || level >= 60
+        return if (charging || level >= 60) null else "battery at $level% and not charging"
     }
 
     fun install(application: Application) {
         app = application
-        // A lock left behind means the last process died in the middle of a film: the encoder or the virtual display took it
-        // down, on this phone. It is not tried again.
+        // A lock left behind means the last process died in the middle of a film. Only a crash counts against filming: an
+        // update, the user closing the app or the system reclaiming memory also leave one, and say nothing about the encoder.
         if (lockFile().exists()) {
             lockFile().delete()
-            prefs.edit().putBoolean(KEY_FILM_DISABLED, true).apply()
-            Log.w(TAG, "the process died while filming; covers are no longer filmed on this phone")
+            if (lastExitWasCrash()) {
+                prefs.edit().putInt(KEY_FILM_STRIKES, prefs.getInt(KEY_FILM_STRIKES, 0) + 1).apply()
+                note("the process crashed while filming")
+            } else {
+                note("the process was ended while filming (not a crash)")
+            }
         }
         playingState.value = calm()
         val refresh = { playingState.value = calm() }
@@ -169,7 +219,10 @@ object AppMixCoverVideos : MixCoverVideos {
             runCatching { power()?.addThermalStatusListener { refresh() } }
         }
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityResumed(activity: Activity) { top = WeakReference(activity) }
+            override fun onActivityResumed(activity: Activity) {
+                top = WeakReference(activity)
+                watchTouches(activity)
+            }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
@@ -260,8 +313,12 @@ object AppMixCoverVideos : MixCoverVideos {
                 while (ProcessLifecycleOwner.get().lifecycle.currentState < Lifecycle.State.RESUMED || top.get() == null) {
                     delay(2_000)
                 }
+                // Filming takes the main thread: not while a finger is on the screen or has just left it.
+                while (idleFor() < IDLE_MS) delay(500)
                 // Not now: asked again the next time Home asks, and the cover stays on its first frame meanwhile.
-                if (!filmAllowed()) {
+                val blocker = filmBlocker()
+                if (blocker != null) {
+                    note("not filming: $blocker")
                     asked.remove(file.name)
                     return@withLock
                 }
@@ -274,11 +331,15 @@ object AppMixCoverVideos : MixCoverVideos {
                         withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
                             film(top.get()!!, kind, images, label, page, tmp)
                         }
-                    }.onFailure { Log.w(TAG, "film ${kind.name} failed: $it") }.getOrDefault(false)
+                    }.onFailure {
+                        Log.w(TAG, "film ${kind.name} failed: $it")
+                        note("${kind.name} ${if (page) "page" else "card"} failed: $it")
+                    }.getOrDefault(false)
                 } finally {
                     runCatching { lockFile().delete() }
                 }
                 if (ok && tmp.renameTo(file)) {
+                    prefs.edit().putInt(KEY_FILM_STRIKES, 0).apply()
                     landed.intValue++
                     // Filming takes the main thread whole: the next one waits until this card has mounted its player
                     // and is moving, instead of leaving it still for as long as the next film is warming up.
@@ -417,6 +478,8 @@ object AppMixCoverVideos : MixCoverVideos {
             // Filmed: one step of the clock a frame, waiting each time for the encoder to be no more than a few
             // frames behind, so a frame is never lost to a full queue.
             for (i in 0 until frames) {
+                // The listener touched the phone mid-film: the scene waits, so their scroll is not drawn beside it.
+                while (idleFor() < 400) delay(100)
                 awaitFrame()
                 phase.floatValue = i.toFloat() / frames
                 var waited = 0
@@ -444,6 +507,7 @@ object AppMixCoverVideos : MixCoverVideos {
         runCatching { encoderSurface.release() }
         owner.finish()
         Log.i(TAG, "filmed ${kind.name}: ${written.get()} of $frames frames, ${out.length() / 1024} KB")
+        note("${kind.name} ${if (page) "page" else "card"}: ${written.get()} of $frames frames, ${out.length() / 1024} KB, encoder ${if (ok) "ok" else "failed"}")
         return ok && written.get() >= frames / 2
     }
 }

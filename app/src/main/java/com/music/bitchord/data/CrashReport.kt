@@ -42,6 +42,7 @@ object CrashReport {
         appendLine("abi ${Build.SUPPORTED_ABIS.joinToString()} — ${Build.HARDWARE} / ${Build.SOC_MODEL.takeIf { Build.VERSION.SDK_INT >= 31 } ?: "?"}")
         val manager = context.getSystemService(ActivityManager::class.java)
         appendLine("memory class ${manager?.memoryClass} MB — low RAM ${manager?.isLowRamDevice}")
+        appendLine(runCatching { com.music.bitchord.ui.components.AppMixCoverVideos.report(context) }.getOrDefault("cover films: unknown"))
         appendLine()
         val saved = runCatching { File(context.filesDir, FILE).takeIf { it.exists() }?.readText() }.getOrNull()
         appendLine("── Last uncaught exception ──")
