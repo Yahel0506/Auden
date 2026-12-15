@@ -28,7 +28,7 @@ import androidx.sqlite.execSQL
         PlaylistOriginEntity::class,
         FollowedArtistEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
     // 8 -> 9 only adds two tables (where imported playlists came from, followed artists); Room writes and
     // checks it against the exported schemas. 9 -> 10 also converts data, so it is written by hand below.
@@ -54,7 +54,7 @@ abstract class AudenDb : RoomDatabase() {
 
         /** Every hand-written migration (8 -> 9 is automatic); shared with the migration test. */
         internal fun configure(builder: Builder<AudenDb>): Builder<AudenDb> =
-            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_9_10)
+            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_9_10, MIGRATION_10_11)
 
         /** Adds the file-level columns the library indexer fills. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -130,6 +130,19 @@ abstract class AudenDb : RoomDatabase() {
             // The same, for the driver-based build the migration test opens the database with.
             override fun migrate(connection: SQLiteConnection) = MIGRATION_9_10_SQL.forEach { connection.execSQL(it) }
         }
+
+        /**
+         * When each song went into its playlist, for the "Date added" sort: until now it read the song's file date,
+         * which a song downloaded long ago and added today does not have. Entries already there are left at 0,
+         * unknown: nothing recorded when they were added, and their position is the best order left for them.
+         */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(MIGRATION_10_11_SQL)
+
+            override fun migrate(connection: SQLiteConnection) = connection.execSQL(MIGRATION_10_11_SQL)
+        }
+
+        private const val MIGRATION_10_11_SQL = "ALTER TABLE playlist_entry ADD COLUMN addedAt INTEGER NOT NULL DEFAULT 0"
 
         private val MIGRATION_9_10_SQL = listOf(
             "ALTER TABLE playlist ADD COLUMN kind TEXT NOT NULL DEFAULT 'PLAYLIST'",

@@ -181,6 +181,13 @@ data class PlaylistEntryEntity(
     val playlistId: String,
     val trackId: Long,
     val position: Int,
+    /**
+     * When the song went into the playlist, in ms: what its "Date added" sort reads, since [position] follows any
+     * reorder and the song's own date is its file's. 0 when unknown (an entry from before v11, or a backup made
+     * before then); those sort by [position], ahead of every dated entry.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val addedAt: Long = 0,
 )
 
 /**

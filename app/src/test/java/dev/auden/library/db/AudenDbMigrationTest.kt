@@ -158,6 +158,27 @@ class AudenDbMigrationTest {
         sources.forEach { assertEquals("kind of $it", LibraryKind.of(it), kinds[it]) }
     }
 
+    /** Entries from before v11 keep their order and read "unknown" (0) for when they went in; new ones carry it. */
+    @Test
+    fun v10EntriesMigrateWithAnUnknownAddDate() = runBlocking {
+        createAt(
+            10,
+            listOf(
+                "INSERT INTO track (id, videoId, title, artist, isVideo, origin, addedAt) VALUES (1, 'v1', 'A', 'x', 0, 'YTM', 1)",
+                "INSERT INTO track (id, videoId, title, artist, isVideo, origin, addedAt) VALUES (2, 'v2', 'B', 'x', 0, 'YTM', 1)",
+                "INSERT INTO playlist (id, title, createdAt, updatedAt, pinned, kind) VALUES ('p1', 'Mix', 1, 1, 0, 'PLAYLIST')",
+                "INSERT INTO playlist_entry (playlistId, trackId, position) VALUES ('p1', 2, 0)",
+                "INSERT INTO playlist_entry (playlistId, trackId, position) VALUES ('p1', 1, 1)",
+            ),
+        )
+        val playlists = open().playlists()
+        assertEquals(listOf("v2", "v1"), playlists.tracksOf("p1").map { it.videoId })
+        assertEquals(listOf(0L, 0L), playlists.addedAtOf("p1"))
+
+        playlists.insertEntries(listOf(PlaylistEntryEntity(playlistId = "p1", trackId = 1, position = 2, addedAt = 500)))
+        assertEquals(listOf(0L, 0L, 500L), playlists.addedAtOf("p1"))
+    }
+
     @Test
     fun anEntityWrittenWithoutAKindIsAPlaylist() = runBlocking {
         val database = open()

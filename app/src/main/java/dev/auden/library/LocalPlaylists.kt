@@ -64,7 +64,12 @@ object LocalPlaylists {
     suspend fun reload(database: AudenDb? = db) {
         if (database == null) return
         val rows = database.playlistWrites().all()
-        _playlists.value = rows.map { LocalPlaylist(it.id, it.title, database.playlists().tracksOf(it.id).map(TrackEntity::toSong), it.sourceId, it.coverUrl, it.kind, it.createdAt, it.updatedAt) }
+        _playlists.value = rows.map {
+            val songs = database.playlists().tracksOf(it.id).map(TrackEntity::toSong)
+            val added = database.playlists().addedAtOf(it.id)
+            val dates = songs.zip(added).filter { (_, at) -> at > 0 }.associate { (song, at) -> song.videoId to at }
+            LocalPlaylist(it.id, it.title, songs, it.sourceId, it.coverUrl, it.kind, it.createdAt, it.updatedAt, dates)
+        }
         firstLoad.complete(Unit)
     }
 
@@ -85,9 +90,13 @@ object LocalPlaylists {
         origin: ImportedOrigin? = null,
         /** [LibraryKind.PLAYLIST] or [LibraryKind.ALBUM]; read off [sourceId] when not said. */
         kind: String = LibraryKind.of(sourceId),
+        /** When each song went in, for a copy of a list that kept them (see [duplicate]); the rest are added now. */
+        songsAddedAt: Map<String, Long> = emptyMap(),
     ): LocalPlaylist {
         val now = System.currentTimeMillis()
-        val playlist = LocalPlaylist(ID_PREFIX + now, title, songs.distinctBy { it.videoId }, sourceId, coverUrl, kind, now, now)
+        val distinct = songs.distinctBy { it.videoId }
+        val dates = distinct.associate { it.videoId to (songsAddedAt[it.videoId] ?: now) }
+        val playlist = LocalPlaylist(ID_PREFIX + now, title, distinct, sourceId, coverUrl, kind, now, now, dates)
         _playlists.value = listOf(playlist) + _playlists.value
         persist(playlist, insert = true, origin = origin?.takeIf { sourceId != null })
         return playlist
@@ -156,7 +165,7 @@ object LocalPlaylists {
             written = null
             val current = list.firstOrNull { it.id == clean } ?: return@update list
             val (songs, recorded) = update(current) ?: return@update list
-            val next = current.copy(songs = songs, updatedAt = System.currentTimeMillis())
+            val next = current.copy(songs = songs, updatedAt = System.currentTimeMillis()).datedAgainst(current)
             before = current
             written = next
             origin = recorded
@@ -230,7 +239,10 @@ object LocalPlaylists {
     /** A Spotify track was matched to a different song: every library playlist that held the old match takes the new one. */
     fun replaceSpotifyMatch(spotifyId: String, replacement: Song) {
         _playlists.value.filter { p -> p.songs.any { it.spotifyId == spotifyId } }.forEach { p ->
-            replace(p.copy(songs = p.songs.map { if (it.spotifyId == spotifyId) replacement.copy(spotifyId = spotifyId) else it }))
+            // The match changed, not when the song went in: the new one takes the old one's date.
+            val dates = p.songsAddedAt + p.songs.filter { it.spotifyId == spotifyId }
+                .mapNotNull { old -> p.songsAddedAt[old.videoId]?.let { replacement.videoId to it } }
+            replace(p.copy(songs = p.songs.map { if (it.spotifyId == spotifyId) replacement.copy(spotifyId = spotifyId) else it }, songsAddedAt = dates))
         }
     }
 
@@ -249,7 +261,7 @@ object LocalPlaylists {
 
     fun duplicate(id: String, title: String): LocalPlaylist? {
         val playlist = get(id) ?: return null
-        return create(title, playlist.songs)
+        return create(title, playlist.songs, songsAddedAt = playlist.songsAddedAt)
     }
 
     fun delete(id: String) {
@@ -262,7 +274,7 @@ object LocalPlaylists {
 
     private fun replace(updated: LocalPlaylist) {
         val before = _playlists.value.firstOrNull { it.id == updated.id }
-        val stamped = updated.copy(updatedAt = System.currentTimeMillis())
+        val stamped = updated.copy(updatedAt = System.currentTimeMillis()).datedAgainst(before)
         _playlists.value = _playlists.value.map { if (it.id == updated.id) stamped else it }
         persist(stamped, insert = false)
         if (before != null) {
@@ -296,6 +308,7 @@ object LocalPlaylists {
                                 playlistId = playlist.id,
                                 trackId = database.tracks().upsertByVideoId(song.toTrack()),
                                 position = index,
+                                addedAt = playlist.songsAddedAt[song.videoId] ?: 0L,
                             )
                         },
                     )
@@ -303,6 +316,21 @@ object LocalPlaylists {
             }
         }
     }
+}
+
+/**
+ * This playlist with [LocalPlaylist.songsAddedAt] for exactly its songs: each one [before] already had keeps the
+ * date it had there (unknown stays unknown), and each one it did not is added at [now], unless this playlist
+ * already gives it one (a song swapped for another keeps the date of the one it replaced). Every write of the songs
+ * goes through this, so a reorder, a removal or a refresh never moves a song's date, and an addition is dated once.
+ */
+internal fun LocalPlaylist.datedAgainst(before: LocalPlaylist?, now: Long = System.currentTimeMillis()): LocalPlaylist {
+    val had = before?.songs?.mapTo(HashSet()) { it.videoId }.orEmpty()
+    val dates = songs.associate { song ->
+        song.videoId to if (song.videoId in had) before?.songsAddedAt?.get(song.videoId) ?: 0L
+        else songsAddedAt[song.videoId] ?: now
+    }.filterValues { it > 0 }
+    return copy(songsAddedAt = dates)
 }
 
 internal fun TrackEntity.toSong() = Song(

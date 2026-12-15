@@ -18,6 +18,11 @@ data class LocalPlaylist(
     val addedAt: Long = 0,
     /** When it last changed (songs, name, cover, refresh), in ms; never before [addedAt]. */
     val updatedAt: Long = addedAt,
+    /**
+     * When each song went into this playlist, in ms, by video id: what "Date added" sorts by. 0 or missing when
+     * unknown (added before this was kept). See [dev.auden.library.db.PlaylistEntryEntity.addedAt].
+     */
+    val songsAddedAt: Map<String, Long> = emptyMap(),
 ) {
     val browseId: String get() = "local:playlist:$id"
 }

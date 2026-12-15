@@ -136,6 +136,13 @@ interface PlaylistDao {
     )
     suspend fun tracksOf(playlistId: String): List<TrackEntity>
 
+    /** When each of [tracksOf]'s songs went in, in the same order (see [PlaylistEntryEntity.addedAt]). */
+    @Query(
+        "SELECT playlist_entry.addedAt FROM playlist_entry JOIN track ON track.id = playlist_entry.trackId " +
+            "WHERE playlist_entry.playlistId = :playlistId ORDER BY playlist_entry.position"
+    )
+    suspend fun addedAtOf(playlistId: String): List<Long>
+
     @Query("DELETE FROM playlist WHERE id = :id")
     suspend fun delete(id: String)
 }
