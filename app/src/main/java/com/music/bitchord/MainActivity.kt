@@ -6020,6 +6020,7 @@ private fun BitChordApp(
                     }
                 } else {
                     null
+            val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
                 },
             )
         }
@@ -6118,6 +6119,13 @@ private fun BitChordApp(
                 sheetMaxWidth = Dp.Unspecified,
                 // Back is the app's to carry out, like every other close — see
                 // the handler below. Left to M3, a back press is the one close
+                // The flag goes on the sheet's own window view, so it holds only
+                // while the player is up and is cleared the moment it leaves.
+                val playerView = LocalView.current
+                DisposableEffect(playerView, keepScreenOn) {
+                    playerView.keepScreenOn = keepScreenOn
+                    onDispose { playerView.keepScreenOn = false }
+                }
                 // that never asks `confirmValueChange`: the sheet hides itself
                 // straight away on its own curve, then the window leaves on its
                 // exit animation with the artwork still drawn in it.
