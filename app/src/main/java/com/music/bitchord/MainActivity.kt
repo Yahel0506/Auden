@@ -357,6 +357,7 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.ui.components.ChoiceAlert
 import com.music.bitchord.ui.components.ListenBrainzTokenAlert
+import com.music.bitchord.ui.components.ResonanceLoginDialog
 import com.music.bitchord.ui.components.MiniPlayer
 import com.music.bitchord.ui.components.QueueActionNotice
 import com.music.bitchord.ui.components.QueueActionNoticeHost
@@ -947,6 +948,7 @@ private fun BitChordApp(
     val sheetProgress = remember { androidx.compose.animation.core.Animatable(0f) }
     var showListenBrainzLogin by remember { mutableStateOf(false) }
     var showLastfmLogin by remember { mutableStateOf(false) }
+    var showResonanceLogin by remember { mutableStateOf(false) }
     var showWebDavEditor by remember { mutableStateOf(false) }
     var showSmbEditor by remember { mutableStateOf(false) }
     // Discord Rich Presence: its own page under Account & integrations (a
@@ -3580,6 +3582,7 @@ private fun BitChordApp(
         }
         BackHandler(enabled = showListenBrainzLogin) { showListenBrainzLogin = false }
         BackHandler(enabled = showLastfmLogin) { showLastfmLogin = false }
+        BackHandler(enabled = showResonanceLogin) { showResonanceLogin = false }
         BackHandler(enabled = discordDialog != null) { discordDialog = null }
         BackHandler(enabled = editingSource != null) { editingSource = null }
         BackHandler(enabled = choosingSourceQuality != null) { choosingSourceQuality = null }
@@ -3893,6 +3896,7 @@ private fun BitChordApp(
                             AccountAndScrobblingScreen(
                                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                                 onOpenLastfmLogin = { showLastfmLogin = true },
+                                onOpenResonanceLogin = { showResonanceLogin = true },
                                 onOpenDiscord = { navigator.push(AppRoute.Discord) },
                                 contentPadding = listPadding,
                             )
@@ -7662,6 +7666,13 @@ private fun BitChordApp(
                         showListenBrainzLogin = false
                     },
                     onDismiss = { showListenBrainzLogin = false },
+                )
+            }
+
+            if (showResonanceLogin) {
+                ResonanceLoginDialog(
+                    hazeState = hazeState,
+                    onClose = { showResonanceLogin = false },
                 )
             }
 

@@ -468,8 +468,18 @@
     <string name="scrobble_timing">Tiempos del scrobbling</string>
     <string name="scrobble_tracks">Registrar canciones</string>
     <string name="scrobble_tracks_subtitle">Registra las reproducciones en tu historial de Last.fm</string>
-    <string name="scrobbling_footer">Registra tus reproducciones en Last.fm y ListenBrainz.</string>
+    <string name="scrobbling_footer">Registra tus reproducciones en Last.fm, ListenBrainz y Resonance.</string>
+    <string name="resonance">Resonance</string>
+    <string name="resonance_login">Resonance</string>
+    <string name="resonance_login_description">Ingresa tu servidor de Resonance, tu nombre de usuario y tu clave de API para activar el scrobbling. No se rellena nada por ti: primero crea la clave de API en tu servidor y luego escribe cada dato.</string>
+    <string name="resonance_server">Servidor</string>
+    <string name="resonance_server_hint">https://resonance.env.pm</string>
+    <string name="resonance_api_key">Clave de API</string>
+    <string name="resonance_enter_details">Ingresa tu servidor y tu clave de API</string>
+    <string name="resonance_invalid">Ese servidor, usuario o clave de API fue rechazado. Revisa cada uno e inténtalo de nuevo.</string>
     <string name="resonance_https_required">Usa una dirección https://. Android bloquea las conexiones http:// sin cifrar.</string>
+    <string name="resonance_threshold">Umbral de scrobble</string>
+    <string name="resonance_threshold_subtitle">Hacer scrobble cuando se haya reproducido esta parte de la canción</string>
     <string name="scrobbling_paused_footer">Last.fm y ListenBrainz están pausados en esta versión y volverán más adelante. Las conexiones existentes seguirán guardadas.</string>
     <string name="search_this_folder">Buscar en esta carpeta</string>
     <string name="search_this_list">Buscar en esta lista</string>
@@ -2789,4 +2799,6 @@
     <string name="regenerate_cover">Regenerar portada</string>
     <string name="animate_cover_blocked">No se puede animar la portada ahora: %1$s</string>
     <string name="singles_eps">Sencillos y EPs</string>
+    <string name="swedish">Sueco</string>
+    <string name="persian">Persa</string>
 </resources>
