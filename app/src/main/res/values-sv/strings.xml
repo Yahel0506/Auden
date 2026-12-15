@@ -1062,6 +1062,10 @@
     <string name="card_songs_format">%1$s låtar</string>
     <string name="source_needs_lossless_output">Behöver förlustfri utgång · använd en enhet som stöder förlustfritt</string>
     <string name="source_needs_lossless_bt_codec">Behöver förlustfri utgång · Bluetooth är på %1$s; använd en enhet som stöder förlustfritt</string>
+<string name="bt_codec_upgrade_title">Byt till %1$s</string>
+<string name="bt_codec_upgrade_detail">Dina hörlurar stöder %1$s, men telefonen använder %2$s. Tryck för att öppna utvecklaralternativ och ställ sedan in Bluetooth-ljudkodek på %1$s.</string>
+<string name="bt_codec_upgrade_detail_enable">Dina hörlurar stöder %1$s, men telefonen använder %2$s. Tryck för att öppna Om telefonen, tryck på versionsnumret 7 gånger för att aktivera utvecklaralternativ och ställ sedan in Bluetooth-ljudkodek på %1$s där.</string>
+<string name="source_needs_lossless_bt_upgrade">Kräver förlustfritt ljud · Bluetooth använder %1$s, men dina hörlurar stöder %2$s</string>
     <string name="source_needs_lossless_bt_unknown">Behöver förlustfri utgång · kan inte avgöra vilken Bluetooth-codec som används</string>
     <string name="source_downloads_on">Nedladdningar tillåtna</string>
     <string name="source_downloads_off">Endast streaming</string>

@@ -53,6 +53,8 @@ object LosslessOutput {
         val via: Kind? = null,
         /** The Bluetooth codec in use, when Android named one. */
         val bluetoothCodec: String? = null,
+        /** A better codec offered by the headphones but not currently selected. */
+        val betterBluetoothCodec: String? = null,
         /** A Bluetooth output is connected but its codec could not be read — usually a missing permission. */
         val bluetoothCodecUnknown: Boolean = false,
     )
@@ -121,7 +123,13 @@ object LosslessOutput {
         val named = telemetry?.takeIf { it.hasNamedCodec }
         @Suppress("DEPRECATION")
         val bluetoothActive = audioManager?.isBluetoothA2dpOn == true
-        val real = decide(outputs, named?.codecName, named?.sampleRateHz, bluetoothActive)
+        val real = decide(
+            outputs,
+            named?.codecName,
+            named?.sampleRateHz,
+            bluetoothActive,
+            telemetry?.selectableCodecs.orEmpty(),
+        )
         val next = if (assumed && !real.capable) real.copy(capable = true, via = Kind.ASSUMED) else real
         if (next != _state.value) {
             // The rate is here for codecs we have never seen a phone name —
@@ -141,10 +149,13 @@ object LosslessOutput {
         bluetoothCodec: String?,
         bluetoothSampleRateHz: Int? = null,
         bluetoothActive: Boolean = false,
+        selectableCodecs: List<String> = emptyList(),
     ): State {
         // A connected DAC does not make A2DP lossless. When Android says A2DP
         // is the active route, only the Bluetooth codec decides.
-        if (bluetoothActive) return bluetoothDecision(outputTypes, bluetoothCodec, bluetoothSampleRateHz)
+        if (bluetoothActive) {
+            return bluetoothDecision(outputTypes, bluetoothCodec, bluetoothSampleRateHz, selectableCodecs)
+        }
         val cabled = when {
             outputTypes.any { it in WIRED } -> Kind.WIRED
             outputTypes.any { it in USB } -> Kind.USB
@@ -156,10 +167,15 @@ object LosslessOutput {
         // No cable: A2DP is the only candidate left even when the deprecated
         // isBluetoothA2dpOn() did not say so (it is unreliable on newer
         // releases), so the codec still decides rather than refusing outright.
-        return bluetoothDecision(outputTypes, bluetoothCodec, bluetoothSampleRateHz)
+        return bluetoothDecision(outputTypes, bluetoothCodec, bluetoothSampleRateHz, selectableCodecs)
     }
 
-    private fun bluetoothDecision(outputTypes: Set<Int>, bluetoothCodec: String?, sampleRateHz: Int?): State {
+    private fun bluetoothDecision(
+        outputTypes: Set<Int>,
+        bluetoothCodec: String?,
+        sampleRateHz: Int?,
+        selectableCodecs: List<String>,
+    ): State {
         if (AudioDeviceInfo.TYPE_BLUETOOTH_A2DP !in outputTypes) return State(bluetoothCodec = bluetoothCodec)
         if (bluetoothCodec == null) return State(bluetoothCodecUnknown = true)
         val lossless = isLosslessBluetoothCodec(bluetoothCodec, sampleRateHz)
@@ -167,7 +183,24 @@ object LosslessOutput {
             capable = lossless,
             via = Kind.BLUETOOTH.takeIf { lossless },
             bluetoothCodec = bluetoothCodec,
+            betterBluetoothCodec = betterBluetoothCodec(bluetoothCodec, sampleRateHz, selectableCodecs),
         )
+    }
+
+    /** The best offered codec that would pass the addon lossless gate. */
+    internal fun betterBluetoothCodec(current: String, sampleRateHz: Int?, selectable: List<String>): String? {
+        if (isLosslessBluetoothCodec(current, sampleRateHz)) return null
+        return selectable
+            .filter { it.isNotBlank() && !it.equals(current, ignoreCase = true) && isLosslessBluetoothCodec(it) }
+            .minByOrNull { name ->
+                val codec = name.uppercase(Locale.ROOT)
+                when {
+                    isBitExactBluetoothCodec(name) -> 0
+                    "LDAC" in codec -> 1
+                    "LHDC" in codec -> 2
+                    else -> 3
+                }
+            }
     }
 
     /**

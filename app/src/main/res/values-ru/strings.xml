@@ -1310,6 +1310,10 @@
     <string name="source_needs_update">Это дополнение устарело. Оно продолжает работать, но попросите разработчика обновить его по актуальной документации для дополнений BitChord.</string>
     <string name="source_outdated">Устаревшее дополнение</string>
     <string name="source_needs_lossless_bt_codec">Нужен выход без потерь · Bluetooth работает на %1$s; используйте устройство с поддержкой звука без потерь</string>
+<string name="bt_codec_upgrade_title">Переключить на %1$s</string>
+<string name="bt_codec_upgrade_detail">Ваши наушники поддерживают %1$s, но телефон использует %2$s. Нажмите, чтобы открыть «Для разработчиков», и выберите %1$s в пункте «Аудиокодек для передачи через Bluetooth».</string>
+<string name="bt_codec_upgrade_detail_enable">Ваши наушники поддерживают %1$s, но телефон использует %2$s. Нажмите, чтобы открыть «О телефоне», 7 раз нажмите «Номер сборки», чтобы включить режим разработчика, затем выберите %1$s в пункте «Аудиокодек для передачи через Bluetooth».</string>
+<string name="source_needs_lossless_bt_upgrade">Нужен вывод без потерь · Bluetooth работает на %1$s, но ваши наушники поддерживают %2$s</string>
     <string name="source_needs_lossless_bt_unknown">Нужен выход без потерь · не удаётся определить используемый Bluetooth-кодек</string>
     <string name="source_downloads_on">Загрузки разрешены</string>
     <string name="source_downloads_off">Только стриминг</string>
