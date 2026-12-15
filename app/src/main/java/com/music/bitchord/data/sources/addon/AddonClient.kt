@@ -11,11 +11,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Call
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -176,6 +181,23 @@ class AddonClient(
         ) {
             fetch<AddonSearchResponse>(endpoint(listOf("search"), params + ("q" to trimmed)))
         }.map { it.tracks }
+    }
+
+    /** A non-shared search for a cancellable speculative lookup. */
+    suspend fun searchForVideo(
+        query: String,
+        tier: String,
+        title: String = "",
+        artist: String = "",
+    ): Result<List<AddonTrack>> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return Result.success(emptyList())
+        val params = settingsFor(tier) +
+            listOf("title" to title.trim(), "artist" to artist.trim()).filter { it.second.isNotEmpty() }
+        return fetch<AddonSearchResponse>(
+            endpoint(listOf("search"), params + ("q" to trimmed)),
+            cancellable = true,
+        ).map { it.tracks }
     }
 
     // ── Stream ────────────────────────────────────────────────────────────
@@ -348,8 +370,8 @@ class AddonClient(
         return builder.build().toString()
     }
 
-    private suspend inline fun <reified T> fetch(url: String): Result<T> =
-        runCatching { json.decodeFromString<T>(body(url)) }
+    private suspend inline fun <reified T> fetch(url: String, cancellable: Boolean = false): Result<T> =
+        runCatching { json.decodeFromString<T>(body(url, cancellable)) }
             .onFailure { failure ->
                 if (failure is CancellationException) throw failure
                 // A miss is not worth a line. Everything else is: this is the
@@ -380,7 +402,7 @@ class AddonClient(
      * fetched and the request tried once more. Any other refusal is final and
      * says why. None of these retries count against the 429 budget.
      */
-    private suspend fun body(url: String): String = withContext(Dispatchers.IO) {
+    private suspend fun body(url: String, cancellable: Boolean = false): String = withContext(Dispatchers.IO) {
         var attempt = 0
         var authRetries = 0
         var redirects = 0
@@ -398,25 +420,28 @@ class AddonClient(
                 .build()
 
             var redirect: String? = null
-            val response = ProxyRouter.withSource(sourceId.orEmpty()) {
-                client.newCall(request).execute()
+            val call = client.newCall(request)
+            val response = if (cancellable) {
+                call.awaitSnapshot()
+            } else {
+                ProxyRouter.withSource(sourceId.orEmpty()) { call.execute() }.use(::snapshot)
             }
-            val wait = response.use { response ->
+            val wait = run {
                 if (response.code in 300..399) {
                     // Followed by hand because OkHttp strips only Authorization;
                     // the addon's token and proof are custom headers and would
                     // otherwise be replayed to whatever host a redirect names.
-                    redirect = response.header("Location")
+                    redirect = response.location
                         ?.let { addonRedirectTarget(currentUrl, it) }
                         ?: throw AddonException("Addon redirect without a usable Location")
                     RETRY_NOW
                 } else {
                     val authChallenge = response.takeIf { it.code == 401 }
-                        ?.header("WWW-Authenticate")
+                        ?.wwwAuthenticate
                         ?.takeIf { it.trimStart().startsWith("BitChord", ignoreCase = true) }
                     when {
-                        response.isSuccessful ->
-                            return@withContext response.body?.string()?.takeIf { it.isNotBlank() }
+                        response.code in 200..299 ->
+                            return@withContext response.body?.takeIf { it.isNotBlank() }
                                 ?: throw AddonException("Empty response")
                         authChallenge != null -> {
                             if (!authAllowed) {
@@ -436,7 +461,7 @@ class AddonClient(
                         response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
                         response.code != 429 -> throw AddonException("HTTP ${response.code}")
                         attempt >= MAX_RETRIES -> throw AddonUnavailable("This addon is rate limiting BitChord")
-                        else -> retryAfterMs(response.header("Retry-After"), attempt)
+                        else -> retryAfterMs(response.retryAfter, attempt)
                     }
                 }
             }
@@ -657,6 +682,37 @@ class AddonClient(
                 .callTimeout(45, TimeUnit.SECONDS)
                 .build()
         }
+    }
+
+    private data class AddonResponse(
+        val code: Int,
+        val body: String?,
+        val location: String?,
+        val wwwAuthenticate: String?,
+        val retryAfter: String?,
+    )
+
+    private fun snapshot(response: okhttp3.Response) = AddonResponse(
+        code = response.code,
+        body = response.body?.takeIf { response.code in 200..299 }?.string(),
+        location = response.header("Location"),
+        wwwAuthenticate = response.header("WWW-Authenticate"),
+        retryAfter = response.header("Retry-After"),
+    )
+
+    /** Reads the full response on the cancellable call, under the addon route. */
+    private suspend fun Call.awaitSnapshot(): AddonResponse = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        Dispatchers.IO.dispatch(EmptyCoroutineContext, Runnable {
+            try {
+                val response = ProxyRouter.withSource(sourceId.orEmpty()) {
+                    execute().use(::snapshot)
+                }
+                if (continuation.isActive) continuation.resume(response)
+            } catch (failure: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(failure)
+            }
+        })
     }
 }
 

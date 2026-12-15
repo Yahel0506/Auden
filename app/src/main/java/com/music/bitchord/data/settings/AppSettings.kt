@@ -553,6 +553,7 @@ object AppSettings {
     val dontRepeatSuggestions = MutableStateFlow(false)
 
     /** Music videos play as their audio version — see [com.music.bitchord.playback.MusicOnlyPlayback]. */
+    /** Replace music videos with matching addon audio when available, then YouTube Music audio. */
     val preferMusicOnly = MutableStateFlow(false)
 
     /** Home's Recents shelf. */

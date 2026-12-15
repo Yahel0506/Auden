@@ -305,6 +305,68 @@ object SourceResolver {
         return stream
     }
 
+    /** The audio catalogue row an enabled addon has for a music video. */
+    suspend fun addonAudioFor(target: TrackMatcher.Target): Song? {
+        if (target.title.isBlank()) return null
+        val addons = SourceRegistry.activeForPlayback().filter { it.kind == SourceKind.ADDON }
+        return audioTrackAcross(addons, target)
+    }
+
+    /** Kept separate so concurrent search ordering can be tested without a registry. */
+    internal suspend fun audioTrackAcross(
+        sources: List<MusicSource>,
+        target: TrackMatcher.Target,
+    ): Song? = coroutineScope {
+        val queries = TrackMatcher.queries(target)
+        if (queries.isEmpty() || sources.isEmpty()) return@coroutineScope null
+        val rank = sources.withIndex().associate { it.value.configId to it.index }
+        val request = requestForNow()
+        val running: MutableList<Deferred<Pair<MusicSource, Song?>>> = sources.map { source ->
+            async { source to searchAudioTrack(source, queries, target, request) }
+        }.toMutableList()
+        try {
+            while (running.isNotEmpty()) {
+                val first = select<Deferred<Pair<MusicSource, Song?>>> {
+                    running.forEach { candidate -> candidate.onAwait { candidate } }
+                }
+                val ready = listOf(first) + running.filter { it !== first && it.isCompleted }
+                running.removeAll(ready.toSet())
+                val winner = ready.map { it.await() }
+                    .filter { it.second != null }
+                    .minByOrNull { rank.getValue(it.first.configId) }
+                if (winner != null) return@coroutineScope winner.second
+            }
+            null
+        } finally {
+            running.forEach { it.cancel() }
+        }
+    }
+
+    private suspend fun searchAudioTrack(
+        source: MusicSource,
+        queries: List<String>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+    ): Song? {
+        for (query in queries) {
+            val candidates = try {
+                if (source is AddonSource) {
+                    source.searchForVideo(query, target)
+                } else {
+                    source.search(query, limit = MATCH_CANDIDATES, request = request, target = target)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val audio = candidates.filterNot(Song::isVideo)
+            TrackMatcher.best(audio, target)?.let { return it }
+            if (target.isVideo) TrackMatcher.bestOfficialAudioForVideo(audio, target)?.let { return it }
+        }
+        return null
+    }
+
     /**
      * The addons Direct Source Stream plays from: enabled, inside the
      * connection's ceiling, and ranked above YouTube — in rank order.

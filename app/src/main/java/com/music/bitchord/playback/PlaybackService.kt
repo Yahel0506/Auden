@@ -173,6 +173,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -7040,7 +7041,7 @@ class PlaybackService : MediaLibraryService() {
 
     /**
      * Turns the playing row and the next one into their audio versions, for
-     * "Prefer music-only version" — see [MusicOnlyPlayback]. Run whenever either
+     * "Replace music videos with tracks" — see [MusicOnlyPlayback]. Run whenever either
      * could have changed; a row already answered costs a map lookup.
      *
      * Not mid-blend or mid-swap, which both copy this queue onto the standby
@@ -7060,7 +7061,10 @@ class PlaybackService : MediaLibraryService() {
             val audio = YtMusicRepository.cachedAudioVersion(video.videoId)
             when {
                 audio == null -> lookUpMusicOnly(video)
-                audio.videoId == video.videoId || audio.isVideo -> MusicOnlyPlayback.settle(video.videoId)
+                audio.videoId == video.videoId || audio.isVideo -> {
+                    val hasAddons = SourceRegistry.activeForPlayback().any { it.kind == SourceKind.ADDON }
+                    if (hasAddons) lookUpMusicOnly(video) else MusicOnlyPlayback.settle(video.videoId)
+                }
                 else -> {
                     applyMusicOnly(exoPlayer, index, item, video, audio)
                     // Replacing a row can run the whole transition, which trims
@@ -7076,16 +7080,53 @@ class PlaybackService : MediaLibraryService() {
         if (musicOnlyLookups[video.videoId]?.isActive == true) return
         musicOnlyLookups[video.videoId] = scope.launch {
             val audio = withTimeoutOrNull(MusicOnlyPlayback.ANSWER_TIMEOUT_MS) {
-                runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
+                runCatching { resolveMusicOnly(video) }.getOrNull()
             }
             musicOnlyLookups.remove(video.videoId)
             if (audio == null || audio.videoId == video.videoId) {
-                TrackLog.d("BitChord", "music-only: no audio version, playing the video's own audio", about = video.videoId)
+                TrackLog.d("BitChord", "video-to-track: no audio track found; keeping the video", about = video.videoId)
                 MusicOnlyPlayback.settle(video.videoId)
+            } else {
+                YtMusicRepository.rememberAudioVersion(video.videoId, audio)
             }
             val live = player ?: return@launch
             convertVideosAround(live)
             if (live.isPlaying) prefetchAround(live)
+        }
+    }
+
+    private suspend fun resolveMusicOnly(video: Song): Song? {
+        val hasAddons = SourceRegistry.activeForPlayback().any { it.kind == SourceKind.ADDON }
+        if (!hasAddons) return runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
+        return coroutineScope {
+            val target = TrackMatcher.targetOf(video)
+            val addon = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                runCatching { SourceResolver.addonAudioFor(target) }.getOrNull()
+            }
+            val youtube = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
+            }
+            val addonFirst = select<Boolean> {
+                addon.onAwait { true }
+                youtube.onAwait { false }
+            }
+            if (addonFirst) {
+                val found = addon.await()
+                if (found != null) {
+                    youtube.cancel()
+                    return@coroutineScope found
+                }
+                return@coroutineScope youtube.await()
+            }
+            val fromYouTube = youtube.await()
+            if (fromYouTube == null || fromYouTube.videoId == video.videoId || fromYouTube.isVideo) {
+                return@coroutineScope addon.await()
+            }
+            val preferredAddon = withTimeoutOrNull(MusicOnlyPlayback.ADDON_PREFERENCE_WINDOW_MS) {
+                addon.await()
+            }
+            if (preferredAddon == null) addon.cancel()
+            preferredAddon ?: fromYouTube
         }
     }
 

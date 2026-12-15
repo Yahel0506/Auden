@@ -1077,8 +1077,8 @@
     <string name="hide_home_moods">隱藏尋找心情</string>
     <string name="square_video_thumbnails">方形影片縮圖</string>
     <string name="square_video_thumbnails_subtitle">在所有位置（包括播放器）以方形顯示音樂影片</string>
-    <string name="prefer_music_only">優先播放純音樂版本</string>
-    <string name="prefer_music_only_subtitle">音樂影片會以音訊版本播放，並提前轉換佇列中的下一首歌曲，以支援自動混音和淡入淡出</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">智慧音訊對齊</string>
     <string name="smart_version_alignment_subtitle">分析音訊波形，精確匹配對應的播放時刻</string>
 

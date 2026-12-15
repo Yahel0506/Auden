@@ -2,6 +2,9 @@ package com.music.bitchord.playback
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -11,6 +14,7 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -19,7 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * "Prefer music-only version": a music video is heard as its catalogue song,
+ * "Replace music videos with tracks": a music video is heard as its catalogue song,
  * and never starts as the video first.
  *
  * [PlaybackService] converts the playing row and the next one, so a blend into
@@ -34,8 +38,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * once. The player sits buffering meanwhile, and replacing the row interrupts
  * the loader thread, which ends the wait.
  *
- * A row with no audio version is let go — see [settle] — and plays the video's
- * own audio, without the picture.
+ * A row with no audio version is let go — see [settle] — and plays as the
+ * original music video, picture and all.
  */
 object MusicOnlyPlayback {
 
@@ -43,6 +47,9 @@ object MusicOnlyPlayback {
 
     /** How long a row waits for its audio version before playing the video's own audio. */
     const val ANSWER_TIMEOUT_MS = 15_000L
+
+    /** How long an addon that is still searching gets after YouTube answers. */
+    const val ADDON_PREFERENCE_WINDOW_MS = 400L
 
     /** The hold's own limit, past [ANSWER_TIMEOUT_MS]: nothing may wait on the service forever. */
     private const val HOLD_LIMIT_MS = ANSWER_TIMEOUT_MS + 5_000L
@@ -53,12 +60,22 @@ object MusicOnlyPlayback {
     /** Videos playing as themselves for now, because no audio version was found. */
     private val settled = MutableStateFlow<Set<String>>(emptySet())
 
+    /** Recompose picture surfaces when an unchanged video row settles or is manually kept. */
+    private var decisions by mutableIntStateOf(0)
+    val pictureChanges: Flow<Unit> = combine(kept, settled) { _, _ -> }
+
+    private fun decide(change: () -> Unit) {
+        change()
+        decisions++
+    }
+
     /** Never in a party, where everyone hears the one cut — see [ListenTogether]. */
     fun isActive(): Boolean =
         AppSettings.preferMusicOnly.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
-    fun showsPicture(videoId: String): Boolean = !isActive() || videoId in kept.value
+    fun showsPicture(videoId: String): Boolean =
+        decisions >= 0 && (!isActive() || videoId in kept.value || videoId in settled.value)
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
@@ -74,19 +91,19 @@ object MusicOnlyPlayback {
     fun wants(item: MediaItem): Boolean = item.localConfiguration?.uri?.let(::holds) == true
 
     /** [videoId] plays as itself: no audio version, or none in time. */
-    fun settle(videoId: String) = settled.update { it + videoId }
+    fun settle(videoId: String) = decide { settled.update { it + videoId } }
 
     /** A later play asks again, as a failed lookup may only have been the network. */
-    fun forgetExcept(videoIds: Set<String>) = settled.update { it intersect videoIds }
+    fun forgetExcept(videoIds: Set<String>) = decide { settled.update { it intersect videoIds } }
 
     /** The listener switched to [videoId] by hand. */
-    fun keep(videoId: String) = kept.update { it + videoId }
+    fun keep(videoId: String) = decide { kept.update { it + videoId } }
 
     /** The listener switched away from [videoId] by hand. */
-    fun letGo(videoId: String) = kept.update { it - videoId }
+    fun letGo(videoId: String) = decide { kept.update { it - videoId } }
 
     /** The setting changed, so nothing decided under the old value stands. */
-    fun reset() {
+    fun reset() = decide {
         kept.value = emptySet()
         settled.value = emptySet()
     }

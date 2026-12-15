@@ -1077,8 +1077,8 @@
     <string name="hide_home_moods">Finde deine Stimmung ausblenden</string>
     <string name="square_video_thumbnails">Quadratische Videovorschaubilder</string>
     <string name="square_video_thumbnails_subtitle">Musikvideos überall quadratisch anzeigen, auch im Player</string>
-    <string name="prefer_music_only">Musikversion bevorzugen</string>
-    <string name="prefer_music_only_subtitle">Musikvideos werden als Audioversion abgespielt. Der nächste Song der Warteschlange wird vorab umgewandelt, damit Automix und Überblenden funktionieren.</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">Intelligente Audio-Ausrichtung</string>
     <string name="smart_version_alignment_subtitle">Analysiert Wellenformen, um genau die passende Wiedergabestelle zu finden</string>
 

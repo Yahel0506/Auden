@@ -1077,8 +1077,8 @@
     <string name="hide_home_moods">Sembunyikan Temukan suasana hati</string>
     <string name="square_video_thumbnails">Thumbnail video persegi</string>
     <string name="square_video_thumbnails_subtitle">Tampilkan video musik dalam bentuk persegi di mana-mana, termasuk pemutar</string>
-    <string name="prefer_music_only">Utamakan versi audio saja</string>
-    <string name="prefer_music_only_subtitle">Video musik diputar sebagai audio. Lagu antrean berikutnya dikonversi lebih awal agar Automix dan crossfade berfungsi</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">Penyelarasan audio cerdas</string>
     <string name="smart_version_alignment_subtitle">Menganalisis gelombang audio untuk mencocokkan momen pemutaran yang tepat</string>
 

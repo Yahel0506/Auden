@@ -1124,8 +1124,8 @@
     <string name="hide_home_moods">Ukryj „Znajdź muzykę na swój nastrój”</string>
     <string name="square_video_thumbnails">Kwadratowe miniatury filmów</string>
     <string name="square_video_thumbnails_subtitle">Wyświetlaj teledyski jako kwadraty w całej aplikacji, również w odtwarzaczu</string>
-    <string name="prefer_music_only">Preferuj wersję audio</string>
-    <string name="prefer_music_only_subtitle">Teledyski będą odtwarzane jako wersje audio. Następny utwór z kolejki zostanie wcześniej zamieniony na wersję audio, aby działały Automix i przenikanie utworów.</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">Inteligentne dopasowanie dźwięku</string>
 
     <string name="smart_version_alignment_subtitle">Analizuje ścieżkę dźwiękową, by idealnie zgrać moment utworu (np. omijając intro w wideo)</string>

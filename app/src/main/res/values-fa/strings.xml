@@ -1368,8 +1368,8 @@
     <string name="auto_play_on_bluetooth_connection">پخش خودکار هنگام اتصال بلوتوث</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">وقتی یک دستگاه صوتی بلوتوثی وصل شود، پخش ادامه می‌یابد</string>
     <string name="home_section">خانه</string>
-    <string name="prefer_music_only">ترجیح نسخه فقط صوتی</string>
-    <string name="prefer_music_only_subtitle">ویدیوهای موسیقی به‌صورت نسخه صوتی پخش می‌شوند و آهنگ بعدی صف از قبل تبدیل می‌شود تا میکس خودکار و کراس‌فید کار کنند</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="equalizer_footer">صدا را داخل Auden شکل می‌دهد، پیش از رسیدن به سیستم.</string>
     <string name="system_equalizer_footer">پس از اکولایزر Auden و روی کل نشست صوتی اجرا می‌شود. استفاده از هر دو، هر دو را اعمال می‌کند.</string>
     <string name="app_icon_liquid_glass">Liquid Glass</string>

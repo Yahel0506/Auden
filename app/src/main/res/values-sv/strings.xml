@@ -1367,8 +1367,8 @@
     <string name="auto_play_on_bluetooth_connection">Spela automatiskt vid Bluetooth-anslutning</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">Återupptar uppspelningen när en Bluetooth-ljudenhet ansluts</string>
     <string name="home_section">Start</string>
-    <string name="prefer_music_only">Föredra version utan video</string>
-    <string name="prefer_music_only_subtitle">Musikvideor spelas som sin ljudversion, och nästa spår i kön konverteras i förväg så att Automix och crossfade fungerar</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="equalizer_footer">Formar ljudet i Auden innan det når systemet.</string>
     <string name="system_equalizer_footer">Körs efter Audens, på hela ljudsessionen. Om båda används tillämpas båda.</string>
     <string name="app_icon_liquid_glass">Liquid Glass</string>
