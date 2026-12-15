@@ -840,6 +840,15 @@
             android:exported="false" />
 
         <!--
+          Android Auto can open only app-provided content URIs for browse art.
+          The provider serves signed cover keys created by the media session.
+        -->
+        <provider
+            android:name=".playback.CarArtworkProvider"
+            android:authorities="${applicationId}.carart"
+            android:exported="true" />
+
+        <!--
           WorkManager comes up on first use instead of at every launch, since the
           one thing using it is a setting that is off by default.
         -->
