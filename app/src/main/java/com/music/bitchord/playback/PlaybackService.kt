@@ -988,6 +988,8 @@ class PlaybackService : MediaLibraryService() {
     /** The song [serviceLyrics] belong to: the previous track's lines never time against the next one. */
     private var serviceLyricsFor: String? = null
     private var lastPublishedSubtitle: String? = null
+    /** The song [lastPublishedSubtitle] was published for: the session shows it only while that song is current. */
+    private var lastPublishedSubtitleFor: String? = null
     private var lyricsTickerJob: Job? = null
 
     /**
@@ -2092,7 +2094,9 @@ class PlaybackService : MediaLibraryService() {
         cast = speakers,
         mirror = mirrorDoor,
         onShuffleRequest = ::toggleShuffleFromSession,
-    ) { lastPublishedSubtitle }
+    ) {
+        lastPublishedSubtitle?.takeIf { lastPublishedSubtitleFor == player?.currentMediaItem?.mediaId }
+    }
 
     /**
      * Moves the controller-visible facade to the new deck. MediaSession keeps
@@ -8694,8 +8698,9 @@ class PlaybackService : MediaLibraryService() {
             currentSong.artist
         }
 
-        if (subtitleText != lastPublishedSubtitle) {
+        if (subtitleText != lastPublishedSubtitle || lastPublishedSubtitleFor != currentSong.videoId) {
             lastPublishedSubtitle = subtitleText
+            lastPublishedSubtitleFor = currentSong.videoId
             // buildUpon() off the metadata that's already playing, not a fresh
             // Builder() — a synced lyric line can advance every second or two,
             // and re-stating setArtworkUri() on every tick made media3 treat
