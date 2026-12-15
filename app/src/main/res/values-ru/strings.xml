@@ -1345,6 +1345,7 @@
     <string name="spotify_import_description">Вставьте ссылку на публичный плейлист. Треки сопоставляются на YouTube Music.</string>
     <string name="spotify_import_description_local">Вставьте ссылку на публичный плейлист. Треки сопоставляются на YouTube Music и сохраняются на этом устройстве.</string>
     <string name="spotify_import_done">Импортирован «%1$s»</string>
+    <string name="spotify_import_partial">Удалось добавить только %1$d из %2$d треков</string>
     <string name="spotify_import_empty_playlist">В этом плейлисте нет треков</string>
     <string name="spotify_import_failed">Не удалось импортировать плейлист: %1$s</string>
     <string name="spotify_import_fetching">Читаем плейлист Spotify…</string>
