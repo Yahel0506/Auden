@@ -1590,20 +1590,11 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val streamResolver = ResolvingDataSource.Resolver { dataSpec ->
-            if (dataSpec.uri.fragment == WEBDAV_PLAYBACK_AUTH_FRAGMENT) {
-                val cleanUri = dataSpec.uri.buildUpon().fragment(null).build()
-                val headers = dataSpec.httpRequestHeaders.toMutableMap()
-                if (headers["Authorization"] == null &&
-                    com.music.bitchord.data.webdav.WebDavAuth.shouldAuthorize(cleanUri.host.orEmpty())
-                ) {
-                    com.music.bitchord.data.webdav.WebDavAuth.authHeader?.let {
-                        headers["Authorization"] = it
-                    }
-                }
-                return@Resolver dataSpec.buildUpon()
-                    .setUri(cleanUri)
-                    .setHttpRequestHeaders(headers)
-                    .build()
+            // The WebDAV credential goes only to a request whose scheme, host
+            // and port are the configured server's. Nothing in the URL itself
+            // (a fragment, a marker) can ask for it.
+            webDavPlaybackHeaders(dataSpec.uri.toString(), dataSpec.httpRequestHeaders)?.let { headers ->
+                return@Resolver dataSpec.withRequestHeaders(headers)
             }
             // Which track everything below is for, said once, because none of
             // it would otherwise know: this runs on ExoPlayer's loader thread
@@ -10912,6 +10903,18 @@ private val ffmpegDecodesAc4 by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AU
  * change. The order and the syllable preference pick a different answer from
  * the same providers, so each of them is a reload as much as the switch is.
  */
+/**
+ * [headers] with the WebDAV credential added, when [url] is on the configured
+ * server's origin (scheme, host and port) and carries no credential of its own;
+ * otherwise null, and the request is left as it is.
+ */
+internal fun webDavPlaybackHeaders(url: String, headers: Map<String, String>): Map<String, String>? {
+    if (headers["Authorization"] != null) return null
+    if (!com.music.bitchord.data.webdav.WebDavAuth.shouldAuthorize(url)) return null
+    val header = com.music.bitchord.data.webdav.WebDavAuth.authHeader ?: return null
+    return headers + ("Authorization" to header)
+}
+
 internal fun lyricsSettingChanges(
     synced: Flow<Boolean>,
     sources: Flow<Set<LyricsSource>>,

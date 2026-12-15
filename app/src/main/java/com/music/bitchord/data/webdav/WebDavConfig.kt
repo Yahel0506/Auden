@@ -106,4 +106,4 @@ object WebDavConfig {
 
 /** Publishes the saved server's credentials to the shared HTTP client. */
 fun WebDavAuth.update(url: String, username: String, password: String) =
-    update(WebDavConfig.hostOf(url), WebDavConfig.basicAuthHeader(username, password))
+    update(WebDavConfig.normalizeUrl(url), WebDavConfig.basicAuthHeader(username, password))
