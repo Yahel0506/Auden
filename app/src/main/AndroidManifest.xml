@@ -70,6 +70,7 @@
 
         <!-- The DJ's voice: lets the app see which speech engines are installed, so it can bind to the best one. -->
     <queries>
+        <provider android:authorities="androidx.car.app.connection" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -126,6 +127,9 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="com.google.android.gms.car.application.theme"
+            android:resource="@style/Theme.Auden.Car" />
 
         <!--
           No android:screenOrientation here, deliberately: the app follows the
@@ -838,6 +842,15 @@
         <receiver
             android:name=".download.PlaylistSyncApproval"
             android:exported="false" />
+
+        <!--
+          Android Auto can open only app-provided content URIs for browse art.
+          The provider serves signed cover keys created by the media session.
+        -->
+        <provider
+            android:name=".playback.CarArtworkProvider"
+            android:authorities="${applicationId}.carart"
+            android:exported="true" />
 
         <!--
           WorkManager comes up on first use instead of at every launch, since the

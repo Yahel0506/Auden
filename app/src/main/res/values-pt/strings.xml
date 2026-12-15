@@ -750,6 +750,8 @@
     <string name="listen_together_host_only_notice">Só o anfitrião pode controlar a música</string>
     <string name="listen_together_leave">Sair da festa</string>
     <string name="listen_together_leave_subtitle">Os outros continuam ouvindo</string>
+    <string name="auto_party_ended">A festa terminou</string>
+    <string name="auto_party_leave_confirm">Toque novamente para sair</string>
     <string name="listen_together_reconnecting">Reconectando…</string>
     <string name="listen_together_syncing_clock">Medindo o relógio…</string>
     <string name="listen_together_in_sync">Em sincronia · %1$d ms de ida e volta</string>

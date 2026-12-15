@@ -789,6 +789,8 @@
     <string name="listen_together_host_only_notice">Tylko gospodarz może sterować muzyką</string>
     <string name="listen_together_leave">Opuść imprezę</string>
     <string name="listen_together_leave_subtitle">Pozostali słuchają dalej</string>
+    <string name="auto_party_ended">Impreza się zakończyła</string>
+    <string name="auto_party_leave_confirm">Dotknij ponownie, aby wyjść</string>
     <string name="listen_together_reconnecting">Ponowne łączenie…</string>
     <string name="listen_together_syncing_clock">Mierzenie zegara…</string>
     <string name="listen_together_in_sync">Zsynchronizowano · %1$d ms w obie strony</string>

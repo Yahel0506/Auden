@@ -292,6 +292,20 @@ object Innertube {
         )
     }
 
+    /** A non-reversible key for caches that must follow the selected YouTube identity. */
+    fun accountCacheIdentity(): String {
+        val selected = channelOverride
+        val material = listOf(
+            cookie.orEmpty(),
+            selected?.pageId.orEmpty(),
+            selected?.dataSyncId.orEmpty(),
+            selected?.authUser.orEmpty(),
+        ).joinToString("\u0000")
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(material.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { byte -> "%02x".format(byte) }
+    }
+
     /**
      * Takes the session scope from a page the listener was actually looking at,
      * rather than working it out later from a fetch of our own.
