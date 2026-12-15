@@ -8571,12 +8571,15 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
             val duration = player?.duration?.takeIf { it > 0 }
+            if (player?.currentMediaItem?.mediaId == lastSong.videoId) {
+                resonanceListened.sample(player?.currentPosition ?: 0L)
+            }
             val threshold = ResonanceManager.thresholdMs(
                 duration ?: 0L,
                 AppSettings.resonanceThresholdPercent.value,
             )
             if (!lastSong.isDjClip && !resonanceAlreadyCounted(listenBrainzStartMs) && threshold >= 0 &&
-                (player?.currentPosition ?: 0L) >= threshold && isResonanceScrobbling()
+                resonanceListened.reached(threshold) && isResonanceScrobbling()
             ) {
                 val lastStart = listenBrainzStartMs
                 CoroutineScope(Dispatchers.IO).launch {
