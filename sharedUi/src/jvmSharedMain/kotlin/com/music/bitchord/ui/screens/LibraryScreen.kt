@@ -192,18 +192,6 @@ fun LibraryScreen(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LibraryEditing.mode = LibraryEditMode.NONE } }
     val onDevice = stringResource(Res.string.on_device)
     val ytMusicTitle = stringResource(Res.string.library_yt_music)
-    // The recents are a grid of up to a dozen covers, some of them scenes, below the folders: the page opens with what is
-    // at its head first, and the covers follow two at a time, a few frames apart, so no single frame has to compose them all.
-    var recentsShown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val recentsWanted = recents.size
-    androidx.compose.runtime.LaunchedEffect(recentsWanted) {
-        if (recentsShown == 0) kotlinx.coroutines.delay(250)
-        while (recentsShown < recentsWanted) {
-            recentsShown = minOf(recentsShown + 2, recentsWanted)
-            kotlinx.coroutines.delay(60)
-        }
-        recentsShown = recentsWanted
-    }
     CompositionLocalProvider(
         LocalMarkNowPlaying provides true,
         com.music.bitchord.ui.components.LocalRoundArtists provides true,
@@ -283,29 +271,25 @@ fun LibraryScreen(
             }
             // What was played lately, as the cards of the lists they were played from — their own cover and name where the
             // Library knows them — in two columns.
-            val recentCards = recents.take(recentsShown).map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
+            val recentCards = recents.map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
             // Editing the sections, the grid stays — empty too, so a choice that left it empty can be taken back — and
             // its title becomes the choice of what it shows.
             val choosingRecents = editing == LibraryEditMode.SECTIONS && onRecentsModeChange != null
             if ((recents.isNotEmpty() && editing == LibraryEditMode.NONE) || choosingRecents) {
-                item(key = "recents") {
-                    MyListsGrid(
-                        title = recentsMode.label(),
-                        items = recentCards,
-                        total = recents.size,
-                        topPicks = topPicks,
-                        // A card is not opened from under the editing, as the pinned lists are not.
-                        onItemClick = if (choosingRecents) ({ _ -> }) else onShelfItemClick,
-                        onItemLongPress = if (choosingRecents) ({ _ -> }) else onShelfItemLongPress,
-                        header = {
-                            RecentsHeader(
-                                mode = recentsMode,
-                                choosing = choosingRecents,
-                                onChoose = { onRecentsModeChange?.invoke(it) },
-                            )
-                        },
-                    )
-                }
+                myListsGridItems(
+                    items = recentCards,
+                    topPicks = topPicks,
+                    // A card is not opened from under the editing, as the pinned lists are not.
+                    onItemClick = if (choosingRecents) ({ _ -> }) else onShelfItemClick,
+                    onItemLongPress = if (choosingRecents) ({ _ -> }) else onShelfItemLongPress,
+                    header = {
+                        RecentsHeader(
+                            mode = recentsMode,
+                            choosing = choosingRecents,
+                            onChoose = { onRecentsModeChange?.invoke(it) },
+                        )
+                    },
+                )
             }
             if (!signedIn) {
                 item {
@@ -865,67 +849,46 @@ private fun PinnedGrid(
     }
 }
 
-/** Every list kept on this device, as a vertical grid of two columns under its own heading. */
-@Composable
-private fun MyListsGrid(
-    title: String,
+/**
+ * The lists of the Library's grid, in two columns under their own heading: the heading and each row of two cards are items
+ * of the page's list, so only the rows on screen are composed when the page is entered, and the rest as they scroll near —
+ * the page opens as fast with a dozen cards as with two, and needs no placeholders to hide the wait.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.myListsGridItems(
     items: List<ShelfItem>,
-    /** How many cards the grid will hold once they have all been put in: the ones not there yet stand as placeholders. */
-    total: Int = items.size,
     topPicks: List<TopPick>,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
-    /** Drawn in place of the plain [title] heading — the Library's own, which can become a choice. */
-    header: (@Composable () -> Unit)? = null,
+    /** Drawn in place of a plain heading — the Library's own, which can become a choice. */
+    header: @Composable () -> Unit,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
-        if (header != null) header() else SectionHeader(title = title, onShowAll = null)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            items.chunked(2).forEach { rowItems ->
-                Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
-                    rowItems.forEach { item ->
-                        ShelfCard(
-                            coverSection = "recents",
-                            item = item,
-                            topPick = topPicks.firstOrNull { pick ->
-                                pick.kind.isGeneratedList && pick.browseId == item.browseId
-                            },
-                            onClick = { onItemClick(item) },
-                            onLongPress = { onItemLongPress(item) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (rowItems.size < 2) Spacer(Modifier.weight(1f))
+    item(key = "recents") { header() }
+    val rows = items.chunked(2)
+    rows.forEachIndexed { index, rowItems ->
+        item(key = "recents-row:$index:${rowItems.joinToString("|") { it.browseId ?: it.title }}") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = if (index == rows.lastIndex) 26.dp else 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+            ) {
+                rowItems.forEach { item ->
+                    ShelfCard(
+                        coverSection = "recents",
+                        item = item,
+                        topPick = topPicks.firstOrNull { pick ->
+                            pick.kind.isGeneratedList && pick.browseId == item.browseId
+                        },
+                        onClick = { onItemClick(item) },
+                        onLongPress = { onItemLongPress(item) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-            }
-            // The cards still to come, held in their places by the same shapes, so the grid grows into the page instead of
-            // appearing all at once.
-            var pending = total - items.size
-            while (pending > 0) {
-                val inRow = minOf(2, pending)
-                Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
-                    repeat(inRow) { RecentCardSkeleton(Modifier.weight(1f)) }
-                    if (inRow < 2) Spacer(Modifier.weight(1f))
-                }
-                pending -= inRow
+                if (rowItems.size < 2) Spacer(Modifier.weight(1f))
             }
         }
     }
-}
-
-/** A recent list's card before it is there: its cover, and the two lines under it. */
-@Composable
-private fun RecentCardSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier) {
-        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(12.dp))
-        Spacer(Modifier.height(10.dp))
-        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth(0.72f).height(15.dp), RoundedCornerShape(4.dp))
-        Spacer(Modifier.height(6.dp))
-        com.music.bitchord.ui.components.ShimmerBox(Modifier.fillMaxWidth(0.42f).height(12.dp), RoundedCornerShape(4.dp))
-    }
+    if (rows.isEmpty()) item(key = "recents-end") { Spacer(Modifier.height(26.dp)) }
 }
 
 /**
