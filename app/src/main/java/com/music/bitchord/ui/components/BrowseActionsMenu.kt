@@ -4,6 +4,8 @@ import org.jetbrains.compose.resources.vectorResource
 import com.music.bitchord.sharedui.resources.ytmusic_logo
 import com.music.bitchord.sharedui.resources.Res
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Info
@@ -201,6 +203,8 @@ fun BrowseActionsMenu(
     /** The Downloads list only: a switch, last on the menu, for the technical line and origin mark of its rows. */
     technicalData: Boolean = false,
     onToggleTechnicalData: (() -> Unit)? = null,
+    /** A list made each day: the animation of its cover — made, retried or made again. */
+    animateCover: AnimateCover? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.MAIN) }
 
@@ -263,6 +267,10 @@ fun BrowseActionsMenu(
                         if (onDeleteDownload != null) {
                             ActionRow(SfIcons.Trash, stringResource(R.string.delete_download), tint = MaterialTheme.colorScheme.error, onClick = onDeleteDownload)
                         }
+                        animateCover?.let {
+                            IosMenuSeparator()
+                            AnimateCoverRow(it)
+                        }
                         // Everything else sits behind a few named doors, each with only its own options.
                         if (onEditPlaylist != null || onTogglePin != null || tagsCount + manageCount > 0) IosMenuSeparator()
                         onEditPlaylist?.let { ActionRow(SfIcons.Pencil, stringResource(R.string.edit_playlist), onClick = it) }
@@ -307,6 +315,50 @@ fun BrowseActionsMenu(
 }
 
 private enum class MenuPage { MAIN, TAGS, MORE }
+
+/** The cover of a generated list, as [AppMixCoverVideos] films it. */
+class AnimateCover(val kind: com.music.bitchord.data.model.TopPickKind, val images: List<String>, val label: String)
+
+/**
+ * "Animate cover" while the cover is not made (or did not finish, or failed: it is tried again), a ring with its percentage
+ * while it is being filmed, and "Regenerate cover" once it is made, which films it all again and replaces it when done.
+ */
+@Composable
+private fun AnimateCoverRow(cover: AnimateCover) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val state = AppMixCoverVideos.stateOf(cover.kind, cover.images, cover.label)
+    val filming = state as? AppMixCoverVideos.CoverFilm.Filming
+    val ready = state == AppMixCoverVideos.CoverFilm.Ready
+    IosMenuRow(
+        label = stringResource(
+            when {
+                filming != null -> R.string.animating_cover
+                ready -> R.string.regenerate_cover
+                else -> R.string.animate_cover
+            },
+        ),
+        icon = if (ready) Icons.Rounded.Refresh else Icons.Rounded.PlayCircle,
+        enabled = filming == null,
+        onClick = {
+            val why = AppMixCoverVideos.animate(cover.kind, cover.images, cover.label, regenerate = ready)
+            if (why != null) {
+                android.widget.Toast.makeText(context, context.getString(R.string.animate_cover_blocked, why), android.widget.Toast.LENGTH_LONG).show()
+            }
+        },
+        leading = filming?.let { f ->
+            {
+                androidx.compose.material3.CircularProgressIndicator(
+                    progress = { f.percent / 100f },
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
+                )
+            }
+        },
+        value = filming?.let { "${it.percent}%" },
+    )
+}
 
 /**
  * Saying which of the three it is, rather than offering the same row whatever the state: a release is asked for

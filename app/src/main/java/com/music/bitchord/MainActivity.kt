@@ -4377,10 +4377,7 @@ private fun BitChordApp(
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = pageMotion && !showDiwali,
                                 onTopPickLongPress = { pick ->
-                                    if (pick.kind.isGeneratedList && com.music.bitchord.ui.screens.mixCoverPeriodMs(pick.kind) > 0) {
-                                        // A generated list: its options are about its animated cover.
-                                        com.music.bitchord.ui.screens.MixCoverMenu.open(pick)
-                                    } else pick.browseId?.let { browseId ->
+                                    pick.browseId?.let { browseId ->
                                         onShelfLongPress(
                                             ShelfItem(
                                                 title = pick.title,
@@ -7026,7 +7023,11 @@ private fun BitChordApp(
             // One of the offline player's own playlists, which are the user's
             // to rename and delete — all but Liked, which is the app's.
             val offlineEditable = OfflinePlaylists.get(target.browseId)?.takeUnless { it.isLiked }
+            // One of the lists made each day: its menu offers to animate its cover, or to make it again.
+            val generatedMix = target.browseId?.let { dev.auden.home.GeneratedMixes.get(it) }
+                ?.takeIf { com.music.bitchord.ui.screens.mixCoverPeriodMs(it.kind) > 0 }
             BrowseActionsMenu(
+                animateCover = generatedMix?.let { com.music.bitchord.ui.components.AnimateCover(it.kind, it.images, it.title) },
                 // The live answer, not the one the target was built with.
                 target = target.copy(
                     playlist = playlist ?: offlineEditable?.let {
@@ -7491,7 +7492,6 @@ private fun BitChordApp(
             )
             com.music.bitchord.ui.replay.ReplayKindMenuHost()
             com.music.bitchord.ui.screens.LibraryRecentsMenuHost()
-            com.music.bitchord.ui.screens.MixCoverMenuHost()
             if (showLyricsSources) {
                 BackHandler { showLyricsSources = false }
                 LyricsSourcesDialog(

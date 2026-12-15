@@ -457,6 +457,9 @@ fun DetailScreen(
             signature = null
             return@LaunchedEffect
         }
+        // The one kept on the phone stands until a fresh one arrives; with no connection it is the only one there is.
+        if (signature == null) signature = dev.auden.offline.ArtistInfoStore.signature(page.title)
+        if (dev.auden.offline.OfflineMode.disconnected.value) return@LaunchedEffect
         // Bounded retries with backoff: a sleeping self-hosted API needs
         // ~30-60s to wake (Render free tier), and a single miss here would
         // otherwise stand until the page is reopened. Genuine misses aren't
@@ -464,9 +467,13 @@ fun DetailScreen(
         val backoff = listOf(0L, 5_000L, 15_000L, 30_000L)
         for (wait in backoff) {
             if (wait > 0) delay(wait)
-            signature = ArtistSignatureRepository.cached(page.title, base)
+            val fresh = ArtistSignatureRepository.cached(page.title, base)
                 ?: ArtistSignatureRepository.signatureFor(page.title, base)
-                ?: signature
+            if (fresh != null) {
+                signature = fresh
+                dev.auden.offline.ArtistInfoStore.saveSignature(page.title, fresh)
+                return@LaunchedEffect
+            }
             if (signature != null) return@LaunchedEffect
         }
     }
@@ -817,7 +824,7 @@ fun DetailScreen(
                         val top = state.data.take(MAX_ARTIST_SONGS)
                         val isCurrentRow = playingRowMatcher(top, currentSong)
                         SectionHeading(
-                            title = stringResource(R.string.top_songs),
+                            title = stringResource(if (LocalGroups.isArtist(page.browseId)) R.string.downloaded_songs else R.string.top_songs),
                             palette = palette,
                             horizontalPadding = ARTIST_CONTENT_GUTTER,
                         )

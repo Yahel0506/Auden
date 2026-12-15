@@ -2648,4 +2648,5 @@
     <string name="animating_cover">Animating cover</string>
     <string name="regenerate_cover">Regenerate cover</string>
     <string name="animate_cover_blocked">The cover can\'t be animated now: %1$s</string>
+    <string name="singles_eps">Singles &amp; EPs</string>
 </resources>

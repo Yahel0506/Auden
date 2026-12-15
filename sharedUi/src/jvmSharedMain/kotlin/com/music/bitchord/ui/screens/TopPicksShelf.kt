@@ -188,7 +188,7 @@ internal fun TopPicksShelf(
                                 pick = pick,
                                 listenerName = listenerName,
                                 onClick = onClick,
-                                onLongPress = onLongPress?.takeIf { pick.kind == TopPickKind.LATEST_RELEASE || (pick.kind.isGeneratedList && mixCoverPeriodMs(pick.kind) > 0) },
+                                onLongPress = onLongPress?.takeIf { pick.kind == TopPickKind.LATEST_RELEASE },
                                 onPlay = onPlay?.takeIf { pick.kind.isGeneratedList },
                                 modifier = Modifier.width(cardWidth),
                             )

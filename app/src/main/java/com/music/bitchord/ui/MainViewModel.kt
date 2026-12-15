@@ -117,6 +117,7 @@ import com.music.bitchord.playback.contextEntryKey
 import com.music.bitchord.playback.StreamChoice
 import com.music.bitchord.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.bitchord.data.LocalGroup
+import com.music.bitchord.data.LocalArtistShelves
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.matchesSearch
@@ -3296,6 +3297,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val group = LocalGroups.groupOf(browseId, local.data)
                 if (thumbnailUrl == null) artwork = record?.thumbnailUrl ?: group?.thumbnailUrl
                 if (subtitle.isBlank()) credit = (record?.subtitle ?: group?.subtitle)?.ifBlank { null }
+                // An artist the music here groups, read with no connection: laid out as the artist's page from YouTube Music
+                // is, with its albums, singles and EPs from what is here and the About text kept from when it was read.
+                if (LocalGroups.isArtist(browseId) && resolved == BrowseType.ARTIST) {
+                    val artist = group?.title ?: title
+                    val app = getApplication<Application>()
+                    sections = LocalArtistShelves.of(
+                        LocalGroups.folderOf(browseId) ?: "local:all",
+                        artist,
+                        local.data,
+                        app.getString(R.string.albums),
+                        app.getString(R.string.singles_eps),
+                    )
+                    description = dev.auden.offline.ArtistInfoStore.description(artist)
+                    dev.auden.offline.ArtistPhotoStore.uriFor(artist)?.let { artwork = it }
+                }
             }
             val state = when {
                 local != null -> local
@@ -3307,6 +3323,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             com.music.bitchord.data.ArtistPhotos.put(browseId, page.thumbnailUrl)
                             name = page.name
                             description = page.description
+                            (page.name ?: title).takeIf { it.isNotBlank() }?.let { dev.auden.offline.ArtistInfoStore.saveDescription(it, page.description) }
                             subscriberCountText = page.subscriberCountText
                             monthlyListenerCount = page.monthlyListenerCount
                             subscription = page.subscription

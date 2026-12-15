@@ -2779,4 +2779,5 @@
     <string name="animating_cover">Animando portada</string>
     <string name="regenerate_cover">Regenerar portada</string>
     <string name="animate_cover_blocked">No se puede animar la portada ahora: %1$s</string>
+    <string name="singles_eps">Sencillos y EPs</string>
 </resources>
