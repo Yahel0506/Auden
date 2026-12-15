@@ -157,6 +157,12 @@ import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.SourceStream
 import com.music.bitchord.data.sources.StreamFormat
 import com.music.bitchord.data.sources.TrackMatcher
+import com.music.bitchord.playback.karaoke.KaraokeController
+import com.music.bitchord.playback.karaoke.KaraokeDevice
+import com.music.bitchord.playback.karaoke.KaraokeMasks
+import com.music.bitchord.playback.karaoke.KaraokePlayback
+import com.music.bitchord.playback.karaoke.StemSeparator
+import com.music.bitchord.playback.karaoke.TrackMasks
 import com.music.bitchord.playback.smart.AutomixAnalysisSource
 import com.music.bitchord.playback.smart.VersionAudioAligner
 import com.music.bitchord.ui.haptics.Haptic
@@ -705,6 +711,11 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
+    private val karaokeA = KaraokeProcessor()
+    private val karaokeB = KaraokeProcessor()
+    private val karaokeMasks by lazy { KaraokeMasks(this) }
+    private var karaokeTrack: TrackMasks? = null
+    private var karaokeSilentTicks = 0
     private var loudnessRetryJob: Job? = null
 
     /** The platform audio session currently advertised to system audio tools. */
@@ -731,6 +742,64 @@ class PlaybackService : MediaLibraryService() {
 
     private fun spareLoudness(): LoudnessProcessor =
         if (activeFilter === transitionFilterA) loudnessB else loudnessA
+
+    /** Karaoke's stage on the session player, by the same role as [activeLoudness]. */
+    private fun activeKaraoke(): KaraokeProcessor =
+        if (activeFilter === transitionFilterA) karaokeA else karaokeB
+
+    /**
+     * Points Karaoke at the session player's track. Only the session player's deck cuts: under Karaoke nothing is
+     * mixed, so the spare never plays.
+     *
+     * The cut stays in the chain for as long as Karaoke is on, and a track without word-timed lyrics plays at level
+     * 1, which is the original exactly. Gliding the level rather than taking the stage out means lyrics found a
+     * second late don't move the audio. [KaraokeMasks] never starts a download: [KaraokeController.enable] does.
+     */
+    private fun syncKaraoke() {
+        val exoPlayer = player ?: return
+        val on = AppSettings.karaokeEnabled.value
+        val active = activeKaraoke()
+        val spareStage = if (active === karaokeA) karaokeB else karaokeA
+        spareStage.enabled = false
+        spareStage.setSources(null, null)
+        active.enabled = on
+        if (!on) {
+            active.setSources(null, null)
+            karaokeTrack = null
+            karaokeMasks.stop()
+            return
+        }
+        val item = exoPlayer.currentMediaItem
+        active.levels = FloatArray(StemSeparator.STEMS) { 1f }.also {
+            it[StemSeparator.VOCALS] = KaraokeController.effectiveVocalLevel()
+        }
+        // Nothing for the next track: Karaoke goes off when it starts, and its stems are the expensive part.
+        val (current, upcoming) = karaokeMasks.follow(item?.karaokeItem(exoPlayer.duration), null)
+        karaokeTrack = current
+        active.setSources(current, upcoming)
+    }
+
+    private fun MediaItem.karaokeItem(durationMs: Long): KaraokeMasks.Item? {
+        val uri = localConfiguration?.uri ?: return null
+        val seconds = durationMs.takeIf { it != C.TIME_UNSET && it > 0 }?.div(1000.0) ?: 0.0
+        return KaraokeMasks.Item(mediaId, uri, seconds)
+    }
+
+    /** Tells the masks where the player is and the controller what the cut is doing. */
+    private fun publishKaraoke() {
+        val exoPlayer = player ?: return
+        val track = karaokeTrack
+        track?.playheadAt(exoPlayer.currentPosition / 1000.0)
+        // A tick or two of grace: the stage only reports once audio has been through it.
+        karaokeSilentTicks = if (exoPlayer.isPlaying && !activeKaraoke().running) karaokeSilentTicks + 1 else 0
+        KaraokeController.reportPlayback(
+            KaraokePlayback(
+                masksReady = track?.ready == true && !karaokeMasks.awaitingModel,
+                failed = track?.failed == true,
+                bypassed = karaokeSilentTicks > 2,
+            ),
+        )
+    }
 
     /** Automix's DSP analyzer — see [com.music.bitchord.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = com.music.bitchord.playback.smart.TrackAnalyzer(this, AudioCache)
@@ -1326,6 +1395,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            syncKaraoke()
             // Whether or not it is playing: a held video buffers until this answers.
             convertVideosAround(exoPlayer)
             if (exoPlayer.isPlaying) prefetchAround(exoPlayer)
@@ -1562,6 +1632,26 @@ class PlaybackService : MediaLibraryService() {
         }
 
         bluetoothTracker.start()
+        // Karaoke on and off, its slider, and the lyrics view's word on the song; while on, the masks are kept ahead
+        // of the playhead and the controller told what is happening.
+        scope.launch {
+            combine(
+                AppSettings.karaokeEnabled,
+                AppSettings.karaokeVocalLevel,
+                KaraokeController.canSing,
+            ) { _, _, _ -> }.collectLatest {
+                syncKaraoke()
+                while (AppSettings.karaokeEnabled.value) {
+                    publishKaraoke()
+                    delay(KARAOKE_TICK_MS)
+                }
+                KaraokeController.reportPlayback(KaraokePlayback())
+            }
+        }
+        // A phone found too slow for Karaoke on its first song: off.
+        scope.launch {
+            KaraokeDevice.unsupported.collect { unsupported -> if (unsupported) KaraokeController.disable() }
+        }
         scope.launch {
             // A codec change (LDAC 24-bit ↔ SBC) can flip float output on or off,
             // which needs a sink rebuild, not just a route refresh. Any other real
@@ -1991,6 +2081,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
@@ -1998,6 +2089,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = exoPlayer
@@ -3997,9 +4089,10 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -4176,6 +4269,9 @@ class PlaybackService : MediaLibraryService() {
         alreadyAudible: Boolean = false,
     ) {
         val exoPlayer = player ?: return
+        // Another song: Karaoke goes off, and [syncKaraoke] below takes the cut out.
+        KaraokeController.onTrackChanged(mediaItem?.mediaId)
+        syncKaraoke()
         syncBoundedContextCursor(exoPlayer, mediaItem)
         if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
             saveBoundedContextSnapshot(exoPlayer)
@@ -7494,6 +7590,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -7574,7 +7671,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -7831,6 +7928,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val newSpare = buildPlayer(
@@ -7838,6 +7936,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = newActive
@@ -10566,6 +10665,9 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
     private companion object {
+        /** How often Karaoke's masks hear the playhead and its controller the status. */
+        const val KARAOKE_TICK_MS = 250L
+
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
