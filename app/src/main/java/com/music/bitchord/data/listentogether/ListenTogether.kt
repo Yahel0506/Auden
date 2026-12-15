@@ -9,6 +9,7 @@ import com.music.bitchord.BitChordApplication
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.EncryptedPrefs
 import com.music.bitchord.data.DebugLog as Log
+import com.music.bitchord.data.Http
 import com.music.bitchord.data.settings.AppSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -222,6 +223,12 @@ object ListenTogether {
 
     private val http = HttpClient(OkHttp) {
         engine {
+            preconfigured = Http.transportClient.newBuilder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .pingInterval(20, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
             config {
                 // Not the shared [Http.client]: that one is tuned for streaming
                 // media, and its read timeout would take down a socket that is

@@ -253,6 +253,8 @@ import com.music.bitchord.ui.screens.SignatureApiEditor
 import com.music.bitchord.ui.screens.SettingsScreen
 import com.music.bitchord.ui.screens.labelRes
 import com.music.bitchord.ui.components.shown
+import com.music.bitchord.ui.components.GlobalProxyEditorAlert
+import com.music.bitchord.ui.components.SourceProxyEditorAlert
 import com.music.bitchord.ui.screens.SourceEditorAlert
 import com.music.bitchord.ui.screens.SourcesScreen
 import com.music.bitchord.data.sources.TrackMatcher
@@ -920,6 +922,8 @@ private fun BitChordApp(
     // background at all. Hosting it here also puts the scrim over the tab bar
     // and the mini player, like every other alert in the app.
     var editingSource by remember { mutableStateOf<SourceConfig?>(null) }
+    var editingSourceProxy by remember { mutableStateOf<SourceConfig?>(null) }
+    var showProxyEditor by remember { mutableStateOf(false) }
     var choosingSourceQuality by remember { mutableStateOf<SourceConfig?>(null) }
     /** An addon whose "Outdated addon" line was tapped; see [SourceConfig.needsAddonUpdate]. */
     var explainingOutdatedAddon by remember { mutableStateOf<SourceConfig?>(null) }
@@ -3921,6 +3925,8 @@ private fun BitChordApp(
                             SourcesScreen(
                                 contentPadding = listPadding,
                                 onEditSource = { editingSource = it },
+                                onEditSourceProxy = { editingSourceProxy = it },
+                                onEditProxy = { showProxyEditor = true },
                                 onChooseSourceQuality = { choosingSourceQuality = it },
                                 onExplainOutdatedAddon = { explainingOutdatedAddon = it },
                                 onEditWebDav = { showWebDavEditor = true },
@@ -7955,6 +7961,22 @@ private fun BitChordApp(
                         editingSource = null
                     },
                     scope = scope,
+                )
+            }
+
+            if (showProxyEditor) {
+                GlobalProxyEditorAlert(
+                    hazeState = hazeState,
+                    onDismiss = { showProxyEditor = false },
+                )
+            }
+
+            editingSourceProxy?.let { config ->
+                SourceProxyEditorAlert(
+                    hazeState = hazeState,
+                    config = config,
+                    onDismiss = { editingSourceProxy = null },
+                    onSaved = { editingSourceProxy = null },
                 )
             }
 

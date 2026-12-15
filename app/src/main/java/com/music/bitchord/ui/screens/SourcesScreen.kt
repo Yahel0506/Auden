@@ -16,6 +16,7 @@ import com.music.bitchord.playback.audio.LosslessOutput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +41,12 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
@@ -112,6 +118,8 @@ fun SourcesScreen(
      * and the mini player.
      */
     onEditSource: (SourceConfig) -> Unit,
+    onEditSourceProxy: (SourceConfig) -> Unit,
+    onEditProxy: () -> Unit,
     /** Asks the activity to open an addon's quality list — raised for the same reason as [onEditSource]. */
     onChooseSourceQuality: (SourceConfig) -> Unit,
     /** Asks the activity to explain an addon's "Outdated addon" line — raised for the same reason. */
@@ -141,6 +149,7 @@ fun SourcesScreen(
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val smbUsername by AppSettings.smbUsername.collectAsStateWithLifecycle()
     val smbPassword by AppSettings.smbPassword.collectAsStateWithLifecycle()
+    val proxyConfig by AppSettings.proxyConfigFlow.collectAsStateWithLifecycle()
 
     /** Last known reachability per source, filled in as the probes come back. */
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
@@ -255,6 +264,7 @@ fun SourcesScreen(
                         // delete. JioSaavn and YouTube have no address to
                         // change, so a tap on them would open an empty editor.
                         onClick = if (config.kind.needsServer) ({ onEditSource(config) }) else null,
+                        onEditProxy = if (config.kind.isUserAdded) ({ onEditSourceProxy(config) }) else null,
                         onChooseQuality = { onChooseSourceQuality(config) },
                         onExplainOutdated = { onExplainOutdatedAddon(config) },
                         // YouTube gets no switch at all — see
@@ -300,6 +310,18 @@ fun SourcesScreen(
 
             RowDivider()
             AssumeLosslessRow()
+
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.Dns,
+                title = stringResource(R.string.proxy),
+                subtitle = when {
+                    !proxyConfig.enabled -> stringResource(R.string.proxy_off)
+                    !proxyConfig.isConfigured -> stringResource(R.string.proxy_not_configured)
+                    else -> "${proxyConfig.host}:${proxyConfig.port}"
+                },
+                onClick = onEditProxy,
+            )
 
             RowDivider()
             AddSourceRow(
@@ -805,6 +827,7 @@ private fun SourceRow(
     config: SourceConfig,
     health: SourceHealth?,
     onClick: (() -> Unit)?,
+    onEditProxy: (() -> Unit)?,
     onChooseQuality: () -> Unit,
     /** Explains the "Outdated addon" line, which only an addon with [needsUpdate] shows. */
     onExplainOutdated: () -> Unit,
@@ -1026,6 +1049,27 @@ private fun SourceRow(
                 checked = config.enabled,
                 onCheckedChange = onToggle,
             )
+        }
+        if (onEditProxy != null) {
+            var showActions by remember(config.id) { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { showActions = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.source_proxy_edit),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.source_proxy)) },
+                        onClick = {
+                            showActions = false
+                            onEditProxy()
+                        },
+                    )
+                }
+            }
         }
         // Outside the dimming above, and last in the row. A source switched off
         // still has a position worth setting for when it is switched back on,

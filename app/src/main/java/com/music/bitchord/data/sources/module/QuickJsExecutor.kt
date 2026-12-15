@@ -1,7 +1,9 @@
 package com.music.bitchord.data.sources.module
 
 import android.util.Log
+import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.proxy.ProxyRouter
 import com.music.bitchord.data.sources.readBounded
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.AsyncFunctionBinding
@@ -15,11 +17,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import java.util.Locale
+import java.net.Proxy
 
 /**
  * Sandboxed QuickJS engine pool for executing module JS.
@@ -91,7 +96,7 @@ internal object QuickJsExecutor {
      * ever holds engines this pool made, so a send to it cannot fail or block;
      * a receive is a caller waiting its turn.
      */
-    private class Pool(val jsCode: String, val fetchBase: String) {
+    private class Pool(val jsCode: String, val fetchBase: String, val sourceId: String) {
         val free = Channel<QuickJs>(Channel.UNLIMITED)
         val lock = Mutex()
         /** Engines made or being made — the claim that stops two callers both growing the pool. */
@@ -121,7 +126,7 @@ internal object QuickJsExecutor {
      * ever saw it. That loop follows them by hand instead.
      */
     private val syncHttpClient by lazy {
-        OkHttpClient.Builder()
+        Http.transportClient.newBuilder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .followRedirects(false)
@@ -129,18 +134,21 @@ internal object QuickJsExecutor {
             .build()
     }
 
-    /** Remote modules: every resolved address is checked; private ones are refused. */
-    private val remoteModuleClient by lazy {
-        syncHttpClient.newBuilder().dns(SandboxDns(allowPrivate = false)).build()
-    }
+    private fun clientFor(fetchBase: String, targetUrl: String): OkHttpClient {
+        val allowPrivate = ModuleSandboxPolicy.baseAllowsPrivate(fetchBase)
+        val target = targetUrl.toHttpUrlOrNull()
+            ?: throw IllegalStateException("Module network destination is not permitted")
+        val selectedProxy = ProxyRouter.proxyFor(target.toUri())
+        if (selectedProxy == Proxy.NO_PROXY) {
+            return syncHttpClient.newBuilder().dns(SandboxDns(allowPrivate)).build()
+        }
 
-    /** Modules served from a private literal or localhost keep LAN access; link-local is still refused. */
-    private val localModuleClient by lazy {
-        syncHttpClient.newBuilder().dns(SandboxDns(allowPrivate = true)).build()
+        // OkHttp resolves the proxy host when a proxy is selected, not the
+        // destination host. Check the destination here, then let the proxy
+        // resolve its endpoint with the platform DNS.
+        SandboxDns(allowPrivate).lookup(target.host)
+        return syncHttpClient.newBuilder().dns(Dns.SYSTEM).build()
     }
-
-    private fun clientFor(fetchBase: String): OkHttpClient =
-        if (ModuleSandboxPolicy.baseAllowsPrivate(fetchBase)) localModuleClient else remoteModuleClient
 
     private val engineLock = Any()
 
@@ -167,7 +175,12 @@ internal object QuickJsExecutor {
 
     // ── Load ─────────────────────────────────────────────────────────────
 
-    suspend fun loadModule(moduleId: String, jsCode: String, fetchBase: String = ""): Result<Unit> {
+    suspend fun loadModule(
+        moduleId: String,
+        jsCode: String,
+        fetchBase: String = "",
+        sourceId: String = "",
+    ): Result<Unit> {
         val evicted = synchronized(engineLock) {
             if (pools.containsKey(moduleId)) {
                 TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) — ENGINE CACHE HIT")
@@ -195,12 +208,12 @@ internal object QuickJsExecutor {
 
         TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) fetchBase=$fetchBase jsCodeLength=${jsCode.length}")
         return withContext(Dispatchers.Default) {
-            runCatching { newEngine(jsCode, fetchBase) }
+            runCatching { newEngine(jsCode, fetchBase, sourceId) }
                 .onSuccess { qjs ->
                     // The pool starts at one and grows only if two callers ever
                     // want this module at the same moment. A module that is
                     // never contended never pays for a second interpreter.
-                    val pool = Pool(jsCode, fetchBase)
+                    val pool = Pool(jsCode, fetchBase, sourceId)
                     pool.started = 1
                     pool.made += qjs
                     pool.free.trySend(qjs)
@@ -212,7 +225,7 @@ internal object QuickJsExecutor {
     }
 
     /** A fresh interpreter with [jsCode] evaluated into it, or a throw saying why not. */
-    private suspend fun newEngine(jsCode: String, fetchBase: String): QuickJs {
+    private suspend fun newEngine(jsCode: String, fetchBase: String, sourceId: String): QuickJs {
         val qjs = QuickJs.create(Dispatchers.Default)
         qjs.maxStackSize = 512 * 1024L
         // A module is untrusted code. Bound both the heap it can allocate and
@@ -222,7 +235,7 @@ internal object QuickJsExecutor {
         qjs.evaluationTimeoutMillis = ModuleSandboxPolicy.EVALUATION_TIMEOUT_MS
         try {
             bindConsole(qjs)
-            bindAsyncFetch(qjs, fetchBase)
+            bindAsyncFetch(qjs, fetchBase, sourceId)
 
             qjs.evaluate<String>(POLYFILLS)
             val cleanCode = preprocessModuleCode(jsCode)
@@ -283,7 +296,7 @@ internal object QuickJsExecutor {
         if (!mine) return pool.free.receive()
 
         return try {
-            newEngine(pool.jsCode, pool.fetchBase).also { fresh ->
+            newEngine(pool.jsCode, pool.fetchBase, pool.sourceId).also { fresh ->
                 pool.lock.withLock { pool.made += fresh }
             }
         } catch (e: Throwable) {
@@ -394,6 +407,17 @@ internal object QuickJsExecutor {
         TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
     }
 
+    fun unloadSource(sourceId: String) {
+        if (sourceId.isBlank()) return unloadAll()
+        val prefix = "$sourceId::"
+        val closing = synchronized(engineLock) {
+            pools.keys.filter { it.startsWith(prefix) }
+                .mapNotNull { pools.remove(it) }
+                .flatMap { it.made }
+        }
+        closing.forEach { runCatching { it.close() } }
+    }
+
     // ── Code pre-processing ──────────────────────────────────────────────
 
     /**
@@ -457,7 +481,7 @@ internal object QuickJsExecutor {
 
     // ── Fetch binding ────────────────────────────────────────────────────
 
-    private suspend fun bindAsyncFetch(qjs: QuickJs, fetchBase: String) {
+    private suspend fun bindAsyncFetch(qjs: QuickJs, fetchBase: String, sourceId: String) {
         qjs.define("__spine") {
             asyncFunction("fetch", object : AsyncFunctionBinding<String> {
                 override suspend fun invoke(args: Array<Any?>): String {
@@ -469,7 +493,7 @@ internal object QuickJsExecutor {
                     val url = resolveUrl(rawUrl, fetchBase)
 
                     TrackLog.d(TAG, "  → fetch $method ${redactModuleUrl(url)}")
-                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body, fetchBase)
+                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body, fetchBase, sourceId)
                     TrackLog.d(TAG, "    HTTP $statusCode (${responseBody.length} bytes)")
 
                     val respObj = JSONObject().apply {
@@ -559,6 +583,7 @@ internal object QuickJsExecutor {
         headersJson: String,
         body: String?,
         fetchBase: String,
+        sourceId: String,
     ): Pair<Int, String> {
         var currentUrl = url
         var currentHeaders = parseHeaders(headersJson)
@@ -582,22 +607,32 @@ internal object QuickJsExecutor {
                 else -> builder.get()
             }
 
-            clientFor(fetchBase).newCall(builder.build()).execute().use { response ->
-                if (response.code in 300..399) {
-                    val next = response.header("Location")
-                        ?.let { response.request.url.resolve(it)?.toString() }
-                        ?: throw IllegalStateException("Module redirect without a usable Location")
-                    currentHeaders = ModuleSandboxPolicy.headersForRedirect(currentUrl, next, currentHeaders)
-                    currentUrl = next
-                    return@repeat
+            val outcome = ProxyRouter.withSource(sourceId) {
+                clientFor(fetchBase, currentUrl).newCall(builder.build()).execute().use { response ->
+                    if (response.code in 300..399) {
+                        val next = response.header("Location")
+                            ?.let { response.request.url.resolve(it)?.toString() }
+                            ?: throw IllegalStateException("Module redirect without a usable Location")
+                        currentHeaders = ModuleSandboxPolicy.headersForRedirect(currentUrl, next, currentHeaders)
+                        currentUrl = next
+                        null
+                    } else {
+                        val body = response.body
+                        if (body == null) {
+                            response.code to ""
+                        } else {
+                            if (body.contentLength() > ModuleSandboxPolicy.MAX_RESPONSE_BYTES) {
+                                throw IllegalStateException("Module response exceeded the size limit")
+                            }
+                            val bytes = body.byteStream().use {
+                                readBounded(it, ModuleSandboxPolicy.MAX_RESPONSE_BYTES)
+                            }
+                            response.code to bytes.toString(Charsets.UTF_8)
+                        }
+                    }
                 }
-                val body = response.body ?: return response.code to ""
-                if (body.contentLength() > ModuleSandboxPolicy.MAX_RESPONSE_BYTES) {
-                    throw IllegalStateException("Module response exceeded the size limit")
-                }
-                val bytes = body.byteStream().use { readBounded(it, ModuleSandboxPolicy.MAX_RESPONSE_BYTES) }
-                return response.code to bytes.toString(Charsets.UTF_8)
             }
+            if (outcome != null) return outcome
         }
         throw IllegalStateException("Module request followed too many redirects")
     }
