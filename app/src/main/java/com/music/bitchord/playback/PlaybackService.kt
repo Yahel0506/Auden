@@ -8643,7 +8643,10 @@ class PlaybackService : MediaLibraryService() {
 
         override fun getAvailableCommands(): Player.Commands {
             var commands = super.getAvailableCommands()
-            if (dac || mirror.active) commands = commands.buildUpon().addAll(*DEVICE_VOLUME_COMMANDS).build()
+            // The phone's own player is built without the system volume's commands, so a remote output has to bring them: a
+            // receiver that is the speaker is a remote device, and the session routes the volume keys to it only if it
+            // may be asked for them.
+            if (dac || mirror.active || cast.active) commands = commands.buildUpon().addAll(*DEVICE_VOLUME_COMMANDS).build()
             // The mirror's queue is never prepared, so its timeline has no seekable windows and ExoPlayer would
             // withhold these. The playhead is the other device's, and every one of them is a command to it.
             if (mirror.active) commands = commands.buildUpon().addAll(*MIRROR_COMMANDS).build()
@@ -8651,7 +8654,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun isCommandAvailable(command: Int): Boolean =
-            (dac && command in DEVICE_VOLUME_COMMANDS) ||
+            ((dac || cast.active) && command in DEVICE_VOLUME_COMMANDS) ||
                 (mirror.active && (command in DEVICE_VOLUME_COMMANDS || command in MIRROR_COMMANDS)) ||
                 super.isCommandAvailable(command)
 
