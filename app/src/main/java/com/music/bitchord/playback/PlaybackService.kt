@@ -1137,6 +1137,10 @@ class PlaybackService : MediaLibraryService() {
             // Where the listener really got to in the track they are leaving or seeking within.
             if (oldPosition.mediaItem?.mediaId == listenBrainzSong?.videoId) {
                 resonanceListened.sample(oldPosition.positionMs)
+                // Any seek moves the base: what is jumped over is not listening, however short the jump.
+                if (reason == Player.DISCONTINUITY_REASON_SEEK && newPosition.mediaItem?.mediaId == oldPosition.mediaItem?.mediaId) {
+                    resonanceListened.resumeAt(newPosition.positionMs)
+                }
             }
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
