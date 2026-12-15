@@ -6948,25 +6948,28 @@ private fun BitChordApp(
                     signedIn = signedIn,
                     fixedPrivacy = spotifyImportPrivacy,
                     onImported = { title, privacy, songs, sourceId ->
+                        // How many went in, when some did not: the notice and the page speak of that, not of the list.
+                        var partial: Pair<Int, Int>? = null
                         viewModel.createPlaylistWithVideoIds(
                             title,
                             privacy,
                             songs.map { it.videoId },
                             songs,
                             sourceId,
-                            onIncomplete = { added, total ->
-                                showQueueNotice(context.getString(R.string.spotify_import_partial, added, total))
-                            },
+                            onIncomplete = { added, total -> partial = added to total },
                         ) { browseId, pTitle, savedLocally ->
+                            val missed = partial
                             showQueueNotice(
-                                context.getString(
+                                if (missed != null && !savedLocally) {
+                                    context.getString(R.string.spotify_import_partial, missed.first, missed.second)
+                                } else context.getString(
                                     if (savedLocally && signedIn && privacy != PlaylistPrivacy.DEVICE) R.string.spotify_import_local_fallback
                                     else R.string.spotify_import_done,
                                     pTitle,
                                 ),
                             )
                             browseId?.let { id ->
-                                viewModel.openDetail(id, pTitle, "${songs.size} songs", songs.firstOrNull()?.thumbnailUrl)
+                                viewModel.openDetail(id, pTitle, "${partial?.first ?: songs.size} songs", songs.firstOrNull()?.thumbnailUrl)
                             }
                         }
                     },
