@@ -157,6 +157,8 @@ import com.music.bitchord.data.sources.StreamFormat
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.smart.AutomixAnalysisSource
 import com.music.bitchord.playback.smart.VersionAudioAligner
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.hapticsFor
 import com.music.bitchord.widget.MediaWidget
 import com.music.bitchord.widget.MediaWidgetSnapshot
 import com.music.bitchord.wear.WearBridge
@@ -704,6 +706,9 @@ class PlaybackService : MediaLibraryService() {
     /** Automix's DSP analyzer — see [com.music.bitchord.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = com.music.bitchord.playback.smart.TrackAnalyzer(this, AudioCache)
 
+    /** Buzzes when playback is paused or resumed, or the track is changed, from outside the app's own controls. */
+    private val playbackHaptics by lazy { hapticsFor(this) }
+
     /** Shared with the crossfade's tail player, so both read the same disk cache. */
     private var mediaSourceFactory: DefaultMediaSourceFactory? = null
 
@@ -1061,6 +1066,12 @@ class PlaybackService : MediaLibraryService() {
             // already sends a listener's play to the receiver. The phone goes
             // quiet again and the receiver is asked instead.
             if (playWhenReady) player?.let(speakers::onLocalStartedPlaying)
+            // A pause or resume the listener asked for, or one that arrived
+            // from a headset, the notification or audio focus. The queue
+            // running out is not a pause: the next track is about to arrive.
+            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                playbackHaptics.playPlayback(if (playWhenReady) Haptic.Resume else Haptic.Pause)
+            }
             publishWidgetState(playing = playWhenReady)
             // The only place the *reason* can be read. A party has to tell a
             // pause the listener asked for from one another app imposed, and
@@ -1119,6 +1130,16 @@ class PlaybackService : MediaLibraryService() {
                 loadLyricsForCurrentTrack()
                 refreshCustomLayouts()
                 return
+            }
+
+            // A skip someone asked for: a headset button, the notification or
+            // the watch (an in-app press has already buzzed, and the gate in
+            // playPlayback drops this echo of it). Not the queue moving on by
+            // itself or a repeat-one loop: a buzz at the end of every song is
+            // the phone vibrating on the desk for no one. A quality swap was
+            // already sent back above.
+            if (mediaItem != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                playbackHaptics.playPlayback(Haptic.TrackChange)
             }
 
             // A receiver, if it is the speaker, is put on whatever became
@@ -7739,6 +7760,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun observeSettings() {
+        scope.launch {
+            // The watch keeps its own copy of the switch from the now-playing
+            // item, so push a fresh one when it changes rather than waiting
+            // for the next track or pause.
+            AppSettings.hapticFeedbackEnabled.drop(1).collect { publishWidgetState() }
+        }
         scope.launch {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }

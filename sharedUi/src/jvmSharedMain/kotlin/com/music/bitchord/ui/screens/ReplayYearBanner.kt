@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.music.bitchord.ui.haptics.HapticsSettings
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +87,9 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
             .clip(shape)
             .background(Color.Black)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (HapticsSettings.enabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 badge.onOpen()
             }
             .semantics { contentDescription = badge.contentDescription },

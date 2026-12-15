@@ -53,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.music.bitchord.ui.haptics.HapticsSettings
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.unit.dp
@@ -208,7 +209,9 @@ fun DacVolumeHud(hazeState: HazeState) {
     /** Pulled past an end: stretch away from the bound, then snap back with a little bounce. */
     fun rubberBand(direction: Int) {
         stretchFromTop = direction < 0
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (HapticsSettings.enabled) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
         scope.launch {
             stretch.animateTo(1.07f, tween(durationMillis = 90))
             stretch.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 380f))

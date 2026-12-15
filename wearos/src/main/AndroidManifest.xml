@@ -6,6 +6,9 @@
     <!-- Always-on: keeps the player up while the screen is dimmed. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Playback haptics: Vibrator.vibrate needs the normal VIBRATE grant. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- The watch-face icon while the phone plays (NowPlayingListener). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
