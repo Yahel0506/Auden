@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.scrobbling.ScrobbleDelivery
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
@@ -41,7 +42,11 @@ class ResonanceManagerTest {
         assertFalse(ResonanceManager.isConfigured("https://resonance.env.pm", "", "key"))
         assertFalse(ResonanceManager.isConfigured("https://resonance.env.pm", "knucklehead", ""))
         assertTrue(ResonanceManager.isConfigured("resonance.env.pm", "knucklehead", "key"))
-        assertFalse(ResonanceManager.isConfigured("http://localhost", "knucklehead", "key"))
+        assertTrue(ResonanceManager.isConfigured("http://localhost", "knucklehead", "key"))
+        assertEquals(
+            BuildConfig.FLAVOR == "dev",
+            ResonanceManager.isConfigured("http://resonance.example", "knucklehead", "key"),
+        )
         assertTrue(ResonanceManager.isCleartextServer("http://localhost"))
         assertFalse(ResonanceManager.isCleartextServer("https://localhost"))
     }

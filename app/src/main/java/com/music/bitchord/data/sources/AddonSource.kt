@@ -5,6 +5,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.addon.AddonAuth
 import com.music.bitchord.data.sources.addon.AddonClient
+import com.music.bitchord.data.proxy.ProxyRouter
 import com.music.bitchord.data.sources.addon.AddonException
 import com.music.bitchord.data.sources.addon.AddonManifest
 import com.music.bitchord.data.sources.addon.AddonNotFound
@@ -41,7 +42,7 @@ class AddonSource(
     override val displayName: String get() = config.displayName
 
     /** Holds the pick for this instance's life: changing it is an edit, and [SourceRegistry] rebuilds on one. */
-    private val client = AddonClient(config.baseUrl, config.pickedQuality)
+    private val client = AddonClient(config.baseUrl, config.pickedQuality, config.id)
 
     /**
      * Rows this addon has recently handed over, by their own track id.
@@ -425,6 +426,7 @@ class AddonSource(
         // extractor and fails as an unreadable container. The addon told us
         // what it is; the player only needed to be passed it on.
         answer.transport?.let { StreamContainer.declare(url, it) }
+        ProxyRouter.rememberStreamHost(config.id, url)
 
         return SourceStream(
             url = url,

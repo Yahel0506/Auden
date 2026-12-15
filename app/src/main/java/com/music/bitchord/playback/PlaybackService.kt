@@ -1590,6 +1590,21 @@ class PlaybackService : MediaLibraryService() {
         }
 
         val streamResolver = ResolvingDataSource.Resolver { dataSpec ->
+            if (dataSpec.uri.fragment == WEBDAV_PLAYBACK_AUTH_FRAGMENT) {
+                val cleanUri = dataSpec.uri.buildUpon().fragment(null).build()
+                val headers = dataSpec.httpRequestHeaders.toMutableMap()
+                if (headers["Authorization"] == null &&
+                    com.music.bitchord.data.webdav.WebDavAuth.shouldAuthorize(cleanUri.host.orEmpty())
+                ) {
+                    com.music.bitchord.data.webdav.WebDavAuth.authHeader?.let {
+                        headers["Authorization"] = it
+                    }
+                }
+                return@Resolver dataSpec.buildUpon()
+                    .setUri(cleanUri)
+                    .setHttpRequestHeaders(headers)
+                    .build()
+            }
             // Which track everything below is for, said once, because none of
             // it would otherwise know: this runs on ExoPlayer's loader thread
             // with a DataSpec and nothing else, and the work it starts — the
@@ -1917,7 +1932,7 @@ class PlaybackService : MediaLibraryService() {
             // Innermost, so it chunks the real googlevideo URL the resolver
             // above has already substituted in — see [ChunkedDataSource] for
             // why an open-ended read of one is worth avoiding.
-            ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.client), STREAM_CHUNK_BYTES),
+            ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.transportClient), STREAM_CHUNK_BYTES),
         ) { dataSpec ->
             // Wrapped rather than folded into the resolver above so the record
             // is made in one place for every branch of it, and made from what

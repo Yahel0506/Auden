@@ -1,6 +1,7 @@
 package com.music.bitchord.data.sources.addon
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.proxy.ProxyRouter
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.DeviceCodecs
@@ -36,7 +37,11 @@ import java.util.concurrent.TimeUnit
  * [pickedQuality] is the `quality` value the listener chose for this addon, or
  * null for the addon's first listed option. See [settingsFor] for when it applies.
  */
-class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null) {
+class AddonClient(
+    rawBaseUrl: String,
+    private val pickedQuality: String? = null,
+    private val sourceId: String? = null,
+) {
 
     /** Where this addon lives, with `/manifest.json` and trailing slashes off. */
     val baseUrl: String = normalizeBase(rawBaseUrl)
@@ -393,7 +398,10 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                 .build()
 
             var redirect: String? = null
-            val wait = client.newCall(request).execute().use { response ->
+            val response = ProxyRouter.withSource(sourceId.orEmpty()) {
+                client.newCall(request).execute()
+            }
+            val wait = response.use { response ->
                 if (response.code in 300..399) {
                     // Followed by hand because OkHttp strips only Authorization;
                     // the addon's token and proof are custom headers and would

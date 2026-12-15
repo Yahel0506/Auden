@@ -16,6 +16,7 @@ import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
+import okhttp3.Dispatcher
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.YouTubeThumbnailFallback
@@ -67,6 +68,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        com.music.bitchord.data.Http.cleartextAllowed = { url ->
+            com.music.bitchord.data.sources.cleartextPermitted(url)
+        }
         com.music.bitchord.data.CrashReport.install(this)
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
@@ -318,7 +322,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
      * identifying agent. Anything else falls through to Coil's own fetchers.
      */
     private val coilHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        com.music.bitchord.data.Http.transportClient.newBuilder()
+            .dispatcher(Dispatcher())
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()

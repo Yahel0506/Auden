@@ -56,7 +56,7 @@ sealed interface DetectedFormat {
 internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
     val parsed = url.toHttpUrlOrNull() ?: return null
     if (!cleartextAllowed && parsed.scheme == "http") {
-        return "BitChord requires an HTTPS addon address; plain HTTP is blocked by this build's network policy"
+        return "Plain HTTP addons are allowed only on this phone or your local network (for example, 192.168.x.x)"
     }
     return null
 }

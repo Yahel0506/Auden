@@ -493,7 +493,13 @@ object AudioCache {
                 }
             }
             ?: spec.key
-            ?: spec.uri.toString()
+            ?: spec.uri.let { uri ->
+                if (uri.fragment == WEBDAV_PLAYBACK_AUTH_FRAGMENT) {
+                    uri.buildUpon().fragment(null).build().toString()
+                } else {
+                    uri.toString()
+                }
+            }
 
     /**
      * The complete copy of [videoId] the cache holds under a sibling key, when

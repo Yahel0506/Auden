@@ -11,6 +11,10 @@ import android.net.NetworkCapabilities
 import androidx.media3.common.Player
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.AuthStore
+import com.music.bitchord.data.Http
+import com.music.bitchord.data.proxy.ProxyConfig
+import com.music.bitchord.data.proxy.ProxyProtocol
+import com.music.bitchord.data.proxy.ProxyRouter
 import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.lyrics.LyricsSource
@@ -18,6 +22,7 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 
 /**
@@ -204,6 +209,10 @@ object AppSettings {
      */
     val audioQualityWifi = MutableStateFlow(AudioQuality.LOSSLESS)
     val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
+
+    private val mutableProxyConfig = MutableStateFlow(ProxyConfig())
+    val proxyConfigFlow: StateFlow<ProxyConfig> = mutableProxyConfig
+    val proxyConfig: ProxyConfig get() = mutableProxyConfig.value
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
@@ -1116,6 +1125,25 @@ object AppSettings {
         readAll()
     }
 
+    fun setProxyConfig(config: ProxyConfig) {
+        if (!this::prefs.isInitialized) return
+        val normalized = config.normalized()
+        val previous = proxyConfig
+        putSecret(KEY_PROXY_PASSWORD, normalized.password)
+        prefs.edit()
+            .putBoolean(KEY_PROXY_ENABLED, normalized.enabled)
+            .putString(KEY_PROXY_PROTOCOL, normalized.protocol.name)
+            .putString(KEY_PROXY_HOST, normalized.host)
+            .putInt(KEY_PROXY_PORT, normalized.port)
+            .putString(KEY_PROXY_USERNAME, normalized.username)
+            .apply()
+        ProxyRouter.setGlobal(normalized)
+        if (previous != normalized) Http.evictConnections()
+        mutableProxyConfig.value = normalized
+    }
+
+    fun clearProxy() = setProxyConfig(ProxyConfig())
+
     /**
      * Credentials ([SECRETS]) live in [authStore]'s encrypted file, not this one: this file is in Android's
      * Auto Backup, so a scrobbler session key or the Spotify cookie kept here was copied to the cloud in plain
@@ -1141,6 +1169,18 @@ object AppSettings {
     private fun putSecret(key: String, value: String) = authStore.setSettingSecret(key, value)
 
     private fun readAll() {
+        val config = ProxyConfig(
+            enabled = prefs.getBoolean(KEY_PROXY_ENABLED, false),
+            protocol = runCatching {
+                ProxyProtocol.valueOf(prefs.getString(KEY_PROXY_PROTOCOL, null).orEmpty())
+            }.getOrDefault(ProxyProtocol.HTTP),
+            host = prefs.getString(KEY_PROXY_HOST, "").orEmpty(),
+            port = prefs.getInt(KEY_PROXY_PORT, 0),
+            username = prefs.getString(KEY_PROXY_USERNAME, "").orEmpty(),
+            password = secret(KEY_PROXY_PASSWORD),
+        )
+        ProxyRouter.setGlobal(config)
+        mutableProxyConfig.value = config
         migrateSingleQuality()
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
         audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR)
@@ -2777,6 +2817,7 @@ object AppSettings {
         KEY_LISTENBRAINZ_TOKEN,
         KEY_RESONANCE_API_KEY,
         KEY_SPOTIFY_SPDC_TOKEN,
+        KEY_PROXY_PASSWORD,
     )
 
     /**
@@ -2966,6 +3007,12 @@ object AppSettings {
     private const val KEY_SMB_SHARE = "smb_share"
     private const val KEY_SMB_BASE_PATH = "smb_base_path"
     private const val KEY_SMB_USERNAME = "smb_username"
+    private const val KEY_PROXY_ENABLED = "proxy_enabled"
+    private const val KEY_PROXY_PROTOCOL = "proxy_protocol"
+    private const val KEY_PROXY_HOST = "proxy_host"
+    private const val KEY_PROXY_PORT = "proxy_port"
+    private const val KEY_PROXY_USERNAME = "proxy_username"
+    private const val KEY_PROXY_PASSWORD = "proxy_password"
     /** Turns keeping [playlistId] up to date from its source on or off; returns whether it is on afterwards. */
     fun toggleAutoRefreshPlaylist(playlistId: String): Boolean {
         val current = autoRefreshPlaylists.value

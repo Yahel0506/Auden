@@ -11,6 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
+import okhttp3.ConnectionSpec
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -212,6 +213,15 @@ class ConnectClient(
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
+                .apply {
+                    if (com.music.bitchord.BuildConfig.FLAVOR != "dev") {
+                        // WebSocket redirects skip network interceptors. A TLS-only
+                        // connection spec preserves the old HTTPS-only prod rule on
+                        // every hop, including HTTPS-to-HTTP redirects.
+                        connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
+                    }
+                }
+                .addInterceptor(com.music.bitchord.data.Http.cleartextGuard)
                 .build()
         }
     }

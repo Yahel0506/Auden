@@ -293,9 +293,11 @@ fun ResonanceLoginDialog(hazeState: HazeState, onClose: () -> Unit) {
                     val server = serverInput.trim()
                     val username = usernameInput.trim()
                     val apiKey = apiKeyInput.trim()
-                    // The app allows no cleartext traffic, so say why a plain-http
-                    // server is refused rather than reporting it as rejected.
-                    if (server.startsWith("http://", ignoreCase = true)) {
+                    // Plain HTTP is allowed only on this phone or the local
+                    // network; explain the policy instead of reporting bad credentials.
+                    if (com.music.bitchord.data.scrobbling.ResonanceManager.isCleartextServer(server) &&
+                        !com.music.bitchord.data.sources.cleartextPermitted(server)
+                    ) {
                         error = context.getString(R.string.resonance_https_required)
                         return@launch
                     }

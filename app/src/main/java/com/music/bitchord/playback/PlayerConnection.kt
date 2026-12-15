@@ -33,6 +33,7 @@ import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.youTubeThumbnailFallback
+import com.music.bitchord.data.webdav.WebDavConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.SourceResolver
@@ -48,6 +49,8 @@ import java.util.Locale
 
 private val queueSnapshotRefreshRevision = mutableLongStateOf(0L)
 private val queueTierOverrides = mutableStateMapOf<Pair<String, String>, QueueTier>()
+
+internal const val WEBDAV_PLAYBACK_AUTH_FRAGMENT = "auden-webdav-auth-v1"
 
 private class QueueSnapshotRefreshListener : MediaController.Listener {
     var lastQueueRefreshRevision = Long.MIN_VALUE
@@ -852,9 +855,16 @@ fun Song.toMediaItem(): MediaItem {
         // reach.
         else -> "bitchord://watch?v=$videoId${matchQuery()}"
     }
+    val playbackUri = resolvePlaybackUri(uriString, localPath)
+    val webDavUrl = WebDavConfig.fileUrlOf(videoId)
+    val markedUri = if (webDavUrl != null && playbackUri == webDavUrl) {
+        Uri.parse(playbackUri).buildUpon().fragment(WEBDAV_PLAYBACK_AUTH_FRAGMENT).build().toString()
+    } else {
+        playbackUri
+    }
     return MediaItem.Builder()
         .setMediaId(videoId)
-        .setUri(resolvePlaybackUri(uriString, localPath))
+        .setUri(markedUri)
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(title)

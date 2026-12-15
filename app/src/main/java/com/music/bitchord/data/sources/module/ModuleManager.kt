@@ -4,6 +4,7 @@ import android.util.Log
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.sources.readBounded
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.proxy.ProxyRouter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,7 @@ internal fun redactModuleUrl(url: String): String =
  * One instance should be held per [ModuleSource] config so that loaded
  * engines survive across successive search calls.
  */
-class ModuleManager {
+class ModuleManager(private val sourceId: String = "") {
 
     private val json = Json {
         isLenient = true
@@ -138,7 +139,8 @@ class ModuleManager {
                 TrackLog.d(TAG, "▶ fetchIndex(${redactModuleUrl(sourceUrl)})")
                 runCatching {
                     val request = Request.Builder().url(sourceUrl).build()
-                    Http.transportClient.newCall(request).execute().use { resp ->
+                    ProxyRouter.withSource(sourceId) {
+                        Http.transportClient.newCall(request).execute().use { resp ->
                         if (!resp.isSuccessful) {
                             throw Exception("HTTP ${resp.code} from ${redactModuleUrl(sourceUrl)}")
                         }
@@ -147,6 +149,7 @@ class ModuleManager {
                         val modules = ModuleIndex.parseModules(json, body)
                         TrackLog.d(TAG, "  Parsed ${modules.size} modules")
                         modules
+                        }
                     }
                 }.onSuccess {
                     indexCache[sourceUrl] = CachedIndex(it, System.currentTimeMillis())
@@ -200,12 +203,12 @@ class ModuleManager {
     ): Result<LoadedModule> = withContext(Dispatchers.IO) {
         val cached = loadedModules[module.id]
         if (cached != null) {
-            if (QuickJsExecutor.isLoaded(module.id)) {
+            if (QuickJsExecutor.isLoaded(engineId(module.id))) {
                 TrackLog.d(TAG, "▶ loadModule(${module.id}) — CACHE HIT")
                 return@withContext Result.success(cached)
             }
             val revived = QuickJsExecutor
-                .loadModule(module.id, cached.jsCode, cached.baseUrl)
+                .loadModule(module.id, cached.jsCode, cached.baseUrl, sourceId)
                 .map { cached }
             if (revived.isSuccess) return@withContext revived
             loadedModules.remove(module.id)
@@ -225,7 +228,8 @@ class ModuleManager {
                 throw Exception("Module ${module.id} must be served over HTTPS (or a local index)")
             }
             val request = Request.Builder().url(downloadUrl).build()
-            val jsCode = Http.transportClient.newCall(request).execute().use { resp ->
+            val jsCode = ProxyRouter.withSource(sourceId) {
+                Http.transportClient.newCall(request).execute().use { resp ->
                 // The client follows redirects, so check where the code really
                 // came from: an https URL redirecting to http would otherwise
                 // load module code over plaintext.
@@ -238,10 +242,11 @@ class ModuleManager {
                 val body = resp.body ?: throw Exception("Empty body for module ${module.id}")
                 val bytes = body.byteStream().use { readBounded(it, ModuleSandboxPolicy.MAX_MODULE_BYTES) }
                 bytes.toString(Charsets.UTF_8)
+                }
             }
             val baseUrl = downloadUrl.substringBeforeLast("/")
 
-            QuickJsExecutor.loadModule(module.id, jsCode, baseUrl).getOrThrow()
+            QuickJsExecutor.loadModule(engineId(module.id), jsCode, baseUrl, sourceId).getOrThrow()
 
             val loaded = LoadedModule(module = module, jsCode = jsCode, baseUrl = baseUrl)
             loadedModules[module.id] = loaded
@@ -280,7 +285,7 @@ class ModuleManager {
         TrackLog.d(TAG, "▶ searchTracks() module=${loaded.module.id} query=\"$query\" limit=$limit")
         runCatching {
             val result = QuickJsExecutor.callExport(
-                moduleId = loaded.module.id,
+                moduleId = engineId(loaded.module.id),
                 functionName = "searchTracks",
                 args = listOf(JsLiteral.encode(query), limit.toString(), contextArg),
             ).getOrThrow()
@@ -326,7 +331,7 @@ class ModuleManager {
         TrackLog.d(TAG, "▶ getStreamUrl() module=${loaded.module.id} trackId=$trackId quality=$quality")
         runCatching {
             val result = QuickJsExecutor.callExport(
-                moduleId = loaded.module.id,
+                moduleId = engineId(loaded.module.id),
                 functionName = "getTrackStreamUrl",
                 args = listOf(JsLiteral.encode(trackId), JsLiteral.encode(quality), contextArg),
             ).getOrThrow()
@@ -378,7 +383,7 @@ class ModuleManager {
 
     fun unloadModule(moduleId: String) {
         loadedModules.remove(moduleId)
-        QuickJsExecutor.unload(moduleId)
+        QuickJsExecutor.unload(engineId(moduleId))
     }
 
     /**
@@ -395,8 +400,11 @@ class ModuleManager {
         loads.clear()
         searches.clear()
         streams.clear()
-        QuickJsExecutor.unloadAll()
+        QuickJsExecutor.unloadSource(sourceId)
     }
+
+    private fun engineId(moduleId: String): String =
+        if (sourceId.isBlank()) moduleId else "$sourceId::$moduleId"
 
     private companion object {
         const val TAG = "BitChord"

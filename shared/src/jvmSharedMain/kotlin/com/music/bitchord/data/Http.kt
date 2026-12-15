@@ -1,5 +1,6 @@
 package com.music.bitchord.data
 
+import com.music.bitchord.data.proxy.ProxyRouter
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
@@ -40,6 +41,20 @@ import java.util.concurrent.atomic.AtomicLong
  * request was slow.
  */
 object Http {
+
+    /** App-owned policy for plain HTTP requests, installed during Android startup. */
+    @Volatile
+    var cleartextAllowed: (String) -> Boolean = { true }
+
+    /** Checks each network exchange, including redirects, before it is sent. */
+    val cleartextGuard = okhttp3.Interceptor { chain ->
+        val request = chain.request()
+        if (request.url.isHttps || cleartextAllowed(request.url.toString())) {
+            chain.proceed(request)
+        } else {
+            throw java.net.ProtocolException("Cleartext HTTP is not permitted for ${request.url.host}")
+        }
+    }
 
     /**
      * Hosts that answer a burst of requests with 429. A search, a probe, an audition and a
@@ -167,6 +182,11 @@ object Http {
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        .proxySelector(ProxyRouter.selector)
+        .proxyAuthenticator(ProxyRouter.proxyAuthenticator)
+        .addInterceptor(cleartextGuard)
+        .addInterceptor(ProxyRouter.failClosedInterceptor)
+        .addNetworkInterceptor(cleartextGuard)
         .addInterceptor(politeInterceptor)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()
@@ -188,4 +208,9 @@ object Http {
     val client: OkHttpClient = baseClient.newBuilder()
         .addInterceptor(webDavInterceptor)
         .build()
+
+    /** Drops pooled connections after a proxy route changes. */
+    fun evictConnections() {
+        baseClient.connectionPool.evictAll()
+    }
 }

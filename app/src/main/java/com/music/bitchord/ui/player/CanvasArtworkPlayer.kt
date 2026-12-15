@@ -260,7 +260,7 @@ internal fun AndroidCanvasArtworkPlayer(
                 if (canvas.url.startsWith("file:")) {
                     DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
                 } else {
-                    DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client)))
+                    DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.transportClient)))
                 },
             )
             .build()
