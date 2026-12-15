@@ -42,6 +42,20 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object Http {
 
+    /** App-owned policy for plain HTTP requests, installed during Android startup. */
+    @Volatile
+    var cleartextAllowed: (String) -> Boolean = { true }
+
+    /** Checks each network exchange, including redirects, before it is sent. */
+    val cleartextGuard = okhttp3.Interceptor { chain ->
+        val request = chain.request()
+        if (request.url.isHttps || cleartextAllowed(request.url.toString())) {
+            chain.proceed(request)
+        } else {
+            throw java.net.ProtocolException("Cleartext HTTP is not permitted for ${request.url.host}")
+        }
+    }
+
     /**
      * Hosts that answer a burst of requests with 429. A search, a probe, an audition and a
      * download all landing on one of them at once is enough to be refused, and a refusal there
@@ -170,7 +184,9 @@ object Http {
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .proxySelector(ProxyRouter.selector)
         .proxyAuthenticator(ProxyRouter.proxyAuthenticator)
+        .addInterceptor(cleartextGuard)
         .addInterceptor(ProxyRouter.failClosedInterceptor)
+        .addNetworkInterceptor(cleartextGuard)
         .addInterceptor(politeInterceptor)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()

@@ -32,11 +32,13 @@ object ResonanceManager {
         return url.toString().removeSuffix("/")
     }
 
-    /** HTTP is refused because this app's network policy blocks cleartext requests. */
+    /** True when this server URL uses plain HTTP. */
     fun isCleartextServer(server: String?): Boolean = normalizeServer(server).startsWith("http://", ignoreCase = true)
 
     fun isConfigured(server: String, username: String, apiKey: String): Boolean =
-        normalizeServer(server).startsWith("https://") && username.trim().isNotEmpty() && apiKey.isNotBlank()
+        (normalizeServer(server).startsWith("https://") ||
+            (isCleartextServer(server) && com.music.bitchord.data.sources.cleartextPermitted(server))) &&
+            username.trim().isNotEmpty() && apiKey.isNotBlank()
 
     internal fun listensUrl(server: String, username: String): String =
         "${normalizeServer(server)}/api/v1/users/${encode(username.trim())}/listens"

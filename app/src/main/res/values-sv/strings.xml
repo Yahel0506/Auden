@@ -1408,7 +1408,7 @@
     <string name="resonance_api_key">API-nyckel</string>
     <string name="resonance_enter_details">Ange din server och API-nyckel</string>
     <string name="resonance_invalid">Den servern, användarnamnet eller API-nyckeln avvisades. Kontrollera var och en och försök igen.</string>
-    <string name="resonance_https_required">Använd en https://-adress. Android blockerar vanliga http://-anslutningar.</string>
+    <string name="resonance_https_required">Använd en https://-adress eller en http://-server i ditt lokala nätverk.</string>
     <string name="resonance_threshold">Gräns för scrobbling</string>
     <string name="resonance_threshold_subtitle">Scrobbla när så här mycket av spåret har spelats</string>
     <string name="sources_order_footer">Om en källa inte har ett spår eller inte går att nå provar Auden nästa. Källor över YouTube kan ersätta dess inspelning när de returnerar en bättre version.</string>

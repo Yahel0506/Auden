@@ -2807,7 +2807,7 @@
     <string name="resonance_api_key">คีย์ API</string>
     <string name="resonance_enter_details">ป้อนเซิร์ฟเวอร์และคีย์ API ของคุณ</string>
     <string name="resonance_invalid">เซิร์ฟเวอร์ ชื่อผู้ใช้ หรือคีย์ API นั้นถูกปฏิเสธ โปรดตรวจสอบแต่ละรายการแล้วลองอีกครั้ง</string>
-    <string name="resonance_https_required">ใช้ที่อยู่ https:// Android บล็อกการเชื่อมต่อ http:// ที่ไม่ได้เข้ารหัส</string>
+    <string name="resonance_https_required">ใช้ที่อยู่ https:// หรือเซิร์ฟเวอร์ http:// ในเครือข่ายท้องถิ่นของคุณ</string>
     <string name="resonance_threshold">เกณฑ์การสโครบเบิล</string>
     <string name="resonance_threshold_subtitle">สโครบเบิลเมื่อเล่นเพลงถึงส่วนนี้แล้ว</string>
     <string name="swedish">สวีเดน</string>

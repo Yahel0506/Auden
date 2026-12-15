@@ -2881,7 +2881,7 @@
     <string name="resonance_api_key">Klucz API</string>
     <string name="resonance_enter_details">Wpisz serwer i klucz API</string>
     <string name="resonance_invalid">Ten serwer, nazwa użytkownika lub klucz API zostały odrzucone. Sprawdź wszystko i spróbuj ponownie.</string>
-    <string name="resonance_https_required">Użyj adresu https://. Android blokuje zwykłe połączenia http://.</string>
+    <string name="resonance_https_required">Użyj adresu https:// lub serwera http:// w sieci lokalnej.</string>
     <string name="resonance_threshold">Próg scrobblowania</string>
     <string name="resonance_threshold_subtitle">Scrobbluj, gdy odtworzona zostanie taka część utworu</string>
     <string name="swedish">Szwedzki</string>

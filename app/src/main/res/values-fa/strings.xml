@@ -1409,7 +1409,7 @@
     <string name="resonance_api_key">کلید API</string>
     <string name="resonance_enter_details">سرور و کلید API را وارد کنید</string>
     <string name="resonance_invalid">این سرور، نام کاربری یا کلید API پذیرفته نشد. هر کدام را بررسی کنید و دوباره امتحان کنید.</string>
-    <string name="resonance_https_required">از نشانی https:// استفاده کنید. اندروید اتصال‌های http:// ساده را مسدود می‌کند.</string>
+    <string name="resonance_https_required">از نشانی https:// یا سرور http:// در شبکهٔ محلی خود استفاده کنید.</string>
     <string name="resonance_threshold">آستانه ارسال</string>
     <string name="resonance_threshold_subtitle">وقتی این میزان از آهنگ پخش شد، ارسال انجام شود</string>
     <string name="sources_order_footer">اگر منبعی آهنگ را نداشته باشد یا به آن نتوان متصل شد، Auden منبع بعدی را امتحان می‌کند. منابع بالاتر از YouTube می‌توانند در صورت ارائه نسخه بهتر، نسخه ضبط آن را جایگزین کنند.</string>

@@ -4,6 +4,11 @@ Auden can send its HTTP and HTTPS traffic through an HTTP or SOCKS5 proxy.
 The global setting and per-source overrides are available under **Settings →
 Sources**. Each user-added addon or module has its own route menu.
 
+Production phone builds accept plain HTTP addon addresses on loopback, private
+networks, and `.local` hosts. Public addon addresses require HTTPS, including
+when routed through a proxy. The same address policy applies to WebDAV and
+Resonance servers. Dev builds also allow public HTTP addresses.
+
 ## What is routed
 
 The app routes HTTP requests through the shared OkHttp transport. Source requests

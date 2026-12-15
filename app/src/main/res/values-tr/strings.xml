@@ -2764,7 +2764,7 @@
     <string name="resonance_api_key">API anahtarı</string>
     <string name="resonance_enter_details">Sunucunu ve API anahtarını gir</string>
     <string name="resonance_invalid">Bu sunucu, kullanıcı adı veya API anahtarı reddedildi. Her birini kontrol edip tekrar dene.</string>
-    <string name="resonance_https_required">https:// ile başlayan bir adres kullanın. Android, şifresiz http:// bağlantılarını engeller.</string>
+    <string name="resonance_https_required">Bir https:// adresi veya yerel ağınızdaki bir http:// sunucusu kullanın.</string>
     <string name="resonance_threshold">Scrobble eşiği</string>
     <string name="resonance_threshold_subtitle">Parçanın bu kadarı çalınınca scrobble et</string>
     <string name="swedish">İsveççe</string>

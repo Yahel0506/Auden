@@ -477,7 +477,7 @@
     <string name="resonance_api_key">Clave de API</string>
     <string name="resonance_enter_details">Ingresa tu servidor y tu clave de API</string>
     <string name="resonance_invalid">Ese servidor, usuario o clave de API fue rechazado. Revisa cada uno e inténtalo de nuevo.</string>
-    <string name="resonance_https_required">Usa una dirección https://. Android bloquea las conexiones http:// sin cifrar.</string>
+    <string name="resonance_https_required">Usa una dirección https:// o un servidor http:// de tu red local.</string>
     <string name="resonance_threshold">Umbral de scrobble</string>
     <string name="resonance_threshold_subtitle">Hacer scrobble cuando se haya reproducido esta parte de la canción</string>
     <string name="scrobbling_paused_footer">Last.fm y ListenBrainz están pausados en esta versión y volverán más adelante. Las conexiones existentes seguirán guardadas.</string>
