@@ -39,9 +39,19 @@ import com.google.common.util.concurrent.ListenableFuture
 internal class StableSessionPlayer(
     initial: Player,
     looper: Looper = Looper.getMainLooper(),
+    /** Metadata shown to controllers; the delegate keeps its original item. */
+    private val artwork: (MediaMetadata) -> MediaMetadata = { it },
+    private val shownParameters: (PlaybackParameters) -> PlaybackParameters = { it },
+    private val reportOwnJumps: (Player.PositionInfo, Player.PositionInfo, Int) -> Boolean = { _, _, _ -> true },
+    private val hideUpcomingWindows: () -> Boolean = { false },
 ) : SimpleBasePlayer(looper) {
 
     @Volatile private var delegate: Player = initial
+
+    /** The active service facade lets the phone read the delegate's live position. */
+    companion object {
+        @Volatile var running: StableSessionPlayer? = null
+    }
     @Volatile private var released = false
 
     /**
@@ -56,10 +66,25 @@ internal class StableSessionPlayer(
             playWhenReadyReason = reason
         }
 
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            if (!seekingSelf && oldPosition.mediaItemIndex == newPosition.mediaItemIndex &&
+                (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION || reportOwnJumps(oldPosition, newPosition, reason))
+            ) {
+                pendingDiscontinuity = reason to newPosition.positionMs
+            }
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             invalidateState()
         }
     }
+
+    private var pendingDiscontinuity: Pair<Int, Long>? = null
+    private var seekingSelf = false
 
     init {
         delegate.addListener(relay)
@@ -72,6 +97,8 @@ internal class StableSessionPlayer(
         next.addListener(relay)
         invalidateState()
     }
+
+    fun refreshProjection() = invalidateState()
 
     override fun getState(): State {
         if (released) return State.Builder().build()
@@ -99,7 +126,7 @@ internal class StableSessionPlayer(
             .setSeekBackIncrementMs(p.seekBackIncrement)
             .setSeekForwardIncrementMs(p.seekForwardIncrement)
             .setMaxSeekToPreviousPositionMs(p.maxSeekToPreviousPosition)
-            .setPlaybackParameters(p.playbackParameters)
+            .setPlaybackParameters(shownParameters(p.playbackParameters))
             .setTrackSelectionParameters(p.trackSelectionParameters)
             .setAudioAttributes(p.audioAttributes)
             .setAudioSessionId(p.audioSessionId)
@@ -108,15 +135,23 @@ internal class StableSessionPlayer(
             .setDeviceVolume(p.deviceVolume)
             .setIsDeviceMuted(p.isDeviceMuted)
             .setPlaylist(
-                if (timeline.isEmpty) timeline else QueueOrderTimeline(timeline),
+                if (timeline.isEmpty) timeline else QueueOrderTimeline(
+                    timeline,
+                    artwork,
+                    p.currentMediaItemIndex.takeIf { hideUpcomingWindows() } ?: C.INDEX_UNSET,
+                ),
                 p.currentTracks,
-                p.mediaMetadata,
+                artwork(p.mediaMetadata),
             )
             .setPlaylistMetadata(p.playlistMetadata)
             .setCurrentMediaItemIndex(p.currentMediaItemIndex)
             .setContentPositionMs { delegate.currentPosition }
             .setContentBufferedPositionMs { delegate.bufferedPosition }
             .setTotalBufferedDurationMs { delegate.totalBufferedDuration }
+            .apply {
+                pendingDiscontinuity?.let { (reason, positionMs) -> setPositionDiscontinuity(reason, positionMs) }
+                pendingDiscontinuity = null
+            }
             .build()
     }
 
@@ -267,6 +302,16 @@ internal class StableSessionPlayer(
         seekCommand: Int,
     ): ListenableFuture<*> {
         val d = delegate
+        seekingSelf = true
+        try {
+            seekOn(d, mediaItemIndex, positionMs, seekCommand)
+        } finally {
+            seekingSelf = false
+        }
+        return done()
+    }
+
+    private fun seekOn(d: Player, mediaItemIndex: Int, positionMs: Long, seekCommand: Int) {
         when (seekCommand) {
             Player.COMMAND_SEEK_TO_NEXT -> d.seekToNext()
             Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> d.seekToNextMediaItem()
@@ -285,7 +330,6 @@ internal class StableSessionPlayer(
                 if (mediaItemIndex == C.INDEX_UNSET) d.seekTo(positionMs)
                 else d.seekTo(mediaItemIndex, positionMs)
         }
-        return done()
     }
 }
 
@@ -300,7 +344,42 @@ internal class StableSessionPlayer(
  * wrong track.
  */
 @OptIn(UnstableApi::class)
-internal class QueueOrderTimeline(timeline: Timeline) : ForwardingTimeline(timeline) {
+internal class QueueOrderTimeline(
+    timeline: Timeline,
+    private val artwork: (MediaMetadata) -> MediaMetadata = { it },
+    private val current: Int = C.INDEX_UNSET,
+) : ForwardingTimeline(timeline) {
+    private fun hidden(windowIndex: Int, placeholder: Boolean) =
+        current != C.INDEX_UNSET && (placeholder || windowIndex > current)
+
+    override fun getWindow(windowIndex: Int, window: Window, defaultPositionProjectionUs: Long): Window {
+        timeline.getWindow(windowIndex, window, defaultPositionProjectionUs)
+        val shown = artwork(window.mediaItem.mediaMetadata)
+        if (shown !== window.mediaItem.mediaMetadata) {
+            window.mediaItem = window.mediaItem.buildUpon().setMediaMetadata(shown).build()
+        }
+        if (hidden(windowIndex, window.isPlaceholder)) {
+            window.durationUs = C.TIME_UNSET
+            window.defaultPositionUs = 0L
+            window.positionInFirstPeriodUs = 0L
+            window.isSeekable = false
+            window.isDynamic = true
+            window.isPlaceholder = true
+        }
+        return window
+    }
+
+    override fun getPeriod(periodIndex: Int, period: Period, setIds: Boolean): Period {
+        timeline.getPeriod(periodIndex, period, setIds)
+        if (hidden(period.windowIndex, period.isPlaceholder)) {
+            period.id = null
+            period.durationUs = C.TIME_UNSET
+            period.positionInWindowUs = 0L
+            period.isPlaceholder = true
+        }
+        return period
+    }
+
     override fun getNextWindowIndex(windowIndex: Int, repeatMode: Int, shuffleModeEnabled: Boolean): Int =
         timeline.getNextWindowIndex(windowIndex, repeatMode, false)
 

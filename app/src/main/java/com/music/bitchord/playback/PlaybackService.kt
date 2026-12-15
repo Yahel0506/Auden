@@ -28,6 +28,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Timeline
 import androidx.core.net.toUri
 import androidx.media3.common.MediaMetadata
@@ -2052,8 +2053,18 @@ class PlaybackService : MediaLibraryService() {
         controller.start()
 
         val initialSessionPlayer = newSessionPlayer(exoPlayer, controller)
-        val facade = StableSessionPlayer(initialSessionPlayer)
+        val facade = StableSessionPlayer(
+            initialSessionPlayer,
+            artwork = { if (inCar) squareStills(it) else it },
+            shownParameters = ::carSpeed,
+            reportOwnJumps = { old, new, reason ->
+                !(inCar && reason == Player.DISCONTINUITY_REASON_INTERNAL &&
+                    new.positionMs < old.positionMs && crossfade?.loopPositionMs() != null)
+            },
+            hideUpcomingWindows = { inCar },
+        )
         sessionFacade = facade
+        StableSessionPlayer.running = facade
         mediaSession = MediaLibrarySession.Builder(
             this,
             facade,
@@ -2062,6 +2073,7 @@ class PlaybackService : MediaLibraryService() {
             .setId(SESSION_ID)
             .setSessionActivity(sessionActivity())
             .setSessionExtras(transportSlotReservations())
+            .setPeriodicPositionUpdateEnabled(false)
             .setCommandButtonsForMediaItems(
                 listOf(
                     CommandButton.Builder(CommandButton.ICON_QUEUE_NEXT)
@@ -2075,6 +2087,13 @@ class PlaybackService : MediaLibraryService() {
                 ),
             )
             .build()
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            carConnectionReceiver,
+            android.content.IntentFilter(CAR_CONNECTION_UPDATED),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+        )
+        refreshCarConnection()
         refreshCustomLayouts()
 
         // Last, so a receiver that outlived the app is adopted by a service
@@ -2126,8 +2145,18 @@ class PlaybackService : MediaLibraryService() {
         if (facade != null) {
             facade.switchTo(next)
         } else {
-            val replacement = StableSessionPlayer(next)
+            val replacement = StableSessionPlayer(
+                next,
+                artwork = { if (inCar) squareStills(it) else it },
+                shownParameters = ::carSpeed,
+                reportOwnJumps = { old, new, reason ->
+                    !(inCar && reason == Player.DISCONTINUITY_REASON_INTERNAL &&
+                        new.positionMs < old.positionMs && crossfade?.loopPositionMs() != null)
+                },
+                hideUpcomingWindows = { inCar },
+            )
             sessionFacade = replacement
+            StableSessionPlayer.running = replacement
             mediaSession?.player = replacement
         }
     }
@@ -2378,6 +2407,29 @@ class PlaybackService : MediaLibraryService() {
     /** Android Auto / Automotive controllers currently connected to the session. */
     private val carControllers = mutableSetOf<MediaSession.ControllerInfo>()
 
+    @Volatile private var inCar = false
+
+    private val carConnectionReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshCarConnection()
+    }
+
+    private fun refreshCarConnection() {
+        scope.launch(Dispatchers.IO) {
+            val connected = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE) ||
+                runCatching {
+                    contentResolver.query(CAR_CONNECTION_URI, arrayOf(CAR_CONNECTION_STATE), null, null, null)
+                        ?.use { it.moveToFirst() && it.getInt(0) != CAR_CONNECTION_NONE }
+                }.getOrNull() == true
+            withContext(Dispatchers.Main) {
+                if (connected == inCar) return@withContext
+                inCar = connected
+                sessionFacade?.refreshProjection()
+                refreshCustomLayouts()
+                updateLyricSubtitle()
+            }
+        }
+    }
+
     /**
      * Pushes the current button state to every surface: Favorite/Shuffle on
      * the phone, plus Radio/Revert while a car is connected.
@@ -2393,12 +2445,21 @@ class PlaybackService : MediaLibraryService() {
     private fun refreshCustomLayouts() {
         val session = mediaSession ?: return
         val buttons = if (carControllers.isEmpty()) notificationButtons() else carButtons()
+        val controller = session.getMediaNotificationControllerInfo()
+        if (buttons == publishedButtons && session === publishedButtonsSession && controller === publishedButtonsController) return
+        publishedButtons = buttons
+        publishedButtonsSession = session
+        publishedButtonsController = controller
         session.setCustomLayout(buttons)
         // The broadcast reaches the notification controller and the platform
         // session too, but only this per-controller call republishes the
         // platform playback state straight away.
-        session.getMediaNotificationControllerInfo()?.let { session.setCustomLayout(it, buttons) }
+        controller?.let { session.setCustomLayout(it, buttons) }
     }
+
+    private var publishedButtons: List<CommandButton>? = null
+    private var publishedButtonsSession: MediaSession? = null
+    private var publishedButtonsController: MediaSession.ControllerInfo? = null
 
     /**
      * Replaces everything around the current track with its YouTube Music
@@ -8512,6 +8573,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(carConnectionReceiver) }
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
         // Let go of the receiver's player but leave its session alone: a
@@ -8613,6 +8675,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade = null
         mediaSession?.release()
         mediaSession = null
+        if (StableSessionPlayer.running === sessionFacade) StableSessionPlayer.running = null
         player?.removeListener(playbackListener)
         player?.removeAnalyticsListener(formatListener)
         player?.release()
@@ -9455,6 +9518,19 @@ class PlaybackService : MediaLibraryService() {
      * Handles browsing and content resolution for Android Auto and other MediaBrowser clients.
      */
     private inner class MediaLibraryCallback : MediaLibrarySession.Callback {
+
+        override fun onPlayerInteractionFinished(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            playerCommands: Player.Commands,
+        ) {
+            if (playerCommands.contains(Player.COMMAND_SEEK_TO_MEDIA_ITEM) &&
+                (session.isAutoCompanionController(controllerInfo) || session.isAutomotiveController(controllerInfo)) &&
+                !session.player.playWhenReady
+            ) {
+                session.player.play()
+            }
+        }
 
         override fun onConnect(
             session: MediaSession,
@@ -10472,6 +10548,15 @@ class PlaybackService : MediaLibraryService() {
         return buildUpon().setMediaMetadata(metadata.build()).build()
     }
 
+    private fun squareStills(metadata: MediaMetadata): MediaMetadata =
+        metadata.artworkUri?.toString()
+            ?.let { CarArtwork.squareStill(it, "$packageName.carart") }
+            ?.let { metadata.buildUpon().setArtworkUri(Uri.parse(it)).build() }
+            ?: metadata
+
+    private fun carSpeed(parameters: PlaybackParameters): PlaybackParameters =
+        if (inCar) parameters.withSpeed(AppSettings.playbackSpeed.value) else parameters
+
     private fun MediaItem.inGroup(title: String): MediaItem = buildUpon()
         .setMediaMetadata(
             mediaMetadata.buildUpon().setExtras(
@@ -10755,6 +10840,10 @@ class PlaybackService : MediaLibraryService() {
         const val AUTO_SHUFFLE_PREFIX = "auto-shuffle:"
         const val MEDIA_ART_SIZE_HINT = "android.media.extras.MEDIA_ART_SIZE_HINT_PIXELS"
         const val AUTO_BROWSER_ICON_SIZE = "com.google.android.gms.car.media.BrowserIconSize"
+        val CAR_CONNECTION_URI: Uri = Uri.parse("content://androidx.car.app.connection")
+        const val CAR_CONNECTION_STATE = "CarConnectionState"
+        const val CAR_CONNECTION_NONE = 0
+        const val CAR_CONNECTION_UPDATED = "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"
         const val CONTENT_STYLE_GROUP_TITLE = "android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT"
         const val INLINE_COVERS = 20
         const val INLINE_COVER_PX = 320
