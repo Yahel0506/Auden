@@ -163,17 +163,17 @@ object ScrobbleRetry {
         if (queued) flushAsync() else scheduleRetry()
     }
 
-    /** Queues one finished Resonance listen before playback moves on. */
+    /** Queues one finished Resonance listen before playback moves on; true once it is in the durable queue. */
     suspend fun submitResonance(
         song: Song,
         startMs: Long,
         endMs: Long,
         durationMs: Long?,
         primaryArtistOnly: Boolean,
-    ) {
+    ): Boolean {
         val account = resonanceAccount()
         val box = requireOutbox()
-        if (account.isBlank() || box == null) return
+        if (account.isBlank() || box == null) return false
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         val durationSeconds = durationMs?.takeIf { it > 0 }?.div(1000)?.toInt()
         val listenedAt = clampListenedAt(startMs / 1000L)
@@ -194,6 +194,7 @@ object ScrobbleRetry {
             )
         }
         if (queued) flushAsync() else scheduleRetry()
+        return queued
     }
 
     /** Starts a delivery pass without blocking the caller. */

@@ -781,8 +781,11 @@ class PlaybackService : MediaLibraryService() {
     private var resonanceThresholdJob: Job? = null
     private var resonanceCountedStartMs: Long = 0L
 
+    /** The play whose enqueue is in flight: not counted yet, but not to be sent a second time either. */
+    private var resonanceEnqueuingStartMs: Long = 0L
+
     private fun resonanceAlreadyCounted(startMs: Long): Boolean =
-        startMs > 0L && resonanceCountedStartMs == startMs
+        startMs > 0L && (resonanceCountedStartMs == startMs || resonanceEnqueuingStartMs == startMs)
 
     /**
      * The gateway connection publishing what's playing to Discord, or null when
@@ -8401,14 +8404,19 @@ class PlaybackService : MediaLibraryService() {
 
     private fun submitResonanceFinished(song: Song, startMs: Long, durationMs: Long?) {
         if (song.isDjClip || !isResonanceScrobbling()) return
+        resonanceEnqueuingStartMs = startMs
         scope.launch {
-            ScrobbleRetry.submitResonance(
+            // Counted only once it is in the durable queue: a failed enqueue leaves the end-of-track fallback able
+            // to submit this play again.
+            val queued = ScrobbleRetry.submitResonance(
                 song = song,
                 startMs = startMs,
                 endMs = System.currentTimeMillis(),
                 durationMs = durationMs,
                 primaryArtistOnly = AppSettings.resonancePrimaryArtistOnly.value,
             )
+            if (queued) resonanceCountedStartMs = startMs
+            if (resonanceEnqueuingStartMs == startMs) resonanceEnqueuingStartMs = 0L
         }
     }
 
@@ -8472,7 +8480,6 @@ class PlaybackService : MediaLibraryService() {
     private fun fireResonanceThreshold(song: Song) {
         val startMs = listenBrainzStartMs
         if (startMs <= 0L || resonanceAlreadyCounted(startMs)) return
-        resonanceCountedStartMs = startMs
         submitResonanceFinished(song, startMs, listenBrainzDurationMs)
     }
 
