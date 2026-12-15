@@ -41,13 +41,5 @@ class AutoBrowseFeatureTest {
         assertEquals(0, shuffleStartIndex(listOf(song("only")), Random(1)))
     }
 
-    @Test
-    fun `only playable song rows receive queue actions`() {
-        assertTrue(isCarSongRow("auto-browse:token:0", playable = true, browsable = false))
-        assertTrue(!isCarSongRow("playlist:id", playable = true, browsable = true))
-        assertTrue(!isCarSongRow("auto-shuffle:token", playable = true, browsable = false))
-        assertTrue(!isCarSongRow("msg:offline", playable = true, browsable = false))
-    }
-
     private fun song(id: String) = Song(videoId = id, title = id, artist = "A", thumbnailUrl = null)
 }

@@ -1120,6 +1120,8 @@
     <string name="listen_together_leave">Rời phòng nghe</string>
 
     <string name="listen_together_leave_subtitle">Những người khác vẫn tiếp tục nghe</string>
+    <string name="auto_party_ended">Bữa tiệc đã kết thúc</string>
+    <string name="auto_party_leave_confirm">Nhấn lại để rời đi</string>
 
     <string name="listen_together_reconnecting">Đang kết nối lại…</string>
 

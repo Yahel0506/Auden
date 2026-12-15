@@ -750,6 +750,8 @@
     <string name="listen_together_host_only_notice">רק המארח/ת יכול/ה לשלוט במוזיקה</string>
     <string name="listen_together_leave">יציאה מהמסיבה</string>
     <string name="listen_together_leave_subtitle">האחרים ממשיכים להאזין</string>
+    <string name="auto_party_ended">המסיבה הסתיימה</string>
+    <string name="auto_party_leave_confirm">יש להקיש שוב כדי לצאת</string>
     <string name="listen_together_reconnecting">מתחבר מחדש…</string>
     <string name="listen_together_syncing_clock">מודד את השעון…</string>
     <string name="listen_together_in_sync">מסונכרן · %1$d מ״ש הלוך ושוב</string>

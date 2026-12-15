@@ -102,6 +102,7 @@ import com.music.bitchord.playback.audio.bluetooth.BluetoothAudioTracker
 import com.music.bitchord.playback.audio.bluetooth.BluetoothTelemetry
 import com.music.bitchord.MainActivity
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.listentogether.JamInviteLink
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
 import com.music.bitchord.data.listentogether.partyUpcomingAfter
 import com.music.bitchord.R
@@ -124,7 +125,6 @@ import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.QueueTier
-import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.download.Downloads
 import java.util.concurrent.ConcurrentHashMap
@@ -247,11 +247,11 @@ const val ACTION_COMMIT_RADIO_QUEUE = "com.music.bitchord.action.COMMIT_RADIO_QU
 /** Session command behind the player menu's "Upgrade quality". */
 const val ACTION_UPGRADE_QUALITY = "com.music.bitchord.action.UPGRADE_QUALITY"
 
-const val ACTION_CAR_PLAY_NEXT = "com.music.bitchord.action.CAR_PLAY_NEXT"
-const val ACTION_CAR_ADD_TO_QUEUE = "com.music.bitchord.action.CAR_ADD_TO_QUEUE"
+const val ACTION_PARTY_START = "com.music.bitchord.action.PARTY_START"
+const val ACTION_PARTY_LEAVE = "com.music.bitchord.action.PARTY_LEAVE"
 
-internal fun isCarSongRow(mediaId: String, playable: Boolean, browsable: Boolean): Boolean =
-    playable && !browsable && !mediaId.startsWith("msg:") && !mediaId.startsWith("auto-shuffle:")
+internal fun carPartyInviteUrl(code: String, activeServer: String?, defaultServer: String): String =
+    JamInviteLink.url(code, activeServer?.takeUnless { it.equals(defaultServer, ignoreCase = true) })
 
 /**
  * App-side gate for explicit quality retries.
@@ -420,6 +420,9 @@ class PlaybackService : MediaLibraryService() {
     private var cachedLiked: Pair<Long, List<Song>>? = null
     private var cachedLikedIdentity: String? = null
     private var cachedLikedPage: YtMusicRepository.SongPage? = null
+
+    /** A locked party listener asked for something only the host can do. */
+    private class PartyLockedException : IllegalStateException("Party controls are locked")
 
     private class ExpiredBrowseContextException :
         IllegalArgumentException("Browse context expired; reopen the folder")
@@ -991,8 +994,8 @@ class PlaybackService : MediaLibraryService() {
     private val queueRemoveUndoCommand = SessionCommand(ACTION_QUEUE_REMOVE_WITH_UNDO, Bundle.EMPTY)
     private val queueClearUndoCommand = SessionCommand(ACTION_QUEUE_CLEAR_WITH_UNDO, Bundle.EMPTY)
     private val queueUndoCommand = SessionCommand(ACTION_QUEUE_UNDO, Bundle.EMPTY)
-    private val carPlayNextCommand = SessionCommand(ACTION_CAR_PLAY_NEXT, Bundle.EMPTY)
-    private val carAddToQueueCommand = SessionCommand(ACTION_CAR_ADD_TO_QUEUE, Bundle.EMPTY)
+    private val partyStartCommand = SessionCommand(ACTION_PARTY_START, Bundle.EMPTY)
+    private val partyLeaveCommand = SessionCommand(ACTION_PARTY_LEAVE, Bundle.EMPTY)
 
     /**
      * What a queue-screen removal (or clear) took out, held for a few seconds so Undo can put it back:
@@ -2081,12 +2084,29 @@ class PlaybackService : MediaLibraryService() {
                 }
         }
         scope.launch {
+            ListenTogether.state
+                .map { st ->
+                    listOf(st.code, st.maxMembers, st.connection == ListenTogether.Connection.LIVE) +
+                        st.members.map { listOf(it.memberId, it.displayName, it.connected, it.isHost, it.avatarUrl) }
+                }
+                .distinctUntilChanged()
+                .collect {
+                    mediaSession?.notifyChildrenChanged(MEDIA_MORE_ID, Int.MAX_VALUE, null)
+                    mediaSession?.notifyChildrenChanged(MEDIA_PARTY_ID, Int.MAX_VALUE, null)
+                    mediaSession?.notifyChildrenChanged(MEDIA_PARTY_LISTENERS_ID, Int.MAX_VALUE, null)
+                }
+        }
+        scope.launch {
             var wasInParty = ListenTogether.state.value.inParty
             ListenTogether.state
                 .map { it.inParty }
                 .distinctUntilChanged()
                 .collect { inParty ->
                     if (wasInParty && !inParty) rebuildBoundedContextAfterParty()
+                    // A party ended elsewhere must not leave Leave armed for the next one.
+                    partyLeaveArmedUntil = 0L
+                    // The car's Radio and the party button come and go with the party.
+                    refreshCustomLayouts()
                     wasInParty = inParty
                 }
         }
@@ -2128,18 +2148,6 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity())
             .setSessionExtras(transportSlotReservations())
             .setPeriodicPositionUpdateEnabled(false)
-            .setCommandButtonsForMediaItems(
-                listOf(
-                    CommandButton.Builder(CommandButton.ICON_QUEUE_NEXT)
-                        .setSessionCommand(carPlayNextCommand)
-                        .setDisplayName(getString(R.string.play_next))
-                        .build(),
-                    CommandButton.Builder(CommandButton.ICON_QUEUE_ADD)
-                        .setSessionCommand(carAddToQueueCommand)
-                        .setDisplayName(getString(R.string.add_to_queue))
-                        .build(),
-                ),
-            )
             .build()
         androidx.core.content.ContextCompat.registerReceiver(
             this,
@@ -2186,6 +2194,7 @@ class PlaybackService : MediaLibraryService() {
         cast = speakers,
         mirror = mirrorDoor,
         onShuffleRequest = ::toggleShuffleFromSession,
+        onLockedRefusal = ::reportPartyLocked,
     ) { lastPublishedSubtitle }
 
     /**
@@ -2432,10 +2441,23 @@ class PlaybackService : MediaLibraryService() {
         return listOfNotNull(favorite, shuffle)
     }
 
-    /** Adds Radio/Revert for controllers with room for them, e.g. Android Auto. */
+    /**
+     * Adds Radio and the party for Android Auto. Revert to original stays on the phone: on a
+     * wide screen every custom button shows as an unlabelled icon, and a bare sync arrow reads
+     * as repeat to a driver.
+     */
     private fun carButtons(): List<CommandButton> {
-        val current = player?.currentMediaItem?.toSong()
-        val station = current
+        // In a party the queue is shared: Radio acts on this player alone, behind
+        // PartySync's back, so it is left out there.
+        if (ListenTogether.state.value.inParty) {
+            val armed = SystemClock.elapsedRealtime() < partyLeaveArmedUntil
+            return notificationButtons() + CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(if (armed) R.drawable.ic_auto_party_leave_confirm else R.drawable.ic_auto_party_leave)
+                .setSessionCommand(partyLeaveCommand)
+                .setDisplayName(getString(if (armed) R.string.auto_party_leave_confirm else R.string.listen_together_leave))
+                .build()
+        }
+        val station = player?.currentMediaItem?.toSong()
             ?.takeIf { it.canStartStation() }
             ?.let {
                 CommandButton.Builder(CommandButton.ICON_RADIO)
@@ -2443,19 +2465,18 @@ class PlaybackService : MediaLibraryService() {
                     .setDisplayName(getString(R.string.start_radio))
                     .build()
             }
-        val revert = current
-            ?.takeIf {
-                it.hasYouTubeOriginal() &&
-                    it.localUri == null &&
-                    !OriginalVersion.isPinned(it.videoId)
-            }
-            ?.let {
-                CommandButton.Builder(CommandButton.ICON_SYNC)
-                    .setSessionCommand(revertToOriginalCommand)
-                    .setDisplayName(getString(R.string.revert_to_original))
-                    .build()
-            }
-        return notificationButtons() + listOfNotNull(station, revert)
+        // SharePlay's place in the car: start a party from Now Playing, then passengers scan
+        // its QR under Library > Listen together. Signed in only, as parties are.
+        val party = if (!ListenTogether.hasServer || !ListenTogether.canJoin()) null else {
+            // A sleeping party server can take a while to answer; the button shows it is on it.
+            val creating = partyStartJob?.isActive == true
+            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(if (creating) R.drawable.ic_auto_party_creating else R.drawable.ic_auto_party_start)
+                .setSessionCommand(partyStartCommand)
+                .setDisplayName(getString(if (creating) R.string.listen_together_creating else R.string.listen_together_create))
+                .build()
+        }
+        return notificationButtons() + listOfNotNull(station, party)
     }
 
     /** Android Auto / Automotive controllers currently connected to the session. */
@@ -3291,6 +3312,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun toggleShuffleFromSession() {
+        if (ListenTogether.state.value.controlsLocked) {
+            reportPartyLocked()
+            return
+        }
         // Mirroring: shuffle is the other device's to turn, and its next state brings the queue here.
         if (mirrorDoor.active) {
             mirrorDoor.shuffle(!QueueShuffle.enabled.value)
@@ -3715,6 +3740,12 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleAutoplayFromNotification() {
         val party = ListenTogether.state.value
+        // A locked guest's toggle would flip their own saved AutoPlay and then be refused by
+        // the server; refuse it here, with the host-only notice, before either.
+        if (party.controlsLocked) {
+            reportPartyLocked()
+            return
+        }
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
         AppSettings.setAutoplay(enabled)
         if (party.inParty) {
@@ -8889,6 +8920,8 @@ class PlaybackService : MediaLibraryService() {
         private val cast: RemoteSpeaker,
         /** Flips the app's own shuffle — the queue edit in [QueueShuffle]. */
         private val onShuffleRequest: () -> Unit,
+        /** A locked listener's action was refused here; tell them why. */
+        private val onLockedRefusal: () -> Unit,
         /**
          * Auden Connect's mirror mode. While it is active the controls below are the *other* device's, so they are
          * sent to it instead of being done to this idle player; starting a new queue ends the mirror first.
@@ -9227,6 +9260,9 @@ class PlaybackService : MediaLibraryService() {
          */
         private fun locked(): Boolean = ListenTogether.state.value.controlsLocked
 
+        /** [locked], for an action being refused: the surface that asked hears why. */
+        private fun refused(): Boolean = locked().also { if (it) onLockedRefusal() }
+
         override fun play() {
             if (mirror.active) { mirror.play(); return }
             // Locked, this plays only here — the party carries on untouched and
@@ -9309,7 +9345,7 @@ class PlaybackService : MediaLibraryService() {
         // reconcile anyway.
         override fun seekTo(positionMs: Long) {
             if (mirror.active) { mirror.seekTo(positionMs); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             if (cast.active) {
                 cast.seekTo(positionMs)
@@ -9320,7 +9356,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekBack() {
             if (mirror.active) { mirror.seekBack(seekBackIncrement); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             if (cast.active) {
                 cast.seekTo(cast.positionMs - seekBackIncrement)
@@ -9331,7 +9367,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekForward() {
             if (mirror.active) { mirror.seekForward(seekForwardIncrement); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             if (cast.active) {
                 cast.seekTo(cast.positionMs + seekForwardIncrement)
@@ -9342,7 +9378,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToPrevious() {
             if (mirror.active) { mirror.previous(); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             if (cast.active) {
                 castPrevious()
@@ -9353,7 +9389,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToDefaultPosition() {
             if (mirror.active) { mirror.seekTo(0L); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             if (cast.active) {
                 cast.seekTo(0L)
@@ -9364,7 +9400,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToDefaultPosition(mediaItemIndex: Int) {
             if (mirror.active) { mirror.jump(mediaItemIndex); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.seekToDefaultPosition(mediaItemIndex)
         }
@@ -9381,7 +9417,7 @@ class PlaybackService : MediaLibraryService() {
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
             if (mirror.active && !mirror.loadOnRemote(mediaItems, 0)) mirror.newSession()
             if (mirror.active) return
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.setMediaItems(mediaItems, resetPosition)
         }
@@ -9393,7 +9429,7 @@ class PlaybackService : MediaLibraryService() {
         ) {
             if (mirror.active && !mirror.loadOnRemote(mediaItems, startIndex)) mirror.newSession()
             if (mirror.active) return
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
@@ -9410,7 +9446,7 @@ class PlaybackService : MediaLibraryService() {
                 mirror.add(index, mediaItems.toShareableTracks(), wrappedPlayer.currentMediaItemIndex)
                 return
             }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.addMediaItems(index, mediaItems)
         }
@@ -9420,7 +9456,7 @@ class PlaybackService : MediaLibraryService() {
                 mirror.add(wrappedPlayer.mediaItemCount, mediaItems.toShareableTracks(), wrappedPlayer.currentMediaItemIndex)
                 return
             }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.addMediaItems(mediaItems)
         }
@@ -9430,7 +9466,7 @@ class PlaybackService : MediaLibraryService() {
                 mirror.remove(index, index + 1, wrappedPlayer.currentMediaItemIndex, wrappedPlayer.mediaItemCount)
                 return
             }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.removeMediaItem(index)
         }
@@ -9440,14 +9476,14 @@ class PlaybackService : MediaLibraryService() {
                 mirror.remove(fromIndex, toIndex, wrappedPlayer.currentMediaItemIndex, wrappedPlayer.mediaItemCount)
                 return
             }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.removeMediaItems(fromIndex, toIndex)
         }
 
         override fun moveMediaItem(currentIndex: Int, newIndex: Int) {
             if (mirror.active) { mirror.move(currentIndex, newIndex); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.moveMediaItem(currentIndex, newIndex)
         }
@@ -9455,7 +9491,7 @@ class PlaybackService : MediaLibraryService() {
         override fun moveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int) {
             // Only a single row travels as a command; a block move is never made by the app's queue.
             if (mirror.active) { if (toIndex - fromIndex == 1) mirror.move(fromIndex, newIndex); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.moveMediaItems(fromIndex, toIndex, newIndex)
         }
@@ -9467,14 +9503,14 @@ class PlaybackService : MediaLibraryService() {
         ) {
             // Rewriting rows in place is the service's own business (shuffle, history), never a mirrored control.
             if (mirror.active) return
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.replaceMediaItems(fromIndex, toIndex, mediaItems)
         }
 
         override fun clearMediaItems() {
             if (mirror.active) mirror.newSession()
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             super.clearMediaItems()
         }
@@ -9509,7 +9545,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 return
             }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
             if (mediaItemIndex !in 0 until wrappedPlayer.mediaItemCount) return
@@ -9541,7 +9577,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToPreviousMediaItem() {
             if (mirror.active) { mirror.previous(); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
             if (cast.active) {
@@ -9553,7 +9589,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToNextMediaItem() {
             if (mirror.active) { mirror.next(); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNextMediaItem()
@@ -9561,7 +9597,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToNext() {
             if (mirror.active) { mirror.next(); return }
-            if (locked()) return
+            if (refused()) return
             onUserIntent()
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNext()
@@ -9619,8 +9655,8 @@ class PlaybackService : MediaLibraryService() {
                 .add(queueRemoveUndoCommand)
                 .add(queueClearUndoCommand)
                 .add(queueUndoCommand)
-                .add(carPlayNextCommand)
-                .add(carAddToQueueCommand)
+                .add(partyStartCommand)
+                .add(partyLeaveCommand)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
@@ -9646,21 +9682,11 @@ class PlaybackService : MediaLibraryService() {
             args: Bundle,
         ): ListenableFuture<SessionResult> {
             when (customCommand.customAction) {
-                ACTION_CAR_PLAY_NEXT, ACTION_CAR_ADD_TO_QUEUE -> {
-                    val playNext = customCommand.customAction == ACTION_CAR_PLAY_NEXT
-                    val mediaId = args.getString(MediaConstants.EXTRA_KEY_MEDIA_ID)
-                    val song = mediaId?.let(::carRowSong)
-                        ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
-                    if (!enqueueFromCar(song, playNext)) {
-                        return Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
+                ACTION_PARTY_START, ACTION_PARTY_LEAVE -> {
+                    if (!session.isAutomotiveController(controller) && !session.isAutoCompanionController(controller)) {
+                        return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
                     }
-                    val message = getString(if (playNext) R.string.song_will_play_next else R.string.song_added_to_queue)
-                    return Futures.immediateFuture(
-                        SessionResult(
-                            SessionResult.RESULT_SUCCESS,
-                            Bundle().apply { putString(CAR_ACTION_RESULT_MESSAGE, message) },
-                        ),
-                    )
+                    if (customCommand.customAction == ACTION_PARTY_START) startPartyFromCar() else leavePartyFromCar()
                 }
                 ACTION_QUEUE_REMOVE_WITH_UNDO, ACTION_QUEUE_CLEAR_WITH_UNDO, ACTION_QUEUE_UNDO -> {
                     val editArgs = Bundle(args)
@@ -9805,7 +9831,7 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future(Dispatchers.IO) {
-            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID || parseMoodMediaId(parentId) != null
+            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID || parentId == MEDIA_PARTY_ID || parseMoodMediaId(parentId) != null
             val items: List<MediaItem> = when (parentId) {
                 MEDIA_ROOT_ID -> listOf(
                     createFolderItem(MEDIA_QUICK_PICKS_ID, getString(R.string.auto_quick_picks), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS),
@@ -9814,12 +9840,16 @@ class PlaybackService : MediaLibraryService() {
                     createFolderItem(MEDIA_MORE_ID, getString(R.string.library), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                 )
                 MEDIA_RESUME_ID -> listOfNotNull(resumeItem())
-                MEDIA_MORE_ID -> listOf(
+                MEDIA_MORE_ID -> listOfNotNull(
                     createFolderItem(MEDIA_PLAYLISTS_ID, getString(R.string.playlists), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS, isGrid = true),
                     createFolderItem(MEDIA_EXPLORE_ID, getString(R.string.explore), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
+                    partyFolderItem(),
                 )
+                MEDIA_PARTY_ID -> partyItems()
+                MEDIA_PARTY_LISTENERS_ID -> if (ListenTogether.state.value.inParty) partyListeners()
+                    else listOf(createInfoItem("msg:party_ended", getString(R.string.auto_party_ended)))
                 MEDIA_EXPLORE_ID -> {
                     val sections = cachedExploreSections()
                     when {
@@ -10059,6 +10089,9 @@ class PlaybackService : MediaLibraryService() {
                             .build(),
                     ).build()
                 MEDIA_RESUME_ID -> resumeItem() ?: unavailableItem(mediaId)
+                // Without these Media3 drops a subscription to the party folder, and every live refresh with it.
+                MEDIA_PARTY_ID -> partyFolderItem() ?: unavailableItem(mediaId)
+                MEDIA_PARTY_LISTENERS_ID -> partyInviteTile() ?: unavailableItem(mediaId)
                 MEDIA_RECENTS_ID -> createFolderItem(MEDIA_RECENTS_ID, getString(R.string.auto_recents), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS)
                 MEDIA_QUICK_PICKS_ID -> createFolderItem(MEDIA_QUICK_PICKS_ID, getString(R.string.auto_quick_picks), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS)
                 MEDIA_PLAYLISTS_ID -> createFolderItem(MEDIA_PLAYLISTS_ID, getString(R.string.playlists), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS, isGrid = true)
@@ -10228,6 +10261,13 @@ class PlaybackService : MediaLibraryService() {
             LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
 
+        private fun refuseIfPartyLocked(controller: MediaSession.ControllerInfo) {
+            if (controller.packageName != packageName && ListenTogether.state.value.controlsLocked) {
+                reportPartyLocked()
+                throw PartyLockedException()
+            }
+        }
+
         override fun onSetMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -10239,6 +10279,7 @@ class PlaybackService : MediaLibraryService() {
                 ?: mediaItems.singleOrNull()
                 ?: mediaItems.firstOrNull { it.mediaId.startsWith("auto-browse:") || it.mediaId.startsWith(AUTO_SHUFFLE_PREFIX) }
             if (selected?.mediaId == MEDIA_RESUME_ID) {
+                refuseIfPartyLocked(controller)
                 return@future onPlaybackResumption(mediaSession, controller, isForPlayback = true).await()
             }
             val isPlayRequest = mediaItems.size == 1 && selected?.mediaId.isNullOrEmpty() &&
@@ -10259,6 +10300,10 @@ class PlaybackService : MediaLibraryService() {
                 return@future onPlaybackResumption(mediaSession, controller, isForPlayback = true).await()
                     .also { if (it.mediaItems.isEmpty()) error("Nothing to resume") }
             }
+            // A party guest whose host locked the controls can't replace the queue. Refused
+            // here, before any path below prepares a context or clears the one the guest
+            // returns to after the party; the wrapped player would only drop it silently.
+            refuseIfPartyLocked(controller)
             val shuffleAll = selected?.mediaId?.startsWith(AUTO_SHUFFLE_PREFIX) == true
             if (selected?.mediaId?.startsWith("auto-browse:") == true || shuffleAll) {
                 val (context, index) = try {
@@ -10353,36 +10398,6 @@ class PlaybackService : MediaLibraryService() {
             }
             val index = shuffleStartIndex(context.page.songs) ?: throw IllegalArgumentException("Nothing to play")
             return context to index
-        }
-
-        private fun carRowSong(mediaId: String): Song? =
-            if (mediaId.startsWith("auto-browse:")) {
-                runCatching { autoBrowseSelection(mediaId) }.getOrNull()?.let { (context, index) ->
-                    context.page.songs.getOrNull(index)
-                }
-            } else {
-                songCache[mediaId]
-            }
-
-        private fun enqueueFromCar(song: Song, playNext: Boolean): Boolean {
-            val sessionPlayer = mediaSession?.player ?: return false
-            val party = ListenTogether.state.value
-            if (party.controlsLocked) return false
-            if (party.inParty && sessionPlayer.mediaItemCount - (sessionPlayer.currentMediaItemIndex + 1) >= 25) return false
-            val current = sessionPlayer.currentMediaItem?.toSong()
-            val insertionIndex = QueueCoordinator.findUserQueueInsertionIndex(
-                timeline = (0 until sessionPlayer.mediaItemCount).map { sessionPlayer.getMediaItemAt(it).toSong() },
-                currentIndex = sessionPlayer.currentMediaItemIndex,
-                isNext = playNext,
-            )
-            val queuedSong = song.copy(
-                radioName = current?.radioName,
-                playbackSource = current?.playbackSource ?: getString(R.string.queue),
-                playbackSourceType = current?.playbackSourceType ?: PlaybackSourceType.QUEUE,
-                playbackSourceId = current?.playbackSourceId,
-            ).asQueueEntry(QueueTier.USER_QUEUE)
-            sessionPlayer.addMediaItem(insertionIndex, queuedSong.toMediaItem())
-            return true
         }
 
         private suspend fun resolveMediaItems(mediaItems: List<MediaItem>): List<MediaItem> {
@@ -10599,10 +10614,8 @@ class PlaybackService : MediaLibraryService() {
             ?.let(CarArtwork::register)
         val explicit = mediaMetadata.extras?.getBoolean(EXTRA_EXPLICIT) == true
         val offline = localConfiguration?.uri?.scheme.let { it == "file" || it == "content" }
-        val songRow = isCarSongRow(mediaId, mediaMetadata.isPlayable == true, mediaMetadata.isBrowsable == true)
-        if (key == null && !explicit && !offline && !songRow) return this
+        if (key == null && !explicit && !offline) return this
         val metadata = mediaMetadata.buildUpon()
-        if (songRow) metadata.setSupportedCommands(listOf(ACTION_CAR_PLAY_NEXT, ACTION_CAR_ADD_TO_QUEUE))
         if (key != null) metadata.setArtworkUri(Uri.parse("content://$packageName.carart/$key"))
         if (explicit || offline) {
             metadata.setExtras(
@@ -10746,6 +10759,7 @@ class PlaybackService : MediaLibraryService() {
             MEDIA_EXPLORE_ID -> R.drawable.ic_auto_row_explore
             MEDIA_DOWNLOADS_ID -> R.drawable.ic_auto_row_downloads
             MEDIA_LOCAL_MUSIC_ID -> R.drawable.ic_auto_row_on_device
+            MEDIA_PARTY_ID -> R.drawable.ic_auto_row_party
             else -> null
         }
         return MediaItem.Builder()
@@ -10879,6 +10893,138 @@ class PlaybackService : MediaLibraryService() {
         snapshot.songs[snapshot.index].toMediaItem().buildUpon().setMediaId(MEDIA_RESUME_ID).build()
     }
 
+    private fun partyInviteUrl(code: String): String =
+        carPartyInviteUrl(code, ListenTogether.activePartyServerBase(), ListenTogether.defaultServer)
+
+    /** Library's party row, with how many are listening; null when there is no party. */
+    private fun partyFolderItem(): MediaItem? {
+        val state = ListenTogether.state.value
+        if (!state.inParty) return null
+        val subtitle = if (state.connection == ListenTogether.Connection.LIVE) {
+            getString(R.string.listen_together_listening, state.members.size, state.maxMembers)
+        } else {
+            getString(R.string.listen_together_reconnecting)
+        }
+        return createFolderItem(
+            MEDIA_PARTY_ID,
+            getString(R.string.listen_together),
+            subtitle = subtitle,
+            folderType = MediaMetadata.FOLDER_TYPE_MIXED,
+            isGrid = true,
+        )
+    }
+
+    /**
+     * The party, SharePlay-style: first a large tile with the invite QR, so a passenger can
+     * scan it off the car screen and join from their own phone; then who is listening.
+     */
+    private fun partyItems(): List<MediaItem> =
+        if (!ListenTogether.state.value.inParty) listOf(createInfoItem("msg:party_ended", getString(R.string.auto_party_ended)))
+        else listOfNotNull(partyInviteTile()) + partyListeners()
+
+    private fun partyInviteTile(): MediaItem? {
+        val code = ListenTogether.state.value.code ?: return null
+        return MediaItem.Builder()
+            .setMediaId(MEDIA_PARTY_LISTENERS_ID)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    // Short enough not to be cut off under a grid tile.
+                    .setTitle(getString(R.string.listen_together_scan_qr))
+                    .setSubtitle(code)
+                    .setArtworkUri(Uri.parse(CarArtwork.QR_PREFIX + partyInviteUrl(code)))
+                    // Browsable so the car draws it as a grid tile, big enough to scan; it opens the listeners.
+                    .setIsBrowsable(true)
+                    .setIsPlayable(false)
+                    .setFolderType(MediaMetadata.FOLDER_TYPE_MIXED)
+                    .setExtras(buildContentStyleBundle(CONTENT_STYLE_LIST_ITEM_HINT_VALUE, CONTENT_STYLE_LIST_ITEM_HINT_VALUE))
+                    .build(),
+            )
+            .build()
+    }
+
+    /** Who is in the party: Host, You and Away as the phone's member list shows them. */
+    private fun partyListeners(): List<MediaItem> {
+        val state = ListenTogether.state.value
+        if (!state.inParty) return emptyList()
+        return state.members.map { member ->
+            val status = listOfNotNull(
+                getString(R.string.listen_together_host).takeIf { member.isHost },
+                getString(R.string.listen_together_you).takeIf { member.memberId == state.you?.memberId },
+                getString(R.string.listen_together_away).takeIf { !member.connected },
+            ).joinToString(" · ").ifEmpty { null }
+            val row = createInfoItem("msg:party_member|${member.memberId}", member.displayName, status)
+            // An info row, so a list row under the QR's tile: a name with a small avatar.
+            row.buildUpon()
+                .setMediaMetadata(row.mediaMetadata.buildUpon().setArtworkUri(member.avatarUrl?.let(Uri::parse)).build())
+                .build()
+        }
+    }
+
+    /** Now Playing's "Create a party": the same party the phone's Listen together starts. */
+    private fun startPartyFromCar() {
+        if (ListenTogether.state.value.inParty || partyStartJob?.isActive == true || !ListenTogether.hasServer) return
+        if (!ListenTogether.canJoin()) {
+            promptSignIn()
+            return
+        }
+        partyStartJob = scope.launch {
+            try {
+                ListenTogether.createParty().onFailure { e ->
+                    if ((e as? ListenTogether.PartyException)?.code == "not_signed_in") promptSignIn()
+                    else reportCarError(getString(R.string.auto_unavailable_title))
+                }
+            } finally {
+                partyStartJob = null
+                refreshCustomLayouts()
+            }
+        }
+        refreshCustomLayouts()
+    }
+
+    @Volatile private var partyStartJob: Job? = null
+
+    /**
+     * Leaving takes two taps a few seconds apart: the car has no way back in (no join, and the
+     * QR goes with the party), and the button sits beside Like and Shuffle.
+     */
+    private fun leavePartyFromCar() {
+        if (!ListenTogether.state.value.inParty) return
+        val now = SystemClock.elapsedRealtime()
+        if (now < partyLeaveArmedUntil) {
+            partyLeaveArmedUntil = 0L
+            refreshCustomLayouts()
+            scope.launch { ListenTogether.leaveParty() }
+            return
+        }
+        partyLeaveArmedUntil = now + PARTY_LEAVE_CONFIRM_MS
+        refreshCustomLayouts()
+        // The icon swap alone is easy to miss at a glance; the car says it in words too.
+        reportCarError(getString(R.string.auto_party_leave_confirm))
+        scope.launch {
+            delay(PARTY_LEAVE_CONFIRM_MS)
+            refreshCustomLayouts()
+        }
+    }
+
+    @Volatile private var partyLeaveArmedUntil = 0L
+
+    private fun reportCarError(message: String, code: Int = SessionError.ERROR_UNKNOWN, extras: Bundle = Bundle.EMPTY) {
+        scope.launch(Dispatchers.Main) {
+            val session = mediaSession ?: return@launch
+            val controller = session.getMediaNotificationControllerInfo() ?: return@launch
+            session.sendError(controller, SessionError(code, message, extras))
+        }
+    }
+
+    private fun reportPartyLocked() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPartyLockedReportAt < PARTY_LOCKED_REPORT_INTERVAL_MS) return
+        lastPartyLockedReportAt = now
+        reportCarError(getString(R.string.listen_together_host_only_notice))
+    }
+
+    @Volatile private var lastPartyLockedReportAt = Long.MIN_VALUE / 2
+
     /** The notification controller forwards this sign-in action to Android Auto. */
     private fun promptSignIn() {
         val now = SystemClock.elapsedRealtime()
@@ -10888,9 +11034,7 @@ class PlaybackService : MediaLibraryService() {
             putString(MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_LABEL_COMPAT, getString(R.string.sign_in))
             putParcelable(MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_INTENT_COMPAT, sessionActivity())
         }
-        val session = mediaSession ?: return
-        val controller = session.getMediaNotificationControllerInfo() ?: return
-        session.sendError(controller, SessionError(SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, getString(R.string.auto_login_title), extras))
+        reportCarError(getString(R.string.auto_login_title), SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, extras)
     }
 
     @Volatile private var lastSignInPromptAt = Long.MIN_VALUE / 2
@@ -10930,6 +11074,10 @@ class PlaybackService : MediaLibraryService() {
         const val MEDIA_PLAYLISTS_ID = "playlists"
         const val MEDIA_MORE_ID = "more"
         const val MEDIA_LIKED_ID = "liked"
+        const val MEDIA_PARTY_ID = "party"
+        const val MEDIA_PARTY_LISTENERS_ID = "party_listeners"
+        const val PARTY_LEAVE_CONFIRM_MS = 4_000L
+        const val PARTY_LOCKED_REPORT_INTERVAL_MS = 5_000L
         const val MEDIA_EXPLORE_ID = "explore"
         const val AUTO_SHUFFLE_PREFIX = "auto-shuffle:"
         const val MEDIA_ART_SIZE_HINT = "android.media.extras.MEDIA_ART_SIZE_HINT_PIXELS"
@@ -10943,7 +11091,6 @@ class PlaybackService : MediaLibraryService() {
         const val INLINE_COVER_PX = 320
         const val INLINE_COVER_TIMEOUT_MS = 1_500L
         const val EXTRA_EXPLICIT = "bitchord.explicit"
-        const val CAR_ACTION_RESULT_MESSAGE = "androidx.media.utils.extras.KEY_CUSTOM_BROWSER_ACTION_RESULT_MESSAGE"
         /** See [scheduleForeignCachePurge]: comfortably past the longest crossfade. */
         const val FOREIGN_CACHE_PURGE_DELAY_MS = 30_000L
         /** How many upcoming tracks [scheduleForeignCachePurge] leaves alone for read-ahead and Automix. */
