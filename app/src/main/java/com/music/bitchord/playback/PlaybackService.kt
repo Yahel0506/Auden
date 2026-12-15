@@ -142,6 +142,7 @@ import com.music.bitchord.data.model.isUnresolvedSpotify
 import com.music.bitchord.data.remote.RemoteArtworkStore
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.scrobbling.ListenBrainzManager
+import com.music.bitchord.data.scrobbling.ListenedTime
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.scrobbling.ScrobbleManager
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
@@ -779,6 +780,7 @@ class PlaybackService : MediaLibraryService() {
     private var listenBrainzDurationMs: Long? = null
 
     private var resonanceThresholdJob: Job? = null
+    private val resonanceListened = ListenedTime()
     private var resonanceCountedStartMs: Long = 0L
 
     /** The play whose enqueue is in flight: not counted yet, but not to be sent a second time either. */
@@ -1132,6 +1134,10 @@ class PlaybackService : MediaLibraryService() {
             reason: Int,
         ) {
             val exoPlayer = player ?: return
+            // Where the listener really got to in the track they are leaving or seeking within.
+            if (oldPosition.mediaItem?.mediaId == listenBrainzSong?.videoId) {
+                resonanceListened.sample(oldPosition.positionMs)
+            }
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
@@ -4282,11 +4288,19 @@ class PlaybackService : MediaLibraryService() {
                 submitResonanceFinished(prevSong, prevStart, listenBrainzDurationMs)
             }
         }
+        // A skip after the threshold still counts: judged by what was listened to, not by a timer that may not have run.
+        if (prevSong != null && !ended && prevStart > 0L && prevSong.videoId != newSong?.videoId &&
+            !prevSong.isDjClip && !resonanceAlreadyCounted(prevStart) &&
+            resonanceThresholdReached(listenBrainzDurationMs)
+        ) {
+            submitResonanceFinished(prevSong, prevStart, listenBrainzDurationMs)
+        }
         listenBrainzSong = newSong
         listenBrainzStartMs = if (exoPlayer.isPlaying) System.currentTimeMillis() else 0L
         listenBrainzDurationMs = durationMs
         resonanceThresholdJob?.cancel()
         resonanceThresholdJob = null
+        resonanceListened.reset()
         if (newSong != null && exoPlayer.isPlaying) {
             submitListenBrainzPlayingNow(newSong, 0L, durationMs)
             submitResonancePlayingNow(newSong, 0L, durationMs)
@@ -8442,40 +8456,27 @@ class PlaybackService : MediaLibraryService() {
     private fun scheduleResonanceThreshold(song: Song, positionMs: Long, durationMs: Long?) {
         if (!isResonanceScrobbling() || resonanceAlreadyCounted(listenBrainzStartMs)) return
         resonanceThresholdJob?.cancel()
-        val thresholdMs = ResonanceManager.thresholdMs(
-            durationMs ?: 0L,
-            AppSettings.resonanceThresholdPercent.value,
-        )
-        if (thresholdMs < 0) {
-            resonanceThresholdJob = scope.launch {
-                delay(RESONANCE_THRESHOLD_RETRY_MS)
-                val current = player?.currentMediaItem?.toSong() ?: return@launch
-                if (current.videoId == song.videoId) {
-                    scheduleResonanceThreshold(
-                        current,
-                        player?.currentPosition ?: 0L,
-                        player?.duration?.takeIf { it > 0 },
-                    )
-                }
-            }
-            return
-        }
-        val remaining = thresholdMs - positionMs.coerceAtLeast(0L)
-        if (remaining <= 0L) {
-            fireResonanceThreshold(song)
-            return
-        }
+        // The listened position, not a countdown: it follows the playback speed and ignores seeks, and the same
+        // measure judges a skip, so a track left after its threshold still counts.
+        resonanceListened.resumeAt(positionMs.coerceAtLeast(0L))
         resonanceThresholdJob = scope.launch {
-            delay(remaining)
-            val current = player?.currentMediaItem?.toSong()
-            val currentPosition = player?.currentPosition ?: 0L
-            if (current?.videoId == song.videoId && currentPosition >= thresholdMs) {
-                fireResonanceThreshold(song)
-            } else if (current?.videoId == song.videoId) {
-                scheduleResonanceThreshold(song, currentPosition, player?.duration?.takeIf { it > 0 })
+            while (isActive) {
+                delay(RESONANCE_THRESHOLD_RETRY_MS)
+                val exo = player ?: return@launch
+                if (exo.currentMediaItem?.mediaId != song.videoId) return@launch
+                resonanceListened.sample(exo.currentPosition)
+                if (resonanceThresholdReached(durationMs ?: exo.duration.takeIf { it > 0 })) {
+                    fireResonanceThreshold(song)
+                    return@launch
+                }
             }
         }
     }
+
+    private fun resonanceThresholdReached(durationMs: Long?): Boolean =
+        resonanceListened.reached(
+            ResonanceManager.thresholdMs(durationMs ?: 0L, AppSettings.resonanceThresholdPercent.value),
+        )
 
     private fun fireResonanceThreshold(song: Song) {
         val startMs = listenBrainzStartMs
@@ -10532,7 +10533,7 @@ class PlaybackService : MediaLibraryService() {
         /** How long [scheduleLoudnessRetry] waits for a still-resolving figure. */
         const val LOUDNESS_RETRY_MS = 6_000L
 
-        const val RESONANCE_THRESHOLD_RETRY_MS = 10_000L
+        const val RESONANCE_THRESHOLD_RETRY_MS = 1_000L
 
         /**
          * How long a Discord teardown may spend clearing the presence before the

@@ -119,3 +119,34 @@ class ResonanceManagerTest {
         assertTrue(ScrobbleRetry.classifyResonance(404) is ScrobbleDelivery.Permanent)
     }
 }
+
+class ListenedTimeTest {
+    @Test
+    fun `playing at double speed reaches the threshold in half the wall time`() {
+        val t = com.music.bitchord.data.scrobbling.ListenedTime()
+        t.resumeAt(0)
+        // One sample a second, the playhead moving two seconds each.
+        for (i in 1..45) t.sample(i * 2_000L)
+        assertTrue(t.reached(ResonanceManager.thresholdMs(200_000, 45)))
+    }
+
+    @Test
+    fun `a seek forward adds nothing and a skip after the threshold still counts`() {
+        val t = com.music.bitchord.data.scrobbling.ListenedTime()
+        t.resumeAt(0)
+        t.sample(1_000)
+        t.sample(120_000) // seek
+        assertFalse(t.reached(ResonanceManager.thresholdMs(200_000, 45)))
+        t.resumeAt(0)
+        for (i in 1..100) t.sample(i * 1_000L)
+        assertTrue(t.reached(ResonanceManager.thresholdMs(200_000, 45)))
+    }
+
+    @Test
+    fun `an unknown duration never reaches`() {
+        val t = com.music.bitchord.data.scrobbling.ListenedTime()
+        t.resumeAt(0)
+        t.sample(1_000)
+        assertFalse(t.reached(ResonanceManager.thresholdMs(0, 45)))
+    }
+}
