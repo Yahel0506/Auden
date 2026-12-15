@@ -1439,9 +1439,11 @@ object InnertubeParser {
     /**
      * The "Remove from history" feedback token on a history row's menu, or
      * null. The same plain menu items also carry other feedback actions —
-     * "Don't recommend this", for one — so only the item wearing the DELETE
-     * icon is taken; sending a stranger's token would quietly do something
-     * else to the account.
+     * "Don't recommend this", for one — so only the item wearing the
+     * REMOVE_FROM_HISTORY icon (DELETE, before YouTube renamed it) is taken;
+     * sending a stranger's token would quietly do something else to the
+     * account. The token is found at any depth in that item, since it moved
+     * under a wrapping command.
      */
     private fun extractFeedbackToken(renderer: JsonObject): String? =
         renderer.o("menu")
@@ -1449,9 +1451,19 @@ object InnertubeParser {
             ?.a("items")
             ?.firstNotNullOfOrNull { item ->
                 val service = item.o("menuServiceItemRenderer") ?: return@firstNotNullOfOrNull null
-                if (service.o("icon")?.s("iconType") != "DELETE") return@firstNotNullOfOrNull null
-                service.o("serviceEndpoint")?.o("feedbackEndpoint")?.s("feedbackToken")
+                val icon = service.o("icon")?.s("iconType") ?: service.o("defaultIcon")?.s("iconType")
+                if (icon != "DELETE" && icon != "REMOVE_FROM_HISTORY") return@firstNotNullOfOrNull null
+                findFeedbackToken(service)
             }
+
+    /** The first `feedbackEndpoint.feedbackToken` anywhere under [root]. */
+    private fun findFeedbackToken(root: JsonElement?): String? = when (root) {
+        is JsonObject -> (root["feedbackEndpoint"] as? JsonObject)
+            ?.let { (it["feedbackToken"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+            ?: root.values.firstNotNullOfOrNull { findFeedbackToken(it) }
+        is JsonArray -> root.firstNotNullOfOrNull { findFeedbackToken(it) }
+        else -> null
+    }
 
     /**
      * The account's own state for one track, read off the watch queue's row
