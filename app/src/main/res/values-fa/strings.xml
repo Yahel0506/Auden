@@ -1063,6 +1063,10 @@
     <string name="card_songs_format">%1$s آهنگ</string>
     <string name="source_needs_lossless_output">نیازمند خروجی بدون افت کیفیت است · از یک دستگاه پشتیبانی‌شده استفاده کنید</string>
     <string name="source_needs_lossless_bt_codec">نیازمند خروجی بدون افت کیفیت است · بلوتوث روی %1$s قرار دارد؛ از دستگاه دارای پشتیبانی بدون افت کیفیت استفاده کنید</string>
+<string name="bt_codec_upgrade_title">به %1$s تغییر دهید</string>
+<string name="bt_codec_upgrade_detail">هدفون شما از %1$s پشتیبانی می‌کند، اما تلفن از %2$s استفاده می‌کند. برای باز کردن گزینه‌های توسعه‌دهنده و تنظیم کدک صوتی بلوتوث روی %1$s لمس کنید.</string>
+<string name="bt_codec_upgrade_detail_enable">هدفون شما از %1$s پشتیبانی می‌کند، اما تلفن از %2$s استفاده می‌کند. برای باز کردن «درباره تلفن» لمس کنید، ۷ بار روی شماره ساخت بزنید تا گزینه‌های توسعه‌دهنده فعال شود، سپس کدک صوتی بلوتوث را روی %1$s تنظیم کنید.</string>
+<string name="source_needs_lossless_bt_upgrade">به خروجی بدون افت نیاز دارد · بلوتوث روی %1$s است، اما هدفون شما از %2$s پشتیبانی می‌کند</string>
     <string name="source_needs_lossless_bt_unknown">نیازمند خروجی بدون افت کیفیت است · تشخیص کدک بلوتوث در حال استفاده ممکن نیست</string>
     <string name="source_downloads_on">دانلود مجاز است</string>
     <string name="source_downloads_off">فقط پخش آنلاین</string>
@@ -1368,8 +1372,8 @@
     <string name="auto_play_on_bluetooth_connection">پخش خودکار هنگام اتصال بلوتوث</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">وقتی یک دستگاه صوتی بلوتوثی وصل شود، پخش ادامه می‌یابد</string>
     <string name="home_section">خانه</string>
-    <string name="prefer_music_only">ترجیح نسخه فقط صوتی</string>
-    <string name="prefer_music_only_subtitle">ویدیوهای موسیقی به‌صورت نسخه صوتی پخش می‌شوند و آهنگ بعدی صف از قبل تبدیل می‌شود تا میکس خودکار و کراس‌فید کار کنند</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="equalizer_footer">صدا را داخل Auden شکل می‌دهد، پیش از رسیدن به سیستم.</string>
     <string name="system_equalizer_footer">پس از اکولایزر Auden و روی کل نشست صوتی اجرا می‌شود. استفاده از هر دو، هر دو را اعمال می‌کند.</string>
     <string name="app_icon_liquid_glass">Liquid Glass</string>

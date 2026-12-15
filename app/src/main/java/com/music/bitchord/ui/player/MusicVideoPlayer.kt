@@ -148,6 +148,9 @@ object MusicVideoEngine {
         scope.launch {
             AppSettings.preferMusicOnly.drop(1).collect { refresh() }
         }
+        scope.launch {
+            MusicOnlyPlayback.pictureChanges.collect { refresh() }
+        }
     }
 
     private val _shownVideoId = MutableStateFlow<String?>(null)

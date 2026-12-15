@@ -473,6 +473,12 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /** Karaoke is on. For this session only: it starts off at every launch, and nothing is downloaded until it is on. */
+    val karaokeEnabled = MutableStateFlow(false)
+
+    /** Karaoke's vocal level, 1 the original vocal and 0 as much out as the stems find. */
+    val karaokeVocalLevel = MutableStateFlow(0.2f)
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
@@ -553,6 +559,7 @@ object AppSettings {
     val dontRepeatSuggestions = MutableStateFlow(false)
 
     /** Music videos play as their audio version — see [com.music.bitchord.playback.MusicOnlyPlayback]. */
+    /** Replace music videos with matching addon audio when available, then YouTube Music audio. */
     val preferMusicOnly = MutableStateFlow(false)
 
     /** Home's Recents shelf. */
@@ -1252,6 +1259,7 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        karaokeVocalLevel.value = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.2f).coerceIn(0f, 1f)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
@@ -1733,6 +1741,12 @@ object AppSettings {
         return List(EqLayout.MANUAL_COUNT) {
             stored.getOrElse(it) { 0f }.coerceIn(-EqLayout.MANUAL_RANGE_DB, EqLayout.MANUAL_RANGE_DB)
         }
+    }
+
+    fun setKaraokeVocalLevel(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        karaokeVocalLevel.value = clamped
+        prefs.edit().putFloat(KEY_KARAOKE_LEVEL, clamped).apply()
     }
 
     fun setPlaybackSpeed(value: Float) {
@@ -2907,6 +2921,7 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"

@@ -774,6 +774,20 @@ class SourcesTest {
         )
     }
 
+    @Test
+    fun `addon video lookup accepts the official audio runtime and cancels slower sources`() = runBlocking {
+        val target = TrackMatcher.Target("Big Dawgs", "Hanumankind, Kalmi", durationSec = 300, isVideo = true)
+        val officialAudio = song("Big Dawgs", "Hanumankind, Kalmi", "3:11").copy(videoId = "addon-audio")
+        val fast = FakeSource("fast-addon", 20, StreamFormat("flac"), SourceKind.ADDON, listOf(officialAudio))
+        val slow = FakeSource("slow-addon", 2_000, StreamFormat("flac"), SourceKind.ADDON, listOf(officialAudio))
+
+        val found = SourceResolver.audioTrackAcross(listOf(fast, slow), target)
+
+        assertEquals("addon-audio", found?.videoId)
+        assertTrue(fast.asked)
+        assertTrue(slow.cancelled)
+    }
+
     /**
      * A declared tier is a reason to prefer one copy of a recording over
      * another. It is not a reason to play a different recording — the DJ edit

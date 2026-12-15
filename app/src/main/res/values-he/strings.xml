@@ -1084,8 +1084,8 @@
     <string name="hide_home_moods">הסתרת „מצאו את מצב הרוח שלכם”</string>
     <string name="square_video_thumbnails">תמונות ממוזערות מרובעות לסרטונים</string>
     <string name="square_video_thumbnails_subtitle">הצגת סרטוני מוזיקה כריבועים בכל מקום, כולל בנגן</string>
-    <string name="prefer_music_only">העדפת גרסת שמע בלבד</string>
-    <string name="prefer_music_only_subtitle">סרטוני מוזיקה ינוגנו כגרסת שמע. השיר הבא בתור יומר מראש, כך ש-AutoMix ומעבר הדרגתי יפעלו</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">יישור אודיו חכם</string>
     <string name="smart_version_alignment_subtitle">ניתוח צורות הגל כדי למצוא בדיוק את רגע ההשמעה התואם</string>
 
@@ -1271,6 +1271,10 @@
     <string name="source_needs_update">התוסף הזה אינו מעודכן. הוא עדיין עובד, אבל בקשו מהמפתח לעדכן אותו לפי מסמכי התוספים העדכניים של BitChord.</string>
     <string name="source_outdated">תוסף לא מעודכן</string>
     <string name="source_needs_lossless_bt_codec">דורש פלט ללא אובדן · ה‑Bluetooth משתמש ב‑%1$s; השתמשו במכשיר שתומך באודיו ללא אובדן</string>
+<string name="bt_codec_upgrade_title">מעבר ל-%1$s</string>
+<string name="bt_codec_upgrade_detail">האוזניות שלך תומכות ב-%1$s, אבל הטלפון משתמש ב-%2$s. הקישו כדי לפתוח את אפשרויות המפתחים, ושם הגדירו את קודק האודיו של Bluetooth ל-%1$s.</string>
+<string name="bt_codec_upgrade_detail_enable">האוזניות שלך תומכות ב-%1$s, אבל הטלפון משתמש ב-%2$s. הקישו כדי לפתוח את \'אודות הטלפון\', הקישו 7 פעמים על \'מספר Build\' כדי להפעיל את אפשרויות המפתחים, ושם הגדירו את קודק האודיו של Bluetooth ל-%1$s.</string>
+<string name="source_needs_lossless_bt_upgrade">נדרש פלט ללא אובדן · Bluetooth פועל ב-%1$s, אבל האוזניות שלך תומכות ב-%2$s</string>
     <string name="source_needs_lossless_bt_unknown">דורש פלט ללא אובדן · לא ניתן לדעת באיזה קודק Bluetooth נעשה שימוש</string>
     <string name="source_downloads_on">הורדות מותרות</string>
     <string name="source_downloads_off">הזרמה בלבד</string>

@@ -484,6 +484,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var lyricsJob: Job? = null
 
     init {
+        // Karaoke cuts only a song whose lyrics are timed word by word; its controller is told what was found.
+        viewModelScope.launch {
+            _lyrics.collect { lines ->
+                currentLyricsRequest?.let { com.music.bitchord.playback.karaoke.KaraokeController.onLyrics(it.videoId, lines) }
+            }
+        }
         dev.auden.library.lyrics.CurrentLyrics.onDownload = ::downloadLyricsProvider
         dev.auden.library.lyrics.CurrentLyrics.onRemove = ::removeStoredLyrics
         // The lyrics of the song on screen were changed from elsewhere (the options sheet): look again.

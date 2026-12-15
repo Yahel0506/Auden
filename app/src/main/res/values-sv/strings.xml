@@ -1062,6 +1062,10 @@
     <string name="card_songs_format">%1$s låtar</string>
     <string name="source_needs_lossless_output">Behöver förlustfri utgång · använd en enhet som stöder förlustfritt</string>
     <string name="source_needs_lossless_bt_codec">Behöver förlustfri utgång · Bluetooth är på %1$s; använd en enhet som stöder förlustfritt</string>
+<string name="bt_codec_upgrade_title">Byt till %1$s</string>
+<string name="bt_codec_upgrade_detail">Dina hörlurar stöder %1$s, men telefonen använder %2$s. Tryck för att öppna utvecklaralternativ och ställ sedan in Bluetooth-ljudkodek på %1$s.</string>
+<string name="bt_codec_upgrade_detail_enable">Dina hörlurar stöder %1$s, men telefonen använder %2$s. Tryck för att öppna Om telefonen, tryck på versionsnumret 7 gånger för att aktivera utvecklaralternativ och ställ sedan in Bluetooth-ljudkodek på %1$s där.</string>
+<string name="source_needs_lossless_bt_upgrade">Kräver förlustfritt ljud · Bluetooth använder %1$s, men dina hörlurar stöder %2$s</string>
     <string name="source_needs_lossless_bt_unknown">Behöver förlustfri utgång · kan inte avgöra vilken Bluetooth-codec som används</string>
     <string name="source_downloads_on">Nedladdningar tillåtna</string>
     <string name="source_downloads_off">Endast streaming</string>
@@ -1367,8 +1371,8 @@
     <string name="auto_play_on_bluetooth_connection">Spela automatiskt vid Bluetooth-anslutning</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">Återupptar uppspelningen när en Bluetooth-ljudenhet ansluts</string>
     <string name="home_section">Start</string>
-    <string name="prefer_music_only">Föredra version utan video</string>
-    <string name="prefer_music_only_subtitle">Musikvideor spelas som sin ljudversion, och nästa spår i kön konverteras i förväg så att Automix och crossfade fungerar</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="equalizer_footer">Formar ljudet i Auden innan det når systemet.</string>
     <string name="system_equalizer_footer">Körs efter Audens, på hela ljudsessionen. Om båda används tillämpas båda.</string>
     <string name="app_icon_liquid_glass">Liquid Glass</string>

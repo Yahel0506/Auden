@@ -257,18 +257,45 @@ class AddonSource(
         waitForAll: Boolean,
         request: StreamRequest?,
         target: TrackMatcher.Target?,
+    ): List<Song> = searchRows(query, limit, request, target, cancellable = false)
+
+    internal suspend fun searchForVideo(query: String, target: TrackMatcher.Target): List<Song> =
+        searchRows(
+            query,
+            limit = 15,
+            request = SourceResolver.requestForNow(),
+            target = target,
+            cancellable = true,
+        )
+
+    private suspend fun searchRows(
+        query: String,
+        limit: Int,
+        request: StreamRequest?,
+        target: TrackMatcher.Target?,
+        cancellable: Boolean,
     ): List<Song> =
         withContext(Dispatchers.IO) {
             if (query.isBlank()) return@withContext emptyList()
             if (!admitted("a search")) return@withContext emptyList()
             val tier = request?.tier ?: AddonClient.TIER_LOSSLESS
-            val tracks = client.search(
-                query,
-                tier,
-                // The track's own metadata, not the query's folded words.
-                title = target?.title.orEmpty(),
-                artist = target?.artist.orEmpty(),
-            ).getOrElse { failure ->
+            val result = if (cancellable) {
+                client.searchForVideo(
+                    query,
+                    tier,
+                    title = target?.title.orEmpty(),
+                    artist = target?.artist.orEmpty(),
+                )
+            } else {
+                client.search(
+                    query,
+                    tier,
+                    // The track's own metadata, not the query's folded words.
+                    title = target?.title.orEmpty(),
+                    artist = target?.artist.orEmpty(),
+                )
+            }
+            val tracks = result.getOrElse { failure ->
                 TrackLog.w(TAG, "${config.displayName}: search failed — ${failure.message}")
                 return@withContext emptyList()
             }

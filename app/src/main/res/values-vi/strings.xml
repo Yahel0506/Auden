@@ -849,8 +849,8 @@
     <string name="hide_home_moods">Ẩn mục Tìm nhạc theo tâm trạng</string>
     <string name="square_video_thumbnails">Hình thu nhỏ video vuông</string>
     <string name="square_video_thumbnails_subtitle">Hiển thị video âm nhạc dạng vuông ở mọi nơi, kể cả trình phát</string>
-    <string name="prefer_music_only">Ưu tiên phiên bản chỉ có nhạc</string>
-    <string name="prefer_music_only_subtitle">Video âm nhạc sẽ phát dưới dạng bài hát nếu có. Bài tiếp theo trong hàng đợi được chuyển đổi trước để Automix và chuyển tiếp chéo hoạt động.</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">Căn chỉnh âm thanh thông minh</string>
 
     <string name="smart_version_alignment_subtitle">Phân tích dạng sóng để khớp chính xác thời điểm phát tương ứng</string>
@@ -1206,6 +1206,10 @@
     <string name="source_needs_update">Tiện ích này đã lỗi thời. Tiện ích vẫn hoạt động, nhưng hãy nhờ nhà phát triển cập nhật theo tài liệu tiện ích mới nhất của BitChord.</string>
     <string name="source_outdated">Tiện ích lỗi thời</string>
     <string name="source_needs_lossless_bt_codec">Cần đầu ra lossless · Bluetooth đang dùng %1$s; hãy dùng thiết bị hỗ trợ lossless</string>
+<string name="bt_codec_upgrade_title">Chuyển sang %1$s</string>
+<string name="bt_codec_upgrade_detail">Tai nghe của bạn hỗ trợ %1$s nhưng điện thoại đang dùng %2$s. Nhấn để mở Tùy chọn nhà phát triển, rồi đặt Codec âm thanh Bluetooth thành %1$s.</string>
+<string name="bt_codec_upgrade_detail_enable">Tai nghe của bạn hỗ trợ %1$s nhưng điện thoại đang dùng %2$s. Nhấn để mở Thông tin điện thoại, nhấn Số hiệu bản tạo 7 lần để bật Tùy chọn nhà phát triển, rồi đặt Codec âm thanh Bluetooth thành %1$s.</string>
+<string name="source_needs_lossless_bt_upgrade">Cần đầu ra lossless · Bluetooth đang dùng %1$s nhưng tai nghe của bạn hỗ trợ %2$s</string>
     <string name="source_needs_lossless_bt_unknown">Cần đầu ra lossless · không xác định được codec Bluetooth đang dùng</string>
     <string name="source_downloads_on">Cho phép tải xuống</string>
     <string name="source_downloads_off">Chỉ phát trực tuyến</string>

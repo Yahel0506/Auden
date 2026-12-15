@@ -59,6 +59,11 @@ object YtMusicRepository {
     fun cachedAudioVersion(videoId: String): Song? = audioVersionCache[videoId]
     fun cachedVideoVersion(videoId: String): Song? = videoVersionCache[videoId]
 
+    /** Records an addon row selected to replace [videoId], avoiding another search for this queue row. */
+    fun rememberAudioVersion(videoId: String, audio: Song) {
+        audioVersionCache[videoId] = audio
+    }
+
     /** Switching [audioId] back to video returns to [video], the row it was converted from. */
     fun rememberVideoVersion(audioId: String, video: Song) {
         videoVersionCache[audioId] = video

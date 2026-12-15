@@ -889,8 +889,8 @@
     <string name="hide_home_moods">ซ่อนค้นหาเพลงตามอารมณ์</string>
     <string name="square_video_thumbnails">ภาพตัวอย่างวิดีโอแบบสี่เหลี่ยมจัตุรัส</string>
     <string name="square_video_thumbnails_subtitle">แสดงมิวสิกวิดีโอเป็นสี่เหลี่ยมจัตุรัสทุกที่ รวมถึงเครื่องเล่น</string>
-    <string name="prefer_music_only">เลือกเวอร์ชันเสียงเพลงก่อน</string>
-    <string name="prefer_music_only_subtitle">เล่นมิวสิกวิดีโอเป็นเวอร์ชันเสียง และเตรียมเพลงถัดไปในคิวล่วงหน้าเพื่อให้มิกซ์อัตโนมัติและการเปลี่ยนเพลงแบบเฟดทำงานได้</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">จัดตำแหน่งเสียงอัจฉริยะ</string>
     <string name="smart_version_alignment_subtitle">วิเคราะห์รูปคลื่นเสียงเพื่อหาจุดเล่นที่ตรงกันพอดี</string>
 
@@ -1272,6 +1272,10 @@
     <string name="source_needs_update">แอดออนนี้ล้าสมัย ยังใช้งานได้อยู่ แต่โปรดขอให้นักพัฒนาอัปเดตตามเอกสารแอดออน BitChord ล่าสุด</string>
     <string name="source_outdated">แอดออนล้าสมัย</string>
     <string name="source_needs_lossless_bt_codec">ต้องใช้เอาต์พุตแบบ lossless · Bluetooth ใช้ %1$s อยู่ ใช้อุปกรณ์ที่รองรับ lossless</string>
+<string name="bt_codec_upgrade_title">เปลี่ยนเป็น %1$s</string>
+<string name="bt_codec_upgrade_detail">หูฟังของคุณรองรับ %1$s แต่โทรศัพท์ใช้ %2$s แตะเพื่อเปิดตัวเลือกสำหรับนักพัฒนา แล้วตั้งค่าตัวแปลงสัญญาณเสียง Bluetooth เป็น %1$s</string>
+<string name="bt_codec_upgrade_detail_enable">หูฟังของคุณรองรับ %1$s แต่โทรศัพท์ใช้ %2$s แตะเพื่อเปิดเกี่ยวกับโทรศัพท์ แตะหมายเลขบิลด์ 7 ครั้งเพื่อเปิดตัวเลือกสำหรับนักพัฒนา แล้วตั้งค่าตัวแปลงสัญญาณเสียง Bluetooth เป็น %1$s</string>
+<string name="source_needs_lossless_bt_upgrade">ต้องใช้เอาต์พุตแบบ Lossless · Bluetooth ใช้ %1$s แต่หูฟังของคุณรองรับ %2$s</string>
     <string name="source_needs_lossless_bt_unknown">ต้องใช้เอาต์พุตแบบ lossless · ไม่ทราบว่ากำลังใช้ตัวแปลงสัญญาณ Bluetooth ใด</string>
     <string name="source_downloads_on">อนุญาตให้ดาวน์โหลด</string>
     <string name="source_downloads_off">สตรีมมิงเท่านั้น</string>

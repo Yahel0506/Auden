@@ -1079,8 +1079,8 @@
     <string name="hide_home_moods">अपना मूड खोजें छिपाएँ</string>
     <string name="square_video_thumbnails">चौकोर वीडियो थंबनेल</string>
     <string name="square_video_thumbnails_subtitle">प्लेयर समेत हर जगह म्यूज़िक वीडियो चौकोर दिखाएँ</string>
-    <string name="prefer_music_only">केवल संगीत वाला संस्करण प्राथमिकता दें</string>
-    <string name="prefer_music_only_subtitle">म्यूज़िक वीडियो का ऑडियो संस्करण चलता है और कतार का अगला ट्रैक पहले बदला जाता है, ताकि ऑटोमिक्स और क्रॉसफ़ेड काम करें</string>
+    <string name="prefer_music_only">Replace music videos with tracks</string>
+    <string name="prefer_music_only_subtitle">Play the audio track instead of the video. Installed addons are tried first, then the YouTube Music audio version; the next queue track is prepared ahead of time.</string>
     <string name="smart_version_alignment">स्मार्ट ऑडियो अलाइनमेंट</string>
     <string name="smart_version_alignment_subtitle">ठीक मेल खाने वाला प्लेबैक पल ढूँढने के लिए ऑडियो वेवफ़ॉर्म का विश्लेषण करता है</string>
 
@@ -1266,6 +1266,10 @@
     <string name="source_needs_update">यह ऐडऑन पुराना है। यह अभी भी काम करता है, लेकिन इसके डेवलपर से कहें कि वे BitChord के नए ऐडऑन डॉक्स के अनुसार इसे अपडेट करें।</string>
     <string name="source_outdated">पुराना ऐडऑन</string>
     <string name="source_needs_lossless_bt_codec">लॉसलेस आउटपुट चाहिए · Bluetooth %1$s पर है; लॉसलेस सपोर्ट करने वाला डिवाइस इस्तेमाल करें</string>
+<string name="bt_codec_upgrade_title">%1$s पर बदलें</string>
+<string name="bt_codec_upgrade_detail">आपके हेडफ़ोन %1$s सपोर्ट करते हैं, लेकिन फ़ोन %2$s इस्तेमाल कर रहा है। डेवलपर विकल्प खोलने के लिए टैप करें, फिर Bluetooth ऑडियो कोडेक को %1$s पर सेट करें।</string>
+<string name="bt_codec_upgrade_detail_enable">आपके हेडफ़ोन %1$s सपोर्ट करते हैं, लेकिन फ़ोन %2$s इस्तेमाल कर रहा है। फ़ोन के बारे में खोलने के लिए टैप करें, डेवलपर विकल्प चालू करने के लिए बिल्ड नंबर पर 7 बार टैप करें, फिर Bluetooth ऑडियो कोडेक को %1$s पर सेट करें।</string>
+<string name="source_needs_lossless_bt_upgrade">लॉसलेस आउटपुट चाहिए · Bluetooth %1$s पर है, लेकिन आपके हेडफ़ोन %2$s सपोर्ट करते हैं</string>
     <string name="source_needs_lossless_bt_unknown">लॉसलेस आउटपुट चाहिए · पता नहीं चल रहा कि कौन-सा Bluetooth कोडेक चल रहा है</string>
     <string name="source_downloads_on">डाउनलोड की अनुमति है</string>
     <string name="source_downloads_off">सिर्फ़ स्ट्रीमिंग</string>

@@ -172,6 +172,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
         AppSettings.init(this, authStore)
         // After AppSettings: settles whether Automix's engine (not in the APK) is on the phone.
+        com.music.bitchord.playback.karaoke.KaraokeDevice.install(this)
         com.music.bitchord.playback.smart.AutomixEngine.install(this)
         com.music.bitchord.playback.smart.NativeAnalysisLibrary.install {
             check(com.music.bitchord.playback.smart.AutomixEngine.load("libbitchord_analysis.so")) { "The Automix engine is not installed" }
