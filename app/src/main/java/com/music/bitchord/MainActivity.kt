@@ -1162,19 +1162,25 @@ private fun BitChordApp(
     // that are here. [hereIds] is what can be played with no connection.
     val hideStreaming by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
     val savedForHere by Downloads.saved.collectAsStateWithLifecycle()
-    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size) {
+    // The files tied to streamed songs by what they are change when the library is indexed again: the rows check again then.
+    val linksRevision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
+    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size, linksRevision) {
         value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
     }
     // Offline, a list keeps every one of its songs: those with nothing to play here stand dark and blocked (see [LocalOfflineBlocked]).
     val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { it }
-    val offlineBlocked = remember(hideStreaming, hereIds, savedForHere.size) {
+    val offlineBlocked = remember(hideStreaming, hereIds, savedForHere.size, linksRevision) {
         val contentHere = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         if (!hideStreaming) null
         else com.music.bitchord.ui.components.OfflineBlocked(
             song = { !dev.auden.offline.OfflineSearch.isHere(it, hereIds) },
             item = { item ->
-                if (item.videoId != null) !(item.localUri != null || item.videoId in hereIds)
-                else {
+                if (item.videoId != null) {
+                    !(item.localUri != null || item.videoId in hereIds ||
+                        dev.auden.library.links.LocalLinks.has(
+                            com.music.bitchord.data.model.Song(item.videoId!!, item.title, item.subtitle, null),
+                        ))
+                } else {
                     // Asked by every card at each composition, and a list is searched song by song: answered once per list.
                     val key = item.browseId.orEmpty()
                     contentHere.getOrPut(key) { dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds) }.not()
@@ -2973,7 +2979,11 @@ private fun BitChordApp(
             }
             // A device playlist is a list of the library already and answers for its own downloads off its songs: a
             // record of it as a downloaded release would show it twice, there and in the library's sections.
-            if (!from.id.startsWith(OfflinePlaylists.PREFIX)) Downloads.rememberCollection(from, requested)
+            if (!from.id.startsWith(OfflinePlaylists.PREFIX)) {
+                Downloads.rememberCollection(from, requested)
+                // An album keeps its whole track list, in its order, so its page shows every track offline.
+                if (!from.playlist) Downloads.rememberTracklist(from.id, requested)
+            }
             // A collection cover is not part of any audio file. Cache the
             // header image separately so its Downloads card still has artwork
             // with no connection, then atomically replace the remote URL in

@@ -24,6 +24,8 @@ import com.music.bitchord.data.lyrics.LyricsSerializer
 import com.music.bitchord.data.lyrics.toEnhancedLrc
 import com.music.bitchord.data.lyrics.toLrc
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.isMatchMissing
+import com.music.bitchord.data.model.isMatchPending
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.lyrics.LyricsArtifactFormat
 import dev.auden.library.lyrics.LyricsFetcher
@@ -689,6 +691,29 @@ object Downloads {
         }
     }
 
+    /**
+     * Keeps [songs] as the official track list of album [id], in their order, for its page to show whole (see
+     * [SavedCollection.tracks]). Only an album that is recorded, and only a real list: rows still waiting on a match
+     * or found to have none are not tracks of anything yet.
+     */
+    fun rememberTracklist(id: String, songs: List<Song>) {
+        val tracks = songs
+            .filterNot { it.isMatchPending || it.isMatchMissing }
+            .distinctBy { it.videoId }
+            .map { SavedTrack(it.videoId, it.title, it.artist, it.thumbnailUrl, it.durationText, it.artistId, it.albumId, it.albumName) }
+        if (tracks.isEmpty()) return
+        recordCollections { current ->
+            val existing = current[id] ?: return@recordCollections current
+            if (existing.playlist || existing.tracks == tracks) current else current + (id to existing.copy(tracks = tracks))
+        }
+    }
+
+    /** The id album page [browseId] is recorded under, which may or may not carry the `VL` the page's does. */
+    fun collectionIdFor(browseId: String): String? {
+        val bare = browseId.removePrefix("VL")
+        return _collections.value.keys.firstOrNull { it.removePrefix("VL") == bare }
+    }
+
     /** Replace a collection's remote artwork URL with its durable local copy. */
     fun rememberCollectionArtwork(id: String, thumbnailUrl: String) {
         recordCollections { current ->
@@ -1076,6 +1101,18 @@ object Downloads {
      * every recorded id.  The collection record already says exactly which
      * files can belong here, so only those files need to be verified.
      */
+    /**
+     * What the page of collection [collectionId] shows: the files that are here and, for an album that kept its track
+     * list, every other track of it in the album's order, as rows with no file — which offline are locked, and online
+     * play from the stream. Nothing when no file is here, so a page whose downloads are all gone still says so.
+     */
+    suspend fun collectionPage(context: Context, collectionId: String): List<Song> {
+        val here = getCollectionSongs(context, collectionId)
+        if (here.isEmpty()) return here
+        val tracks = _collections.value[collectionId]?.tracks.orEmpty()
+        return CollectionTracklist.merge(here, tracks)
+    }
+
     suspend fun getCollectionSongs(context: Context, collectionId: String): List<Song> =
         withContext(Dispatchers.IO) {
             val record = _collections.value[collectionId] ?: return@withContext emptyList()
@@ -2347,6 +2384,25 @@ data class SavedCollection(
     val thumbnailUrl: String? = null,
     val playlist: Boolean = false,
     val videoIds: List<String> = emptyList(),
+    /**
+     * An album's official track list, in the album's own order, kept with the record so the page can show every track
+     * of the album — the ones not downloaded too, locked while there is no connection — rather than only the files
+     * that are here. Empty for a playlist, and for an album downloaded before this was kept until its page is read.
+     */
+    val tracks: List<SavedTrack> = emptyList(),
+)
+
+/** A track of an album as the album lists it: enough to draw its row without the album's page. */
+@kotlinx.serialization.Serializable
+data class SavedTrack(
+    val videoId: String,
+    val title: String,
+    val artist: String,
+    val thumbnailUrl: String? = null,
+    val durationText: String? = null,
+    val artistId: String? = null,
+    val albumId: String? = null,
+    val albumName: String? = null,
 )
 
 data class DownloadedCollection(

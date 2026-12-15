@@ -186,7 +186,15 @@ object OfflineSearch {
     }
 
     /** Whether [song] can be played with no connection, given the ids [availableIds] returned. */
-    fun isHere(song: Song, ids: Set<String>): Boolean = song.localUri != null || song.videoId in ids
+    fun isHere(song: Song, ids: Set<String>): Boolean = isHere(song, ids, dev.auden.library.links.LocalLinks::has)
+
+    /**
+     * [linked] answers whether a file on the device is [song] by what it is (its title and credit), which is how a streamed
+     * song in a list is tied to the copy already in Local music or Downloads. The same answer marks the row as downloaded
+     * and plays that file, so the row cannot be marked downloaded and be blocked at once.
+     */
+    internal fun isHere(song: Song, ids: Set<String>, linked: (Song) -> Boolean): Boolean =
+        song.localUri != null || song.videoId in ids || linked(song)
 
     /**
      * Whether a list, an album or an artist has something to play here, for the screens that show only that while

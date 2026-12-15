@@ -1938,6 +1938,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        backfillAlbumTracklists()
         refreshLocalHome()
         // A playlist made, renamed or emptied changes the playlists shelf.
         viewModelScope.launch {
@@ -3109,6 +3110,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fun browseTypeOf(browseId: String, fallback: BrowseType = BrowseType.OTHER): BrowseType = when {
             // Built for playlists, but an album downloaded whole opens through
             // the same prefix, and its page should read as the album it is.
+            // A copy of an album in the library is the album it is: the page reads as the one outside the library does.
+            browseId.startsWith(Downloads.PLAYLIST_PREFIX) &&
+                dev.auden.library.LocalPlaylists.get(browseId)?.let { dev.auden.library.LibraryKind.isAlbum(it.kind) } == true ->
+                BrowseType.ALBUM
             browseId.startsWith(Downloads.PLAYLIST_PREFIX) ->
                 Downloads.recordIdOf(browseId)
                     ?.let { Downloads.collections.value[it] }
@@ -3242,7 +3247,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (localPlaylist != null) {
                 name = localPlaylist.title
                 val source = localPlaylist.sourceId
-                credit = if (source == null) {
+                credit = if (dev.auden.library.LibraryKind.isAlbum(localPlaylist.kind)) {
+                    // An album says who made it, as the album's own page does (with its year when a download kept
+                    // the page's line) — never where a copy of it came from.
+                    source?.let { Downloads.collectionIdFor(it) }?.let { Downloads.collections.value[it]?.subtitle }
+                        ?.takeIf { it.isNotBlank() }
+                        ?: localPlaylist.songs.firstOrNull()?.artist
+                } else if (source == null) {
                     getApplication<Application>().getString(R.string.local_playlist_subtitle, localPlaylist.songs.size)
                 } else {
                     // A copy of a Spotify or YouTube Music playlist says so under its title; the
@@ -3316,6 +3327,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 if (thumbnailUrl == null) artwork = header.thumbnailUrl
                             }
                             description = page.description
+                            // A downloaded album opened with a connection learns its whole track list, for the times it
+                            // is opened without one.
+                            if (resolved == BrowseType.ALBUM) {
+                                Downloads.collectionIdFor(browseId)?.let { Downloads.rememberTracklist(it, page.songs) }
+                            }
                             if (page.songs.isEmpty()) {
                                 UiState.Error(text(R.string.no_tracks_here))
                             } else {
@@ -3483,6 +3499,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         },
         albumName = album,
     )
+
+    /**
+     * The albums downloaded before their track list was kept learn it in the background, a little after start-up and
+     * a page at a time, so every downloaded album shows its whole list offline and not only those opened since.
+     */
+    fun backfillAlbumTracklists() {
+        viewModelScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(30_000)
+            val missing = Downloads.collections.value.values.filter {
+                !it.playlist && it.tracks.isEmpty() && !it.id.startsWith("local:") && !it.id.startsWith(SPOTIFY_PAGE_PREFIX)
+            }
+            for (record in missing) {
+                if (dev.auden.offline.OfflineMode.offline.value) return@launch
+                YtMusicRepository.browseSongs(record.id).onSuccess { Downloads.rememberTracklist(record.id, it.songs) }
+                kotlinx.coroutines.delay(1_500)
+            }
+        }
+    }
 
     /** Source ids being copied into the device library right now. */
     val savingToDevice: StateFlow<Set<String>> = dev.auden.library.CloudSaver.saving
@@ -3665,7 +3699,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun downloadedPlaylist(browseId: String): List<Song> {
         val id = Downloads.recordIdOf(browseId) ?: return emptyList()
-        return Downloads.getCollectionSongs(getApplication(), id)
+        return Downloads.collectionPage(getApplication(), id)
     }
 
     /**
@@ -3676,7 +3710,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun downloadedCopyOf(browseId: String): List<Song> {
         val bare = browseId.removePrefix("VL")
         val id = Downloads.collections.value.keys.firstOrNull { it.removePrefix("VL") == bare } ?: return emptyList()
-        return Downloads.getCollectionSongs(getApplication(), id)
+        return Downloads.collectionPage(getApplication(), id)
     }
 
     /**
