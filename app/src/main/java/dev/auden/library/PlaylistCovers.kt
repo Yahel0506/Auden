@@ -52,7 +52,7 @@ object PlaylistCovers {
         playlist.coverUrl?.takeIf { it.isNotBlank() && CustomPlaylistCovers.usable(it) }?.let { return it }
         val sources = sourcesOf(playlist)
         if (sources.isEmpty()) return null
-        val file = File(File(context.cacheDir, "mosaics"), hash(sources) + ".jpg")
+        val file = File(mosaicDir(context), hash(sources) + ".jpg")
         if (file.exists()) return "file://" + file.absolutePath
         if (inFlight.add(file.name)) {
             val app = context.applicationContext
@@ -63,6 +63,16 @@ object PlaylistCovers {
             }
         }
         return null
+    }
+
+    /** Mosaics live in the app's own storage, not the cache: a list's cover is not something to rebuild after a clean-up. */
+    private fun mosaicDir(context: Context) = File(context.applicationContext.filesDir, "library_mosaics")
+
+    /** Deletes the mosaics of playlists that no longer exist, or whose songs changed. Run once the playlists are read. */
+    fun prune(context: Context, playlists: List<LocalPlaylist>) {
+        val dir = mosaicDir(context)
+        val keep = playlists.mapNotNull { p -> sourcesOf(p).takeIf { it.isNotEmpty() }?.let { hash(it) + ".jpg" } }.toSet()
+        dir.listFiles()?.forEach { f -> if (f.name.endsWith(".jpg") && f.name !in keep) f.delete() }
     }
 
     private suspend fun build(context: Context, sources: List<String>, target: File) {

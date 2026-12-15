@@ -32,7 +32,8 @@ object AndroidAppUiHost : AppUiHost {
         val saved by Downloads.saved.collectAsStateWithLifecycle()
         // Re-asked when the library index is rebuilt: a file may have appeared that is this song.
         val revision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
-        return song.videoId in saved || remember(song.videoId, revision) { dev.auden.library.links.LocalLinks.has(song) }
+        // And when a download comes or goes: another version of this song may be the one that was downloaded.
+        return song.videoId in saved || remember(song.videoId, revision, saved) { dev.auden.library.links.LocalLinks.has(song) }
     }
 
     override suspend fun moveQueueEntryToUser(index: Int, song: Song): Boolean =

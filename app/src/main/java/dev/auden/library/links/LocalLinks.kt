@@ -8,6 +8,8 @@ import dev.auden.library.db.IdentSource
 import dev.auden.library.db.IdentStatus
 import dev.auden.library.db.TrackEntity
 import dev.auden.library.db.TrackOrigin
+import dev.auden.library.io.PlaylistMatcher
+import com.music.bitchord.download.SavedSongMetadata
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,11 @@ data class LocalCopy(
     val inAppStorage: Boolean,
     /** Downloaded by Auden itself, as opposed to a file the listener already had. */
     val downloadedByApp: Boolean,
+    /**
+     * The id the app's download is saved under, when it is another version of the song asked about (the single of an
+     * album track): what deleting it has to name. Null when the download is the song's own, or the file is not one.
+     */
+    val ownerVideoId: String? = null,
 ) {
     val format: String? get() = (path ?: uri).substringAfterLast('.', "").takeIf { it.length in 2..5 && it.all(Char::isLetterOrDigit) }?.uppercase()
 }
@@ -160,6 +167,8 @@ object LocalLinks {
     fun copiesOf(song: Song): List<LocalCopy> {
         if (song.videoId.isBlank() && song.localUri == null) return emptyList()
         val own = ownDownload(song)
+        // Another version of the song, downloaded: the same audio under an id of its own.
+        val sameAudio = if (own == null) ownDownloadsOfSameAudio(song) else emptyList()
         val found = cache.getOrPut(song.videoId) {
             index?.matches(song, unlinked::contains).orEmpty().map { track ->
                 LocalCopy(
@@ -176,9 +185,9 @@ object LocalLinks {
             }
         }
         // The indexer also sees files the app downloaded into shared storage; those are `own`, not a second copy.
-        val ownUri = own?.uri
-        val others = found.filter { it.uri != ownUri && !(own != null && it.path != null && it.path == own.path) }
-        val all = (listOfNotNull(own) + others).filterNot { it.uri in gone }
+        val appOwned = listOfNotNull(own) + sameAudio
+        val others = found.filter { copy -> appOwned.none { it.uri == copy.uri || (copy.path != null && it.path == copy.path) } }
+        val all = (appOwned + others).filterNot { it.uri in gone }
         // A song that is itself a file on the device is one of its own copies, even
         // if the index has not met it yet — this is what is playing, or listed, or held.
         val self = song.localUri?.takeIf { (it.startsWith("content:") || it.startsWith("file:")) && all.none { c -> c.uri == it } }
@@ -199,6 +208,34 @@ object LocalLinks {
     }
 
     fun has(song: Song): Boolean = copiesOf(song).isNotEmpty()
+
+    /**
+     * The app's own downloads that are [song] under another id, the same audio: what a download of [song] would fetch again.
+     * Empty when the song is itself downloaded.
+     */
+    fun ownAudioOf(song: Song): List<LocalCopy> = if (ownDownload(song) != null) emptyList() else ownDownloadsOfSameAudio(song)
+
+    @Volatile private var sameAudioFor: Map<String, SavedSongMetadata>? = null
+    private val sameAudioIds = ConcurrentHashMap<String, List<String>>()
+
+    private fun ownDownloadsOfSameAudio(song: Song): List<LocalCopy> {
+        val metadata = Downloads.savedMetadata.value
+        // The matches are worked out once per song until the downloads change (a new map each time).
+        if (sameAudioFor !== metadata) {
+            sameAudioIds.clear()
+            sameAudioFor = metadata
+        }
+        val ids = sameAudioIds.getOrPut(song.videoId) {
+            val title = PlaylistMatcher.normalize(song.title)
+            if (title.isEmpty()) emptyList()
+            else metadata.values.filter { PlaylistMatcher.normalize(it.title) == title && SameAudio.of(song, it) }.map { it.videoId }
+        }
+        return ids.mapNotNull { id ->
+            ownDownload(song.copy(videoId = id))
+                ?.takeUnless { unlinked.contains(song.videoId, it.uri) }
+                ?.copy(ownerVideoId = id)
+        }
+    }
 
     /** The file to play for [song]: one of its copies, chosen at random each time when there are several. */
     fun pickUri(song: Song): String? =

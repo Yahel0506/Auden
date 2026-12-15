@@ -3173,6 +3173,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         subtitle: String = "",
         thumbnailUrl: String? = null,
         type: BrowseType = BrowseType.OTHER,
+        /** False once an offline lookup of the saved page has been made, so it is not made twice. */
+        resolveOffline: Boolean = true,
     ) {
         // A fast double tap used to push two identical loading pages and launch
         // two identical browse requests. Besides wasting the connection, both
@@ -3188,6 +3190,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val resolved = browseTypeOf(browseId, type)
+        // With no connection an artist or an album of YouTube Music cannot be read: the page that stands for it on this
+        // device (the album saved or downloaded, the artist or album the music here groups) opens in its place, and only
+        // when there is none does the real one open, with its error.
+        if (resolveOffline && dev.auden.offline.OfflineMode.offline.value && !browseId.startsWith("local:") &&
+            (resolved == BrowseType.ARTIST || resolved == BrowseType.ALBUM)
+        ) {
+            viewModelScope.launch {
+                val saved = runCatching {
+                    dev.auden.offline.OfflineSearch.savedPageFor(getApplication(), browseId, resolved, title, subtitle.ifBlank { title })
+                }.getOrNull()
+                if (saved != null) openDetail(saved, title, subtitle, thumbnailUrl, resolved, resolveOffline = false)
+                else openDetail(browseId, title, subtitle, thumbnailUrl, type, resolveOffline = false)
+            }
+            return
+        }
         _detailStack.value += DetailPage(
             browseId = browseId,
             title = title,

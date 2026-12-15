@@ -3359,6 +3359,17 @@ private fun BitChordApp(
                     )
                 } else {
                     scope.launch {
+                        // With no connection the lookup cannot be made: the artist the music on this device has under that
+                        // name is the one to open.
+                        val here = if (dev.auden.offline.OfflineMode.offline.value) {
+                            runCatching { dev.auden.offline.OfflineSearch.savedArtistByName(context, name) }.getOrNull()
+                        } else {
+                            null
+                        }
+                        if (here != null) {
+                            viewModel.openDetail(here, name, context.getString(R.string.artist), null, BrowseType.ARTIST)
+                            return@launch
+                        }
                         val found = YtMusicRepository.findArtistPageId(name).getOrNull()
                         if (found != null) {
                             viewModel.openDetail(

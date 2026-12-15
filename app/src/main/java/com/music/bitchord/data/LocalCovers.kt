@@ -86,6 +86,11 @@ object LocalCovers {
             ?: song.thumbnailUrl?.let(::keyOf)?.let { byKey[it] }?.takeIf(::exists)
     }
 
+    /** Tells the rows showing covers to ask again: the library has kept some more. */
+    fun bump() {
+        _version.value++
+    }
+
     /** The picture standing for a cover address, if that address is one of a song kept on the phone. */
     fun forUrl(url: String): String? {
         if (!::dir.isInitialized || byKey.isEmpty()) return null
@@ -238,7 +243,9 @@ object LocalCovers {
     class Swap : coil3.intercept.Interceptor {
         override suspend fun intercept(chain: coil3.intercept.Interceptor.Chain): ImageResult {
             val url = chain.request.data as? String
-            val local = if (url != null && url.startsWith("http", ignoreCase = true)) forUrl(url) else null
+            val web = url != null && url.startsWith("http", ignoreCase = true)
+            // The cover of a song kept on the phone first, then the cover of a list of the library.
+            val local = if (web) forUrl(url!!) ?: dev.auden.library.LibraryCoverStore.forUrl(url) else null
             return if (local == null) chain.proceed() else chain.withRequest(chain.request.newBuilder().data(local).build()).proceed()
         }
     }

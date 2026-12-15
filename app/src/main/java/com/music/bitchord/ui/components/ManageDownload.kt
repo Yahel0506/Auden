@@ -122,7 +122,7 @@ internal fun ManageDownloadPage(
                 playing = playingUri != null && playingUri == copy.uri,
                 palette = palette,
                 onDelete = if (copy.downloadedByApp) {
-                    { scope.launch { com.music.bitchord.download.Downloads.delete(context, song.videoId) }; Unit }
+                    { scope.launch { com.music.bitchord.download.Downloads.delete(context, copy.ownerVideoId ?: song.videoId) }; Unit }
                 } else {
                     null
                 },

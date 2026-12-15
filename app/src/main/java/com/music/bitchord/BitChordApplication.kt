@@ -76,6 +76,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.ui.screens.installMixGlass(com.music.bitchord.ui.components.AppMixGlass)
         com.music.bitchord.ui.screens.installLibraryRecentsGlass()
         com.music.bitchord.data.LocalCovers.install(this)
+        dev.auden.library.LibraryCoverStore.install(this)
         com.music.bitchord.ui.components.AppMixCoverVideos.install(this)
         com.music.bitchord.ui.screens.installMixCoverVideos(com.music.bitchord.ui.components.AppMixCoverVideos)
         // The shared data layer (lyrics, the YouTube Music client) logs to

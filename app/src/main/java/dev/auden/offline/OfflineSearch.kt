@@ -146,6 +146,44 @@ object OfflineSearch {
         }.sortedByFolded()
     }
 
+    /**
+     * The page on this device that stands for the artist or album [browseId] of YouTube Music, for opening it with no
+     * connection: an album that was downloaded whole or saved into the library, else the album or the artist as the music
+     * on the phone groups them, found by name. Null when nothing here is it, and for anything but an album or an artist.
+     */
+    suspend fun savedPageFor(context: Context, browseId: String, type: BrowseType, title: String, artist: String): String? {
+        if (browseId.startsWith("local:")) return browseId
+        return when (type) {
+            BrowseType.ALBUM -> {
+                val bare = browseId.removePrefix("VL")
+                Downloads.collectionIdFor(browseId)?.let { Downloads.pageIdFor(it) }
+                    ?: LocalPlaylists.bySource(bare)?.browseId
+                    ?: pickAlbum(albumCards(context), title, artist)
+            }
+            BrowseType.ARTIST -> pickArtist(artistCards(context), title)
+            else -> null
+        }
+    }
+
+    /** The page of the artist named [credit] as the music on this device groups them, for a credit that has no page of its own. */
+    suspend fun savedArtistByName(context: Context, credit: String): String? = pickArtist(artistCards(context), credit)
+
+    /** The card among [cards] that is the album called [title], by [artist] when several share the name. */
+    internal fun pickAlbum(cards: List<ShelfItem>, title: String, artist: String): String? {
+        val named = cards.filter { fold(it.title) == fold(title) && it.browseId != null }
+        if (named.size <= 1) return named.firstOrNull()?.browseId
+        val credits = ArtistSplitter.split(artist).ifEmpty { listOf(artist) }.map(::fold)
+        return (named.firstOrNull { fold(it.subtitle) in credits } ?: named.first()).browseId
+    }
+
+    /** The card among [cards] for the artist named in [credit] — the first of them that has one. */
+    internal fun pickArtist(cards: List<ShelfItem>, credit: String): String? {
+        for (name in ArtistSplitter.split(credit).ifEmpty { listOf(credit) }.map(::fold)) {
+            cards.firstOrNull { fold(it.title) == name && it.browseId != null }?.let { return it.browseId }
+        }
+        return null
+    }
+
     /** Forgets what was read, for the next search to read the device again. */
     fun forget() {
         pool = null

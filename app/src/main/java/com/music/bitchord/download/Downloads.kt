@@ -305,6 +305,9 @@ object Downloads {
         // A track already on disk is never re-queued: re-tapping Download is a
         // no-op, not a second file with a second format or a second row.
         if (alreadyDownloaded(_saved.value, id) { DownloadStore.exists(app, it.toUri()) }) return
+        // Nor is a song whose audio is already here under another version's id (the single of an album track): asked
+        // for again it would be the same file twice.
+        if (dev.auden.library.links.LocalLinks.ownAudioOf(song).isNotEmpty()) return
         // A copy straight out of the song cache spends no data, so the Wi-Fi
         // rule has nothing to say about it.
         if (!AppSettings.downloadsAllowedNow && !servableFromCache(id)) {
@@ -463,6 +466,10 @@ object Downloads {
             songs.filter { song ->
                 val id = song.videoId
                 if (id in pending || id in running) {
+                    handled += id
+                    false
+                } else if (dev.auden.library.links.LocalLinks.ownAudioOf(song).isNotEmpty()) {
+                    // Its audio is here already, under another version's id: nothing to fetch.
                     handled += id
                     false
                 } else {
