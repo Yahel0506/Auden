@@ -3515,6 +3515,9 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleAutoplayFromNotification() {
         val party = ListenTogether.state.value
+        // A locked guest's toggle would flip their own saved AutoPlay and then be refused
+        // by the server; refuse it here, before either.
+        if (party.controlsLocked) return
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
         AppSettings.setAutoplay(enabled)
         if (party.inParty) {
