@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFApplewatch
 import com.composables.sfsymbols.monochrome.SFArchivebox
+import com.composables.sfsymbols.monochrome.SFArrowDown
 import com.composables.sfsymbols.monochrome.SFArrowDownCircle
 import com.composables.sfsymbols.monochrome.SFArrowDownDocument
 import com.composables.sfsymbols.monochrome.SFArrowRightCircle
@@ -165,6 +166,9 @@ object SfIcons {
     val DeleteSweep: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTrash) }
     val Dns: ImageVector by lazy { bold(SfSymbols.Monochrome.SFServerRack) }
     val Download: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDownCircle) }
+
+    /** The arrow of [Download] on its own, for a button that is already a circle. */
+    val ArrowDown: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDown) }
     val DragHandle: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLine3Horizontal) }
     val Draw: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPencilTip) }
     val ErrorOutline: ImageVector by lazy { bold(SfSymbols.Monochrome.SFExclamationmarkCircle) }

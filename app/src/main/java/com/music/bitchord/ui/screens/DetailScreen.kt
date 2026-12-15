@@ -130,6 +130,8 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.transformations
 import androidx.compose.runtime.mutableIntStateOf
+import com.music.bitchord.download.Downloads
+import com.music.bitchord.download.ListDownload
 import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -362,6 +364,14 @@ fun DetailScreen(
     onToggleDevice: (() -> Unit)? = null,
     savedOnDevice: Boolean = false,
     savingOnDevice: Boolean = false,
+    /**
+     * A library list's download of itself: [onDownloadList] fetches what is not on the device, [onStopDownload] calls off
+     * what is queued or running (the songs already saved stay), [onDeleteListDownload] asks to delete every download of
+     * the list. Null on every page that is not a list of the library, which keeps the buttons it has.
+     */
+    onDownloadList: ((List<Song>) -> Unit)? = null,
+    onStopDownload: ((List<String>) -> Unit)? = null,
+    onDeleteListDownload: ((List<Song>) -> Unit)? = null,
     /**
      * Subscribes to this artist's channel, or unsubscribes —
      * [DetailPage.subscription] says which way round. The artist page's answer
@@ -670,6 +680,9 @@ fun DetailScreen(
                         savedOnDevice = savedOnDevice,
                         savingOnDevice = savingOnDevice,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                        onDownloadList = onDownloadList,
+                        onStopDownload = onStopDownload,
+                        onDeleteListDownload = onDeleteListDownload,
                         onMixFrame = { mixFrame = it },
                     )
                 }
@@ -998,6 +1011,9 @@ private fun ReleaseHeader(
     savingOnDevice: Boolean,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
+    onDownloadList: ((List<Song>) -> Unit)? = null,
+    onStopDownload: ((List<String>) -> Unit)? = null,
+    onDeleteListDownload: ((List<Song>) -> Unit)? = null,
     /** A list made each day hands up a small copy of its cover as it plays: what the page is tinted by. */
     onMixFrame: (ImageBitmap) -> Unit = {},
 ) {
@@ -1244,6 +1260,33 @@ private fun ReleaseHeader(
                 horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (onDownloadList != null && page.browseId.startsWith("local:")) {
+                    // A list of the library: the three buttons a list outside it has, with Download where Add was — it
+                    // is already added.
+                    CircleIconButton(
+                        icon = BitChordIcons.Shuffle,
+                        contentDescription = stringResource(R.string.shuffle),
+                        onClick = onShuffle,
+                        haptic = Haptic.Resume,
+                        size = RELEASE_SIDE_BUTTON,
+                    )
+                    ActionPill(
+                        icon = BitChordIcons.Play,
+                        label = stringResource(R.string.play),
+                        onClick = onPlay,
+                        filled = true,
+                        size = RELEASE_SIDE_BUTTON,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ListDownloadButton(
+                        songs = songs,
+                        onDownload = { onDownloadList(songs) },
+                        onStop = { ids -> onStopDownload?.invoke(ids) },
+                        onDelete = { onDeleteListDownload?.invoke(songs) },
+                        size = RELEASE_SIDE_BUTTON,
+                    )
+                    return@Row
+                }
                 if (page.browseId.startsWith("local:")) {
                     // Already on this device — a folder, a download, a local
                     // playlist — so there is no library to add it to, and a
@@ -2099,6 +2142,97 @@ private fun PlayCircle(
             }
             .semantics { contentDescription = description },
     )
+}
+
+/**
+ * The library list's Download, in the circle Add has on a list outside the library.
+ *
+ * Idle it is the arrow; while songs are queued or running the arrow gives way to a ring that fills with the list's real
+ * progress, and a tap calls the rest off, keeping what already came; once every song is on the device it is a tick,
+ * and a tap asks to delete them all (the caller's dialog).
+ */
+@Composable
+private fun ListDownloadButton(
+    songs: List<Song>,
+    onDownload: () -> Unit,
+    onStop: (List<String>) -> Unit,
+    onDelete: () -> Unit,
+    size: Dp,
+) {
+    val saved by Downloads.saved.collectAsStateWithLifecycle()
+    val active by Downloads.active.collectAsStateWithLifecycle()
+    val state = remember(songs, saved, active) {
+        ListDownload.of(songs, saved, active) { dev.auden.library.links.LocalLinks.has(it) }
+    }
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = state.progress,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 300f),
+        label = "list download progress",
+    )
+    val haptics = rememberHaptics()
+    val running = state.phase == ListDownload.Phase.RUNNING
+    val done = state.phase == ListDownload.Phase.DONE
+    val enabled = state.phase != ListDownload.Phase.NONE
+    val description = stringResource(
+        when {
+            running -> R.string.downloading
+            done -> R.string.downloaded
+            else -> R.string.download_all
+        },
+    )
+    Box(
+        modifier = Modifier
+            .size(size)
+            .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+            .liquidGlassRim(CircleShape)
+            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+            .clickable(enabled = enabled) {
+                when {
+                    running -> {
+                        haptics.play(Haptic.ToggleOff)
+                        onStop(state.inFlight)
+                    }
+                    done -> {
+                        haptics.play(Haptic.Tap)
+                        onDelete()
+                    }
+                    else -> {
+                        haptics.play(Haptic.ToggleOn)
+                        onDownload()
+                    }
+                }
+            }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (running) {
+            // Queued, nothing begun yet: the ring turns on its own until there is a fraction to show.
+            if (progress <= 0.005f) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(size * 0.44f),
+                )
+            } else {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                    modifier = Modifier.size(size * 0.44f),
+                )
+            }
+        } else {
+            Icon(
+                imageVector = if (done) BitChordIcons.Check else com.music.bitchord.ui.icons.SfIcons.ArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(size * 0.44f),
+            )
+        }
+    }
 }
 
 /**

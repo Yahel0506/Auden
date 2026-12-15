@@ -1497,7 +1497,14 @@ private fun BitChordApp(
         val copied = id?.let { dev.auden.library.LocalPlaylists.get(it)?.sourceId }
         (copied?.takeIf { source -> savedCollections.keys.any { it.removePrefix("VL") == source } }
             ?.let { source -> savedCollections.keys.first { it.removePrefix("VL") == source } })
+            // A library list downloaded from its own page is recorded under its own id.
+            ?: id?.takeIf { it in savedCollections }
             ?: id?.let { Downloads.recordIdOf(it) ?: it }?.takeIf { it in savedCollections }
+    }
+    // A list that is the library's own: a playlist or album copy, a device playlist, or a release downloaded whole.
+    val isLibraryList: (String) -> Boolean = { id ->
+        dev.auden.library.LocalPlaylists.get(id) != null || OfflinePlaylists.isOfflinePlaylist(id) ||
+            Downloads.recordIdOf(id) != null
     }
     LaunchedEffect(savedDownloads, savedCollections, topDetail?.browseId, localPlaylists) {
         val openPage = topDetail ?: return@LaunchedEffect
@@ -2958,12 +2965,20 @@ private fun BitChordApp(
         // only when the whole batch was refused, since then there will be
         // nothing on disk for it to group.
         if (from != null && !blocked) {
-            Downloads.rememberCollection(from, requested)
+            // Downloading a whole album or playlist keeps it: it is added to the library as the Add button would, so
+            // it is there, dated, once the files are. A list that is already the library's (its own id is `local:`)
+            // or already has its copy is left alone.
+            if (!from.id.startsWith("local:") && viewModel.deviceCopyOf(from.id) == null) {
+                viewModel.saveToDevice(from.id, from.title, from.thumbnailUrl)
+            }
+            // A device playlist is a list of the library already and answers for its own downloads off its songs: a
+            // record of it as a downloaded release would show it twice, there and in the library's sections.
+            if (!from.id.startsWith(OfflinePlaylists.PREFIX)) Downloads.rememberCollection(from, requested)
             // A collection cover is not part of any audio file. Cache the
             // header image separately so its Downloads card still has artwork
             // with no connection, then atomically replace the remote URL in
             // the persisted collection record.
-            if (!from.thumbnailUrl.isNullOrBlank()) {
+            if (!from.thumbnailUrl.isNullOrBlank() && !from.id.startsWith(OfflinePlaylists.PREFIX)) {
                 scope.launch(Dispatchers.IO) {
                     MediaTagger.cacheArtwork(context.applicationContext, from.thumbnailUrl)
                         ?.let { Downloads.rememberCollectionArtwork(from.id, it) }
@@ -4180,6 +4195,38 @@ private fun BitChordApp(
                                 },
                                 savedOnDevice = localPlaylists.any { it.sourceId == page.browseId.removePrefix("VL") },
                                 savingOnDevice = page.browseId.removePrefix("VL") in savingToDevice,
+                                // A list of the library downloads itself from its own page: Download takes the place Add has
+                                // on a list that is not in it yet.
+                                onDownloadList = if (isLibraryList(page.browseId)) {
+                                    { songs ->
+                                        startDownload(
+                                            songs,
+                                            DownloadTarget(
+                                                id = page.browseId,
+                                                title = page.title,
+                                                subtitle = page.subtitle,
+                                                thumbnailUrl = page.thumbnailUrl,
+                                                playlist = page.type != BrowseType.ALBUM,
+                                            ),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                onStopDownload = { ids -> ids.forEach(Downloads::cancel) },
+                                onDeleteListDownload = { songs ->
+                                    deleteRequest = DeleteRequest(
+                                        title = context.getString(R.string.delete_download_question, page.title),
+                                        message = context.getString(R.string.delete_download_warning),
+                                    ) {
+                                        scope.launch {
+                                            val saved = Downloads.saved.value
+                                            songs.distinctBy { it.videoId }.filter { it.videoId in saved }
+                                                .forEach { Downloads.delete(context, it.videoId) }
+                                            Downloads.forgetCollection(page.browseId)
+                                        }
+                                    }
+                                },
                                 // The artist page's star follows the artist in Auden's own library: it needs no account.
                                 // Where an account's channel subscription is on offer too it is kept in step, never the
                                 // other way round — the star shows what Auden holds.
