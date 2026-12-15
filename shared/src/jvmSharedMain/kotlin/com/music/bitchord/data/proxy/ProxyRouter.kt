@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Authenticator
 import okhttp3.ConnectionPool
 import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Request
 import java.io.IOException
@@ -208,20 +209,46 @@ object ProxyRouter {
         }
     }
 
-    /** The host part of [url], lowercased, or null when it has none. */
+    /**
+     * The host part of [url], lowercased, or null when it has none.
+     *
+     * Read the way OkHttp reads it, so a URL OkHttp will connect to (an
+     * underscore in the host, say) is routed by the same host, not dropped
+     * because [URI] cannot parse one out of it.
+     */
     fun hostOf(url: String): String? {
-        val parsed = runCatching { URI(url.trim()) }.getOrNull() ?: return null
-        val host = parsed.host ?: return null
+        val host = url.trim().toHttpUrlOrNull()?.host ?: return null
         if (host.isBlank()) return null
         return normalizeProxyHost(host).lowercase()
     }
 
-    /** The proxy to use for [uri]. Public for tests and for [ProxyTester]. */
+    /**
+     * The host [uri] will be connected to, or null when it cannot be told.
+     *
+     * [URI] leaves the host null for an authority it reads as registry-based,
+     * which OkHttp still connects to, so the authority is read again as OkHttp
+     * would before giving up.
+     */
+    private fun hostOfUri(uri: URI): String? {
+        val host = uri.host
+            ?: uri.rawAuthority?.let { "${uri.scheme}://$it/".toHttpUrlOrNull()?.host }
+            ?: return null
+        if (host.isBlank()) return null
+        return normalizeProxyHost(host).lowercase()
+    }
+
+    /**
+     * The proxy to use for [uri]. Public for tests and for [ProxyTester].
+     *
+     * When the host cannot be determined, nothing host-specific can match, so
+     * the global setting decides: with a proxy enabled the request goes through
+     * it (or fails), never direct.
+     */
     fun proxyFor(uri: URI): Proxy {
         if (uri.scheme != "http" && uri.scheme != "https") return Proxy.NO_PROXY
-        val host = uri.host?.let { normalizeProxyHost(it).lowercase() } ?: return Proxy.NO_PROXY
+        val host = hostOfUri(uri)
         val route = scopedSource.get()?.let { sourceId -> synchronized(lock) { bySource[sourceId] } }
-            ?: synchronized(lock) { byHost[host] }
+            ?: host?.let { synchronized(lock) { byHost[it] } }
             ?: return global.proxyOrThrow()
         return when (route.mode) {
             ProxyMode.DIRECT -> Proxy.NO_PROXY

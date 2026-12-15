@@ -185,6 +185,30 @@ class ProxyRouterTest {
     }
 
     @Test
+    fun `a host java net URI cannot parse still follows its source route`() {
+        // OkHttp connects to an underscore host; URI reads the authority as
+        // registry-based and returns a null host for it.
+        val uri = URI("https://my_cdn.example/audio")
+        assertNull(uri.host)
+        assertEquals("my_cdn.example", ProxyRouter.hostOf("https://my_cdn.example/audio"))
+        ProxyRouter.setSourceRoutes(listOf(SourceRoute("tidal", "my_cdn.example", ProxyMode.CUSTOM, custom)))
+        assertProxy(ProxyRouter.proxyFor(uri), custom)
+    }
+
+    @Test
+    fun `a request with no determinable host never goes direct while a proxy applies`() {
+        val hostless = URI("https:///audio")
+        assertNull(hostless.host)
+        // No proxy applies: nothing to fail closed for.
+        assertDirect(ProxyRouter.proxyFor(hostless))
+        ProxyRouter.setGlobal(global)
+        assertProxy(ProxyRouter.proxyFor(hostless), global)
+        // A broken global proxy fails the request rather than going direct.
+        ProxyRouter.setGlobal(global.copy(host = ""))
+        assertFailsWith<ProxyConfigurationException> { ProxyRouter.proxyFor(hostless) }
+    }
+
+    @Test
     fun `replacing the same routes reports no change`() {
         val routes = listOf(SourceRoute("a", "a.example", ProxyMode.DIRECT, ProxyConfig()))
         assertTrue(ProxyRouter.setSourceRoutes(routes))
