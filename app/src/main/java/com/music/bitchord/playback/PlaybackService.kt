@@ -4977,7 +4977,10 @@ class PlaybackService : MediaLibraryService() {
         val uri = item.localConfiguration?.uri
         val alreadyPending = QualityUpgrade.isPending(mediaId)
         val shelved = QualityUpgrade.shelvedFor(mediaId)
-        if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return
+        if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) {
+            swapInPremiumOpus(mediaId, uri)
+            return
+        }
         if (upgradeJob?.isActive == true) {
             // Already hunting for this track. One left over from a track the
             // queue has moved past is a different matter: it can only come
@@ -5063,6 +5066,36 @@ class PlaybackService : MediaLibraryService() {
                 // put the badge out as surely as a completed one.
                 NerdStats.onLosslessRaceEnd(mediaId)
             }
+        }
+    }
+
+    /**
+     * Swaps YouTube Premium's Opus in under the playing track once its ask answers, for a track that started on
+     * the ordinary Opus because that ask was slow — see [StreamResolver.premiumUpgradeFor].
+     *
+     * The same swap a source's upgrade makes, audition and all ([swapIn]), and only where no source upgrade is
+     * going to run: a lossless or 320kbps copy from a source is the better answer, and one swap per track is
+     * plenty. Shares [upgradeJob] with that path, so a skip cancels it the same way.
+     */
+    private fun swapInPremiumOpus(mediaId: String, uri: Uri?) {
+        if (!StreamResolver.owesPremium(mediaId)) return
+        // Already swapped (or reverted by hand): this is not the ordinary stream any more.
+        if (uri == null || uri.getQueryParameter(QualityUpgrade.MARKER) != null) return
+        if (upgradeJob?.isActive == true) {
+            if (upgradeFor == mediaId) return
+            cancelStaleUpgradeJob()
+        }
+        upgradeFor = mediaId
+        upgradeJob = scope.launch(TrackLog.about(mediaId)) {
+            val premium = withContext(Dispatchers.IO) { StreamResolver.premiumUpgradeFor(mediaId) } ?: return@launch
+            swapIn(
+                mediaId,
+                SourceStream(
+                    url = premium.url,
+                    format = StreamFormat(codec = "opus", kbps = premium.kbps),
+                    headers = StreamResolver.mediaHeadersFor(premium.url),
+                ),
+            )
         }
     }
 

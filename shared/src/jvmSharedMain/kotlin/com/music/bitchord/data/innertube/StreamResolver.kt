@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -375,6 +376,9 @@ object StreamResolver {
      */
     fun onSessionChanged() {
         InnerTubeXResolver.onSessionChanged()
+        premium.reset()
+        premiumOwed.values.forEach { it.cancel() }
+        premiumOwed.clear()
         unplayable.clear()
         UploadedTracks.clear()
     }
@@ -520,7 +524,7 @@ object StreamResolver {
         val skip = mutableSetOf<String>()
         repeat(INNERTUBEX_ATTEMPTS) { attempt ->
             val found = try {
-                InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premiumAudio())
+                extractRacingPremium(videoId, maxKbps, skip, requireM4a, uploaded)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -549,11 +553,126 @@ object StreamResolver {
         return null
     }
 
+    private val premium = PremiumAudioGate()
+
+    /**
+     * Premium asks still running for tracks that started on the ordinary Opus, by video id: the upgrade the player
+     * swaps in under the music once one answers — see [premiumUpgradeFor].
+     */
+    private val premiumOwed = ConcurrentHashMap<String, Deferred<InnerTubeXResolver.Extracted?>>()
+
+    /**
+     * One InnerTubeX ask for playback: the ordinary one, with Premium's Opus asked for **alongside it** when the
+     * listener wants it and [premium] allows it, never ahead of it.
+     *
+     * Premium's rung needs the signed-in clients and their URLs deciphered by YouTube's player JavaScript, and when
+     * the solver cannot handle the current player every one of those asks fails slowly — a minute of "Upgrading
+     * quality" before a note played, measured in the report this was written for, while the ordinary ask had the
+     * track in a couple of seconds. So the track never waits on it:
+     *
+     *  - Premium answering with the ordinary one, or within [PremiumAudioGate.GRACE_MS] of it, plays from the first
+     *    note — no seam, as before.
+     *  - Otherwise the ordinary stream plays and the Premium ask runs on; when it answers, the player proves it and
+     *    swaps it in mid-song, as an upgrade from a source is (see [premiumUpgradeFor]).
+     *  - A Premium ask that fails, or comes back without Premium's rung (an account that is not Premium), stands
+     *    Premium down for a while, so later tracks do not pay for a second ask that cannot help. See [PremiumAudioGate].
+     *
+     * Only the first, plain ask of a track races: a retry ([skip] not empty), an MP4 ask and an upload ask are asked
+     * as they always were.
+     */
+    private suspend fun extractRacingPremium(
+        videoId: String,
+        maxKbps: Int,
+        skip: Set<String>,
+        requireM4a: Boolean,
+        uploaded: Boolean,
+    ): InnerTubeXResolver.Extracted? {
+        val wanted = premium.allows(premiumAudio())
+        if (!wanted || uploaded || requireM4a || skip.isNotEmpty() || maxKbps < PREMIUM_OPUS_KBPS) {
+            return InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premium = wanted && uploaded)
+        }
+        val premiumAsk = resolverScope.async(TrackLog.about(videoId)) { askForPremium(videoId, maxKbps) }
+        val ordinary = runCatching { InnerTubeXResolver.extract(videoId, maxKbps, skip, premium = false) }
+            .onFailure { if (it is CancellationException) premiumAsk.cancel() }
+            .onFailure { if (it is CancellationException) throw it }
+        // The ordinary ask came back empty: the Premium one is all that is left to wait for.
+        val grace = if (ordinary.getOrNull() == null) PremiumAudioGate.FALLBACK_MS else PremiumAudioGate.GRACE_MS
+        val early = withTimeoutOrNull(grace) { premiumAsk.await() }
+        if (early != null) return early
+        val plain = ordinary.getOrThrow() ?: run {
+            premiumAsk.cancel()
+            return null
+        }
+        if (premiumAsk.isActive) {
+            if (premiumOwed.size >= MAX_REMEMBERED) premiumOwed.clear()
+            premiumOwed[videoId] = premiumAsk
+            TrackLog.d(TAG, "starting $videoId on ${plain.kbps}kbps; still asking for Premium's Opus to swap in")
+        }
+        return plain
+    }
+
+    /**
+     * The Premium ask itself: Premium's rung, or null. Its verdict is recorded in [premium] here rather than by
+     * whoever awaits it, because it is often awaited by nobody — the track it was for has already started.
+     */
+    private suspend fun askForPremium(videoId: String, maxKbps: Int): InnerTubeXResolver.Extracted? {
+        val start = MonotonicClock.nowMs()
+        val found = try {
+            InnerTubeXResolver.extract(videoId, maxKbps, premium = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            premium.standDown()
+            TrackLog.w(
+                TAG,
+                "Premium Opus ask for $videoId failed after ${MonotonicClock.nowMs() - start}ms " +
+                    "(${e.javaClass.simpleName}: ${e.message}); not asking for it for " +
+                    "${PremiumAudioGate.STAND_DOWN_MS / 60_000} minutes",
+            )
+            return null
+        }
+        if (found == null || found.kbps < PREMIUM_OPUS_FLOOR_KBPS) {
+            premium.standDown()
+            TrackLog.w(
+                TAG,
+                "Premium Opus ask for $videoId came back with ${found?.let { "${it.kbps}kbps" } ?: "nothing"} " +
+                    "after ${MonotonicClock.nowMs() - start}ms; not asking for it for " +
+                    "${PremiumAudioGate.STAND_DOWN_MS / 60_000} minutes",
+            )
+            return null
+        }
+        premium.reset()
+        TrackLog.d(TAG, "Premium Opus for $videoId at ${found.kbps}kbps in ${MonotonicClock.nowMs() - start}ms")
+        return found
+    }
+
+    /** Whether [videoId] started on the ordinary Opus while its Premium ask is still out — see [premiumUpgradeFor]. */
+    fun owesPremium(videoId: String): Boolean = premiumOwed.containsKey(videoId)
+
+    /**
+     * Premium's Opus for a track already playing the ordinary one, once its Premium ask answers — proved by a
+     * probe, as everything handed to the player is — or null if it did not. Taken, not read: asked once per track.
+     */
+    suspend fun premiumUpgradeFor(videoId: String): Stream? {
+        val ask = premiumOwed[videoId] ?: return null
+        val found = try {
+            ask.await()
+        } finally {
+            premiumOwed.remove(videoId, ask)
+        } ?: return null
+        val verdict = withContext(Dispatchers.IO) { probe(found.url) }
+        if (verdict != Probe.OK) {
+            TrackLog.w(TAG, "Premium Opus for $videoId minted an unusable URL: $verdict; keeping the ordinary one")
+            return null
+        }
+        return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
+    }
+
     /** One ask for [videoId] as the user's own upload; a hit is remembered in [UploadedTracks]. */
     private suspend fun askAsUpload(videoId: String, maxKbps: Int, requireM4a: Boolean): Stream? {
         TrackLog.d(TAG, "first stream for $videoId was refused; asking as an upload")
         val found = try {
-            InnerTubeXResolver.extract(videoId, maxKbps, emptySet(), requireM4a, uploaded = true, premium = premiumAudio())
+            InnerTubeXResolver.extract(videoId, maxKbps, emptySet(), requireM4a, uploaded = true, premium = premium.allows(premiumAudio()))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -601,6 +720,12 @@ object StreamResolver {
         InnerTubeXResolver.headersFor(url) ?: PlayerClient.forStreamUrl(url).mediaHeaders()
 
     private const val INNERTUBEX_ATTEMPTS = 3
+
+    /** Below this a playback ceiling could not keep Premium's ~256kbps rung, so it is not asked for. */
+    private const val PREMIUM_OPUS_KBPS = 256
+
+    /** What counts as Premium's rung having come back: itag 774 sits near 256kbps, the ordinary 251 near 160. */
+    private const val PREMIUM_OPUS_FLOOR_KBPS = 200
 
     /** Logs how long [block] took, whatever it returns — a timing probe, not a control flow change. */
     private suspend inline fun <T> timed(label: String, block: suspend () -> T): T {
