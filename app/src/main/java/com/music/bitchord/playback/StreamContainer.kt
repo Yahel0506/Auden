@@ -79,6 +79,11 @@ object StreamContainer {
         return "$base$separator$REOPEN_PARAMETER=$transport$fragment"
     }
 
+    internal fun hasManifestReopenMarker(uri: String): Boolean =
+        uri.substringBefore('#').substringAfter('?', "").split('&').any { parameter ->
+            parameter == "$REOPEN_PARAMETER=dash" || parameter == "$REOPEN_PARAMETER=hls"
+        }
+
     /**
      * The mime type Media3 needs to be told for [url], or null when it points
      * at ordinary audio and needs no telling.

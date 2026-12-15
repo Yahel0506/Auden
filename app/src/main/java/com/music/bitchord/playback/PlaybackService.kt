@@ -1929,7 +1929,7 @@ class PlaybackService : MediaLibraryService() {
         // well would not override that — OkHttpDataSource *appends* the
         // factory's agent after the request's, and the fetch would go out
         // carrying two contradictory User-Agent headers.
-        val resolvingFactory = ResolvingDataSource.Factory(
+        fun resolvingFactory(reopenManifests: Boolean) = ResolvingDataSource.Factory(
             // Innermost, so it chunks the real googlevideo URL the resolver
             // above has already substituted in — see [ChunkedDataSource] for
             // why an open-ended read of one is worth avoiding.
@@ -1943,11 +1943,24 @@ class PlaybackService : MediaLibraryService() {
             // track's bytes it is fetching; this is the seam where both are in
             // hand. See [StreamContainer].
             streamResolver.resolveDataSpec(dataSpec).also { resolved ->
-                mediaIdIn(dataSpec.uri)?.let { StreamContainer.served(it, resolved.uri.toString()) }
+                val resolvedUrl = resolved.uri.toString()
+                mediaIdIn(dataSpec.uri)?.let { mediaId ->
+                    StreamContainer.served(mediaId, resolvedUrl)
+                    if (reopenManifests && DirectSourceGate.isActive() &&
+                        dataSpec.uri.scheme == "bitchord" && dataSpec.uri.authority == "watch" &&
+                        QualityUpgrade.cacheTag(dataSpec.uri) == null &&
+                        !StreamContainer.hasManifestReopenMarker(dataSpec.uri.toString()) &&
+                        StreamContainer.isManifest(resolvedUrl)
+                    ) {
+                        // Media3 has selected its source already. Rebuild with
+                        // the manifest MIME before opening the manifest bytes.
+                        throw ManifestSourceRequired()
+                    }
+                }
                 // The same seam tells the cache whose file it is writing, which
                 // decides whether the entry outlives the track — see
                 // [AudioCache.Origin].
-                AudioCache.recordServed(dataSpec, resolved.uri.toString())
+                AudioCache.recordServed(dataSpec, resolvedUrl)
             }
         }
         // Read-ahead resolves streams through the same chain the player does.
@@ -1955,13 +1968,16 @@ class PlaybackService : MediaLibraryService() {
         // cache and seek like HTTP); everything else flows as before, and the
         // YouTube resolver never sees a scheme it cannot answer.
         val defaultDataSourceFactory = SmbDataSource.RoutingFactory(
-            DefaultDataSource.Factory(this, resolvingFactory),
+            DefaultDataSource.Factory(this, resolvingFactory(reopenManifests = false)),
         )
         AudioCache.setUpstream(defaultDataSourceFactory)
+        val playbackDataSourceFactory = SmbDataSource.RoutingFactory(
+            DefaultDataSource.Factory(this, resolvingFactory(reopenManifests = true)),
+        )
         // DsdExtractorsFactory: the stock extractors plus DSF/DFF, which Media3
         // cannot open at all. A DSD file leaves the extractor as float PCM.
         mediaSourceFactory = DefaultMediaSourceFactory(
-            MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(defaultDataSourceFactory)),
+            MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(playbackDataSourceFactory)),
             DsdExtractorsFactory(),
         )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
@@ -4441,7 +4457,7 @@ class PlaybackService : MediaLibraryService() {
             var cause = error
             var depth = 0
             while (cause != null && depth++ < CAUSE_DEPTH) {
-                if (cause is StreamResolver.PermanentlyUnplayableException) return true
+                if (cause is StreamResolver.PermanentlyUnplayableException || cause is ManifestSourceRequired) return true
                 cause = cause.cause?.takeIf { it !== cause }
             }
             return false
@@ -4452,6 +4468,9 @@ class PlaybackService : MediaLibraryService() {
             const val CAUSE_DEPTH = 8
         }
     }
+
+    /** The progressive source was already chosen when a manifest URL was resolved. */
+    private class ManifestSourceRequired : java.io.IOException()
 
     /** Counts every byte a player reads, cache or network, progressive or DASH. */
     private class CountingBandwidthMeter(private val delegate: BandwidthMeter) : BandwidthMeter by delegate {
@@ -4543,6 +4562,11 @@ class PlaybackService : MediaLibraryService() {
         // budget below: this is not an attempt spent, it is a different source.
         if (error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND &&
             restreamMissingLocalFile(player, item, uri, position)
+        ) {
+            return
+        }
+        if (causeIsManifestSourceRequired(error) &&
+            replayAsManifest(player, item, uri, position, beforeRead = true)
         ) {
             return
         }
@@ -4882,6 +4906,7 @@ class PlaybackService : MediaLibraryService() {
         item: MediaItem,
         uri: Uri?,
         position: Long,
+        beforeRead: Boolean = false,
     ): Boolean {
         val mediaId = item.mediaId
         // Already declared, and still unreadable: this is a real failure and
@@ -4892,11 +4917,15 @@ class PlaybackService : MediaLibraryService() {
         val reopenedUri = StreamContainer.markedForManifestReopen(playbackUri.toString(), mime)
         if (reopenedUri == playbackUri.toString()) return false
 
-        TrackLog.w(
-            "BitChord",
-            "$mediaId was served a manifest through a progressive source; reopening it as $mime",
-            about = mediaId,
-        )
+        if (beforeRead) {
+            TrackLog.d("BitChord", "opening $mediaId as $mime before reading media", about = mediaId)
+        } else {
+            TrackLog.w(
+                "BitChord",
+                "$mediaId was served a manifest through a progressive source; reopening it as $mime",
+                about = mediaId,
+            )
+        }
         // Not claimed as [retryingMediaId], on the same reasoning as
         // [restreamMissingLocalFile]: that flag stops a retry against the same
         // stream refilling its own budget, and this is the first attempt this
@@ -4922,6 +4951,16 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         return true
+    }
+
+    private fun causeIsManifestSourceRequired(error: Throwable): Boolean {
+        var cause: Throwable? = error
+        repeat(8) {
+            if (cause is ManifestSourceRequired) return true
+            val next = cause?.cause?.takeIf { it !== cause } ?: return false
+            cause = next
+        }
+        return false
     }
 
     /**
@@ -5746,7 +5785,11 @@ class PlaybackService : MediaLibraryService() {
             // it — the one read nothing can start without. Ahead of the audition
             // rather than beside it, since Media3 locks a cache entry to a
             // single writer.
-            AudioCache.warmRange(Uri.parse(upgradedUri), 0, UPGRADE_HEADER_BYTES)
+            // Manifests fetch their own index and segments; byte-zero warming
+            // would cache the index where the progressive header belongs.
+            if (StreamContainer.manifestMimeOf(stream.url) == null) {
+                AudioCache.warmRange(Uri.parse(upgradedUri), 0, UPGRADE_HEADER_BYTES)
+            }
         }
         val audition = withContext(Dispatchers.Main) {
             buildAuditionPlayer(meter).apply {

@@ -2,7 +2,9 @@ package com.music.bitchord
 
 import com.music.bitchord.playback.StreamContainer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StreamContainerTest {
@@ -41,5 +43,12 @@ class StreamContainerTest {
             original,
             StreamContainer.markedForManifestReopen(original, "audio/flac"),
         )
+    }
+
+    @Test
+    fun `manifest reopen marker is recognized without changing cache identity`() {
+        assertTrue(StreamContainer.hasManifestReopenMarker("bitchord://watch?v=track&manifest_reopen=dash"))
+        assertTrue(StreamContainer.hasManifestReopenMarker("bitchord://watch?v=track&manifest_reopen=hls#part"))
+        assertFalse(StreamContainer.hasManifestReopenMarker("bitchord://watch?v=track&manifest_reopen=flac"))
     }
 }
