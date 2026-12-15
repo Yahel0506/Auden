@@ -2634,4 +2634,6 @@
     <string name="source_proxy_summary_custom">%1$s – %2$s:%3$s</string>
     <string name="source_proxy_edit">Proxyinställningar</string>
     <string name="source_proxy_test">Testa proxyn för den här källan</string>
+    <string name="auto_party_leave_confirm">Tryck igen för att lämna</string>
+    <string name="auto_party_ended">Festen är slut</string>
 </resources>
