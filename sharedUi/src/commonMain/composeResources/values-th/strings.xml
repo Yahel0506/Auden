@@ -312,6 +312,9 @@
     <string name="library_other_empty">ลงชื่อเข้าใช้เพื่อดูศิลปิน อัลบั้ม และพอดแคสต์ที่นี่</string>
     <string name="library_my_lists">เพลย์ลิสต์ของฉัน</string>
     <string name="library_recents">ล่าสุด</string>
+    <string name="library_recently_added">เพิ่มล่าสุด</string>
+    <string name="library_recently_played">เล่นล่าสุด</string>
+    <string name="library_my_playlists">เพลย์ลิสต์ของฉัน</string>
     <string name="top_pick_in_loop">วนฟัง</string>
     <string name="top_pick_in_loop_sub">เพลงที่คุณฟังซ้ำไม่หยุด</string>
     <string name="top_pick_genre_mix">มิกซ์ %1$s</string>

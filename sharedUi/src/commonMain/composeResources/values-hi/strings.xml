@@ -310,6 +310,9 @@
     <string name="library_other_empty">अपने कलाकार, एल्बम और पॉडकास्ट यहाँ देखने के लिए साइन इन करें।</string>
     <string name="library_my_lists">मेरी सूचियाँ</string>
     <string name="library_recents">हाल ही में</string>
+    <string name="library_recently_added">हाल ही में जोड़े गए</string>
+    <string name="library_recently_played">हाल ही में चलाए गए</string>
+    <string name="library_my_playlists">मेरी प्लेलिस्ट</string>
     <string name="library_search">खोजें</string>
     <string name="top_pick_in_loop">बार-बार सुनें</string>
     <string name="top_pick_in_loop_sub">वे गीत जिन्हें सुनना आप बंद नहीं कर पाते</string>

@@ -310,6 +310,9 @@
     <string name="library_other_empty">Melde dich an, um deine Interpreten, Alben und Podcasts hier zu sehen.</string>
     <string name="library_my_lists">Meine Playlists</string>
     <string name="library_recents">Zuletzt</string>
+    <string name="library_recently_added">Zuletzt hinzugefügt</string>
+    <string name="library_recently_played">Zuletzt gespielt</string>
+    <string name="library_my_playlists">Meine Playlists</string>
     <string name="library_search">Suchen</string>
     <string name="top_pick_in_loop">In Dauerschleife</string>
     <string name="top_pick_in_loop_sub">Die Songs, von denen du nicht genug bekommst</string>

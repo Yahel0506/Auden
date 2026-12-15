@@ -231,6 +231,9 @@
     <string name="library_other_empty">Inicia sesión para ver aquí tus artistas, álbumes y podcasts.</string>
     <string name="library_my_lists">Mis playlists</string>
     <string name="library_recents">Recientes</string>
+    <string name="library_recently_added">Añadidos recientemente</string>
+    <string name="library_recently_played">Reproducidos recientemente</string>
+    <string name="library_my_playlists">Mis playlists</string>
     <string name="library_search">Buscar</string>
     <string name="top_pick_in_loop">En loop</string>
     <string name="top_pick_in_loop_sub">Las que no puedes dejar de poner</string>

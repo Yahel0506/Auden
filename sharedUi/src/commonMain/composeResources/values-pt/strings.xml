@@ -310,6 +310,9 @@
     <string name="library_other_empty">Entre para ver seus artistas, álbuns e podcasts aqui.</string>
     <string name="library_my_lists">Minhas listas</string>
     <string name="library_recents">Recentes</string>
+    <string name="library_recently_added">Adicionados recentemente</string>
+    <string name="library_recently_played">Tocados recentemente</string>
+    <string name="library_my_playlists">Minhas playlists</string>
     <string name="library_search">Pesquisar</string>
     <string name="top_pick_in_loop">Em repetição</string>
     <string name="top_pick_in_loop_sub">Aquelas que você não para de ouvir</string>

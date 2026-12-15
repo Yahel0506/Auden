@@ -41,4 +41,36 @@ object LibraryOrder {
         // Stable: undated plays keep the order the player gave them.
         return byId.values.sortedByDescending { it.addedAt }.take(limit)
     }
+
+    /**
+     * "Recently added": the [saved] lists and artists alone, newest first, by when each was saved. What has no date
+     * of its own (0) is left out, and so is a list that always stands first ([ALWAYS_FIRST]): neither says when it
+     * was added, which is the one thing this row is about.
+     */
+    fun recentlyAdded(saved: List<ShelfItem>, limit: Int): List<ShelfItem> =
+        saved.filter { it.addedAt in 1 until ALWAYS_FIRST }
+            .distinctBy { it.browseId ?: it.title }
+            .sortedByDescending { it.addedAt }
+            .take(limit)
+
+    /** "Recently played": the [played] sources alone, as the player keeps them, most recent first. */
+    fun recentlyPlayed(played: List<ShelfItem>, limit: Int): List<ShelfItem> =
+        played.distinctBy { it.browseId ?: it.videoId ?: it.title }.take(limit)
+
+    /**
+     * "My playlists": every one of the [playlists] (the Playlists section's), by when each was last played — the
+     * date among [played] — and those not played lately after them, newest first, as the section has them.
+     */
+    fun playlistsByPlay(playlists: List<ShelfItem>, played: List<ShelfItem>): List<ShelfItem> {
+        val lastPlayed = HashMap<String, Long>()
+        played.forEachIndexed { index, item ->
+            val id = item.browseId ?: return@forEachIndexed
+            // An undated play still counts as played, after every dated one, in the player's order.
+            lastPlayed.putIfAbsent(id, if (item.addedAt > 0) item.addedAt else played.size - index.toLong())
+        }
+        return playlists.distinctBy { it.browseId ?: it.title }.sortedWith(
+            compareByDescending<ShelfItem> { item -> item.browseId?.let(lastPlayed::get) ?: Long.MIN_VALUE }
+                .thenByDescending { it.addedAt },
+        )
+    }
 }

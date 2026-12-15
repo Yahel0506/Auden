@@ -310,6 +310,9 @@
     <string name="library_other_empty">Masuk untuk melihat artis, album, dan podcast Anda di sini.</string>
     <string name="library_my_lists">Daftar saya</string>
     <string name="library_recents">Baru diputar</string>
+    <string name="library_recently_added">Baru ditambahkan</string>
+    <string name="library_recently_played">Baru diputar</string>
+    <string name="library_my_playlists">Playlist saya</string>
     <string name="library_search">Cari</string>
     <string name="top_pick_in_loop">Diputar berulang</string>
     <string name="top_pick_in_loop_sub">Lagu yang terus ingin Anda dengarkan</string>

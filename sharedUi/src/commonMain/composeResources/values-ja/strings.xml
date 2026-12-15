@@ -310,6 +310,9 @@
     <string name="library_other_empty">ログインすると、ここにアーティスト、アルバム、ポッドキャストが表示されます。</string>
     <string name="library_my_lists">マイリスト</string>
     <string name="library_recents">最近再生した項目</string>
+    <string name="library_recently_added">最近追加した項目</string>
+    <string name="library_recently_played">最近再生した項目</string>
+    <string name="library_my_playlists">マイプレイリスト</string>
     <string name="library_search">検索</string>
     <string name="top_pick_in_loop">リピート中</string>
     <string name="top_pick_in_loop_sub">何度でも聴きたくなる曲</string>

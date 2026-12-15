@@ -59,4 +59,27 @@ class LibraryOrderTest {
         assertEquals(12, LibraryOrder.recents(emptyList(), saved, limit = 12).size)
         assertEquals("s20", LibraryOrder.recents(emptyList(), saved, limit = 12).first().browseId)
     }
+
+    @Test
+    fun recentlyAddedIsOnlyWhatWasSavedNewestFirst() {
+        val saved = listOf(item("old", 10), item("undated", 0), item("new", 30), item("favorites", LibraryOrder.ALWAYS_FIRST))
+        assertEquals(listOf("new", "old"), LibraryOrder.recentlyAdded(saved, limit = 12).map { it.browseId })
+        assertEquals(listOf("new"), LibraryOrder.recentlyAdded(saved, limit = 1).map { it.browseId })
+    }
+
+    @Test
+    fun recentlyPlayedKeepsThePlayersOrder() {
+        val played = listOf(item("b", 30), item("a", 0), item("b", 10))
+        assertEquals(listOf("b", "a"), LibraryOrder.recentlyPlayed(played, limit = 12).map { it.browseId })
+    }
+
+    @Test
+    fun myPlaylistsRunByLastPlayThenNewest() {
+        val playlists = listOf(item("never-old", 1), item("played-long-ago", 50), item("never-new", 40), item("played-now", 2))
+        val played = listOf(item("played-now", 1_000), item("album", 900), item("played-long-ago", 100))
+        assertEquals(
+            listOf("played-now", "played-long-ago", "never-new", "never-old"),
+            LibraryOrder.playlistsByPlay(playlists, played).map { it.browseId },
+        )
+    }
 }

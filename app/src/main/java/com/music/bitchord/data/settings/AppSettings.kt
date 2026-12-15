@@ -581,6 +581,9 @@ object AppSettings {
     /** The Library's folder rows that are ticked off, by id. */
     val libraryHiddenLinks = MutableStateFlow<Set<String>>(emptySet())
 
+    /** What the Library's grid under the sections shows; chosen from its title while the sections are edited. */
+    val libraryRecentsMode = MutableStateFlow(com.music.bitchord.ui.screens.LibraryRecentsMode.RECENTS)
+
     /** How strong the blur on unfocused lyrics is, in percent: 75 is the strength the table in PlayerLyrics was tuned at; the default is a little under it. */
     val lyricsBlurAmount = MutableStateFlow(DEFAULT_LYRICS_BLUR_AMOUNT)
 
@@ -1242,6 +1245,9 @@ object AppSettings {
         }.getOrDefault(emptyList())
         libraryLinkOrder.value = prefs.getString(KEY_LIBRARY_LINK_ORDER, null)?.split(",")?.filter { it.isNotBlank() }.orEmpty()
         libraryHiddenLinks.value = prefs.getString(KEY_LIBRARY_HIDDEN_LINKS, null)?.split(",")?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        libraryRecentsMode.value = com.music.bitchord.ui.screens.LibraryRecentsMode.entries
+            .firstOrNull { it.name == prefs.getString(KEY_LIBRARY_RECENTS_MODE, null) }
+            ?: com.music.bitchord.ui.screens.LibraryRecentsMode.RECENTS
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsBlurAmount.value = prefs.getInt(KEY_LYRICS_BLUR_AMOUNT, DEFAULT_LYRICS_BLUR_AMOUNT).coerceIn(0, 100)
         accentColor.value = com.music.bitchord.ui.components.AccentChoice.fromKey(prefs.getString(KEY_ACCENT_COLOR, null))
@@ -1892,6 +1898,11 @@ object AppSettings {
         val updated = libraryHiddenLinks.value.let { if (id in it) it - id else it + id }
         libraryHiddenLinks.value = updated
         prefs.edit().putString(KEY_LIBRARY_HIDDEN_LINKS, updated.joinToString(",")).apply()
+    }
+
+    fun setLibraryRecentsMode(mode: com.music.bitchord.ui.screens.LibraryRecentsMode) {
+        libraryRecentsMode.value = mode
+        prefs.edit().putString(KEY_LIBRARY_RECENTS_MODE, mode.name).apply()
     }
 
     fun setShowLibraryStats(value: Boolean) {
@@ -2798,9 +2809,11 @@ object AppSettings {
     private const val KEY_SHOW_DJ_TAB = "show_dj_tab"
     private const val KEY_SHOW_LIBRARY_STATS = "show_library_stats"
     private const val KEY_RECENT_SOURCES = "recent_sources"
-    private const val MAX_RECENT_SOURCES = 12
+    /** Kept well past the dozen Recents shows, so "My playlists" can be ordered by when each was last played. */
+    private const val MAX_RECENT_SOURCES = 100
     private const val KEY_LIBRARY_LINK_ORDER = "library_link_order"
     private const val KEY_LIBRARY_HIDDEN_LINKS = "library_hidden_links"
+    private const val KEY_LIBRARY_RECENTS_MODE = "library_recents_mode"
     private const val KEY_LYRICS_BLUR_AMOUNT = "lyrics_blur_amount"
     private const val KEY_ACCENT_COLOR = "accent_color"
     const val DEFAULT_LYRICS_BLUR_AMOUNT = 65

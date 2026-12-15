@@ -4585,15 +4585,32 @@ private fun BitChordApp(
                                     albums to devices
                                 }
                                 val recentSources = AppSettings.recentSources.collectAsStateWithLifecycle().value
-                                val libraryRecents = remember(recentSources, localPlaylistItems, localPlaylists, followedArtistCards) {
-                                    dev.auden.library.LibraryOrder.recents(
-                                        played = recentSources.map { r ->
-                                            ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id, addedAt = r.at)
-                                        },
-                                        saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
-                                            followedArtistCards.filter { it.browseId != null },
-                                        limit = 12,
-                                    )
+                                val recentsMode by AppSettings.libraryRecentsMode.collectAsStateWithLifecycle()
+                                val libraryRecents = remember(
+                                    recentsMode, recentSources, localPlaylistItems, localPlaylists, followedArtistCards,
+                                    offlinePlaylistItems, deviceItemsNow,
+                                ) {
+                                    val played = recentSources.map { r ->
+                                        ShelfItem(title = r.title, subtitle = "", thumbnailUrl = r.thumbnailUrl.takeUnless { com.music.bitchord.ui.components.folderCoverStyle(r.id) != null }, videoId = null, browseId = r.id, addedAt = r.at)
+                                    }
+                                    // Dated by when each was saved: a library list by its creation, a device playlist by
+                                    // the time its id was made from, an artist by when it was followed.
+                                    val saved = localPlaylistItems.zip(localPlaylists) { item, list -> item.copy(addedAt = list.addedAt) } +
+                                        offlinePlaylistItems.map { item ->
+                                            item.copy(addedAt = com.music.bitchord.data.OfflinePlaylists.createdAt(item.browseId) ?: 0L)
+                                        } +
+                                        followedArtistCards.filter { it.browseId != null }
+                                    when (recentsMode) {
+                                        com.music.bitchord.ui.screens.LibraryRecentsMode.RECENTS ->
+                                            dev.auden.library.LibraryOrder.recents(played = played, saved = saved, limit = 12)
+                                        com.music.bitchord.ui.screens.LibraryRecentsMode.ADDED ->
+                                            dev.auden.library.LibraryOrder.recentlyAdded(saved, limit = 12)
+                                        com.music.bitchord.ui.screens.LibraryRecentsMode.PLAYED ->
+                                            dev.auden.library.LibraryOrder.recentlyPlayed(played, limit = 12)
+                                        // Every playlist the Playlists section holds, the albums kept there aside.
+                                        com.music.bitchord.ui.screens.LibraryRecentsMode.PLAYLISTS ->
+                                            dev.auden.library.LibraryOrder.playlistsByPlay(deviceItemsNow, played)
+                                    }
                                 }
                                 LibraryScreen(
                                 // Auden's library is its own: what YouTube Music and Spotify hold comes in from
@@ -4655,6 +4672,8 @@ private fun BitChordApp(
                                 ),
                                 // What was played and what was saved, one row, by the date of whichever happened last.
                                 recents = libraryRecents,
+                                recentsMode = recentsMode,
+                                onRecentsModeChange = AppSettings::setLibraryRecentsMode,
                                 topPicks = topPicks.orEmpty(),
                                 // An album kept on the device and then downloaded is one album: its copy in
                                 // the library is the card, not the download's record beside it.
@@ -7400,6 +7419,7 @@ private fun BitChordApp(
                 onOpenTransfer = { navigator.push(AppRoute.Transfer) },
             )
             com.music.bitchord.ui.replay.ReplayKindMenuHost()
+            com.music.bitchord.ui.screens.LibraryRecentsMenuHost()
             if (showLyricsSources) {
                 BackHandler { showLyricsSources = false }
                 LyricsSourcesDialog(

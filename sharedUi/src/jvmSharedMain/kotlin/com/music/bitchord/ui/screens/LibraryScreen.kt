@@ -85,6 +85,8 @@ import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.ui.AppUi
 import com.music.bitchord.ui.icons.BitChordIcons
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import com.music.bitchord.ui.components.LIBRARY_GRID_SPACING
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
@@ -138,8 +140,15 @@ fun LibraryScreen(
     onReorderLinks: (List<String>) -> Unit = {},
     /** Takes a list out of the pinned ones. */
     onUnpin: (String) -> Unit = {},
-    /** What was played lately, by where it was played from, newest first. */
+    /** The grid under the sections: what [recentsMode] says it shows, already in its order. */
     recents: List<ShelfItem> = emptyList(),
+    /** What the grid under the sections shows; see [LibraryRecentsMode]. */
+    recentsMode: LibraryRecentsMode = LibraryRecentsMode.RECENTS,
+    /**
+     * Picks what the grid shows, from its title while the sections are edited. Null leaves the grid as it is,
+     * hidden while editing, as on a build that offers no choice.
+     */
+    onRecentsModeChange: ((LibraryRecentsMode) -> Unit)? = null,
     /** Current Top Picks, used to draw their existing cover art in Recents. */
     topPicks: List<TopPick> = emptyList(),
     onSignIn: () -> Unit,
@@ -174,6 +183,11 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val editing = LibraryEditing.mode
+    // Editing the sections holds the page still (a drag moves a section, not the page): it is brought to its top first,
+    // or whoever opened it from further down would be left stuck there.
+    androidx.compose.runtime.LaunchedEffect(editing) {
+        if (editing == LibraryEditMode.SECTIONS) listState.animateScrollToItem(0)
+    }
     // Leaving the page leaves the editing.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LibraryEditing.mode = LibraryEditMode.NONE } }
     val onDevice = stringResource(Res.string.on_device)
@@ -270,15 +284,26 @@ fun LibraryScreen(
             // What was played lately, as the cards of the lists they were played from — their own cover and name where the
             // Library knows them — in two columns.
             val recentCards = recents.take(recentsShown).map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
-            if (recents.isNotEmpty() && editing == LibraryEditMode.NONE) {
+            // Editing the sections, the grid stays — empty too, so a choice that left it empty can be taken back — and
+            // its title becomes the choice of what it shows.
+            val choosingRecents = editing == LibraryEditMode.SECTIONS && onRecentsModeChange != null
+            if ((recents.isNotEmpty() && editing == LibraryEditMode.NONE) || choosingRecents) {
                 item(key = "recents") {
                     MyListsGrid(
-                        title = stringResource(Res.string.library_recents),
+                        title = recentsMode.label(),
                         items = recentCards,
                         total = recents.size,
                         topPicks = topPicks,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
+                        // A card is not opened from under the editing, as the pinned lists are not.
+                        onItemClick = if (choosingRecents) ({ _ -> }) else onShelfItemClick,
+                        onItemLongPress = if (choosingRecents) ({ _ -> }) else onShelfItemLongPress,
+                        header = {
+                            RecentsHeader(
+                                mode = recentsMode,
+                                choosing = choosingRecents,
+                                onChoose = { onRecentsModeChange?.invoke(it) },
+                            )
+                        },
                     )
                 }
             }
@@ -850,9 +875,11 @@ private fun MyListsGrid(
     topPicks: List<TopPick>,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
+    /** Drawn in place of the plain [title] heading — the Library's own, which can become a choice. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(title = title, onShowAll = null)
+        if (header != null) header() else SectionHeader(title = title, onShowAll = null)
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -936,6 +963,155 @@ fun LibraryOtherPage(
     }
 }
 
+
+/** What the Library's grid under the sections shows, chosen from its title while the sections are edited. */
+enum class LibraryRecentsMode {
+    /** What was played and what was saved lately, mixed by the later date (the grid as it always was). */
+    RECENTS,
+
+    /** Only what was saved to the library lately: lists, albums, followed artists. */
+    ADDED,
+
+    /** Only what was played lately, by where it was played from. */
+    PLAYED,
+
+    /** Every playlist the Playlists section holds, the most recently played first. */
+    PLAYLISTS,
+}
+
+@Composable
+private fun LibraryRecentsMode.label(): String = stringResource(
+    when (this) {
+        LibraryRecentsMode.RECENTS -> Res.string.library_recents
+        LibraryRecentsMode.ADDED -> Res.string.library_recently_added
+        LibraryRecentsMode.PLAYED -> Res.string.library_recently_played
+        LibraryRecentsMode.PLAYLISTS -> Res.string.library_my_playlists
+    },
+)
+
+/**
+ * The choice of what the Library's grid shows is asked for from its pill but drawn by the app at its top, as Replay's
+ * kind menu is: a glass surface samples the page behind it, and drawn inside the page it would be sampling itself.
+ */
+object LibraryRecentsMenu {
+    class Request(
+        /** The pill, in window coordinates: the menu hangs under its left end. */
+        val anchor: androidx.compose.ui.geometry.Rect,
+        val selected: LibraryRecentsMode,
+        /** Every choice with its label, in the order offered. */
+        val options: List<Pair<LibraryRecentsMode, String>>,
+        val onChoose: (LibraryRecentsMode) -> Unit,
+    )
+
+    var request by androidx.compose.runtime.mutableStateOf<Request?>(null)
+        private set
+
+    fun open(request: Request) {
+        this.request = request
+    }
+
+    fun close() {
+        request = null
+    }
+
+    /**
+     * The app's liquid glass for the pill, given its shape and the fill to use where glass is off. Installed by the
+     * app; until then the pill is a flat grey.
+     */
+    var pillGlass: (@Composable (androidx.compose.foundation.shape.CornerBasedShape, Color) -> Modifier)? = null
+}
+
+/**
+ * The grid's title. At rest, a heading like any other section's; while the sections are edited ([choosing]) it grows
+ * and stands in a glass pill with a chevron, and opens the choice of what the grid shows ([LibraryRecentsMenu]).
+ *
+ * One title throughout, grown rather than swapped, on the spring the app's sheets move on, so it reads as the heading
+ * itself becoming a control.
+ */
+@Composable
+private fun RecentsHeader(
+    mode: LibraryRecentsMode,
+    choosing: Boolean,
+    onChoose: (LibraryRecentsMode) -> Unit,
+) {
+    val grow by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (choosing) 1f else 0f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
+        label = "recentsHeader",
+    )
+    val open = LibraryRecentsMenu.request != null && choosing
+    // Leaving the editing with the menu up takes the menu with it.
+    androidx.compose.runtime.LaunchedEffect(choosing) { if (!choosing) LibraryRecentsMenu.close() }
+    val chevronTurn by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
+        label = "recentsChevron",
+    )
+    val style = androidx.compose.ui.text.lerp(
+        MaterialTheme.typography.titleMedium,
+        MaterialTheme.typography.headlineSmall,
+        grow,
+    )
+    val options = LibraryRecentsMode.entries.map { it to it.label() }
+    var bounds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val shape = RoundedCornerShape(percent = 50)
+    val fallback = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val glass = LibraryRecentsMenu.pillGlass
+    val pillInset = 14.dp * grow
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .padding(start = PAGE_GUTTER - pillInset, end = PAGE_GUTTER, top = 10.dp, bottom = 10.dp)
+            .onGloballyPositioned { bounds = it.boundsInWindow() },
+    ) {
+    // The glass fades in under the title as it grows, rather than appearing whole.
+    if (grow > 0f) {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = grow }
+                .then(glass?.invoke(shape, fallback) ?: Modifier.background(fallback, shape)),
+        )
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(shape)
+            .then(
+                if (choosing) {
+                    Modifier.clickable {
+                        LibraryRecentsMenu.open(LibraryRecentsMenu.Request(bounds, mode, options, onChoose))
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .padding(start = pillInset, end = 12.dp * grow, top = 6.dp * grow, bottom = 6.dp * grow),
+    ) {
+        Text(
+            text = mode.label(),
+            style = style,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (grow > 0f) {
+            Icon(
+                imageVector = BitChordIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 6.dp * grow)
+                    .size(22.dp * grow)
+                    .graphicsLayer {
+                        alpha = grow
+                        rotationZ = 90f + chevronTurn
+                    },
+            )
+        }
+    }
+    }
+}
 
 /** What the Library's editing is of: nothing, the pinned lists, or the sections (the folder rows). */
 enum class LibraryEditMode { NONE, PINNED, SECTIONS }

@@ -310,6 +310,9 @@
     <string name="library_other_empty">התחברו כדי לראות כאן את האמנים, האלבומים והפודקאסטים שלכם.</string>
     <string name="library_my_lists">הרשימות שלי</string>
     <string name="library_recents">אחרונים</string>
+    <string name="library_recently_added">נוספו לאחרונה</string>
+    <string name="library_recently_played">הושמעו לאחרונה</string>
+    <string name="library_my_playlists">הפלייליסטים שלי</string>
     <string name="library_search">חיפוש</string>
     <string name="top_pick_in_loop">בלופ</string>
     <string name="top_pick_in_loop_sub">השירים שאתם לא מפסיקים להשמיע</string>

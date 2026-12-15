@@ -74,6 +74,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
         com.music.bitchord.ui.screens.installMixGlass(com.music.bitchord.ui.components.AppMixGlass)
+        com.music.bitchord.ui.screens.installLibraryRecentsGlass()
         com.music.bitchord.data.LocalCovers.install(this)
         com.music.bitchord.ui.components.AppMixCoverVideos.install(this)
         com.music.bitchord.ui.screens.installMixCoverVideos(com.music.bitchord.ui.components.AppMixCoverVideos)

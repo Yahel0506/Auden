@@ -312,6 +312,9 @@
     <string name="library_other_empty">Đăng nhập để xem nghệ sĩ, album và podcast của bạn tại đây.</string>
     <string name="library_my_lists">Danh sách của tôi</string>
     <string name="library_recents">Gần đây</string>
+    <string name="library_recently_added">Mới thêm gần đây</string>
+    <string name="library_recently_played">Mới phát gần đây</string>
+    <string name="library_my_playlists">Danh sách phát của tôi</string>
     <string name="library_search">Tìm kiếm</string>
     <string name="top_pick_in_loop">Phát lặp</string>
     <string name="top_pick_in_loop_sub">Những bài bạn nghe mãi không chán</string>

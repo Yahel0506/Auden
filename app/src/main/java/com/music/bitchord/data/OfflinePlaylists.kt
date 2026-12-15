@@ -125,6 +125,16 @@ object OfflinePlaylists {
 
     fun isLiked(song: Song): Boolean = likeKey(song) in _liked.value
 
+    /**
+     * When the playlist [browseId] names was made, in ms, read back from its id ([create] makes it from the clock);
+     * null for Liked, which was never made, and for anything else.
+     */
+    fun createdAt(browseId: String?): Long? {
+        val id = browseId?.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX) ?: return null
+        if (id == LIKED_ID || !id.startsWith("p")) return null
+        return id.drop(1).toLongOrNull(36)?.takeIf { it > 0 }
+    }
+
     /** Likes or unlikes a song kept on the device — a file, or a stream; returns whether it is liked now. */
     fun toggleLike(song: Song): Boolean {
         val key = likeKey(song)

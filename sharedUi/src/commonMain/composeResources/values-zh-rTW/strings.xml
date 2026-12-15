@@ -225,6 +225,9 @@
     <string name="connect_play">播放</string>
     <string name="connect_pause">暫停</string>
     <string name="library_recents">最近播放</string>
+    <string name="library_recently_added">最近加入</string>
+    <string name="library_recently_played">最近播放</string>
+    <string name="library_my_playlists">我的播放清單</string>
     <string name="library_search">搜尋</string>
     <string name="top_pick_play">播放</string>
     <string name="automix_on">自動混音已開啟</string>

@@ -225,6 +225,9 @@
     <string name="connect_play">Çal</string>
     <string name="connect_pause">Duraklat</string>
     <string name="library_recents">Son çalınanlar</string>
+    <string name="library_recently_added">Son eklenenler</string>
+    <string name="library_recently_played">Son çalınanlar</string>
+    <string name="library_my_playlists">Çalma listelerim</string>
     <string name="library_search">Ara</string>
     <string name="top_pick_play">Çal</string>
     <string name="automix_on">Otomatik geçiş açık</string>
