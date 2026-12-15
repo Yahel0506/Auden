@@ -2644,4 +2644,8 @@
     <string name="automix_engine_download">Download</string>
     <string name="automix_engine_close">Close</string>
     <string name="automix_engine_stop">Stop the download</string>
+    <string name="animate_cover">Animate cover</string>
+    <string name="animating_cover">Animating cover</string>
+    <string name="regenerate_cover">Regenerate cover</string>
+    <string name="animate_cover_blocked">The cover can\'t be animated now: %1$s</string>
 </resources>

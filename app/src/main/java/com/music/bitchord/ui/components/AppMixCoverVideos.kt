@@ -116,6 +116,50 @@ object AppMixCoverVideos : MixCoverVideos {
     }
     private val asked = HashSet<String>()
 
+    /** The videos being made, or waiting their turn, by file name, with how far along each is (0..1). Read in composition. */
+    private val filming = androidx.compose.runtime.mutableStateMapOf<String, Float>()
+
+    /** Where a cover's animation stands, as the Top Picks' option shows it. */
+    sealed interface CoverFilm {
+        /** Not made, or not finished or failed: the option retries it. */
+        data object Missing : CoverFilm
+        /** Being made: [percent] of both its videos. */
+        data class Filming(val percent: Int) : CoverFilm
+        /** Made: the option remakes it, whatever was wrong with it. */
+        data object Ready : CoverFilm
+    }
+
+    /** The state of this cover's animation. Reads the files and the film in progress, so it follows them. */
+    @Composable
+    fun stateOf(kind: TopPickKind, images: List<String>, label: String): CoverFilm {
+        landed.intValue
+        if (!::app.isInitialized) return CoverFilm.Missing
+        val files = listOf(false, true).map { fileFor(kind, images, label, it) }
+        if (files.any { it.name in filming }) {
+            val total = files.sumOf { f -> (filming[f.name] ?: if (f.exists()) 1f else 0f).toDouble() } / files.size
+            return CoverFilm.Filming((total * 100).toInt().coerceIn(0, 99))
+        }
+        return if (files.all { it.exists() }) CoverFilm.Ready else CoverFilm.Missing
+    }
+
+    /**
+     * Films this cover, asked for by the listener: what is missing, or all of it again when [regenerate] (the current
+     * videos stay until the new ones are finished, then are replaced). Returns why it cannot be filmed now, or null when it is
+     * on its way.
+     */
+    fun animate(kind: TopPickKind, images: List<String>, label: String, regenerate: Boolean): String? {
+        if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return null
+        filmBlocker()?.let { return it }
+        for (page in listOf(false, true)) {
+            val file = fileFor(kind, images, label, page)
+            if (file.name in filming) continue
+            if (!regenerate && file.exists()) continue
+            asked.remove(file.name)
+            enqueue(kind, images, label, page, file, force = regenerate)
+        }
+        return null
+    }
+
     /** Bumped each time a video lands, so the cards asking for one look again. */
     private val landed = mutableIntStateOf(0)
 
@@ -304,11 +348,13 @@ object AppMixCoverVideos : MixCoverVideos {
         }
     }
 
-    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File) {
+    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File, force: Boolean = false) {
         if (!asked.add(file.name)) return
+        filming[file.name] = 0f
         scope.launch {
-            queue.withLock {
-                if (file.exists()) return@withLock
+            try {
+              queue.withLock {
+                if (file.exists() && !force) return@withLock
                 // The display needs the app on screen; wait for it rather than film a page nobody has open.
                 while (ProcessLifecycleOwner.get().lifecycle.currentState < Lifecycle.State.RESUMED || top.get() == null) {
                     delay(2_000)
@@ -329,7 +375,7 @@ object AppMixCoverVideos : MixCoverVideos {
                 val ok = try {
                     runCatching {
                         withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
-                            film(top.get()!!, kind, images, label, page, tmp)
+                            film(top.get()!!, kind, images, label, page, tmp) { filming[file.name] = it }
                         }
                     }.onFailure {
                         Log.w(TAG, "film ${kind.name} failed: $it")
@@ -340,6 +386,8 @@ object AppMixCoverVideos : MixCoverVideos {
                 }
                 if (ok && tmp.renameTo(file)) {
                     prefs.edit().putInt(KEY_FILM_STRIKES, 0).apply()
+                    posters.evictAll()
+                    filming.remove(file.name)
                     landed.intValue++
                     // Filming takes the main thread whole: the next one waits until this card has mounted its player
                     // and is moving, instead of leaving it still for as long as the next film is warming up.
@@ -348,6 +396,9 @@ object AppMixCoverVideos : MixCoverVideos {
                     tmp.delete()
                     asked.remove(file.name) // tried again the next time Home asks
                 }
+              }
+            } finally {
+                filming.remove(file.name)
             }
         }
     }
@@ -371,7 +422,15 @@ object AppMixCoverVideos : MixCoverVideos {
         }
     }
 
-    private suspend fun film(host: Activity, kind: TopPickKind, images: List<String>, label: String, page: Boolean, out: File): Boolean {
+    private suspend fun film(
+        host: Activity,
+        kind: TopPickKind,
+        images: List<String>,
+        label: String,
+        page: Boolean,
+        out: File,
+        onProgress: (Float) -> Unit = {},
+    ): Boolean {
         val width = if (page) PAGE_SIDE else CARD_WIDTH
         val height = if (page) PAGE_SIDE else CARD_HEIGHT
         val dpi = 600 * width / CARD_WIDTH
@@ -482,6 +541,7 @@ object AppMixCoverVideos : MixCoverVideos {
                 while (idleFor() < 400) delay(100)
                 awaitFrame()
                 phase.floatValue = i.toFloat() / frames
+                if (i % 10 == 0) onProgress(i.toFloat() / frames * 0.98f)
                 var waited = 0
                 while (i - written.get() > 3 && waited < 100) {
                     delay(5)

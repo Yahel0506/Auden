@@ -4377,7 +4377,10 @@ private fun BitChordApp(
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = pageMotion && !showDiwali,
                                 onTopPickLongPress = { pick ->
-                                    pick.browseId?.let { browseId ->
+                                    if (pick.kind.isGeneratedList && com.music.bitchord.ui.screens.mixCoverPeriodMs(pick.kind) > 0) {
+                                        // A generated list: its options are about its animated cover.
+                                        com.music.bitchord.ui.screens.MixCoverMenu.open(pick)
+                                    } else pick.browseId?.let { browseId ->
                                         onShelfLongPress(
                                             ShelfItem(
                                                 title = pick.title,
@@ -7488,6 +7491,7 @@ private fun BitChordApp(
             )
             com.music.bitchord.ui.replay.ReplayKindMenuHost()
             com.music.bitchord.ui.screens.LibraryRecentsMenuHost()
+            com.music.bitchord.ui.screens.MixCoverMenuHost()
             if (showLyricsSources) {
                 BackHandler { showLyricsSources = false }
                 LyricsSourcesDialog(

@@ -2775,4 +2775,8 @@
     <string name="automix_engine_download">Descargar</string>
     <string name="automix_engine_close">Cerrar</string>
     <string name="automix_engine_stop">Detener la descarga</string>
+    <string name="animate_cover">Animar portada</string>
+    <string name="animating_cover">Animando portada</string>
+    <string name="regenerate_cover">Regenerar portada</string>
+    <string name="animate_cover_blocked">No se puede animar la portada ahora: %1$s</string>
 </resources>
