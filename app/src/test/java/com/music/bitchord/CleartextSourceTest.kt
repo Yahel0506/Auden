@@ -4,6 +4,7 @@ import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.webdav.WebDavConfig
 import com.music.bitchord.data.sources.addon.cleartextAddonRefusal
+import com.music.bitchord.data.sources.cleartextPermitted
 import com.music.bitchord.data.sources.isLocalNetworkHost
 import okhttp3.Dns
 import okhttp3.Request
@@ -54,6 +55,38 @@ class CleartextSourceTest {
             "addon.example", "8.8.8.8", "172.32.0.1", "169.254.169.254", "fe80::1",
             "0.0.0.0", "fec0::1", "100.128.0.1", "local", "evil.local.example.com",
         ).forEach { assertFalse(it, isLocalNetworkHost(it)) }
+    }
+
+    @Test
+    fun `every flavor refuses public plain HTTP and allows the local network`() {
+        assertFalse(cleartextPermitted("http://addon.example/manifest.json"))
+        assertFalse(cleartextPermitted("http://8.8.8.8:8080/"))
+        assertTrue(cleartextPermitted("http://192.168.1.10:8080/"))
+        assertTrue(cleartextPermitted("http://nas.local/music"))
+    }
+
+    @Test
+    fun `the shared transport applies the policy to a redirect hop`() {
+        MockWebServer().use { server ->
+            server.enqueue(
+                MockResponse().setResponseCode(302)
+                    .setHeader("Location", "http://public.example:${server.port}/private"),
+            )
+            val previousPolicy = Http.cleartextAllowed
+            Http.cleartextAllowed = { url -> cleartextPermitted(url) }
+            try {
+                val client = Http.transportClient.newBuilder().proxy(Proxy.NO_PROXY).dns { host ->
+                    if (host == "public.example") listOf(InetAddress.getLoopbackAddress()) else Dns.SYSTEM.lookup(host)
+                }.build()
+                val error = runCatching {
+                    client.newCall(Request.Builder().url(server.url("/start")).build()).execute().use { }
+                }.exceptionOrNull()
+                assertTrue(error is ProtocolException)
+                assertEquals(1, server.requestCount)
+            } finally {
+                Http.cleartextAllowed = previousPolicy
+            }
+        }
     }
 
     @Test

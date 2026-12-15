@@ -1,20 +1,22 @@
 package com.music.bitchord.data.sources
 
 import android.security.NetworkSecurityPolicy
-import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.sources.module.ModuleSandboxPolicy
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.Inet4Address
 import java.net.Inet6Address
 
-/** Whether BitChord may send plain HTTP to [url]. */
+/**
+ * Whether BitChord may send plain HTTP to [url]: only to a local-network host,
+ * in every flavor. The shared client asks this for each redirect hop too.
+ */
 internal fun cleartextPermitted(url: String): Boolean {
     val host = url.trim().toHttpUrlOrNull()?.host ?: return true
     val platformAllows = runCatching {
         NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host)
     }.getOrDefault(true)
     if (!platformAllows) return false
-    return BuildConfig.FLAVOR == "dev" || isLocalNetworkHost(host)
+    return isLocalNetworkHost(host)
 }
 
 /** Loopback, RFC1918, CGNAT, IPv6 ULA, and mDNS names; never link-local. */
