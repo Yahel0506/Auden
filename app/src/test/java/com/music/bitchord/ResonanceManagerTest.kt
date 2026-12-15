@@ -43,10 +43,8 @@ class ResonanceManagerTest {
         assertFalse(ResonanceManager.isConfigured("https://resonance.env.pm", "knucklehead", ""))
         assertTrue(ResonanceManager.isConfigured("resonance.env.pm", "knucklehead", "key"))
         assertTrue(ResonanceManager.isConfigured("http://localhost", "knucklehead", "key"))
-        assertEquals(
-            BuildConfig.FLAVOR == "dev",
-            ResonanceManager.isConfigured("http://resonance.example", "knucklehead", "key"),
-        )
+        // Plain HTTP to a public host is refused in every flavor, dev included.
+        assertFalse(ResonanceManager.isConfigured("http://resonance.example", "knucklehead", "key"))
         assertTrue(ResonanceManager.isCleartextServer("http://localhost"))
         assertFalse(ResonanceManager.isCleartextServer("https://localhost"))
     }
