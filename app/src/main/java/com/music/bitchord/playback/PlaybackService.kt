@@ -424,6 +424,8 @@ class PlaybackService : MediaLibraryService() {
     private class ExpiredBrowseContextException :
         IllegalArgumentException("Browse context expired; reopen the folder")
 
+    private class PlayedInPlaceException : IllegalStateException("Playback resumed in the existing queue")
+
     private data class AutoBrowseContext(
         val page: YtMusicRepository.SongPage,
         val accountIdentity: String?,
@@ -432,6 +434,58 @@ class PlaybackService : MediaLibraryService() {
 
     // Each browse response retains its own order, even if another client browses later.
     private val autoBrowseContexts = LinkedHashMap<String, AutoBrowseContext>()
+    private val browsePageCache = ShortLivedCache<String, YtMusicRepository.SongPage>(
+        ttlMs = AUTO_BROWSE_PAGE_CACHE_TTL_MS,
+        maxEntries = 8,
+        now = SystemClock::elapsedRealtime,
+    )
+    private val artistBrowsePageCache = ShortLivedCache<String, Pair<YtMusicRepository.SongPage, String?>>(
+        ttlMs = AUTO_BROWSE_PAGE_CACHE_TTL_MS,
+        maxEntries = 8,
+        now = SystemClock::elapsedRealtime,
+    )
+
+    private suspend fun cachedBrowsePage(parentId: String, browseId: String, originalId: String): YtMusicRepository.SongPage? {
+        val identity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
+        val key = "$identity\u0000$parentId\u0000$browseId"
+        browsePageCache.get(key)?.let { return it }
+        val page = try {
+            withTimeoutOrNull(2500L) {
+                YtMusicRepository.browseSongs(browseId).getOrNull()
+                    ?: if (browseId != originalId) YtMusicRepository.browseSongs(originalId).getOrNull() else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return null
+        if (page != null && page.songs.isNotEmpty()) browsePageCache.put(key, page)
+        return page?.takeIf { it.songs.isNotEmpty() }
+    }
+
+    private suspend fun artistBrowsePage(artistId: String): Pair<YtMusicRepository.SongPage?, String?> {
+        val identity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
+        val key = "$identity\u0000artist:$artistId"
+        artistBrowsePageCache.get(key)?.let { return it }
+        val landing = try {
+            withTimeoutOrNull(2500L) { YtMusicRepository.artistLanding(artistId).getOrNull() }
+        } catch (_: Exception) {
+            null
+        } ?: return null to null
+        if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return null to null
+        val fullPage = landing.moreSongsBrowseId?.let { moreSongsId ->
+            try {
+                withTimeoutOrNull(1500L) { YtMusicRepository.browseSongs(moreSongsId).getOrNull() }
+            } catch (_: Exception) {
+                null
+            }
+        }?.takeIf { it.songs.isNotEmpty() }
+        if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return null to null
+        // Top songs are a useful fallback for opening an artist, but should be retried
+        // on the next open instead of being mistaken for the complete artist list.
+        val page = fullPage ?: YtMusicRepository.SongPage(landing.songs, null)
+        if (fullPage != null) artistBrowsePageCache.put(key, page to landing.name)
+        return page to landing.name
+    }
 
     private fun autoBrowseItems(
         songs: List<Song>,
@@ -9938,14 +9992,15 @@ class PlaybackService : MediaLibraryService() {
                             val accountIdentity = com.music.bitchord.data.innertube.Innertube.cookie?.let {
                                 com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
                             }
-                            val songPage = withTimeoutOrNull(2500L) {
-                                YtMusicRepository.browseSongs(browseId).getOrNull()
-                                    ?: if (browseId != id) YtMusicRepository.browseSongs(id).getOrNull() else null
+                            val (songPage, artistName) = if (id.startsWith("UC")) {
+                                artistBrowsePage(id)
+                            } else {
+                                cachedBrowsePage(parentId, browseId, id) to null
                             }
-                            if (songPage == null) emptyList() else {
+                            if (songPage == null || songPage.songs.isEmpty()) listOf(loadFailedItem(parentId)) else {
                                 songPage.songs.forEach { songCache[it.videoId] = it }
                                 val source = QueueSource(
-                                    songPage.header?.title ?: getString(R.string.playlists),
+                                    artistName ?: songPage.header?.title ?: getString(R.string.playlists),
                                     PlaybackSourceType.BROWSE,
                                     browseId,
                                 )
@@ -10186,6 +10241,24 @@ class PlaybackService : MediaLibraryService() {
             if (selected?.mediaId == MEDIA_RESUME_ID) {
                 return@future onPlaybackResumption(mediaSession, controller, isForPlayback = true).await()
             }
+            val isPlayRequest = mediaItems.size == 1 && selected?.mediaId.isNullOrEmpty() &&
+                selected?.requestMetadata?.searchQuery.isNullOrBlank() &&
+                selected?.requestMetadata?.mediaUri == null && selected?.localConfiguration == null
+            if (isPlayRequest) {
+                val existingQueue = withContext(Dispatchers.Main.immediate) {
+                    val active = mediaSession.player
+                    if (active.mediaItemCount == 0) return@withContext null
+                    if (active.playbackState == Player.STATE_ENDED) {
+                        restartEndedContext()?.let { return@withContext it }
+                        active.seekToDefaultPosition(0)
+                    }
+                    androidx.media3.common.util.Util.handlePlayButtonAction(active)
+                    throw PlayedInPlaceException()
+                }
+                if (existingQueue != null) return@future existingQueue
+                return@future onPlaybackResumption(mediaSession, controller, isForPlayback = true).await()
+                    .also { if (it.mediaItems.isEmpty()) error("Nothing to resume") }
+            }
             val shuffleAll = selected?.mediaId?.startsWith(AUTO_SHUFFLE_PREFIX) == true
             if (selected?.mediaId?.startsWith("auto-browse:") == true || shuffleAll) {
                 val (context, index) = try {
@@ -10336,12 +10409,18 @@ class PlaybackService : MediaLibraryService() {
                             try {
                                 withTimeoutOrNull(3000L) {
                                     YtMusicRepository.search(searchQuery, SearchFilter.SONGS).getOrNull()
-                                        ?.mapNotNull { if (it is SearchResult.Track) it.song else null }
+                                        ?.mapNotNull {
+                                            when (it) {
+                                                is SearchResult.Track -> it.song
+                                                is SearchResult.TopTrack -> it.song
+                                                is SearchResult.Browse -> null
+                                            }
+                                        }
                                 } ?: emptyList()
                             } catch (_: Exception) {
                                 emptyList()
                             }
-                        }
+                        }.ifEmpty { offlineMatches(searchQuery) }
                         if (accountIdentity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) continue
                         songs.forEach { songCache[it.videoId] = it }
                         if (songs.isNotEmpty()) {
@@ -10350,26 +10429,14 @@ class PlaybackService : MediaLibraryService() {
                     }
                     id.startsWith("playlist:") -> {
                         val playlistId = id.removePrefix("playlist:")
-                        val songs = try {
-                            withTimeoutOrNull(3000L) {
-                                YtMusicRepository.browseSongs("VL$playlistId").getOrNull()?.songs
-                                    ?: YtMusicRepository.browseSongs(playlistId).getOrNull()?.songs
-                            } ?: emptyList()
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
+                        val page = cachedBrowsePage("playlist:$playlistId", "VL$playlistId", playlistId)
+                        val songs = page?.songs.orEmpty()
                         songs.forEach { songCache[it.videoId] = it }
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
                     id.startsWith("browse:") -> {
                         val browseId = id.removePrefix("browse:")
-                        val songs = try {
-                            withTimeoutOrNull(3000L) {
-                                YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
-                            } ?: emptyList()
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
+                        val songs = cachedBrowsePage("browse:$browseId", browseId, browseId)?.songs.orEmpty()
                         songs.forEach { songCache[it.videoId] = it }
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
@@ -10644,14 +10711,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun offlineMatches(query: String): List<Song> {
-        val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter(String::isNotBlank)
-        if (words.isEmpty()) return emptyList()
+        if (query.isBlank()) return emptyList()
         return (Downloads.getDownloadedSongs(this@PlaybackService) + LocalMediaRepository.getLocalMusic(this@PlaybackService))
             .distinctBy { it.videoId }
-            .filter { song ->
-                val searchable = "${song.title} ${song.artist}".lowercase()
-                words.all(searchable::contains)
-            }
+            .filter { song -> offlineQueryMatches(query, song.title, song.artist) }
+            .sortedByDescending { song -> offlineMatchScore(query, song.title, song.artist) }
+            .take(MAX_AUTO_PAGE_SIZE)
             .also { songs -> songs.forEach { songCache[it.videoId] = it } }
     }
 
@@ -10781,6 +10846,35 @@ class PlaybackService : MediaLibraryService() {
             )
             .build()
 
+    /** Main-thread restart of the full ended context, not the player's trimmed history window. */
+    private fun restartEndedContext(): MediaSession.MediaItemsWithStartPosition? {
+        if (ListenTogether.state.value.inParty) return null
+        val context = boundedContextRegistry.snapshot()
+            ?.takeIf { it.contextToken == boundedContextToken && it.songs.isNotEmpty() } ?: return null
+        val first = context.songs.first()
+        val source = boundedContextSource ?: QueueSource(
+            first.playbackSource ?: return null,
+            first.playbackSourceType ?: PlaybackSourceType.BROWSE,
+            first.playbackSourceId,
+        )
+        val token = BoundedContextRequests.put(
+            BoundedContextRequests.Request(
+                songs = context.songs,
+                startIndex = 0,
+                source = source,
+                continuationToken = context.continuationToken,
+                shuffle = QueueShuffle.enabled.value,
+            ),
+        )
+        val request = BoundedContextRequests.take(token) ?: return null
+        val result = prepareBoundedContext(request)
+        if (result == null) {
+            BoundedContextRequests.discard(token)
+            return null
+        }
+        return MediaSession.MediaItemsWithStartPosition(result.mediaItems, result.startIndex, 0L)
+    }
+
     private fun resumeItem(): MediaItem? = LastPlayed.load()?.let { snapshot ->
         snapshot.songs[snapshot.index].toMediaItem().buildUpon().setMediaId(MEDIA_RESUME_ID).build()
     }
@@ -10859,6 +10953,7 @@ class PlaybackService : MediaLibraryService() {
         const val MAX_AUTO_PAGE_SIZE = 50
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20
+        const val AUTO_BROWSE_PAGE_CACHE_TTL_MS = 60_000L
 
         val ROOT_CHILDREN: List<String> = listOf(
             MEDIA_QUICK_PICKS_ID,
