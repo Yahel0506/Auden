@@ -6954,6 +6954,9 @@ private fun BitChordApp(
                             songs.map { it.videoId },
                             songs,
                             sourceId,
+                            onIncomplete = { added, total ->
+                                showQueueNotice(context.getString(R.string.spotify_import_partial, added, total))
+                            },
                         ) { browseId, pTitle, savedLocally ->
                             showQueueNotice(
                                 context.getString(

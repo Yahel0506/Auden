@@ -1523,6 +1523,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         songs: List<Song> = emptyList(),
         /** The remote list these songs were copied from, when they were; a copy kept here records it. */
         sourceId: String? = null,
+        /** Called, before [onResult], when batches still failed after a retry: how many songs went in of how many. */
+        onIncomplete: ((added: Int, total: Int) -> Unit)? = null,
         /** [savedLocally] is true when the playlist went to this device, not YouTube Music. */
         onResult: ((browseId: String?, title: String, savedLocally: Boolean) -> Unit)? = null,
     ) {
@@ -1536,15 +1538,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     videoIds = batches.firstOrNull().orEmpty(),
                 ).fold(
                     onSuccess = { playlistId ->
-                        batches.drop(1).forEach { chunk ->
+                        val outcome = addImportBatches(batches) { chunk ->
                             YtMusicRepository.addToPlaylist(playlistId, chunk)
+                        }
+                        if (outcome.failed.isNotEmpty()) {
+                            Log.w("MainViewModel", "playlist import: ${outcome.failed.size} batch(es) not added")
+                            onIncomplete?.invoke(outcome.added, outcome.total)
                         }
                         setPlaylistOwned("VL$playlistId", true)
                         libraryStale = true
                         val created = UserPlaylist(
                             playlistId = playlistId,
                             title = name,
-                            subtitle = "${batches.sumOf { it.size }} songs",
+                            subtitle = "${outcome.added} songs",
                             thumbnailUrl = null,
                         )
                         _playlists.value = listOf(created) +
@@ -4340,3 +4346,23 @@ internal fun genericFeedShare(depth: Int): Double = when {
  */
 internal fun playlistImportBatches(videoIds: List<String>): List<List<String>> =
     videoIds.distinct().chunked(50)
+
+/** What a playlist import came to: [added] songs really in the playlist, [failed] the batches that never went in. */
+internal data class ImportOutcome(val added: Int, val failed: List<List<String>>, val total: Int)
+
+/**
+ * Seeds are already in; adds the rest of [batches] with [add], each one tried twice. A batch that still fails is
+ * reported in [ImportOutcome.failed] and its songs are not counted — the first batch (the seed) is counted as added.
+ */
+internal suspend fun addImportBatches(
+    batches: List<List<String>>,
+    add: suspend (List<String>) -> Result<*>,
+): ImportOutcome {
+    var added = batches.firstOrNull()?.size ?: 0
+    val failed = mutableListOf<List<String>>()
+    for (chunk in batches.drop(1)) {
+        val ok = add(chunk).isSuccess || add(chunk).isSuccess
+        if (ok) added += chunk.size else failed += chunk
+    }
+    return ImportOutcome(added, failed, batches.sumOf { it.size })
+}
