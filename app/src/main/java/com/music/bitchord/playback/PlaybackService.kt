@@ -142,6 +142,7 @@ import com.music.bitchord.data.model.isUnresolvedSpotify
 import com.music.bitchord.data.remote.RemoteArtworkStore
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.scrobbling.ListenBrainzManager
+import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.scrobbling.ScrobbleManager
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.settings.AppSettings
@@ -746,6 +747,12 @@ class PlaybackService : MediaLibraryService() {
 
     private var listenBrainzDurationMs: Long? = null
 
+    private var resonanceThresholdJob: Job? = null
+    private var resonanceCountedStartMs: Long = 0L
+
+    private fun resonanceAlreadyCounted(startMs: Long): Boolean =
+        startMs > 0L && resonanceCountedStartMs == startMs
+
     /**
      * The gateway connection publishing what's playing to Discord, or null when
      * the feature is off or no account is connected. See [DiscordRPC].
@@ -1014,6 +1021,7 @@ class PlaybackService : MediaLibraryService() {
             // ticks, and an unclosed one across a pause is an afternoon on the
             // lock screen arriving as an afternoon of listening.
             if (!isPlaying) ListeningRecorder.onStopped()
+            if (!isPlaying) resonanceThresholdJob?.cancel()
 
             // ListenBrainz: "now playing" on play/resume too, not just on
             // transition — a track started from idle or resumed from pause
@@ -1027,6 +1035,7 @@ class PlaybackService : MediaLibraryService() {
                     listenBrainzDurationMs = durationMs
                 }
                 submitListenBrainzPlayingNow(song, exoPlayer.currentPosition, durationMs)
+                submitResonancePlayingNow(song, exoPlayer.currentPosition, durationMs)
             }
 
             // Discord: a pause has to clear the presence, not just stop
@@ -1188,7 +1197,12 @@ class PlaybackService : MediaLibraryService() {
                     val lastDuration = listenBrainzDurationMs
                         ?: exoPlayer.duration.takeIf { it > 0 }
                     submitListenBrainzFinished(lastSong, lastStart, lastDuration)
+                    if (!resonanceAlreadyCounted(lastStart)) {
+                        submitResonanceFinished(lastSong, lastStart, lastDuration)
+                    }
                 }
+                resonanceThresholdJob?.cancel()
+                resonanceThresholdJob = null
                 listenBrainzSong = null
                 listenBrainzStartMs = 0L
                 listenBrainzDurationMs = null
@@ -4204,12 +4218,18 @@ class PlaybackService : MediaLibraryService() {
         val prevStart = listenBrainzStartMs
         if (prevSong != null && ended && prevStart > 0L) {
             submitListenBrainzFinished(prevSong, prevStart, listenBrainzDurationMs)
+            if (!resonanceAlreadyCounted(prevStart)) {
+                submitResonanceFinished(prevSong, prevStart, listenBrainzDurationMs)
+            }
         }
         listenBrainzSong = newSong
         listenBrainzStartMs = if (exoPlayer.isPlaying) System.currentTimeMillis() else 0L
         listenBrainzDurationMs = durationMs
+        resonanceThresholdJob?.cancel()
+        resonanceThresholdJob = null
         if (newSong != null && exoPlayer.isPlaying) {
             submitListenBrainzPlayingNow(newSong, 0L, durationMs)
+            submitResonancePlayingNow(newSong, 0L, durationMs)
         }
 
         // The renderer is still configured for the track that just ended at
@@ -8308,6 +8328,91 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private fun isResonanceScrobbling(): Boolean =
+        AppSettings.scrobblingAvailable && AppSettings.resonanceEnabled.value &&
+            ResonanceManager.isConfigured(
+                AppSettings.resonanceServer.value,
+                AppSettings.resonanceUsername.value,
+                AppSettings.resonanceApiKey.value,
+            )
+
+    private fun submitResonanceFinished(song: Song, startMs: Long, durationMs: Long?) {
+        if (song.isDjClip || !isResonanceScrobbling()) return
+        scope.launch {
+            ScrobbleRetry.submitResonance(
+                song = song,
+                startMs = startMs,
+                endMs = System.currentTimeMillis(),
+                durationMs = durationMs,
+                primaryArtistOnly = AppSettings.resonancePrimaryArtistOnly.value,
+            )
+        }
+    }
+
+    private fun submitResonancePlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
+        if (song.isDjClip || !isResonanceScrobbling()) return
+        val server = AppSettings.resonanceServer.value
+        val username = AppSettings.resonanceUsername.value
+        val apiKey = AppSettings.resonanceApiKey.value
+        scope.launch {
+            ResonanceManager.submitPlayingNow(
+                server,
+                username,
+                apiKey,
+                song,
+                positionMs,
+                durationMs,
+                AppSettings.resonancePrimaryArtistOnly.value,
+            )
+        }
+        scheduleResonanceThreshold(song, positionMs, durationMs)
+    }
+
+    private fun scheduleResonanceThreshold(song: Song, positionMs: Long, durationMs: Long?) {
+        if (!isResonanceScrobbling() || resonanceAlreadyCounted(listenBrainzStartMs)) return
+        resonanceThresholdJob?.cancel()
+        val thresholdMs = ResonanceManager.thresholdMs(
+            durationMs ?: 0L,
+            AppSettings.resonanceThresholdPercent.value,
+        )
+        if (thresholdMs < 0) {
+            resonanceThresholdJob = scope.launch {
+                delay(RESONANCE_THRESHOLD_RETRY_MS)
+                val current = player?.currentMediaItem?.toSong() ?: return@launch
+                if (current.videoId == song.videoId) {
+                    scheduleResonanceThreshold(
+                        current,
+                        player?.currentPosition ?: 0L,
+                        player?.duration?.takeIf { it > 0 },
+                    )
+                }
+            }
+            return
+        }
+        val remaining = thresholdMs - positionMs.coerceAtLeast(0L)
+        if (remaining <= 0L) {
+            fireResonanceThreshold(song)
+            return
+        }
+        resonanceThresholdJob = scope.launch {
+            delay(remaining)
+            val current = player?.currentMediaItem?.toSong()
+            val currentPosition = player?.currentPosition ?: 0L
+            if (current?.videoId == song.videoId && currentPosition >= thresholdMs) {
+                fireResonanceThreshold(song)
+            } else if (current?.videoId == song.videoId) {
+                scheduleResonanceThreshold(song, currentPosition, player?.duration?.takeIf { it > 0 })
+            }
+        }
+    }
+
+    private fun fireResonanceThreshold(song: Song) {
+        val startMs = listenBrainzStartMs
+        if (startMs <= 0L || resonanceAlreadyCounted(startMs)) return
+        resonanceCountedStartMs = startMs
+        submitResonanceFinished(song, startMs, listenBrainzDurationMs)
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaSession
 
@@ -8366,6 +8471,7 @@ class PlaybackService : MediaLibraryService() {
         cancelPrefetch()
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
+        resonanceThresholdJob?.cancel()
         // Also the last chance to close out the track that was playing — a
         // swipe-away or stop never fires STATE_ENDED, so the session would
         // otherwise end with an un-scrobbled song. This must not ride on the
@@ -8389,9 +8495,29 @@ class PlaybackService : MediaLibraryService() {
                     )
                 }
             }
+            val duration = player?.duration?.takeIf { it > 0 }
+            val threshold = ResonanceManager.thresholdMs(
+                duration ?: 0L,
+                AppSettings.resonanceThresholdPercent.value,
+            )
+            if (!lastSong.isDjClip && !resonanceAlreadyCounted(listenBrainzStartMs) && threshold >= 0 &&
+                (player?.currentPosition ?: 0L) >= threshold && isResonanceScrobbling()
+            ) {
+                val lastStart = listenBrainzStartMs
+                CoroutineScope(Dispatchers.IO).launch {
+                    ScrobbleRetry.submitResonance(
+                        song = lastSong,
+                        startMs = lastStart,
+                        endMs = System.currentTimeMillis(),
+                        durationMs = duration,
+                        primaryArtistOnly = AppSettings.resonancePrimaryArtistOnly.value,
+                    )
+                }
+            }
         }
         scrobbleManager?.destroy()
         scrobbleManager = null
+        resonanceThresholdJob = null
         // Last chance to get the current track's minutes onto disk: the scope is
         // cancelled a few lines down and the sampler goes with it.
         ListeningRecorder.onStopped()
@@ -10327,6 +10453,8 @@ class PlaybackService : MediaLibraryService() {
 
         /** How long [scheduleLoudnessRetry] waits for a still-resolving figure. */
         const val LOUDNESS_RETRY_MS = 6_000L
+
+        const val RESONANCE_THRESHOLD_RETRY_MS = 10_000L
 
         /**
          * How long a Discord teardown may spend clearing the presence before the

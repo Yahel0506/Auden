@@ -84,6 +84,15 @@ object ScrobbleRetry {
         return if (token.isBlank()) "" else "listenbrainz:${ScrobbleOutbox.fingerprint(token)}"
     }
 
+    /** The destination includes all Resonance credentials so queued listens stay account-scoped. */
+    fun resonanceAccount(): String {
+        val server = ResonanceManager.normalizeServer(AppSettings.resonanceServer.value)
+        val username = AppSettings.resonanceUsername.value.trim()
+        val apiKey = AppSettings.resonanceApiKey.value
+        if (server.isEmpty() || username.isEmpty() || apiKey.isBlank()) return ""
+        return "resonance:${ScrobbleOutbox.fingerprint("$server\u0000$username\u0000$apiKey")}"
+    }
+
     /**
      * Queues one Last.fm scrobble, then starts delivery.
      *
@@ -154,6 +163,39 @@ object ScrobbleRetry {
         if (queued) flushAsync() else scheduleRetry()
     }
 
+    /** Queues one finished Resonance listen before playback moves on. */
+    suspend fun submitResonance(
+        song: Song,
+        startMs: Long,
+        endMs: Long,
+        durationMs: Long?,
+        primaryArtistOnly: Boolean,
+    ) {
+        val account = resonanceAccount()
+        val box = requireOutbox()
+        if (account.isBlank() || box == null) return
+        val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
+        val durationSeconds = durationMs?.takeIf { it > 0 }?.div(1000)?.toInt()
+        val listenedAt = clampListenedAt(startMs / 1000L)
+        val queued = withContext(Dispatchers.IO) {
+            box.enqueue(
+                PendingScrobble(
+                    provider = ScrobbleProvider.RESONANCE,
+                    account = account,
+                    artist = artist,
+                    track = song.title,
+                    album = song.albumName,
+                    durationSeconds = durationSeconds,
+                    timestampSeconds = listenedAt,
+                    listenedAtSeconds = listenedAt,
+                    startMs = startMs,
+                    endMs = endMs,
+                ),
+            )
+        }
+        if (queued) flushAsync() else scheduleRetry()
+    }
+
     /** Starts a delivery pass without blocking the caller. */
     fun flushAsync() {
         scope.launch { flush() }
@@ -173,10 +215,13 @@ object ScrobbleRetry {
             if (scrobblingAvailable && AppSettings.lastfmScrobbleEnabled.value) lastFmAccount() else ""
         val listenBrainz =
             if (scrobblingAvailable && AppSettings.listenBrainzEnabled.value) listenBrainzAccount() else ""
+        val resonance =
+            if (scrobblingAvailable && AppSettings.resonanceEnabled.value) resonanceAccount() else ""
         val accounts =
             buildSet {
                 if (lastFm.isNotBlank()) add(lastFm)
                 if (listenBrainz.isNotBlank()) add(listenBrainz)
+                if (resonance.isNotBlank()) add(resonance)
             }
 
         // Leftovers from a replaced credential or a sign-out that raced the
@@ -206,10 +251,15 @@ object ScrobbleRetry {
         requireOutbox()?.clearProvider(ScrobbleProvider.LISTENBRAINZ)
     }
 
+    fun clearResonance() {
+        requireOutbox()?.clearProvider(ScrobbleProvider.RESONANCE)
+    }
+
     fun clearAll() {
         requireOutbox()?.let {
             it.clearProvider(ScrobbleProvider.LASTFM)
             it.clearProvider(ScrobbleProvider.LISTENBRAINZ)
+            it.clearProvider(ScrobbleProvider.RESONANCE)
         }
     }
 
@@ -246,6 +296,35 @@ object ScrobbleRetry {
                             listenedAtSeconds = event.listenedAtSeconds,
                         )
                     classifyListenBrainz(code)
+                }
+            }
+
+            ScrobbleProvider.RESONANCE -> {
+                val server = AppSettings.resonanceServer.value
+                val username = AppSettings.resonanceUsername.value
+                val apiKey = AppSettings.resonanceApiKey.value
+                val currentAccount = if (
+                    AppSettings.scrobblingAvailable && AppSettings.resonanceEnabled.value &&
+                    ResonanceManager.isConfigured(server, username, apiKey)
+                ) {
+                    "resonance:${ScrobbleOutbox.fingerprint("${ResonanceManager.normalizeServer(server)}\u0000${username.trim()}\u0000$apiKey")}"
+                } else {
+                    ""
+                }
+                if (event.account != currentAccount) {
+                    ScrobbleDelivery.Permanent("signed out")
+                } else {
+                    val code = ResonanceManager.submitListen(
+                        server = server,
+                        username = username,
+                        apiKey = apiKey,
+                        artist = event.artist,
+                        track = event.track,
+                        album = event.album,
+                        durationMs = (event.durationSeconds ?: 0).coerceAtLeast(0) * 1000L,
+                        listenedAtSeconds = event.listenedAtSeconds,
+                    )
+                    classifyResonance(code)
                 }
             }
         }
@@ -286,6 +365,17 @@ object ScrobbleRetry {
             code == ListenBrainzManager.HTTP_TRANSPORT_FAILURE -> ScrobbleDelivery.Transient("no response")
             code == 429 -> ScrobbleDelivery.Transient("rate limited", RETRY_AFTER_RATE_LIMIT_MS)
             code == 401 || code == 403 -> ScrobbleDelivery.Permanent("token rejected")
+            code == 408 || code in 500..599 -> ScrobbleDelivery.Transient("HTTP $code")
+            code in 400..499 -> ScrobbleDelivery.Permanent("HTTP $code")
+            else -> ScrobbleDelivery.Transient("HTTP $code")
+        }
+
+    internal fun classifyResonance(code: Int): ScrobbleDelivery =
+        when {
+            code in 200..299 -> ScrobbleDelivery.Sent
+            code == ResonanceManager.HTTP_TRANSPORT_FAILURE -> ScrobbleDelivery.Transient("no response")
+            code == 429 -> ScrobbleDelivery.Transient("rate limited", RETRY_AFTER_RATE_LIMIT_MS)
+            code == 401 || code == 403 || code == 404 -> ScrobbleDelivery.Permanent("credential rejected")
             code == 408 || code in 500..599 -> ScrobbleDelivery.Transient("HTTP $code")
             code in 400..499 -> ScrobbleDelivery.Permanent("HTTP $code")
             else -> ScrobbleDelivery.Transient("HTTP $code")
