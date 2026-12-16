@@ -3348,7 +3348,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 else -> {
-                    YtMusicRepository.browseSongs(browseId).fold(
+                    // The shared module cannot trace; this spans the album fetch and its backing-playlist fetch.
+                    androidx.core.os.TraceCompat.beginAsyncSection("YtMusicRepository.browseSongs(albumPageOf)", browseId.hashCode())
+                    val listing = try {
+                        YtMusicRepository.browseSongs(browseId)
+                    } finally {
+                        androidx.core.os.TraceCompat.endAsyncSection("YtMusicRepository.browseSongs(albumPageOf)", browseId.hashCode())
+                    }
+                    listing.fold(
                         onSuccess = { page ->
                             // Free here — the page that returned these rows is
                             // the one thing that states who made the playlist,
