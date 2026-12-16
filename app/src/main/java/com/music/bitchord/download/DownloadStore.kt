@@ -323,10 +323,17 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
      * claiming a download that no longer exists. Cheap to ask, and the answer
      * is what stops the menu offering to delete nothing.
      */
-    fun exists(context: Context, uri: Uri): Boolean = runCatching {
-        if (uri.scheme == "file") return uri.path?.let { File(it).exists() } == true
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
-    }.getOrDefault(false)
+    fun exists(context: Context, uri: Uri): Boolean {
+        android.os.Trace.beginSection("DownloadStore.exists")
+        try {
+            return runCatching {
+                if (uri.scheme == "file") return@runCatching uri.path?.let { File(it).exists() } == true
+                context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
+            }.getOrDefault(false)
+        } finally {
+            android.os.Trace.endSection()
+        }
+    }
 
     /** The display name belonging to a URI, used by the lyrics-only task. */
     fun displayName(context: Context, uri: Uri): String? {

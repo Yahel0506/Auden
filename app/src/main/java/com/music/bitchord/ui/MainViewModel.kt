@@ -3258,15 +3258,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // tracks already on the device, and showed an error with no
             // connection at all. Its downloaded copy goes up first; the
             // online listing replaces it if and when that arrives.
-            val onDevice = if (localPlaylist == null && remote == null && !browseId.startsWith("local:")) {
-                downloadedCopyOf(browseId)
-            } else {
-                emptyList()
-            }
-            if (onDevice.isNotEmpty()) {
-                _detailStack.value = _detailStack.value.map {
-                    if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(onDevice)) else it
+            // Asked for beside the network listing, not before it: the disk checks of a long album are seconds of work
+            // the listing has no reason to wait on. It publishes itself the moment it is ready.
+            val onDeviceJob = if (localPlaylist == null && remote == null && !browseId.startsWith("local:")) {
+                async {
+                    downloadedCopyOf(browseId).also { copy ->
+                        if (copy.isNotEmpty()) {
+                            _detailStack.value = _detailStack.value.map {
+                                if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(copy)) else it
+                            }
+                        }
+                    }
                 }
+            } else {
+                null
             }
             if (localPlaylist != null) {
                 name = localPlaylist.title
@@ -3395,6 +3400,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         songs = state,
                         sections = sections,
+            val onDevice = onDeviceJob?.await().orEmpty()
                         thumbnailUrl = artwork ?: it.thumbnailUrl,
                         title = name ?: it.title,
                         subtitle = credit ?: it.subtitle,
@@ -3750,7 +3756,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun downloadedCopyOf(browseId: String): List<Song> {
         val bare = browseId.removePrefix("VL")
         val id = Downloads.collections.value.keys.firstOrNull { it.removePrefix("VL") == bare } ?: return emptyList()
-        return Downloads.collectionPage(getApplication(), id)
+        // An async section: it spans suspension points, which hop threads.
+        val cookie = browseId.hashCode()
+        androidx.core.os.TraceCompat.beginAsyncSection("MainViewModel.downloadedCopyOf", cookie)
+        try {
+            return Downloads.collectionPage(getApplication(), id)
+        } finally {
+            androidx.core.os.TraceCompat.endAsyncSection("MainViewModel.downloadedCopyOf", cookie)
+        }
     }
 
     /**

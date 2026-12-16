@@ -49,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1128,19 +1129,42 @@ object Downloads {
             val metadataByUri = metadata.values.associateBy { it.uri }
             val seenUris = HashSet<String>()
 
-            record.videoIds.mapNotNull { videoId ->
+            // Which files to look at is settled in order and costs nothing; the disk checks, each of which can be
+            // a provider round trip for a content:// file, then run side by side and are read back in that order.
+            val candidates = record.videoIds.mapNotNull { videoId ->
                 val uriString = saved[videoId] ?: metadata[videoId]?.uri ?: return@mapNotNull null
                 if (!seenUris.add(uriString)) return@mapNotNull null
-                val uri = uriString.toUri()
-                if (!DownloadStore.exists(context, uri)) {
+                videoId to uriString
+            }
+            val gate = Semaphore(COLLECTION_PROBE_PARALLELISM)
+            val probes = coroutineScope {
+                candidates.map { (videoId, uriString) ->
+                    async {
+                        gate.withPermit {
+                            val uri = uriString.toUri()
+                            val present = DownloadStore.exists(context, uri)
+                            val meta = metadata[videoId] ?: metadataByUri[uriString]
+                            val badge = if (present && meta != null && meta.downloadFormat == null) {
+                                cachedLegacyBadge(context, uri)
+                            } else {
+                                null
+                            }
+                            CollectionProbe(present, badge)
+                        }
+                    }
+                }.awaitAll()
+            }
+
+            candidates.mapIndexedNotNull { index, (videoId, uriString) ->
+                if (!probes[index].present) {
                     // Both a video id and its catalogue replacement can name
                     // this file. Prune every alias now that the one disk check
                     // has established that the shared file is gone.
                     saved.filterValues { it == uriString }.keys.forEach(::forget)
-                    return@mapNotNull null
+                    return@mapIndexedNotNull null
                 }
-
-                val meta = metadata[videoId] ?: metadataByUri[uriString] ?: return@mapNotNull null
+                val uri = uriString.toUri()
+                val meta = metadata[videoId] ?: metadataByUri[uriString] ?: return@mapIndexedNotNull null
                 val fileModifiedMillis = uri.takeIf { it.scheme == "file" }
                     ?.path
                     ?.let(::File)
@@ -1158,7 +1182,7 @@ object Downloads {
                     durationText = meta.durationText,
                     albumName = meta.albumName,
                     localUri = uriString,
-                    downloadFormat = meta.downloadFormat ?: legacyYoutubeDownloadBadge(context, uri),
+                    downloadFormat = meta.downloadFormat ?: probes[index].legacyBadge,
                     localLyricsUri = meta.lyricsUri,
                     localLyricsSource = meta.lyricsSource,
                     localLyricsFormat = meta.lyricsFormat,
@@ -1167,6 +1191,21 @@ object Downloads {
                 )
             }
         }
+
+    private class CollectionProbe(val present: Boolean, val legacyBadge: String?)
+
+    private const val COLLECTION_PROBE_PARALLELISM = 8
+
+    /** [legacyYoutubeDownloadBadge] per file, asked of the file once: it opens a media retriever per old .webm. */
+    private val legacyBadges = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun cachedLegacyBadge(context: Context, uri: Uri): String? {
+        val key = uri.toString()
+        legacyBadges[key]?.let { return it.ifEmpty { null } }
+        val badge = legacyYoutubeDownloadBadge(context, uri)
+        legacyBadges[key] = badge.orEmpty()
+        return badge
+    }
 
     /**
      * The offline package directories the records point at.
@@ -2350,6 +2389,11 @@ internal fun youtubeDownloadBadge(extension: String, kbps: Int): String? {
 
 /** Recover display metadata for private YouTube downloads made before it was persisted. */
 private fun legacyYoutubeDownloadBadge(context: Context, uri: Uri): String? {
+    android.os.Trace.beginSection("Downloads.legacyYoutubeDownloadBadge")
+    try { return legacyYoutubeDownloadBadgeImpl(context, uri) } finally { android.os.Trace.endSection() }
+}
+
+private fun legacyYoutubeDownloadBadgeImpl(context: Context, uri: Uri): String? {
     if (!uri.lastPathSegment.orEmpty().substringBefore('?').endsWith(".webm", ignoreCase = true)) {
         return null
     }
