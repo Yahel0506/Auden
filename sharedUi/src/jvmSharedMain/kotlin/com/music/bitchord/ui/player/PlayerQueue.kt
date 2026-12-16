@@ -7,6 +7,7 @@ import com.music.bitchord.ui.components.ExplicitSongTitle
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -664,11 +665,21 @@ private fun QueueModePill(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    // Inverted when on: a light glyph on a dark pill at rest, a dark glyph on a light one when lit. Both fills stay
+    // translucent, so the player's backdrop shows through either.
+    val fill by animateColorAsState(
+        if (lit) Color.White.copy(alpha = 0.76f) else Color.Black.copy(alpha = 0.30f),
+        label = "queueModeFill",
+    )
+    val ink by animateColorAsState(
+        if (lit) Color.Black.copy(alpha = 0.9f) else Color.White,
+        label = "queueModeInk",
+    )
     Box(
         modifier = modifier
             .height(34.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = if (lit) 0.30f else 0.12f))
+            .background(fill)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -680,9 +691,9 @@ private fun QueueModePill(
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
         } else if (label != null) {
-            Text(text = label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(text = label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

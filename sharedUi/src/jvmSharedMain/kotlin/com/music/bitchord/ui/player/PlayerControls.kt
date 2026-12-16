@@ -913,9 +913,6 @@ private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
 private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
-/** The glyph on a lit tile: dark, with a little of the tile through it. */
-private val LitGlyphInk = Color.Black.copy(alpha = 0.78f)
-
 /**
  * One half of the output capsule — wider than it is tall, so the capsule reads
  * as a capsule rather than as two circles that have been pushed together.
@@ -1091,6 +1088,8 @@ private fun PillSegment(
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
+            .additiveChrome(chrome && !vibrant)
+            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1106,29 +1105,18 @@ private fun PillSegment(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Lit: a pale translucent fill with the glyph on it in a dark ink, as [BottomGlyph]'s tile.
-        if (highlighted) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .additiveChrome(chrome)
-                    .background(chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)),
-            )
-        }
-        val tint = when {
-            highlighted -> LitGlyphInk
-            vibrant && chrome -> VibrantChromeInk
-            else -> chromeWhite(0.75f)
+        val tint = if (vibrant && chrome) {
+            VibrantChromeInk
+        } else {
+            when {
+                !highlighted -> chromeWhite(0.75f)
+                chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
+                else -> Color.White
+            }
         }
         Crossfade(
             targetState = loading,
-            modifier = if (highlighted) {
-                Modifier
-            } else if (vibrant) {
-                Modifier.vibrantChrome(chrome)
-            } else {
-                Modifier.additiveChrome(chrome)
-            },
+            modifier = Modifier.vibrantChrome(chrome && vibrant),
             animationSpec = tween(durationMillis = 200),
             label = "pillSegmentLoading",
         ) { isLoading ->
@@ -1302,6 +1290,36 @@ internal fun BottomGlyph(
     Box(
         modifier = modifier
             .size(BOTTOM_ACTION_SIZE)
+            // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
+            // artwork showing through. The glyph is drawn first and the tile over
+            // it with SrcOut, which keeps the tile only where the glyph is not.
+            // Offscreen only while lit, so an unlit glyph costs no extra layer.
+            // The blend's own layer serves as that offscreen when it is on.
+            .then(
+                if (highlighted) {
+                    (
+                        if (tileChrome) {
+                            Modifier.additiveChrome(true)
+                        } else {
+                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        }
+                    )
+                        .drawWithContent {
+                            drawContent()
+                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                            drawRoundRect(
+                                color = tileColor,
+                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                                size = Size(side, side),
+                                cornerRadius = CornerRadius(corner, corner),
+                                blendMode = BlendMode.SrcOut,
+                            )
+                        }
+                } else {
+                    Modifier
+                },
+            )
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1322,21 +1340,13 @@ internal fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Lit: a pale rounded tile, still translucent so the artwork shows through it, with the glyph on it in a
-        // dark ink. The tile is the only part drawn into the blend; the glyph sits above it, plain.
-        if (highlighted) {
-            Box(
-                Modifier
-                    .size(BOTTOM_ACTIVE_TILE_SIZE)
-                    .additiveChrome(tileChrome)
-                    .background(tileColor, RoundedCornerShape(BOTTOM_ACTIVE_TILE_CORNER)),
-            )
-        }
+        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
+        // layer above, which is blended as a whole.
         val chrome = LocalPlayerChrome.current && !highlighted
         val tint = if (vibrant && chrome) {
             VibrantChromeInk
         } else {
-            if (highlighted) LitGlyphInk else chromeWhite(0.75f)
+            if (highlighted) Color.White else chromeWhite(0.75f)
         }
         val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
         if (icon != null) {
