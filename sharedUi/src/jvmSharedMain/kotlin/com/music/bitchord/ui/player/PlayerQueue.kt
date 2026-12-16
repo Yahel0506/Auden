@@ -654,6 +654,10 @@ private fun QueueModePills(
     }
 }
 
+/** The mode pills' ink where the blend dodges it, as the bars' on this screen. */
+private val QueuePillTintInk = Color(0xFFA6A6A6)
+private const val QUEUE_PILL_FLOOR = 0.2f
+
 @Composable
 private fun QueueModePill(
     icon: ImageVector?,
@@ -667,8 +671,15 @@ private fun QueueModePill(
     val haptics = rememberHaptics()
     // Inverted when on: a light glyph on the dim pill it always was at rest, a dark glyph on a light one when lit. Both fills stay
     // translucent, so the player's backdrop shows through either.
+    // The fill takes the cover's colour as the bars do: a grey ink the player's blend dodges, where there is one.
+    val chrome = LocalPlayerChrome.current
     val fill by animateColorAsState(
-        if (lit) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.12f),
+        when {
+            chrome && lit -> QueuePillTintInk.copy(alpha = 0.62f)
+            chrome -> QueuePillTintInk.copy(alpha = 0.24f)
+            lit -> Color.White.copy(alpha = 0.55f)
+            else -> Color.White.copy(alpha = 0.12f)
+        },
         label = "queueModeFill",
     )
     val ink by animateColorAsState(
@@ -679,7 +690,6 @@ private fun QueueModePill(
         modifier = modifier
             .height(34.dp)
             .clip(RoundedCornerShape(50))
-            .background(fill)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -690,6 +700,7 @@ private fun QueueModePill(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
+        Box(Modifier.matchParentSize().vibrantChrome(chrome, QUEUE_PILL_FLOOR).background(fill))
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
         } else if (label != null) {
