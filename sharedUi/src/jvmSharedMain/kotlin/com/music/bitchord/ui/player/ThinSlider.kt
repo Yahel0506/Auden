@@ -104,6 +104,8 @@ fun ThinSlider(
      * are — see [vibrantChrome]. The colours are then the dodge's ink.
      */
     vibrant: Boolean = false,
+    /** How much plain white the dodge is laid over — more of it reads whiter and less tinted. */
+    vibrantFloor: Float = VIBRANT_CHROME_FLOOR,
 ) {
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
@@ -190,7 +192,7 @@ fun ThinSlider(
             Modifier
                 .fillMaxWidth()
                 .height(height)
-                .vibrantChrome(vibrant),
+                .vibrantChrome(vibrant, vibrantFloor),
         ) {
             val radius = CornerRadius(size.height / 2f)
             drawRoundRect(color = inactiveColor, cornerRadius = radius)

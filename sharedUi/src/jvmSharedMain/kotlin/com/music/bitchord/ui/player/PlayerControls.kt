@@ -242,6 +242,7 @@ internal fun PlayerScrubber(
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
             markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+            vibrantFloor = ink?.floor ?: VIBRANT_CHROME_FLOOR,
         )
         Box(
             modifier = Modifier
@@ -569,11 +570,12 @@ private val SoftenedSliderInk = Color(0xFFA8A8A8)
 private const val SLIDER_TRACK_ALPHA = 0.6f
 
 /** Played, unplayed and the Automix window, in the bars' ink. */
-private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+private data class SliderInk(val active: Color, val inactive: Color, val marker: Color, val floor: Float)
 
 /** The bars' ink eased all the way back — the lyrics and the queue, on a darkened backdrop. */
-private val DimmedSliderInk = Color(0xFF979797)
-private const val DIMMED_TRACK_ALPHA = 0.56f
+private val DimmedSliderInk = Color(0xFFA6A6A6)
+private const val DIMMED_FLOOR = 0.3f
+private const val DIMMED_TRACK_ALPHA = 0.6f
 
 /** Null where the bars are drawn as they always were. */
 @Composable
@@ -587,6 +589,8 @@ private fun sliderInk(): SliderInk? {
         active = ink,
         inactive = ink.copy(alpha = track),
         marker = ink.copy(alpha = 0.75f),
+        // Whiter as the backdrop darkens: less of the cover's colour, the tint kept.
+        floor = VIBRANT_CHROME_FLOOR + (DIMMED_FLOOR - VIBRANT_CHROME_FLOOR) * dim,
     )
 }
 
@@ -627,6 +631,7 @@ internal fun VolumeRow(
             vibrant = ink != null,
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            vibrantFloor = ink?.floor ?: VIBRANT_CHROME_FLOOR,
         )
         Spacer(Modifier.width(10.dp))
         Icon(

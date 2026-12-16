@@ -54,7 +54,7 @@ internal val VibrantChromeInk = Color(0xFF999999).copy(alpha = 1f - CHROME_ALPHA
  * Dodge multiplies, and nothing times black is still black. Laid under the dodge
  * so a glyph on a pure black backdrop is lifted with it rather than vanishing.
  */
-private const val VIBRANT_CHROME_FLOOR = 0.12f
+internal const val VIBRANT_CHROME_FLOOR = 0.12f
 
 /**
  * Adds the content onto the backdrop, so the artwork's colour comes through the
@@ -82,14 +82,14 @@ fun Modifier.additiveChrome(enabled: Boolean): Modifier =
  * the artwork's colour comes back brighter and more saturated rather than paler.
  * Where the platform has no dodge the ink is added instead, as [additiveChrome].
  */
-internal fun Modifier.vibrantChrome(enabled: Boolean): Modifier =
+internal fun Modifier.vibrantChrome(enabled: Boolean, floorAlpha: Float = VIBRANT_CHROME_FLOOR): Modifier =
     if (!enabled || !BlendMode.ColorDodge.isSupported()) {
         additiveChrome(enabled)
     } else {
         drawWithCache {
             val floor = obtainGraphicsLayer().apply {
                 blendMode = BlendMode.Plus
-                alpha = VIBRANT_CHROME_FLOOR
+                alpha = floorAlpha
             }
             val dodge = obtainGraphicsLayer().apply { blendMode = BlendMode.ColorDodge }
             onDrawWithContent {
