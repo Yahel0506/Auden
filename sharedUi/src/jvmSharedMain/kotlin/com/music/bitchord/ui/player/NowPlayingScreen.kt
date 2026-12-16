@@ -4048,6 +4048,17 @@ fun NowPlayingScreen(
                                         dockFrame.credits = it
                                         dock?.reportPlayerCredits(it)
                                     }
+                                    // Collapsed, the lines are drawn at 80% of their size from the start edge, which left a fifth of
+                                    // the width empty before the buttons and had a long line fade out early. They are measured
+                                    // that much wider instead, so scaled down they run right up to the buttons.
+                                    .layout { measurable, constraints ->
+                                        val scale = 1f - 0.2f * p()
+                                        val inner = (constraints.maxWidth / scale).roundToInt()
+                                        val placeable = measurable.measure(
+                                            constraints.copy(minWidth = inner, maxWidth = inner),
+                                        )
+                                        layout(constraints.maxWidth, placeable.height) { placeable.place(0, 0) }
+                                    }
                                     // Scaling the already measured type is a draw-only
                                     // operation. Animating fontSize forced both marquee
                                     // texts through shaping and measurement every frame.
