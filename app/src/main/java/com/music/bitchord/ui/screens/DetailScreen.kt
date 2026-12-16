@@ -248,6 +248,9 @@ private val RELEASE_ACTION_GAP = 14.dp
 private val PLAYLIST_SIDE_BUTTON = 48.dp
 private val PLAYLIST_ACTIONS_MAX_WIDTH = 310.dp
 
+/** The width a playlist's Play pill ends up with between its two circles. */
+private val PLAYLIST_PLAY_WIDTH = 138.dp
+
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
 private val PILL_SHAPE = RoundedCornerShape(12.dp)
@@ -632,7 +635,7 @@ fun DetailScreen(
                     }
                     CoverContinuation(
                         imageUrl = if (isMix) null else if (isArtist) appleArt?.heroUrl ?: page.thumbnailUrl else page.thumbnailUrl,
-                        canvasFrame = if (isMix) mixFrame else artistCanvasFrame,
+                        canvasFrame = if (isMix) mixFrame?.let { remember(it) { flatBottomRow(it) } } else artistCanvasFrame,
                         folderId = page.browseId.takeIf { page.thumbnailUrl == null && !isMix && !isArtist },
                         gradient = null,
                         seam = continuationSeam,
@@ -1278,9 +1281,17 @@ private fun ReleaseHeader(
             val listPage = page.type == BrowseType.PLAYLIST || ownList || (onDownloadList != null && page.browseId.startsWith("local:"))
             val side = if (listPage) PLAYLIST_SIDE_BUTTON else RELEASE_SIDE_BUTTON
             Spacer(Modifier.height(18.dp))
+            // A list of the device with no download button has only Shuffle and Play: the playlist group, one circle short.
+            val twoButtons = page.browseId.startsWith("local:") && onDownloadList == null && onDownloadAll == null
             Row(
                 modifier = Modifier
-                    .widthIn(max = if (listPage) PLAYLIST_ACTIONS_MAX_WIDTH else RELEASE_ACTIONS_MAX_WIDTH)
+                    .widthIn(
+                        max = when {
+                            twoButtons -> side + RELEASE_ACTION_GAP + PLAYLIST_PLAY_WIDTH + HEADER_GUTTER * 2
+                            listPage || page.browseId.startsWith("local:") -> PLAYLIST_ACTIONS_MAX_WIDTH
+                            else -> RELEASE_ACTIONS_MAX_WIDTH
+                        },
+                    )
                     .fillMaxWidth()
                     .padding(horizontal = HEADER_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
@@ -1318,19 +1329,18 @@ private fun ReleaseHeader(
                     // playlist — so there is no library to add it to, and a
                     // greyed-out plus would only promise one. Apple Music's
                     // own pair for that case: Play and Shuffle, side by side.
+                    CircleIconButton(
+                        icon = BitChordIcons.Shuffle,
+                        contentDescription = stringResource(R.string.shuffle),
+                        onClick = onShuffle,
+                        haptic = Haptic.Resume,
+                        size = side,
+                    )
                     ActionPill(
                         icon = BitChordIcons.Play,
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
-                        size = side,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionPill(
-                        icon = BitChordIcons.Shuffle,
-                        label = stringResource(R.string.shuffle),
-                        onClick = onShuffle,
-                        filled = false,
                         size = side,
                         modifier = Modifier.weight(1f),
                     )
@@ -3098,9 +3108,18 @@ private fun CapturedMixCover(
                 current(small.asImageBitmap())
             }
         }
+        // Once the video is drawing, the still goes: under a cover that turns, it would show through as a faded copy.
+        var videoShowing by remember(url) { mutableStateOf(false) }
+        // The clip has taken the cover over a moment after the page settles; its own report is not relied on alone.
+        LaunchedEffect(url, travelling) {
+            if (!travelling) {
+                kotlinx.coroutines.delay(600)
+                videoShowing = true
+            }
+        }
         Box(Modifier.fillMaxSize()) {
             // What travels between pages is this picture; the video comes in over it once the page is at rest.
-            if (poster != null) {
+            if (poster != null && !videoShowing) {
                 androidx.compose.foundation.Image(poster, null, modifier, contentScale = ContentScale.Crop)
             } else {
                 com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier)
@@ -3112,6 +3131,7 @@ private fun CapturedMixCover(
                     modifier = Modifier.matchParentSize(),
                     revealInstantly = true,
                     bottomFade = bottomFade,
+                    onCoverChanged = { if (it >= 0.99f) videoShowing = true },
                 )
             }
         }
@@ -3124,6 +3144,25 @@ private fun CapturedMixCover(
             current(android.graphics.Bitmap.createScaledBitmap(soft, FOLDER_MESH_PX, FOLDER_MESH_PX, true).asImageBitmap())
         }
     }
+}
+
+/**
+ * A cover's small copy with every row made the colour of its bottom one. The page carries a cover's colours on below it,
+ * and a still frame hung up there shows through where the cover dissolves — a copy of a cover that is turning.
+ */
+private fun flatBottomRow(frame: ImageBitmap): ImageBitmap {
+    val source = frame.asAndroidBitmap()
+    val rows = 4.coerceAtMost(source.height)
+    val width = source.width
+    val pixels = IntArray(width * rows)
+    source.getPixels(pixels, 0, width, 0, source.height - rows, width, rows)
+    var r = 0L; var g = 0L; var b = 0L
+    for (px in pixels) { r += android.graphics.Color.red(px); g += android.graphics.Color.green(px); b += android.graphics.Color.blue(px) }
+    val n = pixels.size.coerceAtLeast(1)
+    val flat = android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+    val out = android.graphics.Bitmap.createBitmap(source.width, source.height, android.graphics.Bitmap.Config.ARGB_8888)
+    out.eraseColor(flat)
+    return out.asImageBitmap()
 }
 
 /** The colours a page takes from a cover's small copy: what it is mostly made of, and its liveliest note. */
