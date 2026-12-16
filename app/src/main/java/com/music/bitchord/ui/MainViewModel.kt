@@ -3689,7 +3689,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // when it can't be listed is what this page says too.
             // A grouping reads the whole folder, not what the Downloads filter happens to be showing.
             return when (val folder = localPageState(folderId, filtered = false)) {
-                is UiState.Success -> nonEmpty(LocalGroups.songsOf(browseId, folder.data)) { text(R.string.no_tracks_here) }
+                is UiState.Success -> nonEmpty(withContext(Dispatchers.Default) { LocalGroups.songsOf(browseId, folder.data) }) { text(R.string.no_tracks_here) }
                 null -> UiState.Error(text(R.string.no_tracks_here))
                 else -> folder
             }

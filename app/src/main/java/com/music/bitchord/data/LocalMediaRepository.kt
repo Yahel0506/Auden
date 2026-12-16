@@ -196,8 +196,62 @@ object LocalMediaRepository {
      * Queries MediaStore for all audio files available on the device.
      */
     suspend fun getLocalMusic(context: Context): List<Song> = withContext(Dispatchers.IO) {
+        // A scan reads every audio row on the device, and several surfaces ask for it in the same breath (a page, the
+        // library index, a search). One scan answers them all until MediaStore says something changed.
+        // A build with its own source (the TV's USB drives) has no change signal for it, so it always scans.
+        if (extraLocalMusic != null) return@withContext scanLocalMusic(context)
+        val appContext = context.applicationContext
+        watchMediaStore(appContext)
+        val key = ScanKey(
+            version = mediaStoreVersion.get(),
+            filterNonMusic = AppSettings.filterNonMusicAudio.value,
+            folder = AppSettings.localMusicFolderUri.value,
+            saved = Downloads.saved.value,
+            permitted = hasStoragePermission(appContext),
+        )
+        scanCache?.let { if (it.key == key && System.nanoTime() - it.at < SCAN_TTL_NANOS) return@withContext it.songs }
+        val songs = scanLocalMusic(context)
+        // An empty answer may be a scan that failed; never keep one of those.
+        if (songs.isNotEmpty()) scanCache = CachedScan(key, songs, System.nanoTime())
+        songs
+    }
+
+    private class ScanKey(
+        val version: Long,
+        val filterNonMusic: Boolean,
+        val folder: String,
+        val saved: Map<String, String>,
+        val permitted: Boolean,
+    ) {
+        override fun equals(other: Any?) = other is ScanKey && version == other.version &&
+            filterNonMusic == other.filterNonMusic && folder == other.folder &&
+            saved === other.saved && permitted == other.permitted
+        override fun hashCode() = version.hashCode()
+    }
+
+    private class CachedScan(val key: ScanKey, val songs: List<Song>, val at: Long)
+
+    @Volatile private var scanCache: CachedScan? = null
+    private val mediaStoreVersion = java.util.concurrent.atomic.AtomicLong()
+    private val SCAN_TTL_NANOS = 60_000_000_000L
+    private val watching = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Bumps [mediaStoreVersion] whenever MediaStore audio changes, which is what makes the cached scan stale. */
+    private fun watchMediaStore(appContext: Context) {
+        if (!watching.compareAndSet(false, true)) return
+        appContext.contentResolver.registerContentObserver(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            true,
+            object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) { mediaStoreVersion.incrementAndGet() }
+                override fun onChange(selfChange: Boolean, uri: android.net.Uri?) { mediaStoreVersion.incrementAndGet() }
+            },
+        )
+    }
+
+    private suspend fun scanLocalMusic(context: Context): List<Song> {
         if (!hasStoragePermission(context)) {
-            return@withContext extraLocalMusic?.invoke(context, emptyList()) ?: emptyList()
+            return extraLocalMusic?.invoke(context, emptyList()) ?: emptyList()
         }
 
         val songs = mutableListOf<Song>()
@@ -243,6 +297,7 @@ object LocalMediaRepository {
         }
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
+        android.os.Trace.beginSection("LocalMediaRepository.getLocalMusic")
         runCatching {
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -267,8 +322,9 @@ object LocalMediaRepository {
                 }
             }
         }.onFailure { Log.w(TAG, "Failed scanning device local music: ${it.message}") }
+        android.os.Trace.endSection()
 
-        extraLocalMusic?.invoke(context, songs) ?: songs
+        return extraLocalMusic?.invoke(context, songs) ?: songs
     }
 
     private val AUDIO_PROJECTION = arrayOf(
