@@ -11,6 +11,7 @@ import com.dokar.quickjs.binding.FunctionBinding
 import com.dokar.quickjs.binding.define
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -113,6 +114,27 @@ internal object QuickJsExecutor {
          * busy module is never a candidate.
          */
         val inUse = java.util.concurrent.atomic.AtomicInteger()
+
+        /**
+         * Unloaded while a call was still inside it. Its engines are closed by
+         * the last caller out, never under them. Guarded by [engineLock].
+         */
+        var retired = false
+    }
+
+    /** Closes [engines] on the thread that owns them, never from the caller's. */
+    private fun closeEngines(engines: List<QuickJs>) {
+        if (engines.isEmpty()) return
+        QuickJsThread.scope.launch {
+            engines.forEach { runCatching { it.close() } }
+        }
+    }
+
+    /** Removes [pools] entries now; busy ones are retired and closed by their last caller. */
+    private fun retire(removed: List<Pool>): List<QuickJs> = buildList {
+        removed.forEach { p ->
+            if (p.inUse.get() == 0) addAll(p.made) else p.retired = true
+        }
     }
 
     /** Whether [moduleId] still has a live pool, i.e. hasn't been evicted. */
@@ -199,12 +221,12 @@ internal object QuickJsExecutor {
                     )
                     victims.forEach { id ->
                         TrackLog.d(TAG, "  Evicting LRU module engine: $id")
-                        pools.remove(id)?.let { addAll(it.made) }
+                        pools.remove(id)?.let { addAll(retire(listOf(it))) }
                     }
                 }
             }
         }
-        evicted.forEach { runCatching { it.close() } }
+        closeEngines(evicted)
 
         TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) fetchBase=$fetchBase jsCodeLength=${jsCode.length}")
         return withContext(Dispatchers.Default) {
@@ -225,8 +247,11 @@ internal object QuickJsExecutor {
     }
 
     /** A fresh interpreter with [jsCode] evaluated into it, or a throw saying why not. */
-    private suspend fun newEngine(jsCode: String, fetchBase: String, sourceId: String): QuickJs {
-        val qjs = QuickJs.create(Dispatchers.Default)
+    private suspend fun newEngine(jsCode: String, fetchBase: String, sourceId: String): QuickJs =
+        withContext(QuickJsThread.dispatcher) { newEngineOnThread(jsCode, fetchBase, sourceId) }
+
+    private suspend fun newEngineOnThread(jsCode: String, fetchBase: String, sourceId: String): QuickJs {
+        val qjs = QuickJs.create(QuickJsThread.dispatcher)
         qjs.maxStackSize = 512 * 1024L
         // A module is untrusted code. Bound both the heap it can allocate and
         // the wall clock a single evaluation may consume; a coroutine timeout
@@ -328,10 +353,13 @@ internal object QuickJsExecutor {
                 }
             }
             try {
-                callOn(qjs, moduleId, functionName, args)
+                withContext(QuickJsThread.dispatcher) { callOn(qjs, moduleId, functionName, args) }
             } finally {
                 cancellation?.dispose()
-                pool.inUse.decrementAndGet()
+                val toClose = synchronized(engineLock) {
+                    if (pool.inUse.decrementAndGet() == 0 && pool.retired) pool.made.toList() else emptyList()
+                }
+                closeEngines(toClose)
                 // Back into circulation on every path, including a throw: an
                 // engine that is never returned is a slot the pool can never
                 // hand out again, and three of those would deadlock the module.
@@ -392,18 +420,18 @@ internal object QuickJsExecutor {
     // ── Unload ───────────────────────────────────────────────────────────
 
     fun unload(moduleId: String) {
-        val closing = synchronized(engineLock) { pools.remove(moduleId) }?.made.orEmpty()
-        closing.forEach { runCatching { it.close() } }
+        val closing = synchronized(engineLock) { retire(listOfNotNull(pools.remove(moduleId))) }
+        closeEngines(closing)
         TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId)")
     }
 
     fun unloadAll() {
         val all = synchronized(engineLock) {
-            val values = pools.values.flatMap { it.made }
+            val removed = pools.values.toList()
             pools.clear()
-            values
+            retire(removed)
         }
-        all.forEach { runCatching { it.close() } }
+        closeEngines(all)
         TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
     }
 
@@ -411,11 +439,11 @@ internal object QuickJsExecutor {
         if (sourceId.isBlank()) return unloadAll()
         val prefix = "$sourceId::"
         val closing = synchronized(engineLock) {
-            pools.keys.filter { it.startsWith(prefix) }
-                .mapNotNull { pools.remove(it) }
-                .flatMap { it.made }
+            retire(
+                pools.keys.filter { it.startsWith(prefix) }.toList().mapNotNull { pools.remove(it) }
+            )
         }
-        closing.forEach { runCatching { it.close() } }
+        closeEngines(closing)
     }
 
     // ── Code pre-processing ──────────────────────────────────────────────
@@ -493,7 +521,11 @@ internal object QuickJsExecutor {
                     val url = resolveUrl(rawUrl, fetchBase)
 
                     TrackLog.d(TAG, "  → fetch $method ${redactModuleUrl(url)}")
-                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body, fetchBase, sourceId)
+                    // Blocking OkHttp call: off the QuickJS thread, or one slow
+                    // module would stall every other interpreter.
+                    val (statusCode, responseBody) = withContext(Dispatchers.IO) {
+                        fetchUrlSync(url, method, headersJson, body, fetchBase, sourceId)
+                    }
                     TrackLog.d(TAG, "    HTTP $statusCode (${responseBody.length} bytes)")
 
                     val respObj = JSONObject().apply {
