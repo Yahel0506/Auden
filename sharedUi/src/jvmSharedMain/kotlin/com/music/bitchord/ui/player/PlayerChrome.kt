@@ -25,6 +25,9 @@ internal val LocalPlayerChrome = compositionLocalOf { false }
  */
 internal val LocalChromeSoftened = compositionLocalOf { false }
 
+/** How far the seek and volume bars' ink is eased back, read where they are drawn — see [FrostedPlayerFrame]. */
+internal val LocalBarsDim = compositionLocalOf<() -> Float> { { 0f } }
+
 /**
  * How strong a control's "full" white is while the blend is on. Solid white comes
  * out of [additiveChrome] as solid white, with none of the backdrop in it.

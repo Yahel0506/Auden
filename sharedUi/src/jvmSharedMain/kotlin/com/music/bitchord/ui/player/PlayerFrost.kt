@@ -81,6 +81,8 @@ internal fun FrostedPlayerFrame(
     /** Read off composition, so a panel opening recomposes nothing here. */
     overlayOpen: () -> Boolean,
     overlays: @Composable () -> Unit,
+    /** How far the bars' ink is eased back, 0..1: the lyrics and the queue darken the backdrop the bars are dodged on. */
+    barsDim: () -> Float = { 0f },
     content: @Composable () -> Unit,
 ) {
     if (frost != null && !live) {
@@ -100,7 +102,11 @@ internal fun FrostedPlayerFrame(
     Box(modifier.fillMaxSize()) {
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
-            CompositionLocalProvider(LocalPlayerChrome provides chrome, content = content)
+            CompositionLocalProvider(
+                LocalPlayerChrome provides chrome,
+                LocalBarsDim provides barsDim,
+                content = content,
+            )
         }
         CompositionLocalProvider(LocalPlayerFrost provides frost?.takeIf { !live }) {
             overlays()

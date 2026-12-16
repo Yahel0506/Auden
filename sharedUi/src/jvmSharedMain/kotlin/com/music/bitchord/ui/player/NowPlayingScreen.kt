@@ -2245,6 +2245,12 @@ fun NowPlayingScreen(
     DisposableEffect(Unit) { onDispose { if (!previewMode) reportLiveCanvas(false) } }
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerFrost()
+    // The lyrics and the queue darken the backdrop: the bars' ink is eased back there.
+    val barsDim = animateFloatAsState(
+        targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
+        animationSpec = tween(durationMillis = 350),
+        label = "barsDim",
+    )
     FrostedPlayerFrame(
         modifier = modifier
             .then(if (zones.enabled) Modifier.onGloballyPositioned { zones.setRoot(it) } else Modifier)
@@ -2259,6 +2265,7 @@ fun NowPlayingScreen(
         // Not the host's ⋯ menu: that takes its own still, of everything.
         overlayOpen = { overlayOpen.value && !currentMenuOpen() },
         overlays = playerOverlays,
+        barsDim = { barsDim.value },
     ) {
         if (landscape && videoMode) {
             val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()

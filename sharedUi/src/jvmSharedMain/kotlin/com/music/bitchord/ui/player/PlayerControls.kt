@@ -571,19 +571,24 @@ private const val SLIDER_TRACK_ALPHA = 0.6f
 /** Played, unplayed and the Automix window, in the bars' ink. */
 private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
 
+/** The bars' ink eased all the way back — the lyrics and the queue, on a darkened backdrop. */
+private val DimmedSliderInk = Color(0xFF7C7C7C)
+private const val DIMMED_TRACK_ALPHA = 0.5f
+
 /** Null where the bars are drawn as they always were. */
 @Composable
-private fun sliderInk(): SliderInk? =
-    if (LocalPlayerChrome.current) {
-        val ink = if (LocalChromeSoftened.current) SoftenedSliderInk else SliderChromeInk
-        SliderInk(
-            active = ink,
-            inactive = ink.copy(alpha = SLIDER_TRACK_ALPHA),
-            marker = ink.copy(alpha = 0.75f),
-        )
-    } else {
-        null
-    }
+private fun sliderInk(): SliderInk? {
+    if (!LocalPlayerChrome.current) return null
+    val dim = LocalBarsDim.current().coerceIn(0f, 1f)
+    val rest = if (LocalChromeSoftened.current) SoftenedSliderInk else SliderChromeInk
+    val ink = androidx.compose.ui.graphics.lerp(rest, DimmedSliderInk, dim)
+    val track = SLIDER_TRACK_ALPHA + (DIMMED_TRACK_ALPHA - SLIDER_TRACK_ALPHA) * dim
+    return SliderInk(
+        active = ink,
+        inactive = ink.copy(alpha = track),
+        marker = ink.copy(alpha = 0.75f),
+    )
+}
 
 /** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
 internal val VOLUME_ROW_HEIGHT = 32.dp
