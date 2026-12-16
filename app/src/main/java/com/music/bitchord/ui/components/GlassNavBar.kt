@@ -479,7 +479,7 @@ fun GlassNavBar(
                         scaleX = s
                         scaleY = s
                         // Gone while its menu is up: the bar has become the card on show.
-                        alpha = if (PlayerMenuPreview.hidesBar) 0f else 1f
+                        alpha = 1f - PlayerMenuPreview.barGone
                     },
             ) {
                 val inline by remember { derivedStateOf { narrow.value >= 0.5f } }

@@ -37,6 +37,9 @@ object PlayerMenuPreview {
     /** True while the menu is up: the bar it was held on is hidden, for it has turned into the card. */
     var hidesBar by mutableStateOf(false)
 
+    /** How much of the bar has gone, 0 to 1: it gives way to the card as the card gives way to it. */
+    var barGone by mutableStateOf(0f)
+
     private val card: @Composable (Song) -> Unit = { PlayerMenuCard(it) }
 
     /** What the song menu lifts: the card while it was held on the player bar, else null (a picture of the held row). */

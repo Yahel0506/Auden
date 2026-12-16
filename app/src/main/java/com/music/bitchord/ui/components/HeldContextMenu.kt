@@ -125,7 +125,6 @@ fun <T : Any> HeldContextMenu(
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         if (open) {
-            if (asCardMenu) PlayerMenuPreview.hidesBar = true
             progress.animateTo(
                 1f,
                 if (reduceMotion) {
@@ -141,11 +140,19 @@ fun <T : Any> HeldContextMenu(
                 0f,
                 tween(durationMillis = if (reduceMotion) 110 else 230, easing = FastOutSlowInEasing),
             )
-            PlayerMenuPreview.hidesBar = false
             last = null
         }
     }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerMenuPreview.hidesBar = false } }
+    // The bar fades as the card comes in, and back in as the card goes out, so neither pops.
+    LaunchedEffect(asCardMenu) {
+        if (asCardMenu) {
+            androidx.compose.runtime.snapshotFlow { (progress.value * 3f).coerceIn(0f, 1f) }
+                .collect { PlayerMenuPreview.barGone = it }
+        } else {
+            PlayerMenuPreview.barGone = 0f
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerMenuPreview.barGone = 0f } }
 
     BackHandler(enabled = open, onBack = onDismiss)
 
@@ -287,7 +294,8 @@ fun <T : Any> HeldContextMenu(
         // just enough for the plate to clear the screen edges.
         val asCard = shownPreview != null
         // As wide as the mini player of the folded bar, card and menu alike.
-        val cardWidth = if (asCard) compactMiniPlayerWidth(width.toDp()).roundToPx().coerceAtMost(width - margin * 2) else 0
+        val cardWidth = if (asCard) width - margin * 2 else 0
+        val menuAsWide = if (asCard) (compactMiniPlayerWidth(width.toDp()) + 64.dp).roundToPx().coerceAtMost(width - margin * 2) else 0
         // A card of its own is as wide as the screen allows and as tall as what it holds; a picture is the item's size.
         val card = if (asCard) {
             measurables[1].measure(Constraints(minWidth = cardWidth, maxWidth = cardWidth, maxHeight = (height / 3)))
@@ -302,7 +310,7 @@ fun <T : Any> HeldContextMenu(
         val visualW = plateW * liftScale
         val visualH = plateH * liftScale
 
-        val menuWidth = if (asCard) cardWidth else (width - margin * 2).coerceAtMost(IosMenuWidth.roundToPx()).coerceAtLeast(0)
+        val menuWidth = if (asCard) menuAsWide else (width - margin * 2).coerceAtMost(IosMenuWidth.roundToPx()).coerceAtLeast(0)
         val menuMaxHeight = (bottom - top - visualH.roundToInt() - gap).coerceAtLeast(0)
         val menu = measurables[2].measure(
             Constraints(minWidth = menuWidth, maxWidth = menuWidth, maxHeight = menuMaxHeight),
@@ -369,8 +377,9 @@ fun <T : Any> HeldContextMenu(
                     alpha = p.coerceIn(0f, 1f)
                 } else {
                     val scale = lerp(1f, liftScale, p)
-                    scaleX = scale
-                    scaleY = scale
+                    // The card is the bar to begin with, and grows out of it: its own size at rest on the bar's.
+                    scaleX = if (asCard) lerp(itemBounds.width / plateW, scale, p) else scale
+                    scaleY = if (asCard) lerp(itemBounds.height / plateH, scale, p) else scale
                     translationX = lerp(fromDx, 0f, p)
                     translationY = lerp(fromDy, 0f, p)
                     // Quick, because it starts over the very item it copies:
