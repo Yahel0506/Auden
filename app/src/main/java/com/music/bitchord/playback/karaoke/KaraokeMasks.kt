@@ -34,9 +34,10 @@ class KaraokeMasks(context: Context) {
     private val resolver = context.applicationContext.contentResolver
     private val separator = StemSeparator(
         modelPath = ::modelPath,
-        // Two threads: on a Galaxy S25 one ran a segment at 1.8x real time, two at 3x, and
-        // four were no faster than two.
-        threads = 2,
+        // On a Galaxy S25 one thread ran a segment at 1.8x real time, two at 3x, and four were no faster than two; a
+        // Galaxy S24 needed more than two, so the count follows the phone's big and mid cores.
+        threads = KaraokeDevice.separationThreads(),
+        xnnpack = java.io.File(context.applicationContext.filesDir, "karaoke-xnnpack").exists(),
     )
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
@@ -124,7 +125,7 @@ class KaraokeMasks(context: Context) {
             KaraokeDevice.record(TrackMasks.STEP_SECONDS, System.currentTimeMillis() - began) ==
             KaraokeDevice.Verdict.TooSlow
         ) {
-            AutomixEngine.deleteKaraoke()
+            // The model stays: a retry (the listener tapping the greyed button) times it again without a download.
             return Result.Failed
         }
         return Result.Ready(TrackMasks.Window(realStart, result.stems))

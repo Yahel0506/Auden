@@ -95,6 +95,27 @@ object KaraokeDevice {
         prefs?.edit()?.remove(KEY_VERDICT)?.remove(KEY_VERSION)?.remove(KEY_RULE)?.remove(KEY_MODEL)?.apply()
     }
 
+    /**
+     * Threads for the separator's intra-op pool: up to four on a phone with eight cores or more, counting only its
+     * big and mid cores (those within 60% of the fastest one's clock), two otherwise. One S24 segment took ~4.5 s on two.
+     */
+    fun separationThreads(): Int {
+        val cores = Runtime.getRuntime().availableProcessors()
+        val clocks = (0 until cores).mapNotNull { index ->
+            runCatching {
+                java.io.File("/sys/devices/system/cpu/cpu$index/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
+            }.getOrNull()
+        }
+        return threadsFor(cores, clocks)
+    }
+
+    internal fun threadsFor(cores: Int, clocks: List<Long>): Int {
+        if (cores < MIN_CORES) return 2
+        val fastest = clocks.maxOrNull() ?: return 4
+        val big = clocks.count { it * 10 >= fastest * 6 }
+        return big.coerceIn(2, 4)
+    }
+
     private const val TAG = "KaraokeDevice"
     private const val PREFS = "karaoke_device"
     private const val KEY_VERDICT = "verdict"
@@ -103,7 +124,7 @@ object KaraokeDevice {
     private const val KEY_RULE = "rule"
 
     /** Bumped whenever how a phone is timed or what is timed (the separation code) changes, so a verdict from the old way is not kept. 2: a warm window only. */
-    private const val RULE = 3
+    private const val RULE = 4
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L
