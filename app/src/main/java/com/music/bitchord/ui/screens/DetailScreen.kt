@@ -876,6 +876,17 @@ fun DetailScreen(
                     ) { position, entry ->
                         val song = entry.value
                         val isCurrent = isCurrentRow(song)
+                        // The first row has its line above it too, as every other has: without it the row reads as
+                        // sitting lower than the rest.
+                        if (position == 0) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(
+                                    start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,
+                                ),
+                                thickness = 0.5.dp,
+                                color = palette.divider,
+                            )
+                        }
                         SongRow(
                             song = if (numbered) {
                                 song

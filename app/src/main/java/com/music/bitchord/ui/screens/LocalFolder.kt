@@ -333,6 +333,8 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             itemsIndexed(songs, key = { index, song -> "song-${song.videoId}-$index" }) { index, song ->
+                // The first row has its line above it too, like every other.
+                if (index == 0) FolderDivider(palette)
                 SongRow(
                     song = song,
                     isCurrent = isCurrentRow(song),
