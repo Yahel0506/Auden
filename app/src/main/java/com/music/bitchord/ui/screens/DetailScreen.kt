@@ -1149,7 +1149,8 @@ private fun ReleaseHeader(
                     )
                 }
             }
-            AsyncImage(
+            // A list Auden made draws its own cover below; its still picture under a turning one would show through.
+            if (mixKind == null) AsyncImage(
                 model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -1274,7 +1275,7 @@ private fun ReleaseHeader(
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
             // A playlist's buttons are a compact group in the middle, not a bar across the page.
-            val listPage = page.type == BrowseType.PLAYLIST || ownList
+            val listPage = page.type == BrowseType.PLAYLIST || ownList || (onDownloadList != null && page.browseId.startsWith("local:"))
             val side = if (listPage) PLAYLIST_SIDE_BUTTON else RELEASE_SIDE_BUTTON
             Spacer(Modifier.height(18.dp))
             Row(
