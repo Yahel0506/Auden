@@ -350,7 +350,7 @@ fun <T : Any> HeldContextMenu(
         // the left of the screen, its end for one on the right — a grid's
         // right-hand column keeps its menu under itself.
         val alignEnd = visualCenterX > width / 2f
-        val menuX = (if (alignEnd) visualLeft + visualW - menuWidth else visualLeft).roundToInt()
+        val menuX = (if (asCard) visualCenterX - menuWidth / 2f else if (alignEnd) visualLeft + visualW - menuWidth else visualLeft).roundToInt()
             .coerceIn(margin, (width - margin - menuWidth).coerceAtLeast(margin))
         val menuY = if (menuBelow) {
             (visualTop + visualH + gap).roundToInt()
