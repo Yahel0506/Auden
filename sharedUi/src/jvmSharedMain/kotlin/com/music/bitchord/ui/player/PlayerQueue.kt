@@ -367,16 +367,6 @@ internal fun InlineQueue(
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // No "Queue" heading: the page already says where it is. The clear button keeps the row's right end.
-            Spacer(Modifier.weight(1f))
-            if (tracks.user.isNotEmpty()) {
-                QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
-            }
-        }
         if (onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
             Spacer(Modifier.height(10.dp))
             QueueModePills(
