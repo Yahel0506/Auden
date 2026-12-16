@@ -2642,4 +2642,13 @@
     <string name="source_proxy_test">Testa proxyn för den här källan</string>
     <string name="auto_party_leave_confirm">Tryck igen för att lämna</string>
     <string name="auto_party_ended">Festen är slut</string>
+    <string name="edit_player">Redigera spelaren</string>
+    <string name="edit_player_subtitle">Bakgrund, omslag, kontroller och sångtexter</string>
+    <string name="zone_background">Bakgrund</string>
+    <string name="zone_top_bar">Översta fältet</string>
+    <string name="zone_cover">Omslag</string>
+    <string name="zone_mini_lyrics">Minitext</string>
+    <string name="zone_volume">Volym</string>
+    <string name="zone_hidden">Dold</string>
+    <string name="player_editor_settings">Spelarinställningar</string>
 </resources>

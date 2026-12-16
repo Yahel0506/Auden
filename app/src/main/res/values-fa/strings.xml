@@ -2642,4 +2642,13 @@
     <string name="source_proxy_test">آزمایش پراکسی این منبع</string>
     <string name="auto_party_leave_confirm">برای خروج دوباره ضربه بزنید</string>
     <string name="auto_party_ended">مهمانی تمام شد</string>
+    <string name="edit_player">ویرایش پخش‌کننده</string>
+    <string name="edit_player_subtitle">پس‌زمینه، جلد، کنترل‌ها و متن آهنگ</string>
+    <string name="zone_background">پس‌زمینه</string>
+    <string name="zone_top_bar">نوار بالا</string>
+    <string name="zone_cover">جلد</string>
+    <string name="zone_mini_lyrics">متن کوچک</string>
+    <string name="zone_volume">صدا</string>
+    <string name="zone_hidden">پنهان</string>
+    <string name="player_editor_settings">تنظیمات پخش‌کننده</string>
 </resources>

@@ -2882,4 +2882,13 @@
     <string name="source_proxy_summary_direct">חיבור ישיר</string>
     <string name="source_proxy_summary_inherit">משתמש בפרוקסי של האפליקציה</string>
     <string name="source_proxy_test">בדוק את הפרוקסי של מקור זה</string>
+    <string name="edit_player">עריכת הנגן</string>
+    <string name="edit_player_subtitle">רקע, עטיפה, פקדים ומילים</string>
+    <string name="zone_background">רקע</string>
+    <string name="zone_top_bar">סרגל עליון</string>
+    <string name="zone_cover">עטיפה</string>
+    <string name="zone_mini_lyrics">מילים מוקטנות</string>
+    <string name="zone_volume">עוצמת קול</string>
+    <string name="zone_hidden">מוסתר</string>
+    <string name="player_editor_settings">הגדרות הנגן</string>
 </resources>

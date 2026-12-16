@@ -2882,4 +2882,13 @@
     <string name="source_proxy_summary_direct">Conexão direta</string>
     <string name="source_proxy_summary_inherit">Usando o proxy do app</string>
     <string name="source_proxy_test">Testar o proxy desta fonte</string>
+    <string name="edit_player">Editar o reprodutor</string>
+    <string name="edit_player_subtitle">Fundo, capa, controles e letras</string>
+    <string name="zone_background">Fundo</string>
+    <string name="zone_top_bar">Barra superior</string>
+    <string name="zone_cover">Capa</string>
+    <string name="zone_mini_lyrics">Mini letra</string>
+    <string name="zone_volume">Volume</string>
+    <string name="zone_hidden">Oculto</string>
+    <string name="player_editor_settings">Configurações do reprodutor</string>
 </resources>

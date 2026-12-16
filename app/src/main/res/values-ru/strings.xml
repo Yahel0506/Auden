@@ -2940,4 +2940,13 @@
     <string name="source_proxy_summary_direct">Прямое подключение</string>
     <string name="source_proxy_summary_inherit">Используется прокси приложения</string>
     <string name="source_proxy_test">Проверить прокси этого источника</string>
+    <string name="edit_player">Настроить плеер</string>
+    <string name="edit_player_subtitle">Фон, обложка, управление и тексты</string>
+    <string name="zone_background">Фон</string>
+    <string name="zone_top_bar">Верхняя панель</string>
+    <string name="zone_cover">Обложка</string>
+    <string name="zone_mini_lyrics">Мини-текст</string>
+    <string name="zone_volume">Громкость</string>
+    <string name="zone_hidden">Скрыто</string>
+    <string name="player_editor_settings">Настройки плеера</string>
 </resources>

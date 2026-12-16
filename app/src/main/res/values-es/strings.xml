@@ -2856,4 +2856,13 @@
     <string name="source_proxy_summary_direct">Conexión directa</string>
     <string name="source_proxy_summary_inherit">Usando el proxy de la app</string>
     <string name="source_proxy_test">Probar el proxy de esta fuente</string>
+    <string name="edit_player">Editar el reproductor</string>
+    <string name="edit_player_subtitle">Fondo, portada, controles y letras</string>
+    <string name="zone_background">Fondo</string>
+    <string name="zone_top_bar">Barra superior</string>
+    <string name="zone_cover">Portada</string>
+    <string name="zone_mini_lyrics">Mini letra</string>
+    <string name="zone_volume">Volumen</string>
+    <string name="zone_hidden">Oculto</string>
+    <string name="player_editor_settings">Ajustes del reproductor</string>
 </resources>

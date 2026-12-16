@@ -2946,4 +2946,13 @@
     <string name="source_proxy_summary_direct">Połączenie bezpośrednie</string>
     <string name="source_proxy_summary_inherit">Używane jest proxy aplikacji</string>
     <string name="source_proxy_test">Testuj proxy tego źródła</string>
+    <string name="edit_player">Edytuj odtwarzacz</string>
+    <string name="edit_player_subtitle">Tło, okładka, sterowanie i teksty</string>
+    <string name="zone_background">Tło</string>
+    <string name="zone_top_bar">Górny pasek</string>
+    <string name="zone_cover">Okładka</string>
+    <string name="zone_mini_lyrics">Mini tekst</string>
+    <string name="zone_volume">Głośność</string>
+    <string name="zone_hidden">Ukryte</string>
+    <string name="player_editor_settings">Ustawienia odtwarzacza</string>
 </resources>

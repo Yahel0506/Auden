@@ -2706,4 +2706,13 @@
     <string name="source_proxy_summary_direct">직접 연결</string>
     <string name="source_proxy_summary_inherit">앱 프록시 사용 중</string>
     <string name="source_proxy_test">이 소스의 프록시 테스트</string>
+    <string name="edit_player">플레이어 편집</string>
+    <string name="edit_player_subtitle">배경, 앨범 커버, 컨트롤, 가사</string>
+    <string name="zone_background">배경</string>
+    <string name="zone_top_bar">상단 바</string>
+    <string name="zone_cover">앨범 커버</string>
+    <string name="zone_mini_lyrics">미니 가사</string>
+    <string name="zone_volume">볼륨</string>
+    <string name="zone_hidden">숨김</string>
+    <string name="player_editor_settings">플레이어 설정</string>
 </resources>

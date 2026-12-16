@@ -2725,4 +2725,13 @@
     <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
     <string name="source_proxy_edit">Proxy settings</string>
     <string name="source_proxy_test">Test this source\'s proxy</string>
+    <string name="edit_player">Edit the player</string>
+    <string name="edit_player_subtitle">Background, cover, controls and lyrics</string>
+    <string name="zone_background">Background</string>
+    <string name="zone_top_bar">Top bar</string>
+    <string name="zone_cover">Cover</string>
+    <string name="zone_mini_lyrics">Mini lyrics</string>
+    <string name="zone_volume">Volume</string>
+    <string name="zone_hidden">Hidden</string>
+    <string name="player_editor_settings">Player settings</string>
 </resources>

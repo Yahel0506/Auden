@@ -2872,4 +2872,13 @@
     <string name="source_proxy_summary_direct">सीधा कनेक्शन</string>
     <string name="source_proxy_summary_inherit">ऐप प्रॉक्सी का उपयोग हो रहा है</string>
     <string name="source_proxy_test">इस स्रोत की प्रॉक्सी जांचें</string>
+    <string name="edit_player">प्लेयर संपादित करें</string>
+    <string name="edit_player_subtitle">बैकग्राउंड, कवर, कंट्रोल और बोल</string>
+    <string name="zone_background">बैकग्राउंड</string>
+    <string name="zone_top_bar">ऊपरी बार</string>
+    <string name="zone_cover">कवर</string>
+    <string name="zone_mini_lyrics">मिनी बोल</string>
+    <string name="zone_volume">वॉल्यूम</string>
+    <string name="zone_hidden">छिपा हुआ</string>
+    <string name="player_editor_settings">प्लेयर सेटिंग</string>
 </resources>

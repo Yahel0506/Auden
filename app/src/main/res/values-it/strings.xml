@@ -2816,4 +2816,13 @@
     <string name="source_proxy_summary_direct">Connessione diretta</string>
     <string name="source_proxy_summary_inherit">Uso del proxy dell\'app</string>
     <string name="source_proxy_test">Verifica il proxy di questa fonte</string>
+    <string name="edit_player">Modifica il lettore</string>
+    <string name="edit_player_subtitle">Sfondo, copertina, controlli e testi</string>
+    <string name="zone_background">Sfondo</string>
+    <string name="zone_top_bar">Barra superiore</string>
+    <string name="zone_cover">Copertina</string>
+    <string name="zone_mini_lyrics">Mini testo</string>
+    <string name="zone_volume">Volume</string>
+    <string name="zone_hidden">Nascosto</string>
+    <string name="player_editor_settings">Impostazioni del lettore</string>
 </resources>

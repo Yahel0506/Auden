@@ -2829,4 +2829,13 @@
     <string name="source_proxy_summary_direct">Doğrudan bağlantı</string>
     <string name="source_proxy_summary_inherit">Uygulama proxy\'si kullanılıyor</string>
     <string name="source_proxy_test">Bu kaynağın proxy\'sini test et</string>
+    <string name="edit_player">Oynatıcıyı düzenle</string>
+    <string name="edit_player_subtitle">Arka plan, kapak, kontroller ve sözler</string>
+    <string name="zone_background">Arka plan</string>
+    <string name="zone_top_bar">Üst çubuk</string>
+    <string name="zone_cover">Kapak</string>
+    <string name="zone_mini_lyrics">Mini söz</string>
+    <string name="zone_volume">Ses</string>
+    <string name="zone_hidden">Gizli</string>
+    <string name="player_editor_settings">Oynatıcı ayarları</string>
 </resources>

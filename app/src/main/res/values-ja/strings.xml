@@ -2867,4 +2867,13 @@
     <string name="source_proxy_summary_direct">直接接続</string>
     <string name="source_proxy_summary_inherit">アプリのプロキシを使用中</string>
     <string name="source_proxy_test">このソースのプロキシをテスト</string>
+    <string name="edit_player">プレーヤーを編集</string>
+    <string name="edit_player_subtitle">背景、カバー画像、コントロール、歌詞</string>
+    <string name="zone_background">背景</string>
+    <string name="zone_top_bar">トップバー</string>
+    <string name="zone_cover">カバー画像</string>
+    <string name="zone_mini_lyrics">ミニ歌詞</string>
+    <string name="zone_volume">音量</string>
+    <string name="zone_hidden">非表示</string>
+    <string name="player_editor_settings">プレーヤーの設定</string>
 </resources>

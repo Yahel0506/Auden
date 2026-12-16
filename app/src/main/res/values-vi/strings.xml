@@ -2806,4 +2806,13 @@
     <string name="source_proxy_summary_direct">Kết nối trực tiếp</string>
     <string name="source_proxy_summary_inherit">Đang dùng proxy của ứng dụng</string>
     <string name="source_proxy_test">Kiểm tra proxy của nguồn này</string>
+    <string name="edit_player">Chỉnh sửa trình phát</string>
+    <string name="edit_player_subtitle">Nền, ảnh bìa, điều khiển và lời bài hát</string>
+    <string name="zone_background">Nền</string>
+    <string name="zone_top_bar">Thanh trên cùng</string>
+    <string name="zone_cover">Ảnh bìa</string>
+    <string name="zone_mini_lyrics">Lời mini</string>
+    <string name="zone_volume">Âm lượng</string>
+    <string name="zone_hidden">Đã ẩn</string>
+    <string name="player_editor_settings">Cài đặt trình phát</string>
 </resources>

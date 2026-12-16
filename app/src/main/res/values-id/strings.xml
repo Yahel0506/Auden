@@ -2866,4 +2866,13 @@
     <string name="source_proxy_summary_direct">Koneksi langsung</string>
     <string name="source_proxy_summary_inherit">Menggunakan proksi aplikasi</string>
     <string name="source_proxy_test">Uji proksi sumber ini</string>
+    <string name="edit_player">Edit pemutar</string>
+    <string name="edit_player_subtitle">Latar belakang, sampul, kontrol, dan lirik</string>
+    <string name="zone_background">Latar belakang</string>
+    <string name="zone_top_bar">Bilah atas</string>
+    <string name="zone_cover">Sampul</string>
+    <string name="zone_mini_lyrics">Lirik mini</string>
+    <string name="zone_volume">Volume</string>
+    <string name="zone_hidden">Disembunyikan</string>
+    <string name="player_editor_settings">Pengaturan pemutar</string>
 </resources>

@@ -2872,4 +2872,13 @@
     <string name="source_proxy_summary_direct">การเชื่อมต่อโดยตรง</string>
     <string name="source_proxy_summary_inherit">กำลังใช้พร็อกซีของแอป</string>
     <string name="source_proxy_test">ทดสอบพร็อกซีของแหล่งนี้</string>
+    <string name="edit_player">แก้ไขเครื่องเล่น</string>
+    <string name="edit_player_subtitle">พื้นหลัง ปก ปุ่มควบคุม และเนื้อเพลง</string>
+    <string name="zone_background">พื้นหลัง</string>
+    <string name="zone_top_bar">แถบด้านบน</string>
+    <string name="zone_cover">ปก</string>
+    <string name="zone_mini_lyrics">เนื้อเพลงย่อ</string>
+    <string name="zone_volume">ระดับเสียง</string>
+    <string name="zone_hidden">ซ่อนอยู่</string>
+    <string name="player_editor_settings">การตั้งค่าเครื่องเล่น</string>
 </resources>
