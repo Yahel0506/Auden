@@ -154,7 +154,7 @@ fun iosMenuColors(): IosMenuColors {
 }
 
 /** The panel's silhouette: a large, continuously curved corner. */
-val IosMenuShape: Shape = RoundedCornerShape(33.dp).continuous()
+val IosMenuShape: Shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
 
 /** [IosMenuShape]'s plain rounded-rect twin, for a shadow drawn while it scales. */
 private val IosMenuShadowShape: Shape = RoundedCornerShape(33.dp)
@@ -307,7 +307,7 @@ fun RowScope.IosMenuQuickAction(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(19.dp))
+            .clip(RoundedCornerShape(19.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -366,7 +366,7 @@ fun IosMenuRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(17.dp))
+            .clip(RoundedCornerShape(17.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
                 if (onClick != null) {

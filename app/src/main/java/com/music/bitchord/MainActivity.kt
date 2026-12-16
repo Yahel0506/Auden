@@ -2,6 +2,7 @@
 
 package com.music.bitchord
 
+import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.components.SquirclePillShape
 import android.Manifest
 import android.content.Context
@@ -8421,7 +8422,7 @@ private fun FrostedMenuPanel(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // iOS 26's menu corner, as the player's menus have it.
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(33.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     PopupBox(
         motion = motion,

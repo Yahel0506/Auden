@@ -160,7 +160,7 @@ fun <T : Any> HeldContextMenu(
         dark -> Color.Black.copy(alpha = 0.30f)
         else -> Color.Black.copy(alpha = 0.10f)
     }
-    val cardShape = RoundedCornerShape(CARD_RADIUS)
+    val cardShape = RoundedCornerShape(CARD_RADIUS).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val platePadding = 8.dp
     // The picture's corners run parallel to the plate's. It is taken inside
     // whatever clip the item had, so a card rounded by a parent comes up

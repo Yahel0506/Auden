@@ -33,7 +33,7 @@ import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.player.LocalPlayerFrost
 import dev.chrisbanes.haze.HazeState
 
-private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER)
+private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
 private val POPUP_SCRIM_COLOR = Color.Black.copy(alpha = 0.4f)
 private val POPUP_WIDTH = 320.dp
 private val POPUP_CONTENT_MAX_HEIGHT = 420.dp

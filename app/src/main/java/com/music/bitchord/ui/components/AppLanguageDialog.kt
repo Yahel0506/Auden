@@ -124,7 +124,7 @@ fun AppLanguageDialog(
         return
     }
 
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     // Full script tag (zh-Hant / zh-Hans preserved); legacy bare "zh" reads as Simplified.
     val currentLanguage = com.music.bitchord.data.LocaleTags.normalizeAppTag(
         AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()

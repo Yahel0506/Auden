@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.components.continuous
 import androidx.compose.ui.graphics.drawscope.scale
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -223,7 +224,7 @@ fun ReplayKindMenuHost() {
     val request = ReplayKindMenuState.request ?: return
     val context = LocalContext.current
     val reduceBlur by AppSettings.reduceDynamicBlur.collectAsState()
-    val shape = RoundedCornerShape(33.dp)
+    val shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     val top = WindowInsets.statusBars
         .asPaddingValues().calculateTopPadding() + 112.dp

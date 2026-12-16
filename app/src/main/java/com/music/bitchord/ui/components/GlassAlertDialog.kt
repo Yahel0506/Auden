@@ -51,7 +51,7 @@ fun GlassAlertDialog(
     solidConfirm: Boolean = false,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     Dialog(
         onDismissRequest = { motion.exit(onDismissRequest) },

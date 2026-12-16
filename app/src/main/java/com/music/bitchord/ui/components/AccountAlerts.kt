@@ -1205,7 +1205,7 @@ private fun AlertScaffoldBody(
 ) {
     val frost = com.music.bitchord.ui.player.LocalPlayerFrost.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
 
     PopupBox(motion = motion, onDismiss = onDismiss) {
