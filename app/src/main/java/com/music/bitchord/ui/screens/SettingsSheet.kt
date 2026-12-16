@@ -239,7 +239,10 @@ import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
-import com.music.bitchord.ui.player.fullBleedArtworkAvailable
+import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorZone
+import com.music.bitchord.ui.screens.playereditor.PlayerPreview
+import com.music.bitchord.ui.screens.playereditor.PlayerPreviewData
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
@@ -296,6 +299,10 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
+    /** The player as it is, for the small preview that opens its editor from Appearance. */
+    playerPreview: PlayerPreviewData? = null,
+    /** Opens the player's editor, on one of its parts or, with null, as it stands. */
+    onOpenPlayerEditor: (PlayerEditorZone?) -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -318,31 +325,20 @@ fun SettingsScreen(
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val connectEnabled by AppSettings.connectEnabled.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val backdropMotion by AppSettings.backdropMotion.collectAsStateWithLifecycle()
     val showDjTab by AppSettings.showDjTab.collectAsStateWithLifecycle()
     val showLibraryStats by AppSettings.showLibraryStats.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
-    val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
-    val lyricsBlurAmount by AppSettings.lyricsBlurAmount.collectAsStateWithLifecycle()
-    val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
-    val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
-    val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
-    val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val homeShelfKinds by AppSettings.homeLocalShelves.collectAsStateWithLifecycle()
     val homeWeight by AppSettings.homeLocalWeight.collectAsStateWithLifecycle()
     val djVoice by AppSettings.djVoice.collectAsStateWithLifecycle()
     val djChatty by AppSettings.djChatty.collectAsStateWithLifecycle()
     val djBlockSize by AppSettings.djBlockSize.collectAsStateWithLifecycle()
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
-    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
-    val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
-    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
-    val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -370,19 +366,11 @@ fun SettingsScreen(
     val exportDownloads by AppSettings.exportDownloads.collectAsStateWithLifecycle()
     val syncDownloadedPlaylists by AppSettings.syncDownloadedPlaylists.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
-    val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val autoPlayOnBluetoothConnection by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
-    val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
-    val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
-    val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
-    val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
-    val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
-    val swipeCoverToSkip by AppSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
     val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
-    val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
@@ -587,14 +575,6 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     onClick = { managingDownloadsList = true },
                 )
-            }
-        }
-        if (section == SettingsCategory.APPEARANCE) {
-            SettingsGroup(topSpacing = 0.dp) {
-                SettingsCategory.appearanceChildren.forEachIndexed { index, child ->
-                    if (index > 0) RowDivider(start = TILE_TEXT_INSET)
-                    SettingsPageRow(child, onClick = { onOpenSection(child) })
-                }
             }
         }
         if (section == null) {
@@ -1688,272 +1668,73 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.LIBRARY)) SearchableSettingsGroup(
-            search,
-            dividerStart = ROW_INSET,
-        ) {
-            val separateFolders by AppSettings.separateLocalFolders.collectAsStateWithLifecycle()
-            val separateTitle = stringResource(R.string.separate_local_folders)
-            row(separateTitle, "library", "folders", "downloads", "cache", "local music") {
-                SettingsRow(
-                    title = separateTitle,
-                    subtitle = stringResource(R.string.separate_local_folders_subtitle),
-                    trailing = { IosSwitch(checked = separateFolders, onCheckedChange = AppSettings::setSeparateLocalFolders) },
-                    onClick = { AppSettings.setSeparateLocalFolders(!separateFolders) },
-                )
-            }
-            val filterLocal by AppSettings.filterLocalMusic.collectAsStateWithLifecycle()
-            val filterLocalTitle = stringResource(R.string.filter_local_music)
-            row(filterLocalTitle, "library", "songs", "artists", "albums", "tabs", "grid") {
-                SettingsRow(
-                    title = filterLocalTitle,
-                    subtitle = stringResource(R.string.filter_local_music_subtitle),
-                    trailing = { IosSwitch(checked = filterLocal, onCheckedChange = AppSettings::setFilterLocalMusic) },
-                    onClick = { AppSettings.setFilterLocalMusic(!filterLocal) },
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.NOW_PLAYING)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_block_player_art),
-            dividerStart = ROW_INSET,
-        ) {
-            val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
-                SettingsRow(
-                    title = playerThemeTitle,
-                )
-                PreviewTiles(
-                    items = PlayerTheme.entries.toList(),
-                    selected = playerTheme,
-                    label = { it.localizedLabel() },
-                    onSelect = AppSettings::setPlayerTheme,
-                    ratio = 0.62f,
-                    preview = { playerThemePreview(it) },
-                )
-            }
-            // Only the Continuation backdrop has colours to move; the others have their own.
-            if (playerTheme == PlayerTheme.DEFAULT) {
-                val backdropMotionTitle = stringResource(R.string.backdrop_motion)
-                row(backdropMotionTitle, "background", "player", "motion", "animated", "reactive", "static", "music") {
-                    SettingsRow(
-                        title = backdropMotionTitle,
-                    )
-                    PreviewTiles(
-                        items = BackdropMotion.entries.toList(),
-                        selected = backdropMotion,
-                        label = { it.localizedLabel() },
-                        onSelect = AppSettings::setBackdropMotion,
-                        ratio = 1.5f,
-                        preview = { backdropMotionPreview(it) },
-                    )
-                }
-            }
-            // Left out where the player won't honour it: a window too wide for
-            // the player to fill and too narrow to stand a page beside it keeps
-            // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
-            if (fullBleedArtworkAvailable(windowWidth)) {
-                val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
-                row(fullScreenCoverArtTitle, "artwork", "player") {
-                    SettingsRow(
-                        title = fullScreenCoverArtTitle,
-                        trailing = {
-                            IosSwitch(
-                                checked = fullBleedArtwork,
-                                onCheckedChange = AppSettings::setFullBleedArtwork,
-                            )
-                        },
-                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
-                    )
-                    val inkColor = MaterialTheme.colorScheme.onSurface
-                    val panelColor = MaterialTheme.colorScheme.surface
-                    IllustrationCard(height = 120.dp) { coverModePreview(fullBleedArtwork, inkColor, panelColor) }
-                }
-            }
-            val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
-            row(animatedCoverArtTitle, "canvas", "motion", "apple", "tidal") {
-                SettingsRow(
-                    title = animatedCoverArtTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = animatedCanvas,
-                            onCheckedChange = AppSettings::setAnimatedCanvas,
-                        )
-                    },
-                    onClick = { AppSettings.setAnimatedCanvas(!animatedCanvas) },
-                )
-            }
-            val backgroundVideoTitle = stringResource(R.string.background_video)
-            // Carries the keywords of the rows that only appear once it is on,
-            // so searching "spotify" with the video switched off turns up the
-            // switch that brings the Spotify row back rather than nothing.
-            row(backgroundVideoTitle, "canvas", "video", "spotify", "background") {
-                SettingsRow(
-                    title = backgroundVideoTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = backgroundVideo,
-                            onCheckedChange = AppSettings::setBackgroundVideo,
-                        )
-                    },
-                    onClick = { AppSettings.setBackgroundVideo(!backgroundVideo) },
-                )
-            }
-            // Reads as part of the two options above it, not as a separate
-            // setting. Nothing to narrow while both clips are off. Defaults to
-            // off: a clip loops for as long as its track plays, so on cellular
-            // this is not a one-time video cost but that cost repeated on every
-            // loop — see AppSettings.canvasOverCellular.
-            if (animatedCanvas || backgroundVideo) {
-                val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
-                row(coverCellularTitle, "canvas", "cellular", divided = false) {
-                    SettingsSubRow(
-                        title = coverCellularTitle,
-                        checked = canvasOverCellular,
-                        onCheckedChange = AppSettings::setCanvasOverCellular,
-                    )
-                }
-            }
-            if (backgroundVideo) {
-                val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
-                row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
-                    Row(
-                        modifier = Modifier
+        // The player, as it is, one tap from its editor.
+        if (section == SettingsCategory.APPEARANCE && playerPreview != null) {
+            SettingsGroup(header = stringResource(R.string.edit_player)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenPlayerEditor(null) },
+                ) {
+                    Box(
+                        Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = onSpotifyCanvasAuth)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(top = 16.dp, bottom = 4.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = spotifyCanvasTitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        PlayerPreview(
+                            data = playerPreview,
+                            screen = LastPlayerScreen.MAIN,
+                            height = 170.dp,
+                            corner = 16.dp,
                         )
-                        Chevron()
                     }
+                    SettingsRow(
+                        title = stringResource(R.string.edit_player),
+                        subtitle = stringResource(R.string.edit_player_subtitle),
+                        trailing = { Chevron() },
+                    )
                 }
-            }
-            val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
-            row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
-                SettingsRow(
-                    title = squareVideoThumbnailsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = squareVideoThumbnails,
-                            onCheckedChange = AppSettings::setSquareVideoThumbnails,
-                        )
-                    },
-                    onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
-                )
-                val inkColor = MaterialTheme.colorScheme.onSurface
-                IllustrationCard(height = 76.dp) { thumbnailPreview(squareVideoThumbnails, inkColor) }
             }
         }
 
-        if (shows(SettingsCategory.NOW_PLAYING)) SearchableSettingsGroup(
+        // The player's options live in its editor now. They stay findable from here: a result is the row's own title
+        // and opens the editor on the part it belongs to.
+        if (searching) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.settings_block_player_controls),
+            header = stringResource(R.string.edit_player),
             dividerStart = ROW_INSET,
         ) {
-            val hidePlayerHandleTitle = stringResource(R.string.hide_player_handle)
-            row(hidePlayerHandleTitle, "handle", "dash", "pill", "grabber", "player") {
-                SettingsRow(
-                    title = hidePlayerHandleTitle,
-                    subtitle = stringResource(R.string.hide_player_handle_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hidePlayerHandle,
-                            onCheckedChange = AppSettings::setHidePlayerHandle,
-                        )
-                    },
-                    onClick = { AppSettings.setHidePlayerHandle(!hidePlayerHandle) },
-                )
-            }
-            val keepScreenOnTitle = stringResource(R.string.keep_screen_on)
-            row(keepScreenOnTitle, "screen", "awake", "display", "timeout", "player") {
-                SettingsRow(
-                    title = keepScreenOnTitle,
-                    subtitle = stringResource(R.string.keep_screen_on_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = keepScreenOn,
-                            onCheckedChange = AppSettings::setKeepScreenOn,
-                        )
-                    },
-                    onClick = { AppSettings.setKeepScreenOn(!keepScreenOn) },
-                )
-            }
-            val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
-            row(hideVolumeBarTitle, "volume", "player") {
-                SettingsRow(
-                    title = hideVolumeBarTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideVolumeBar,
-                            onCheckedChange = AppSettings::setHideVolumeBar,
-                        )
-                    },
-                    onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
-                )
-            }
-            val hideMiniLyricsTitle = stringResource(R.string.hide_mini_lyrics)
-            row(hideMiniLyricsTitle, "lyrics", "player", "synced", "line") {
-                SettingsRow(
-                    title = hideMiniLyricsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideMiniLyrics,
-                            onCheckedChange = AppSettings::setHideMiniLyrics,
-                        )
-                    },
-                    onClick = { AppSettings.setHideMiniLyrics(!hideMiniLyrics) },
-                )
-            }
-            val swipeCoverTitle = stringResource(R.string.swipe_cover_to_skip)
-            row(swipeCoverTitle, "swipe", "cover", "artwork", "skip", "player") {
-                SettingsRow(
-                    title = swipeCoverTitle,
-                    subtitle = stringResource(R.string.swipe_cover_to_skip_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = swipeCoverToSkip,
-                            onCheckedChange = AppSettings::setSwipeCoverToSkip,
-                        )
-                    },
-                    onClick = { AppSettings.setSwipeCoverToSkip(!swipeCoverToSkip) },
-                )
-            }
-            val hideStatusBarTitle = stringResource(R.string.hide_status_bar_in_player)
-            row(hideStatusBarTitle, "status bar", "immersive", "fullscreen", "player") {
-                SettingsRow(
-                    title = hideStatusBarTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideStatusBarInPlayer,
-                            onCheckedChange = AppSettings::setHideStatusBarInPlayer,
-                        )
-                    },
-                    onClick = { AppSettings.setHideStatusBarInPlayer(!hideStatusBarInPlayer) },
-                )
-            }
-            val hideSongStatusTitle = stringResource(R.string.hide_song_status)
-            row(hideSongStatusTitle, "player", "playing from", "played by") {
-                SettingsRow(
-                    title = hideSongStatusTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideSongStatus,
-                            onCheckedChange = AppSettings::setHideSongStatus,
-                        )
-                    },
-                    onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
-                )
-            }
+            val editor = stringResource(R.string.edit_player)
+            fun editorRow(title: String, zone: PlayerEditorZone?, vararg keywords: String) =
+                row(title, *keywords) {
+                    SettingsRow(
+                        title = title,
+                        subtitle = editor,
+                        trailing = { Chevron() },
+                        onClick = { onOpenPlayerEditor(zone) },
+                    )
+                }
+            editorRow(stringResource(R.string.player_theme), PlayerEditorZone.BACKGROUND, "background", "player", "mesh", "gradient", "legacy", "simple", "blur")
+            editorRow(stringResource(R.string.backdrop_motion), PlayerEditorZone.BACKGROUND, "background", "player", "motion", "animated", "reactive", "static", "music")
+            editorRow(stringResource(R.string.full_screen_cover_art), PlayerEditorZone.COVER, "artwork", "player")
+            editorRow(stringResource(R.string.animated_cover_art), PlayerEditorZone.COVER, "canvas", "motion", "apple", "tidal")
+            editorRow(stringResource(R.string.background_video), PlayerEditorZone.BACKGROUND, "canvas", "video", "spotify", "background")
+            editorRow(stringResource(R.string.animated_cover_cellular), null, "canvas", "cellular")
+            editorRow(stringResource(R.string.integrate_spotify_canvas), PlayerEditorZone.BACKGROUND, "spotify", "canvas")
+            editorRow(stringResource(R.string.square_video_thumbnails), PlayerEditorZone.COVER, "video", "thumbnail", "cover", "artwork", "player")
+            editorRow(stringResource(R.string.hide_player_handle), PlayerEditorZone.TOP_BAR, "handle", "dash", "pill", "grabber", "player")
+            editorRow(stringResource(R.string.keep_screen_on), null, "screen", "awake", "display", "timeout", "player")
+            editorRow(stringResource(R.string.hide_volume_bar), PlayerEditorZone.VOLUME, "volume", "player")
+            editorRow(stringResource(R.string.hide_mini_lyrics), PlayerEditorZone.MINI_LYRICS, "lyrics", "player", "synced", "line")
+            editorRow(stringResource(R.string.swipe_cover_to_skip), null, "swipe", "cover", "artwork", "skip", "player")
+            editorRow(stringResource(R.string.hide_status_bar_in_player), PlayerEditorZone.TOP_BAR, "status bar", "immersive", "fullscreen", "player")
+            editorRow(stringResource(R.string.hide_song_status), PlayerEditorZone.TOP_BAR, "player", "playing from", "played by")
+            editorRow(stringResource(R.string.synced_lyrics), PlayerEditorZone.LYRICS, "lyrics", "translation", "lrclib")
+            editorRow(stringResource(R.string.blur_unfocused_lyrics), PlayerEditorZone.LYRICS, "lyrics", "blur")
+            editorRow(stringResource(R.string.lyrics_blur_amount), PlayerEditorZone.LYRICS, "lyrics", "blur", "amount", "strength")
+            editorRow(stringResource(R.string.lyrics_sources), PlayerEditorZone.LYRICS, "lyrics", "lrclib")
+            editorRow(stringResource(R.string.translation_language), PlayerEditorZone.LYRICS, "lyrics", "translate")
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
@@ -2020,87 +1801,30 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.LYRICS)) SearchableSettingsGroup(
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.settings_block_lyrics),
+            header = stringResource(R.string.library),
             dividerStart = ROW_INSET,
         ) {
-            val syncedLyricsTitle = stringResource(R.string.synced_lyrics)
-            // Same reasoning as Animated cover art above: the lyrics source and
-            // translation rows are only here while this is on.
-            row(syncedLyricsTitle, "lyrics", "translation", "lrclib") {
+            val separateFolders by AppSettings.separateLocalFolders.collectAsStateWithLifecycle()
+            val separateTitle = stringResource(R.string.separate_local_folders)
+            row(separateTitle, "library", "folders", "downloads", "cache", "local music") {
                 SettingsRow(
-                    title = syncedLyricsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = syncedLyrics,
-                            onCheckedChange = AppSettings::setSyncedLyrics,
-                        )
-                    },
-                    onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
+                    title = separateTitle,
+                    subtitle = stringResource(R.string.separate_local_folders_subtitle),
+                    trailing = { IosSwitch(checked = separateFolders, onCheckedChange = AppSettings::setSeparateLocalFolders) },
+                    onClick = { AppSettings.setSeparateLocalFolders(!separateFolders) },
                 )
             }
-            // Nothing to choose between while the feature is off, and the
-            // sources are third-party services being reached on the user's
-            // connection — which is the part worth being able to narrow.
-            if (syncedLyrics) {
-                val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
-                row(lyricsBlurTitle, "lyrics", "blur") {
-                    SettingsRow(
-                        title = lyricsBlurTitle,
-                        trailing = {
-                            IosSwitch(
-                                checked = lyricsBlur,
-                                onCheckedChange = AppSettings::setLyricsBlur,
-                            )
-                        },
-                        onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                    )
-                }
-                // Only while there is a blur to strengthen.
-                if (lyricsBlur) {
-                    val lyricsBlurAmountTitle = stringResource(R.string.lyrics_blur_amount)
-                    row(lyricsBlurAmountTitle, "lyrics", "blur", "amount", "strength") {
-                        SliderRow(
-                            title = lyricsBlurAmountTitle,
-                            value = "$lyricsBlurAmount%",
-                            sliderValue = lyricsBlurAmount.toFloat(),
-                            onSliderValue = { AppSettings.setLyricsBlurAmount((it / 5f).roundToInt() * 5) },
-                            valueRange = 0f..100f,
-                            steps = 19,
-                        )
-                        // The lines as the player sets them, answering the slider.
-                        LyricsBlurPreview(lyricsBlurAmount)
-                    }
-                }
-                val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-                row(lyricsSourcesTitle, "lyrics", "lrclib") {
-                    SettingsRow(
-                        title = lyricsSourcesTitle,
-                        subtitle = lyricsSources
-                            .sortedBy { it.ordinal }
-                            .joinToString(", ") { it.label }
-                            .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) },
-                        trailing = { Chevron() },
-                        onClick = onLyricsSources,
-                    )
-                }
-                val translationLanguageTitle = stringResource(R.string.translation_language)
-                row(translationLanguageTitle, "lyrics", "translate") {
-                    SettingsRow(
-                        title = translationLanguageTitle,
-                        subtitle = if (translationLanguage.isBlank()) {
-                            stringResource(R.string.translation_language_subtitle)
-                        } else {
-                            translationLanguageName(
-                                translationLanguage,
-                                AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault(),
-                            )
-                        },
-                        trailing = { Chevron() },
-                        onClick = onTranslationLanguage,
-                    )
-                }
+            val filterLocal by AppSettings.filterLocalMusic.collectAsStateWithLifecycle()
+            val filterLocalTitle = stringResource(R.string.filter_local_music)
+            row(filterLocalTitle, "library", "songs", "artists", "albums", "tabs", "grid") {
+                SettingsRow(
+                    title = filterLocalTitle,
+                    subtitle = stringResource(R.string.filter_local_music_subtitle),
+                    trailing = { IosSwitch(checked = filterLocal, onCheckedChange = AppSettings::setFilterLocalMusic) },
+                    onClick = { AppSettings.setFilterLocalMusic(!filterLocal) },
+                )
             }
         }
 
@@ -2881,7 +2605,7 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun PlayerTheme.localizedLabel(): String = stringResource(
+internal fun PlayerTheme.localizedLabel(): String = stringResource(
     when (this) {
         PlayerTheme.DEFAULT -> R.string.player_theme_default
         PlayerTheme.LEGACY -> R.string.player_theme_legacy
@@ -2890,7 +2614,7 @@ private fun PlayerTheme.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun BackdropMotion.localizedLabel(): String = stringResource(
+internal fun BackdropMotion.localizedLabel(): String = stringResource(
     when (this) {
         BackdropMotion.STATIC -> R.string.backdrop_motion_static
         BackdropMotion.ANIMATED -> R.string.backdrop_motion_animated
@@ -3696,8 +3420,6 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, OFFLINE, YOUR_DATA, MISCELLANEOUS),
         )
 
-        /** Pages opened from another page's card rather than from the main one. */
-        val appearanceChildren: List<SettingsCategory> = listOf(NOW_PLAYING, LYRICS, LIBRARY)
     }
 }
 

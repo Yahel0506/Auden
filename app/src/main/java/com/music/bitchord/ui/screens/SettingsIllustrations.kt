@@ -118,52 +118,6 @@ internal fun IllustrationCard(height: Dp = 80.dp, draw: DrawScope.() -> Unit) {
     ) { draw() }
 }
 
-/**
- * The lyrics as the player sets them, with the blur the user has chosen: the same falloff tables the player uses
- * (alpha and blur by distance from the sung line, the blur scaled by [amount] / 75), on the player's own dark
- * surface, so the slider can be judged by looking rather than by its number.
- */
-@Composable
-internal fun LyricsBlurPreview(amount: Int) {
-    val lines = listOf(
-        R.string.lyrics_preview_1, R.string.lyrics_preview_2, R.string.lyrics_preview_3,
-        R.string.lyrics_preview_4, R.string.lyrics_preview_5, R.string.lyrics_preview_6,
-    ).map { stringResource(it) }
-    val active = 1
-    val alphas = floatArrayOf(1f, 0.74f, 0.6f, 0.48f, 0.4f, 0.34f)
-    val blurs = floatArrayOf(0f, 3.5f, 5f, 7.5f, 10f)
-    val blurOn = android.os.Build.VERSION.SDK_INT >= 31
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = ROW_INSET - 6.dp, end = ROW_INSET - 6.dp, top = 4.dp, bottom = 16.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF3A3A46), Color(0xFF1B1B22)))),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            lines.forEachIndexed { index, text ->
-                val distance = kotlin.math.abs(index - active)
-                val radius = if (distance == 0) 0f else blurs[distance.coerceAtMost(blurs.lastIndex)] * (amount / 75f)
-                Text(
-                    text,
-                    color = Color.White.copy(alpha = alphas[distance.coerceAtMost(alphas.lastIndex)]),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = if (blurOn && radius > 0f) {
-                        Modifier.blur(radius.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
-                    } else {
-                        Modifier
-                    },
-                )
-            }
-        }
-    }
-}
-
 // ---- Drawing helpers: everything is measured in [DrawScope.unit], a hundredth of the shorter side ----
 
 private val DrawScope.unit: Float get() = minOf(size.width, size.height) / 100f

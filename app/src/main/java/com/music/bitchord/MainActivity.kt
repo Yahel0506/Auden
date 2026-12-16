@@ -400,6 +400,9 @@ import com.music.bitchord.ui.components.AudioOutputMenuWidth
 import com.music.bitchord.ui.player.AudioOutputAction
 import com.music.bitchord.ui.player.AudioOutputMenuState
 import com.music.bitchord.ui.player.NowPlayingScreen
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorScreen
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorZone
+import com.music.bitchord.ui.screens.playereditor.rememberPlayerPreviewData
 import com.music.bitchord.ui.player.MixViewRequest
 import com.music.bitchord.ui.player.MusicVideoEngine
 import com.music.bitchord.ui.player.PlayerSheetMotion
@@ -3984,14 +3987,59 @@ private fun BitChordApp(
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute is AppRoute.PlayerEditor) {
+                            PlayerEditorScreen(
+                                data = rememberPlayerPreviewData(
+                                    song = player.song,
+                                    isPlaying = player.isPlaying,
+                                    position = player.position,
+                                    durationMs = player.durationMs,
+                                    queue = player.queue,
+                                    queueIndex = player.queueIndex,
+                                    lyrics = lyrics,
+                                    lyricsSource = lyricsSource,
+                                    lyricsProviderStates = lyricsProviderStates,
+                                    lyricsChecked = lyricsChecked,
+                                ),
+                                windowWidth = windowWidth,
+                                initialZone = pageRoute.zone,
+                                onLyricsSources = { showLyricsSources = true },
+                                onTranslationLanguage = { showTranslationLanguage = true },
+                                onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
+                            val settingsSection = (pageRoute as? AppRoute.SettingsSection)?.category
                             SettingsScreen(
-                                section = (pageRoute as? AppRoute.SettingsSection)?.category,
+                                section = settingsSection,
+                                playerPreview = if (settingsSection == SettingsCategory.APPEARANCE) {
+                                    rememberPlayerPreviewData(
+                                        song = player.song,
+                                        isPlaying = false,
+                                        position = player.position,
+                                        durationMs = player.durationMs,
+                                        queue = player.queue,
+                                        queueIndex = player.queueIndex,
+                                        lyrics = lyrics,
+                                        lyricsSource = lyricsSource,
+                                        lyricsProviderStates = lyricsProviderStates,
+                                        lyricsChecked = lyricsChecked,
+                                    )
+                                } else {
+                                    null
+                                },
+                                onOpenPlayerEditor = { navigator.push(AppRoute.PlayerEditor(it)) },
                                 onOpenSection = {
-                                    // "What's new" is its own page, shared with the update screen.
-                                    if (it == SettingsCategory.WHATS_NEW) showWhatsNew = true else navigator.push(AppRoute.SettingsSection(it))
+                                    when (it) {
+                                        // "What's new" is its own page, shared with the update screen.
+                                        SettingsCategory.WHATS_NEW -> showWhatsNew = true
+                                        // The player's pages are the editor now.
+                                        SettingsCategory.NOW_PLAYING -> navigator.push(AppRoute.PlayerEditor(PlayerEditorZone.COVER))
+                                        SettingsCategory.LYRICS -> navigator.push(AppRoute.PlayerEditor(PlayerEditorZone.LYRICS))
+                                        else -> navigator.push(AppRoute.SettingsSection(it))
+                                    }
                                 },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
@@ -4953,6 +5001,7 @@ private fun BitChordApp(
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
+                        is AppRoute.PlayerEditor -> stringResource(R.string.edit_player)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
@@ -8478,7 +8527,7 @@ private const val NAV_SHRINK = 0.06f
 
 /** Whether a route is one of the settings screens: Settings and the pages opened from it. */
 private fun AppRoute?.isSettingsRoute(): Boolean =
-    this == AppRoute.Settings || this is AppRoute.SettingsSection || this == AppRoute.AccountScrobbling ||
+    this == AppRoute.Settings || this is AppRoute.SettingsSection || this is AppRoute.PlayerEditor || this == AppRoute.AccountScrobbling ||
         this == AppRoute.Sources || this == AppRoute.ListenTogether || this == AppRoute.WearOs ||
         this == AppRoute.Equalizer || this == AppRoute.EqualizerPresets || this == AppRoute.Discord || this == AppRoute.Transfer ||
         this.isDriveRoute()
