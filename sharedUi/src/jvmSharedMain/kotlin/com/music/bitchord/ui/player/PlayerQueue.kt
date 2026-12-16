@@ -152,7 +152,7 @@ private val QUEUE_PILLS_HEIGHT = 38.dp
 private val QUEUE_PILLS_PINNED_TOP = 6.dp
 
 /** Softens the list where it meets the header and the scrubber. */
-internal fun Modifier.fadingEdges(top: Boolean = true): Modifier = this
+internal fun Modifier.fadingEdges(top: Boolean = true, bottomEnd: (Float) -> Float = { it }): Modifier = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
@@ -165,11 +165,14 @@ internal fun Modifier.fadingEdges(top: Boolean = true): Modifier = this
             ),
             blendMode = BlendMode.DstIn,
         )
+        // Where the fade ends: the foot of the list, or higher where the song's row has pinned itself there and
+        // the rows go out above it.
+        val end = bottomEnd(size.height)
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(Color.Black, Color.Transparent),
-                startY = size.height - fade,
-                endY = size.height,
+                startY = end - fade,
+                endY = end,
             ),
             blendMode = BlendMode.DstIn,
         )
@@ -465,7 +468,15 @@ internal fun InlineQueue(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (spaced) Modifier.fadingEdges(top = false) else Modifier)
+                    .then(
+                        if (spaced) {
+                            Modifier.fadingEdges(top = false) { full ->
+                                if (rawGapTop() > maxGapTop() + 0.5f) maxGapTop() else full
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     // Without this the sheet treats the list's leftover scroll as a
                     // drag on itself and slides the whole player away.
                     .nestedScroll(keepScroll)
