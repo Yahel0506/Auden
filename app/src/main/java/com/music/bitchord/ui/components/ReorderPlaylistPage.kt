@@ -190,6 +190,18 @@ private fun ReorderableSongList(
     contentPadding: PaddingValues,
 ) {
     val listState = rememberLazyListState()
+    // One key per row that stays with it as it is moved. A song's own id will not do: a playlist may hold the same
+    // song twice (and a local one has no per-entry id), and two rows with one key crash the list.
+    val ids = remember(order) {
+        val seen = HashMap<String, Int>()
+        mutableStateListOf<String>().apply {
+            order.forEach { song ->
+                val base = song.setVideoId ?: song.videoId
+                val n = seen.merge(base, 1, Int::plus)!!
+                add(if (n == 1) base else "$base#$n")
+            }
+        }
+    }
     var held by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     var autoScroll by remember { mutableFloatStateOf(0f) }
@@ -219,6 +231,7 @@ private fun ReorderableSongList(
             val first = listState.firstVisibleItemIndex
             val firstOffset = listState.firstVisibleItemScrollOffset
             order.add(to, order.removeAt(from))
+            ids.add(to, ids.removeAt(from))
             if (from == first || to == first) listState.requestScrollToItem(first, firstOffset)
             offset -= (target.offset - dragged.offset).toFloat()
         }
@@ -255,8 +268,8 @@ private fun ReorderableSongList(
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        itemsIndexed(order, key = { _, song -> song.setVideoId ?: song.videoId }) { _, song ->
-            val key = song.setVideoId ?: song.videoId
+        itemsIndexed(order, key = { i, _ -> ids.getOrNull(i) ?: "row-$i" }) { i, song ->
+            val key = ids.getOrNull(i) ?: "row-$i"
             val dragging = held == key
             val start: () -> Unit = {
                 held = key
