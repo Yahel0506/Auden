@@ -7,6 +7,7 @@ import android.util.Log
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -452,9 +453,7 @@ object AutomixEngine {
             val call = Http.client.newCall(builder.build())
             // A blocking read does not see the job cancelled: the call is cancelled with it, which ends the read at
             // once and so lets go of downloadMutex for Automix's own download.
-            coroutineScope {
-                val watcher = launch { try { awaitCancellation() } finally { call.cancel() } }
-                try {
+            cancellingWith(call::cancel) {
                     call.execute().use { response ->
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${item.name}")
                         val resumed = have > 0 && response.code == 206
@@ -483,9 +482,6 @@ object AutomixEngine {
                         }
                         have = read
                     }
-                } finally {
-                    watcher.cancel()
-                }
             }
         }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
@@ -583,4 +579,21 @@ internal suspend fun copyChecked(
         total += n
     }
     return total
+}
+
+/**
+ * Runs the blocking [block] and calls [cancel] when the caller's job is cancelled, on whatever path: before [block]
+ * starts, during it, or while it is blocked. The watcher starts undispatched, so it is registered even when the job
+ * is already cancelled; [cancel] also runs once [block] is over, which is harmless for a finished call.
+ */
+internal suspend fun <T> cancellingWith(cancel: () -> Unit, block: suspend () -> T): T = coroutineScope {
+    val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+        try { awaitCancellation() } finally { cancel() }
+    }
+    try {
+        currentCoroutineContext().ensureActive()
+        block()
+    } finally {
+        watcher.cancel()
+    }
 }

@@ -4,6 +4,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -22,6 +25,19 @@ class AutomixCopyCancelTest {
         assertEquals(data.size.toLong(), copied)
         assertEquals(data.size.toLong(), seen)
         assertTrue(data.contentEquals(out.toByteArray()))
+    }
+
+    @Test
+    fun theCallIsCancelledEvenWhenTheJobIsCancelledBeforeItStarts() = runBlocking {
+        var cancelled = 0
+        var ran = false
+        val job = launch(Dispatchers.IO) {
+            currentCoroutineContext().job.cancel()
+            cancellingWith({ cancelled++ }) { ran = true }
+        }
+        job.join()
+        assertEquals(1, cancelled)
+        assertTrue(!ran)
     }
 
     @Test
