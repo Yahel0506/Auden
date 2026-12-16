@@ -148,7 +148,7 @@ object ArtistFacts {
      * off the main thread. Quiet on failure, like every other lookup here.
      */
     fun fetchForDj(artist: String) {
-        if (BuildConfig.LASTFM_API_KEY.isBlank() || !ready) return
+        if (!ready) return
         if ((known[key(artist)]?.genresAt ?: 0L) > 0L) return
         runCatching { fetchGenres(artist) }
             .onFailure { android.util.Log.w("ArtistFacts", "no genres for $artist", it) }
@@ -257,7 +257,38 @@ object ArtistFacts {
         dirty = true
     }
 
+    /**
+     * The artist's tags from MusicBrainz, which asks for no key: what stands in when this build has no Last.fm one.
+     * Only the artist that is called exactly [name] counts, and the tags are read in their order of votes.
+     */
+    private fun fetchMusicBrainzTags(name: String): List<String> {
+        val url = "https://musicbrainz.org/ws/2/artist/?query=" + Uri.encode("artist:\"" + name.replace("\"", "") + "\"") +
+            "&limit=3&fmt=json"
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        val body = Http.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            response.body?.string()
+        } ?: return emptyList()
+        return runCatching {
+            val hit = Json.parseToJsonElement(body).jsonObject["artists"]?.jsonArray
+                ?.map { it.jsonObject }
+                ?.firstOrNull { it["name"]?.jsonPrimitive?.content.equals(name, ignoreCase = true) }
+            hit?.get("tags")?.jsonArray
+                ?.map { it.jsonObject }
+                ?.sortedByDescending { it["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0 }
+                ?.mapNotNull { it["name"]?.jsonPrimitive?.content }
+        }.getOrNull().orEmpty()
+    }
+
     private fun fetchGenres(name: String) {
+        if (BuildConfig.LASTFM_API_KEY.isBlank()) {
+            val genres = fetchMusicBrainzTags(name).asSequence().mapNotNull { canonical(it) }.distinct()
+                .take(MAX_GENRES_PER_ARTIST).toList()
+            val entry = known[key(name)] ?: StoredArtist(key = key(name))
+            known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis())
+            dirty = true
+            return
+        }
         val url = "https://ws.audioscrobbler.com/2.0/?method=artist.gettoptags" +
             "&artist=${Uri.encode(name)}" +
             "&api_key=${Uri.encode(BuildConfig.LASTFM_API_KEY)}" +

@@ -115,10 +115,17 @@ suspend fun loadAutoplayTracks(
     } else {
         emptyList()
     }
-    val related = own.ifEmpty {
-        YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
+    val chosenExtra = QueueBuilder.extend(existing, own, limit)
+    // A chip with fewer songs than the queue wants (a few known ones, a young listening record) is filled out with
+    // the song's own radio, so the queue is whole at once and not one or two songs until the next track.
+    val extra = if (chosenExtra.size >= limit) {
+        chosenExtra
+    } else {
+        val radio = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse {
+            if (chosenExtra.isEmpty()) return Result.failure(it) else emptyList()
+        }
+        chosenExtra + QueueBuilder.extend(existing + chosenExtra, radio, limit - chosenExtra.size, preferVideos = videos)
     }
-    val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
     if (extra.isEmpty()) return Result.success(emptyList())
 
     return Result.success(extra.map {

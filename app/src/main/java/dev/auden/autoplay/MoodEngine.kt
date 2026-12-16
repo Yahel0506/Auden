@@ -42,7 +42,8 @@ object MoodEngine {
     suspend fun refreshChips(context: Context, force: Boolean = false) {
         AutoplayMood.provider = ::songsFor
         val now = System.currentTimeMillis()
-        if (!force && now - builtAt < REFRESH_MS && AutoplayMood.chips.value.isNotEmpty()) return
+        val interval = if (AutoplayMood.chips.value.any { it.id.startsWith(GENRE) }) REFRESH_MS else 60_000L
+        if (!force && now - builtAt < interval && AutoplayMood.chips.value.isNotEmpty()) return
         val pool = withContext(Dispatchers.IO) { DjPool.load(context) }
         loaded = pool
         val taste = DjTaste.profile(pool.tracks, ArtistFacts::genresForDj, maxGenres = MAX_GENRE_CHIPS)
@@ -59,6 +60,36 @@ object MoodEngine {
             chips += MoodChip(GENRE + genre, genre.replaceFirstChar { it.uppercase() })
         }
         AutoplayMood.setChips(chips)
+        learnGenres(context, pool)
+    }
+
+    private var learning = false
+
+    /** Asks (slowly, one artist at a time) for the genres of the artists played most, then draws the chips again. */
+    private suspend fun learnGenres(context: Context, pool: DjPool.Loaded) {
+        if (learning) return
+        learning = true
+        try {
+            val artists = pool.tracks.filter { it.plays > 0 && it.localUri == null }
+                .groupBy { it.leadArtist }.entries.sortedByDescending { e -> e.value.sumOf { it.plays } }
+                .take(15).map { it.key }
+            var asked = false
+            withContext(Dispatchers.IO) {
+                for (artist in artists) {
+                    if (ArtistFacts.genresForDj(artist).isNotEmpty()) continue
+                    ArtistFacts.fetchForDj(artist)
+                    asked = true
+                    kotlinx.coroutines.delay(1_100)
+                }
+            }
+            if (asked) {
+                builtAt = 0L
+                learning = false
+                refreshChips(context, force = true)
+            }
+        } finally {
+            learning = false
+        }
     }
 
     private suspend fun songsFor(chipId: String, seed: Song, exclude: List<Song>, limit: Int): List<Song> {
