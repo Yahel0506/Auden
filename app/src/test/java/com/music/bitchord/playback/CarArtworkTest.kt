@@ -4,11 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -36,6 +35,14 @@ class CarArtworkTest {
     fun `the party invite QR is served like a cover`() {
         val qr = CarArtwork.QR_PREFIX + "https://bitchord.kushagrasingh.in/invite/ABC123"
         assertEquals(qr, CarArtwork.lookup(CarArtwork.register(qr)!!))
+    }
+
+    @Test
+    fun `repeat QR requests reuse the encoded invite and a new invite gets its own bytes`() = runBlocking {
+        val invite = "bitchord://party/CACHED"
+        assertEquals(1, CarArtwork.qrBytes(invite) { byteArrayOf(1) }!!.single().toInt())
+        assertEquals(1, CarArtwork.qrBytes(invite) { error("QR is already encoded") }!!.single().toInt())
+        assertEquals(2, CarArtwork.qrBytes("bitchord://party/NEW") { byteArrayOf(2) }!!.single().toInt())
     }
 
     @Test
@@ -93,19 +100,21 @@ class CarArtworkTest {
         val loads = AtomicInteger()
         val gate = CompletableDeferred<Unit>()
         val requests = List(15) {
-            async(Dispatchers.Default) {
-                CarArtwork.loadOnce("same-key") {
+            async(start = CoroutineStart.UNDISPATCHED) {
+                CarArtwork.encodedBytes("https://example.test/same-cover", 320) {
                     loads.incrementAndGet()
                     gate.await()
                     byteArrayOf(1, 2, 3)
                 }
             }
         }
-        delay(200)
         gate.complete(Unit)
         val served = requests.awaitAll()
         assertEquals(1, loads.get())
         assertTrue(served.all { it.contentEquals(byteArrayOf(1, 2, 3)) })
+        val url = "https://example.test/same-cover"
+        assertEquals(1, CarArtwork.encodedBytes(url, 320) { error("already encoded") }!!.first().toInt())
+        assertEquals(9, CarArtwork.encodedBytes(url, 640) { byteArrayOf(9) }!!.single().toInt())
     }
 
     @Test
