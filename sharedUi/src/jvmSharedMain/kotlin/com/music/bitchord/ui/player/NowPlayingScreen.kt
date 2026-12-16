@@ -1263,6 +1263,17 @@ fun NowPlayingScreen(
     val gapShare = freedHeight / ((if (lyricStripGone) 1 else 2) + 1 + (if (hideVolumeBar) 1 else 2))
     val lyricSlotShare = gapShare * (if (lyricStripGone) 1 else 2)
     val queueSlide = remember { mutableFloatStateOf(0f) }
+    // The hand-over between the lyrics and the queue: the arriving panel fades in.
+    // Plain state, set to 0 in the very tap that hands over: set from an effect it was one frame late, and the
+    // arriving panel showed whole for that frame before it faded in — a flash.
+    val panelSwap = remember { mutableFloatStateOf(1f) }
+    var panelSwapKick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(panelSwapKick) {
+        if (panelSwapKick == 0) return@LaunchedEffect
+        animate(0f, 1f, animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)) { v, _ ->
+            panelSwap.floatValue = v
+        }
+    }
     // Where the queue's gap for the song's row has scrolled to — see [InlineQueue]'s `probe`.
     val queueProbe = remember { QueueScrollProbe() }
     // How far the song's row follows the queue's gap, eased on its own: coming over from the lyrics the queue's own
@@ -1329,6 +1340,10 @@ fun NowPlayingScreen(
     // open but the half-player was not, so every trip into lyrics briefly
     // started an exit animation and reversed it on the following frame.
     val openLyrics: () -> Unit = {
+        if (queueOpen && !lyricsOpen) {
+            panelSwap.floatValue = 0f
+            panelSwapKick++
+        }
         lyricsControlsOpen = true
         lyricsOpen = true
         queueOpen = false
@@ -1343,7 +1358,11 @@ fun NowPlayingScreen(
     val toggleQueue: () -> Unit = toggle@{
         if (djMode) return@toggle
         val opening = !queueOpen
-        if (opening && lyricsOpen) queueSlide.floatValue = 1f
+        if (opening && lyricsOpen) {
+            queueSlide.floatValue = 1f
+            panelSwap.floatValue = 0f
+            panelSwapKick++
+        }
         // With the queue rather than after it, for the reason [openLyrics]
         // gives: left to the effect above, it was a second recomposition of
         // the whole player on the sleeve's first frame of moving.
@@ -1663,17 +1682,6 @@ fun NowPlayingScreen(
     }
     // The hand-over between the lyrics and the queue: whichever panel arrives fades in and rises into place, rather
     // than replacing the other in one frame. Not run when a panel opens from the main screen, which has its own travel.
-    val panelSwap = remember { Animatable(1f) }
-    // 0 = the main screen, 1 = lyrics, 2 = queue; only a move from one panel straight to the other plays it.
-    var shownPanel by remember { mutableIntStateOf(if (lyricsOpen) 1 else if (queueOpen) 2 else 0) }
-    LaunchedEffect(lyricsOpen, queueOpen) {
-        val now = if (lyricsOpen) 1 else if (queueOpen) 2 else 0
-        val before = shownPanel
-        shownPanel = now
-        if (before == 0 || now == 0 || before == now) return@LaunchedEffect
-        panelSwap.snapTo(0f)
-        panelSwap.animateTo(1f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
-    }
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     // Full-bleed is a phone idiom. What the width has to rule out is a player
     // running a foot wider than the column of controls under it — edge to edge
@@ -4211,8 +4219,7 @@ fun NowPlayingScreen(
                                         // two places on screen at once, and composing them
                                         // there was what made the collapse stutter.
                                         .graphicsLayer {
-                                            alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.value else 0f
-                                            translationY = if (lyricsPanelVisible) (1f - panelSwap.value) * 12.dp.toPx() else 0f
+                                            alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.floatValue else 0f
                                         },
                                 ) { particleProgress ->
                                     LyricsPanel(
@@ -4333,10 +4340,10 @@ fun NowPlayingScreen(
                                         } else if (queueDragging) {
                                             ((queueSlide.floatValue - 0.45f) / 0.55f).coerceIn(0f, 1f)
                                         } else {
-                                            panelFade.value * panelSwap.value
+                                            panelFade.value * panelSwap.floatValue
                                         }
                                         translationY = if (queuePanelVisible) {
-                                            (1f - queueSlide.floatValue) * 26.dp.toPx() + (1f - panelSwap.value) * 12.dp.toPx()
+                                            (1f - queueSlide.floatValue) * 26.dp.toPx()
                                         } else {
                                             0f
                                         }
