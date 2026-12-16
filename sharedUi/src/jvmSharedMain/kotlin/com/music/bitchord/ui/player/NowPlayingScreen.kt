@@ -4271,6 +4271,9 @@ fun NowPlayingScreen(
                                         if (queuePanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
                                     }
                                     .graphicsLayer {
+                                        // Not an offscreen layer while it fades: the mode pills' blend would then see no
+                                        // backdrop to tint from, and draw plain until the fade ended.
+                                        compositingStrategy = CompositingStrategy.ModulateAlpha
                                         alpha = if (!queuePanelVisible) {
                                             0f
                                         } else if (queueDragging) {

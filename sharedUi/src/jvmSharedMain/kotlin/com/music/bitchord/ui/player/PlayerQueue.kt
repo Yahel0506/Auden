@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -658,8 +657,6 @@ private fun QueueModePills(
 
 /** The mode pills' ink where the blend dodges it, as the bars' on this screen. */
 private val QueuePillTintInk = Color(0xFFA6A6A6)
-private const val QUEUE_PILL_SETTLE_MS = 450L
-private const val QUEUE_PILL_FADE_MS = 320
 private const val QUEUE_PILL_FLOOR = 0.17f
 
 @Composable
@@ -676,34 +673,20 @@ private fun QueueModePill(
     // Inverted when on: a light glyph on the dim pill it always was at rest, a dark glyph on a light one when lit. Both fills stay
     // translucent, so the player's backdrop shows through either.
     val chrome = LocalPlayerChrome.current
-    // The blend only sees the backdrop once the panel carrying the pills has stopped fading in; before that it draws
-    // nothing. So the pills wear their plain look while it opens, and crossfade to the tint once it has settled,
-    // rather than popping it in.
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(QUEUE_PILL_SETTLE_MS)
-        settled = true
-    }
-    val tinted = chrome && settled
     val fill by animateColorAsState(
         when {
-            tinted -> if (lit) Color.White.copy(alpha = 0.10f) else Color.Transparent
-            // Before it settles a pill is only faintly there, so what the tint then fades in over is not a different
-            // look to swap for: the pills appear, rather than change.
-            chrome -> if (lit) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f)
+            chrome -> if (lit) Color.White.copy(alpha = 0.10f) else Color.Transparent
             lit -> Color.White.copy(alpha = 0.55f)
             else -> Color.White.copy(alpha = 0.12f)
         },
-        animationSpec = tween(QUEUE_PILL_FADE_MS),
         label = "queueModeFill",
     )
     val tintFill by animateColorAsState(
         when {
-            !tinted -> Color.Transparent
+            !chrome -> Color.Transparent
             lit -> QueuePillTintInk.copy(alpha = 0.52f)
             else -> QueuePillTintInk.copy(alpha = 0.21f)
         },
-        animationSpec = tween(QUEUE_PILL_FADE_MS),
         label = "queueModeTint",
     )
     val ink by animateColorAsState(
