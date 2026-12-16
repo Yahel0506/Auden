@@ -665,10 +665,10 @@ private fun QueueModePill(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    // Inverted when on: a light glyph on a dark pill at rest, a dark glyph on a light one when lit. Both fills stay
+    // Inverted when on: a light glyph on the dim pill it always was at rest, a dark glyph on a light one when lit. Both fills stay
     // translucent, so the player's backdrop shows through either.
     val fill by animateColorAsState(
-        if (lit) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.14f),
+        if (lit) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.12f),
         label = "queueModeFill",
     )
     val ink by animateColorAsState(

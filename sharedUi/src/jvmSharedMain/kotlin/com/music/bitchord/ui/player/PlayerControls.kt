@@ -572,8 +572,8 @@ private const val SLIDER_TRACK_ALPHA = 0.6f
 private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
 
 /** The bars' ink eased all the way back — the lyrics and the queue, on a darkened backdrop. */
-private val DimmedSliderInk = Color(0xFF7C7C7C)
-private const val DIMMED_TRACK_ALPHA = 0.5f
+private val DimmedSliderInk = Color(0xFF979797)
+private const val DIMMED_TRACK_ALPHA = 0.56f
 
 /** Null where the bars are drawn as they always were. */
 @Composable
