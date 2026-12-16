@@ -322,6 +322,7 @@ import com.music.bitchord.ui.components.YtSyncRowState
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.DownloadManagerPage
 import com.music.bitchord.ui.components.PlaylistPickerSheet
+import com.music.bitchord.data.spotify.realPlaylists
 import com.music.bitchord.ui.components.ReorderPlaylistPage
 import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
@@ -6657,7 +6658,7 @@ private fun BitChordApp(
                     creatingPlaylist = false
                     newPlaylistOptions = null
                 }
-                val deviceRows = localPlaylists.map {
+                val deviceRows = localPlaylists.realPlaylists().map {
                     UserPlaylist(
                         playlistId = MainViewModel.DEVICE_PLAYLIST_PREFIX + it.id,
                         title = it.title,
@@ -6755,14 +6756,14 @@ private fun BitChordApp(
                     } else {
                         val wanted = targets.mapNotNullTo(HashSet()) { it.localUri }
                         fun List<Song>.holdsAll() = mapNotNullTo(HashSet()) { it.localUri }.containsAll(wanted)
-                        (localPlaylists.filter { it.songs.holdsAll() }.map { it.id } +
+                        (localPlaylists.realPlaylists().filter { it.songs.holdsAll() }.map { it.id } +
                             offlinePlaylists.filter { it.songs.holdsAll() }.map { it.id }).toSet()
                     }
                 }
                 // Every list kept on this device: the offline player's own, and the library's (saved copies, imports,
                 // lists made here), which hold streamed songs too — so a file can sit among them.
                 val choices = remember(offlinePlaylists, localPlaylists) {
-                    localPlaylists.map { playlist ->
+                    localPlaylists.realPlaylists().map { playlist ->
                         UserPlaylist(
                             playlistId = playlist.id,
                             title = playlist.title,
@@ -6798,7 +6799,7 @@ private fun BitChordApp(
                     onDismiss = dismiss,
                     onApply = { picked, unpicked ->
                         if (targets.isNotEmpty()) {
-                            val libraryIds = localPlaylists.mapTo(HashSet()) { it.id }
+                            val libraryIds = localPlaylists.realPlaylists().mapTo(HashSet()) { it.id }
                             val apply: (List<UserPlaylist>) -> Unit = { removing ->
                                 val (libraryPicked, offlinePicked) = picked.partition { it.playlistId in libraryIds }
                                 val result = OfflinePlaylists.add(offlinePicked.mapTo(HashSet()) { it.playlistId }, targets)

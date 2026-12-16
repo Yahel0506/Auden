@@ -65,7 +65,7 @@ object HomeLocal {
             )
         }.filter { it.id.isNotBlank() }
         val pinned = db.playlistWrites().all().filter { it.pinned }.map { it.id }.toSet()
-        val playlists = LocalPlaylists.playlists.value.map {
+        val playlists = LocalPlaylists.playlists.value.filter { it.isRealPlaylist }.map {
             PlaylistSummary(
                 id = it.id,
                 title = it.title,

@@ -1857,7 +1857,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun editablePlaylist(browseId: String?): UserPlaylist? {
         if (browseId != null && browseId.startsWith("local:playlist:")) {
+            // An album the library keeps is not a playlist: no rename, reorder, delete or filing into it.
             return dev.auden.library.LocalPlaylists.asUserPlaylist(browseId.removePrefix("local:playlist:"))
+                ?.takeIf { dev.auden.library.LocalPlaylists.get(it.playlistId)?.isRealPlaylist != false }
         }
         if (browseId == null || _playlistOwned.value[browseId] != true) return null
         return _playlists.value.firstOrNull { it.browseId == browseId }

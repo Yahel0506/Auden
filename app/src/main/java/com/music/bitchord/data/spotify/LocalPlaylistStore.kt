@@ -25,7 +25,16 @@ data class LocalPlaylist(
     val songsAddedAt: Map<String, Long> = emptyMap(),
 ) {
     val browseId: String get() = "local:playlist:$id"
+
+    /** An album the library keeps: it opens, plays and saves as an album, and is never a place to file tracks. */
+    val isAlbum: Boolean get() = dev.auden.library.LibraryKind.isAlbum(kind)
+
+    /** A list the user can file tracks into, rename, reorder and delete — what every playlist target lists. */
+    val isRealPlaylist: Boolean get() = !isAlbum
 }
+
+/** The lists among these that are playlists, not albums: the only ones a track can be added to. */
+fun Iterable<LocalPlaylist>.realPlaylists(): List<LocalPlaylist> = filter { it.isRealPlaylist }
 
 /**
  * Playlists kept on this device. Backed by Auden's database (see
