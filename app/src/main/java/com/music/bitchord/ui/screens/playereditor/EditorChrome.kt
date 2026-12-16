@@ -1,0 +1,506 @@
+package com.music.bitchord.ui.screens.playereditor
+
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.R
+import com.music.bitchord.data.lyrics.translationLanguageName
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.icons.SfIcons
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+
+internal val Stage = Color(0xFF0B0B0D)
+private val PanelColor = Color(0xFF151518)
+
+/** The editor is a stage and stays dark whatever the app's theme is: the same scheme with the dark values. */
+@Composable
+internal fun editorColorScheme(base: androidx.compose.material3.ColorScheme) = base.copy(
+    background = PanelColor,
+    surface = PanelColor,
+    surfaceVariant = Color.White.copy(alpha = 0.08f),
+    onBackground = Color.White,
+    onSurface = Color.White,
+    onSurfaceVariant = Color.White.copy(alpha = 0.6f),
+    outline = Color.White.copy(alpha = 0.18f),
+    primary = Color.White,
+)
+
+private fun <T> motion(reduce: Boolean) = if (reduce) snap<T>() else spring(dampingRatio = 1f, stiffness = 300f)
+
+// ---- The screen selector ----
+
+/**
+ * Two small words in capitals, the one shown lit and a dot under it that slides to the other on a spring. Deliberately
+ * nothing like the app's pill: this is a mode of the editor, not a setting.
+ */
+@Composable
+internal fun ScreenSelector(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, reduce: Boolean) {
+    val centers = remember { mutableStateListOf(0f, 0f) }
+    val dot = remember { Animatable(0f) }
+    var placed by remember { mutableStateOf(false) }
+    val target = centers[selected]
+    LaunchedEffect(target, reduce) {
+        if (target <= 0f) return@LaunchedEffect
+        if (!placed || reduce) {
+            dot.snapTo(target)
+            placed = true
+        } else {
+            dot.animateTo(target, spring(dampingRatio = 1f, stiffness = 300f))
+        }
+    }
+    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            labels.forEachIndexed { i, label ->
+                val alpha by animateFloatAsState(if (i == selected) 1f else 0.45f, motion(reduce), label = "selectorWord")
+                Text(
+                    text = label.uppercase(Locale.ROOT),
+                    color = Color.White.copy(alpha = alpha),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.6.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
+                        .padding(vertical = 6.dp)
+                        .onGloballyPositioned { centers[i] = it.positionInParent().x + it.size.width / 2f },
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp)) {
+            Box(
+                Modifier
+                    .size(4.dp)
+                    .graphicsLayer { translationX = dot.value - 2.dp.toPx() }
+                    .background(Color.White, CircleShape),
+            )
+        }
+    }
+}
+
+/** The round button and the pill on either side of it, which are the same thing: leave. */
+@Composable
+internal fun CloseButton(onClick: () -> Unit, description: String) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(SfIcons.Close, description, tint = Color.White, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+internal fun DonePill(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .height(36.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+// ---- The options strip: one card at a time ----
+
+/** One card of the strip. A [slider] makes it a card with a track under its title; otherwise it ends in [control]. */
+internal class OptionCard(
+    val key: PlayerEditorOption,
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String? = null,
+    val onClick: (() -> Unit)? = null,
+    val slider: CardSlider? = null,
+    val control: @Composable () -> Unit = {},
+)
+
+internal class CardSlider(val value: Int, val onValue: (Int) -> Unit)
+
+@Composable
+private fun mainCards(): List<OptionCard> {
+    val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
+    val swipeCover by AppSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
+    val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
+    val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
+    val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
+    return buildList {
+        add(
+            OptionCard(
+                PlayerEditorOption.KEEP_SCREEN_ON, SfIcons.Lightbulb, stringResource(R.string.keep_screen_on),
+                stringResource(R.string.keep_screen_on_subtitle),
+                onClick = { AppSettings.setKeepScreenOn(!keepScreenOn) },
+            ) { IosSwitch(keepScreenOn, AppSettings::setKeepScreenOn) },
+        )
+        add(
+            OptionCard(
+                PlayerEditorOption.SWIPE_COVER, SfIcons.PlayNext, stringResource(R.string.swipe_cover_to_skip),
+                stringResource(R.string.swipe_cover_to_skip_subtitle),
+                onClick = { AppSettings.setSwipeCoverToSkip(!swipeCover) },
+            ) { IosSwitch(swipeCover, AppSettings::setSwipeCoverToSkip) },
+        )
+        // A clip loops for as long as its track plays; nothing to ask while both kinds are off.
+        if (animatedCanvas || backgroundVideo) {
+            add(
+                OptionCard(
+                    PlayerEditorOption.CELLULAR, SfIcons.SignalCellularAlt, stringResource(R.string.animated_cover_cellular),
+                    onClick = { AppSettings.setCanvasOverCellular(!canvasOverCellular) },
+                ) { IosSwitch(canvasOverCellular, AppSettings::setCanvasOverCellular) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun lyricsCards(actions: EditorActions): List<OptionCard> {
+    val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
+    val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricsBlurAmount by AppSettings.lyricsBlurAmount.collectAsStateWithLifecycle()
+    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
+    val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
+    val sourcesSubtitle = lyricsSources.sortedBy { it.ordinal }.joinToString(", ") { it.label }
+        .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) }
+    val translationSubtitle = if (translationLanguage.isBlank()) {
+        stringResource(R.string.translation_language_subtitle)
+    } else {
+        translationLanguageName(translationLanguage, AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault())
+    }
+    return buildList {
+        add(
+            OptionCard(
+                PlayerEditorOption.SYNCED_LYRICS, BitChordIcons.Lyrics, stringResource(R.string.synced_lyrics),
+                onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
+            ) { IosSwitch(syncedLyrics, AppSettings::setSyncedLyrics) },
+        )
+        // Nothing to choose between while the feature is off.
+        if (syncedLyrics) {
+            add(
+                OptionCard(
+                    PlayerEditorOption.BLUR, SfIcons.Waves, stringResource(R.string.blur_unfocused_lyrics),
+                    onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
+                ) { IosSwitch(lyricsBlur, AppSettings::setLyricsBlur) },
+            )
+            // Only while there is a blur to strengthen; the preview answers the slider.
+            if (lyricsBlur) {
+                add(
+                    OptionCard(
+                        PlayerEditorOption.BLUR_AMOUNT, SfIcons.Tune, stringResource(R.string.lyrics_blur_amount),
+                        slider = CardSlider(lyricsBlurAmount) { AppSettings.setLyricsBlurAmount(it) },
+                    ),
+                )
+            }
+            add(
+                OptionCard(
+                    PlayerEditorOption.LYRICS_SOURCES, SfIcons.Cloud, stringResource(R.string.lyrics_sources), sourcesSubtitle,
+                    onClick = actions.onLyricsSources,
+                ) { ChevronGlyph() },
+            )
+            add(
+                OptionCard(
+                    PlayerEditorOption.TRANSLATION, SfIcons.Transfer, stringResource(R.string.translation_language), translationSubtitle,
+                    onClick = actions.onTranslationLanguage,
+                ) { ChevronGlyph() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChevronGlyph() {
+    Icon(SfIcons.ChevronRight, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+}
+
+/**
+ * The strip under the preview: the options that are not a part of the picture, one card showing and its neighbours
+ * peeking, with a dot for each. Swapping screens swaps the cards; [start] lands on one of them.
+ */
+@Composable
+internal fun OptionsStrip(lyrics: Boolean, actions: EditorActions, start: PlayerEditorOption?, reduce: Boolean, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = lyrics,
+        modifier = modifier,
+        transitionSpec = { (if (reduce) fadeIn(snap()) else fadeIn(tween(200))) togetherWith (if (reduce) fadeOut(snap()) else fadeOut(tween(120))) },
+        label = "editorStrip",
+    ) { onLyrics ->
+        val cards = if (onLyrics) lyricsCards(actions) else mainCards()
+        val state = rememberPagerState(pageCount = { cards.size })
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(start, onLyrics) {
+            val at = cards.indexOfFirst { it.key == start }
+            if (at >= 0) state.scrollToPage(at)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            HorizontalPager(
+                state = state,
+                contentPadding = PaddingValues(horizontal = 24.dp),
+                pageSpacing = 8.dp,
+                modifier = Modifier.fillMaxWidth().height(72.dp),
+            ) { page ->
+                cards.getOrNull(page)?.let { OptionCardView(it, reduce) }
+            }
+            Spacer(Modifier.height(10.dp))
+            PageDots(count = cards.size, current = state.currentPage, reduce = reduce, onSelect = { scope.launch { state.animateScrollToPage(it) } })
+        }
+    }
+}
+
+@Composable
+private fun OptionCardView(card: OptionCard, reduce: Boolean) {
+    val shape = RoundedCornerShape(20.dp)
+    val base = Modifier
+        .fillMaxSize()
+        .clip(shape)
+        .background(Color.White.copy(alpha = 0.08f))
+        .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+    if (card.slider != null) {
+        Column(base.padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(card.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("${card.slider.value}%", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            CompactSlider(card.slider.value, card.slider.onValue, reduce)
+        }
+    } else {
+        Row(
+            (if (card.onClick != null) base.clickable(onClick = card.onClick) else base).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(card.icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (card.subtitle != null) {
+                    Text(card.subtitle, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            card.control()
+        }
+    }
+}
+
+/** A 0-100 track in steps of five, short enough for a card: drag or tap anywhere along it. */
+@Composable
+private fun CompactSlider(value: Int, onValue: (Int) -> Unit, reduce: Boolean) {
+    val fraction by animateFloatAsState(value / 100f, motion(reduce), label = "compactSlider")
+    fun at(x: Float, width: Float) = ((x / width).coerceIn(0f, 1f) * 20).roundToInt() * 5
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .pointerInput(Unit) { detectTapGestures { onValue(at(it.x, size.width.toFloat())) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onValue(at(change.position.x, size.width.toFloat())) } }
+            .drawBehind {
+                val thumb = 9.dp.toPx()
+                val track = 4.dp.toPx()
+                val left = thumb
+                val right = size.width - thumb
+                val x = left + (right - left) * fraction
+                val y = size.height / 2
+                drawRoundRect(Color.White.copy(alpha = 0.2f), Offset(left, y - track / 2), Size(right - left, track), CornerRadius(track / 2))
+                drawRoundRect(Color.White, Offset(left, y - track / 2), Size(x - left, track), CornerRadius(track / 2))
+                drawCircle(Color.White, thumb, Offset(x, y))
+            },
+    )
+}
+
+@Composable
+private fun PageDots(count: Int, current: Int, reduce: Boolean, onSelect: (Int) -> Unit) {
+    if (count <= 1) {
+        Spacer(Modifier.height(6.dp))
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val on = i == current
+            val width by animateDpAsState(if (on) 16.dp else 6.dp, motion(reduce), label = "dotWidth")
+            val alpha by animateFloatAsState(if (on) 0.95f else 0.3f, motion(reduce), label = "dotAlpha")
+            Box(
+                Modifier
+                    .height(6.dp)
+                    .width(width)
+                    .background(Color.White.copy(alpha = alpha), CircleShape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
+            )
+        }
+    }
+}
+
+// ---- The panel of a part ----
+
+/**
+ * One part's options in a panel that floats over the stage: inset from the sides and bottom, not dimming the preview,
+ * which keeps the part in view above it. It comes up on a spring; a pull down on its head, or a tap outside, closes it.
+ * [onHeight] says how tall it is, for the page to lift the preview clear.
+ */
+@Composable
+internal fun BoxScope.EditorPanel(
+    zone: PlayerEditorZone?,
+    actions: EditorActions,
+    bottomInset: Dp,
+    reduce: Boolean,
+    onDismiss: () -> Unit,
+    onHeight: (Int) -> Unit,
+) {
+    // What it held when it was last up, for the way down.
+    var held by remember { mutableStateOf(zone) }
+    SideEffect { if (zone != null && zone != held) held = zone }
+    val shown = zone ?: held
+    val drag = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(zone) {
+        if (zone == null) {
+            delay(500)
+            drag.snapTo(0f)
+        }
+    }
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.46f).dp
+    val shape = RoundedCornerShape(28.dp)
+    AnimatedVisibility(
+        visible = zone != null,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(motion(reduce)) { it } + fadeIn(motion(reduce)),
+        exit = slideOutVertically(motion(reduce)) { it } + fadeOut(motion(reduce)),
+    ) {
+        if (shown == null) return@AnimatedVisibility
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 10.dp, bottom = bottomInset + 10.dp)
+                .graphicsLayer { translationY = drag.value.coerceAtLeast(0f) }
+                .onSizeChanged { onHeight(it.height) }
+                .heightIn(max = maxHeight)
+                .clip(shape)
+                .background(PanelColor.copy(alpha = 0.96f))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), shape),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, amount ->
+                                change.consume()
+                                scope.launch { drag.snapTo((drag.value + amount).coerceAtLeast(0f)) }
+                            },
+                            onDragEnd = {
+                                if (drag.value > 72.dp.toPx()) onDismiss() else scope.launch { drag.animateTo(0f, spring(dampingRatio = 1f, stiffness = 300f)) }
+                            },
+                            onDragCancel = { scope.launch { drag.animateTo(0f, spring(dampingRatio = 1f, stiffness = 300f)) } },
+                        )
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .padding(top = 8.dp, bottom = 10.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .background(Color.White.copy(alpha = 0.25f), CircleShape),
+                )
+                Text(
+                    text = shown.title(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
+                )
+            }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                when (shown) {
+                    PlayerEditorZone.BACKGROUND -> BackgroundOptions(actions)
+                    PlayerEditorZone.TOP_BAR -> TopBarOptions()
+                    PlayerEditorZone.COVER -> CoverOptions(actions.windowWidth)
+                    PlayerEditorZone.MINI_LYRICS -> MiniLyricsOptions()
+                    PlayerEditorZone.VOLUME -> VolumeOptions()
+                    PlayerEditorZone.LYRICS -> LyricsOptions(actions)
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}

@@ -43,6 +43,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -400,6 +402,7 @@ import com.music.bitchord.ui.components.AudioOutputMenuWidth
 import com.music.bitchord.ui.player.AudioOutputAction
 import com.music.bitchord.ui.player.AudioOutputMenuState
 import com.music.bitchord.ui.player.NowPlayingScreen
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorOption
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorScreen
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorZone
 import com.music.bitchord.ui.screens.playereditor.rememberPlayerPreviewData
@@ -1240,8 +1243,23 @@ private fun BitChordApp(
         selectionMenuOpen = false
     }
 
+    // Debug builds only: open the player editor straight away, for looking at it. `--ez auden.openPlayerEditor true`,
+    // with `--es auden.playerEditorScreen lyrics` for the lyrics screen and `--es auden.playerEditorZone cover` for a panel.
+    if (BuildConfig.DEBUG) {
+        val debugIntent = (context as? android.app.Activity)?.intent
+        LaunchedEffect(Unit) {
+            if (debugIntent?.getBooleanExtra("auden.openPlayerEditor", false) == true) {
+                delay(1500)
+                val zone = debugIntent.getStringExtra("auden.playerEditorZone")
+                    ?.let { name -> PlayerEditorZone.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+                val option = if (debugIntent.getStringExtra("auden.playerEditorScreen") == "lyrics") PlayerEditorOption.SYNCED_LYRICS else null
+                navigator.push(AppRoute.PlayerEditor(zone, option))
+            }
+        }
+    }
+
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible && !showDiwali,
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && route !is AppRoute.PlayerEditor && replayStory == null && !onboardingVisible && !showDiwali,
     )
 
     // The glass menu off the DJ's button in the player, and the button it hangs from.
@@ -3744,6 +3762,11 @@ private fun BitChordApp(
                                 (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
                                     .apply { targetContentZIndex = com.music.bitchord.ui.navigation.backZ() }
                             }
+                        } else if ((initial as? AppDestination.Route)?.entry?.route is AppRoute.PlayerEditor ||
+                            (target as? AppDestination.Route)?.entry?.route is AppRoute.PlayerEditor
+                        ) {
+                            // The editor brings its own motion, over the window; the page it stands in is empty.
+                            EnterTransition.None togetherWith ExitTransition.None
                         } else if (initial.isSettingsPage() || target.isSettingsPage()) {
                             // Every settings screen is stacked as one is on the platform, opened or left.
                             if (target.stackOrder() > initial.stackOrder()) {
@@ -3988,26 +4011,8 @@ private fun BitChordApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute is AppRoute.PlayerEditor) {
-                            PlayerEditorScreen(
-                                data = rememberPlayerPreviewData(
-                                    song = player.song,
-                                    isPlaying = player.isPlaying,
-                                    position = player.position,
-                                    durationMs = player.durationMs,
-                                    queue = player.queue,
-                                    queueIndex = player.queueIndex,
-                                    lyrics = lyrics,
-                                    lyricsSource = lyricsSource,
-                                    lyricsProviderStates = lyricsProviderStates,
-                                    lyricsChecked = lyricsChecked,
-                                ),
-                                windowWidth = windowWidth,
-                                initialZone = pageRoute.zone,
-                                onLyricsSources = { showLyricsSources = true },
-                                onTranslationLanguage = { showTranslationLanguage = true },
-                                onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
-                                contentPadding = listPadding,
-                            )
+                            // The editor is mounted over the whole window, bars and all; see where it is.
+                            Box(Modifier.fillMaxSize())
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
@@ -4030,14 +4035,14 @@ private fun BitChordApp(
                                 } else {
                                     null
                                 },
-                                onOpenPlayerEditor = { navigator.push(AppRoute.PlayerEditor(it)) },
+                                onOpenPlayerEditor = { zone, option -> navigator.push(AppRoute.PlayerEditor(zone, option)) },
                                 onOpenSection = {
                                     when (it) {
                                         // "What's new" is its own page, shared with the update screen.
                                         SettingsCategory.WHATS_NEW -> showWhatsNew = true
                                         // The player's pages are the editor now.
                                         SettingsCategory.NOW_PLAYING -> navigator.push(AppRoute.PlayerEditor(PlayerEditorZone.COVER))
-                                        SettingsCategory.LYRICS -> navigator.push(AppRoute.PlayerEditor(PlayerEditorZone.LYRICS))
+                                        SettingsCategory.LYRICS -> navigator.push(AppRoute.PlayerEditor(option = PlayerEditorOption.SYNCED_LYRICS))
                                         else -> navigator.push(AppRoute.SettingsSection(it))
                                     }
                                 },
@@ -6367,6 +6372,45 @@ private fun BitChordApp(
                             onStop = { djMenuUp = false; DjSession.stop() },
                         )
                     }
+                }
+            }
+        }
+
+        // ---- The player editor ----
+        // Over the window, bars and all: it is a stage of its own, not a page. It comes in on a spring as a screen
+        // being opened, and goes the same way; the page under it is the one it was opened from.
+        run {
+            val editorRoute = route as? AppRoute.PlayerEditor
+            var lastEditor by remember { mutableStateOf(editorRoute) }
+            if (editorRoute != null) lastEditor = editorRoute
+            val editorMotion = if (AppSettings.reduceAnimation.value) snap<Float>() else spring<Float>(dampingRatio = 1f, stiffness = 300f)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = editorRoute != null,
+                enter = androidx.compose.animation.fadeIn(editorMotion) + androidx.compose.animation.scaleIn(editorMotion, initialScale = 0.9f),
+                exit = androidx.compose.animation.fadeOut(editorMotion) + androidx.compose.animation.scaleOut(editorMotion, targetScale = 0.94f),
+            ) {
+                lastEditor?.let { open ->
+                    PlayerEditorScreen(
+                        data = rememberPlayerPreviewData(
+                            song = player.song,
+                            isPlaying = player.isPlaying,
+                            position = player.position,
+                            durationMs = player.durationMs,
+                            queue = player.queue,
+                            queueIndex = player.queueIndex,
+                            lyrics = lyrics,
+                            lyricsSource = lyricsSource,
+                            lyricsProviderStates = lyricsProviderStates,
+                            lyricsChecked = lyricsChecked,
+                        ),
+                        windowWidth = windowWidth,
+                        initialZone = open.zone,
+                        initialOption = open.option,
+                        onClose = { navigator.pop() },
+                        onLyricsSources = { showLyricsSources = true },
+                        onTranslationLanguage = { showTranslationLanguage = true },
+                        onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                    )
                 }
             }
         }

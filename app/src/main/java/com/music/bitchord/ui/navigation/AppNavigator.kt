@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.ui.screens.SettingsCategory
 import com.music.bitchord.ui.screens.SettingsChoiceKind
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorOption
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorZone
 
 /**
@@ -65,8 +66,11 @@ sealed interface AppRoute {
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
 
-    /** The player, drawn live, with each of its parts one tap from its options. [zone] is the part to open first. */
-    data class PlayerEditor(val zone: PlayerEditorZone? = null) : AppRoute
+    /**
+     * The player, drawn live, with each of its parts one tap from its options. [zone] is the part whose panel opens first,
+     * [option] the card of the strip under it to land on (which also picks the screen it belongs to).
+     */
+    data class PlayerEditor(val zone: PlayerEditorZone? = null, val option: PlayerEditorOption? = null) : AppRoute
 }
 
 /**

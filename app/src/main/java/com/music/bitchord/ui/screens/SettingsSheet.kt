@@ -167,6 +167,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -240,6 +243,7 @@ import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.ui.screens.playereditor.PlayerEditorOption
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorZone
 import com.music.bitchord.ui.screens.playereditor.PlayerPreview
 import com.music.bitchord.ui.screens.playereditor.PlayerPreviewData
@@ -302,7 +306,7 @@ fun SettingsScreen(
     /** The player as it is, for the small preview that opens its editor from Appearance. */
     playerPreview: PlayerPreviewData? = null,
     /** Opens the player's editor, on one of its parts or, with null, as it stands. */
-    onOpenPlayerEditor: (PlayerEditorZone?) -> Unit = {},
+    onOpenPlayerEditor: (PlayerEditorZone?, PlayerEditorOption?) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
 
@@ -1668,32 +1672,75 @@ fun SettingsScreen(
             }
         }
 
-        // The player, as it is, one tap from its editor.
+        // The player, as it is, one tap from its editor: a doorway onto the same dark stage the editor is.
         if (section == SettingsCategory.APPEARANCE && playerPreview != null) {
             SettingsGroup(header = stringResource(R.string.edit_player)) {
-                Column(
+                val glow = com.music.bitchord.ui.theme.rememberArtworkPalette(playerPreview.song.thumbnailUrl, dark = true).accent
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenPlayerEditor(null) },
+                        .height(200.dp)
+                        .background(Color(0xFF0B0B0D))
+                        .drawBehind {
+                            drawRect(
+                                Brush.radialGradient(
+                                    listOf(glow.copy(alpha = 0.35f), Color.Transparent),
+                                    center = Offset(size.width / 2f, size.height * 0.45f),
+                                    radius = size.width * 0.6f,
+                                ),
+                            )
+                        }
+                        .clickable { onOpenPlayerEditor(null, null) },
                 ) {
+                    // Taller than the doorway, so the player is going on beyond its bottom edge.
+                    PlayerPreview(
+                        data = playerPreview,
+                        screen = LastPlayerScreen.MAIN,
+                        height = 250.dp,
+                        corner = 22.dp,
+                        rim = Color.White.copy(alpha = 0.12f),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp),
+                    )
                     Box(
                         Modifier
+                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .padding(top = 16.dp, bottom = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PlayerPreview(
-                            data = playerPreview,
-                            screen = LastPlayerScreen.MAIN,
-                            height = 170.dp,
-                            corner = 16.dp,
-                        )
-                    }
-                    SettingsRow(
-                        title = stringResource(R.string.edit_player),
-                        subtitle = stringResource(R.string.edit_player_subtitle),
-                        trailing = { Chevron() },
+                            .height(96.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0B0B0D).copy(alpha = 0.92f)))),
                     )
+                    Row(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 14.dp, bottom = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.edit_player),
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                            )
+                            Text(
+                                stringResource(R.string.edit_player_subtitle),
+                                color = Color.White.copy(alpha = 0.6f),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Row(
+                            Modifier
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.open), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(SfIcons.ChevronRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
         }
@@ -1706,35 +1753,35 @@ fun SettingsScreen(
             dividerStart = ROW_INSET,
         ) {
             val editor = stringResource(R.string.edit_player)
-            fun editorRow(title: String, zone: PlayerEditorZone?, vararg keywords: String) =
+            fun editorRow(title: String, zone: PlayerEditorZone?, option: PlayerEditorOption?, vararg keywords: String) =
                 row(title, *keywords) {
                     SettingsRow(
                         title = title,
                         subtitle = editor,
                         trailing = { Chevron() },
-                        onClick = { onOpenPlayerEditor(zone) },
+                        onClick = { onOpenPlayerEditor(zone, option) },
                     )
                 }
-            editorRow(stringResource(R.string.player_theme), PlayerEditorZone.BACKGROUND, "background", "player", "mesh", "gradient", "legacy", "simple", "blur")
-            editorRow(stringResource(R.string.backdrop_motion), PlayerEditorZone.BACKGROUND, "background", "player", "motion", "animated", "reactive", "static", "music")
-            editorRow(stringResource(R.string.full_screen_cover_art), PlayerEditorZone.COVER, "artwork", "player")
-            editorRow(stringResource(R.string.animated_cover_art), PlayerEditorZone.COVER, "canvas", "motion", "apple", "tidal")
-            editorRow(stringResource(R.string.background_video), PlayerEditorZone.BACKGROUND, "canvas", "video", "spotify", "background")
-            editorRow(stringResource(R.string.animated_cover_cellular), null, "canvas", "cellular")
-            editorRow(stringResource(R.string.integrate_spotify_canvas), PlayerEditorZone.BACKGROUND, "spotify", "canvas")
-            editorRow(stringResource(R.string.square_video_thumbnails), PlayerEditorZone.COVER, "video", "thumbnail", "cover", "artwork", "player")
-            editorRow(stringResource(R.string.hide_player_handle), PlayerEditorZone.TOP_BAR, "handle", "dash", "pill", "grabber", "player")
-            editorRow(stringResource(R.string.keep_screen_on), null, "screen", "awake", "display", "timeout", "player")
-            editorRow(stringResource(R.string.hide_volume_bar), PlayerEditorZone.VOLUME, "volume", "player")
-            editorRow(stringResource(R.string.hide_mini_lyrics), PlayerEditorZone.MINI_LYRICS, "lyrics", "player", "synced", "line")
-            editorRow(stringResource(R.string.swipe_cover_to_skip), null, "swipe", "cover", "artwork", "skip", "player")
-            editorRow(stringResource(R.string.hide_status_bar_in_player), PlayerEditorZone.TOP_BAR, "status bar", "immersive", "fullscreen", "player")
-            editorRow(stringResource(R.string.hide_song_status), PlayerEditorZone.TOP_BAR, "player", "playing from", "played by")
-            editorRow(stringResource(R.string.synced_lyrics), PlayerEditorZone.LYRICS, "lyrics", "translation", "lrclib")
-            editorRow(stringResource(R.string.blur_unfocused_lyrics), PlayerEditorZone.LYRICS, "lyrics", "blur")
-            editorRow(stringResource(R.string.lyrics_blur_amount), PlayerEditorZone.LYRICS, "lyrics", "blur", "amount", "strength")
-            editorRow(stringResource(R.string.lyrics_sources), PlayerEditorZone.LYRICS, "lyrics", "lrclib")
-            editorRow(stringResource(R.string.translation_language), PlayerEditorZone.LYRICS, "lyrics", "translate")
+            editorRow(stringResource(R.string.player_theme), PlayerEditorZone.BACKGROUND, null, "background", "player", "mesh", "gradient", "legacy", "simple", "blur")
+            editorRow(stringResource(R.string.backdrop_motion), PlayerEditorZone.BACKGROUND, null, "background", "player", "motion", "animated", "reactive", "static", "music")
+            editorRow(stringResource(R.string.full_screen_cover_art), PlayerEditorZone.COVER, null, "artwork", "player")
+            editorRow(stringResource(R.string.animated_cover_art), PlayerEditorZone.COVER, null, "canvas", "motion", "apple", "tidal")
+            editorRow(stringResource(R.string.background_video), PlayerEditorZone.BACKGROUND, null, "canvas", "video", "spotify", "background")
+            editorRow(stringResource(R.string.animated_cover_cellular), null, PlayerEditorOption.CELLULAR, "canvas", "cellular")
+            editorRow(stringResource(R.string.integrate_spotify_canvas), PlayerEditorZone.BACKGROUND, null, "spotify", "canvas")
+            editorRow(stringResource(R.string.square_video_thumbnails), PlayerEditorZone.COVER, null, "video", "thumbnail", "cover", "artwork", "player")
+            editorRow(stringResource(R.string.hide_player_handle), PlayerEditorZone.TOP_BAR, null, "handle", "dash", "pill", "grabber", "player")
+            editorRow(stringResource(R.string.keep_screen_on), null, PlayerEditorOption.KEEP_SCREEN_ON, "screen", "awake", "display", "timeout", "player")
+            editorRow(stringResource(R.string.hide_volume_bar), PlayerEditorZone.VOLUME, null, "volume", "player")
+            editorRow(stringResource(R.string.hide_mini_lyrics), PlayerEditorZone.MINI_LYRICS, null, "lyrics", "player", "synced", "line")
+            editorRow(stringResource(R.string.swipe_cover_to_skip), null, PlayerEditorOption.SWIPE_COVER, "swipe", "cover", "artwork", "skip", "player")
+            editorRow(stringResource(R.string.hide_status_bar_in_player), PlayerEditorZone.TOP_BAR, null, "status bar", "immersive", "fullscreen", "player")
+            editorRow(stringResource(R.string.hide_song_status), PlayerEditorZone.TOP_BAR, null, "player", "playing from", "played by")
+            editorRow(stringResource(R.string.synced_lyrics), null, PlayerEditorOption.SYNCED_LYRICS, "lyrics", "translation", "lrclib")
+            editorRow(stringResource(R.string.blur_unfocused_lyrics), null, PlayerEditorOption.BLUR, "lyrics", "blur")
+            editorRow(stringResource(R.string.lyrics_blur_amount), null, PlayerEditorOption.BLUR_AMOUNT, "lyrics", "blur", "amount", "strength")
+            editorRow(stringResource(R.string.lyrics_sources), null, PlayerEditorOption.LYRICS_SOURCES, "lyrics", "lrclib")
+            editorRow(stringResource(R.string.translation_language), null, PlayerEditorOption.TRANSLATION, "lyrics", "translate")
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(

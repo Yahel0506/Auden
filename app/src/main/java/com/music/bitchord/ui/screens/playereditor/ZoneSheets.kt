@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -50,6 +47,18 @@ import kotlin.math.roundToInt
 /** The parts of the player the editor lets you open. Also what a search result points at. */
 enum class PlayerEditorZone { BACKGROUND, TOP_BAR, COVER, MINI_LYRICS, VOLUME, LYRICS }
 
+/** The cards of the strip under the preview, one per option that is not a part of the player's picture. */
+enum class PlayerEditorOption(val onLyrics: Boolean) {
+    KEEP_SCREEN_ON(false),
+    SWIPE_COVER(false),
+    CELLULAR(false),
+    SYNCED_LYRICS(true),
+    BLUR(true),
+    BLUR_AMOUNT(true),
+    LYRICS_SOURCES(true),
+    TRANSLATION(true),
+}
+
 @Composable
 internal fun PlayerEditorZone.title(): String = stringResource(
     when (this) {
@@ -70,55 +79,8 @@ internal class EditorActions(
     val onSpotifyCanvasAuth: () -> Unit,
 )
 
-/**
- * One part's options in a sheet that stops at half the screen and does not dim it, so the preview above shows each
- * change as it is made. [onHeight] says how tall the content is, for the page to keep the part in view above it.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ZoneSheet(
-    zone: PlayerEditorZone,
-    actions: EditorActions,
-    onDismiss: () -> Unit,
-    onHeight: (Int) -> Unit,
-) {
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
-        scrimColor = Color.Transparent,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = maxHeight)
-                .onSizeChanged { onHeight(it.height) },
-        ) {
-            Text(
-                text = zone.title(),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
-            )
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                when (zone) {
-                    PlayerEditorZone.BACKGROUND -> BackgroundOptions(actions)
-                    PlayerEditorZone.TOP_BAR -> TopBarOptions()
-                    PlayerEditorZone.COVER -> CoverOptions(actions.windowWidth)
-                    PlayerEditorZone.MINI_LYRICS -> MiniLyricsOptions()
-                    PlayerEditorZone.VOLUME -> VolumeOptions()
-                    PlayerEditorZone.LYRICS -> LyricsOptions(actions)
-                }
-                Spacer(Modifier.height(16.dp))
-                Spacer(Modifier.navigationBarsPadding())
-            }
-        }
-    }
-}
-
-@Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -133,7 +95,7 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun BackgroundOptions(actions: EditorActions) {
+internal fun BackgroundOptions(actions: EditorActions) {
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     val backdropMotion by AppSettings.backdropMotion.collectAsStateWithLifecycle()
     val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
@@ -175,7 +137,7 @@ private fun BackgroundOptions(actions: EditorActions) {
 }
 
 @Composable
-private fun TopBarOptions() {
+internal fun TopBarOptions() {
     val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideStatusBar by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
@@ -194,7 +156,7 @@ private fun TopBarOptions() {
 }
 
 @Composable
-private fun CoverOptions(windowWidth: Dp) {
+internal fun CoverOptions(windowWidth: Dp) {
     val fullBleed by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val squareVideo by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
@@ -215,7 +177,7 @@ private fun CoverOptions(windowWidth: Dp) {
 }
 
 @Composable
-private fun MiniLyricsOptions() {
+internal fun MiniLyricsOptions() {
     val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
     SettingsGroup(topSpacing = 12.dp) {
         SwitchRow(stringResource(R.string.hide_mini_lyrics), hideMiniLyrics, AppSettings::setHideMiniLyrics)
@@ -223,7 +185,7 @@ private fun MiniLyricsOptions() {
 }
 
 @Composable
-private fun VolumeOptions() {
+internal fun VolumeOptions() {
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     SettingsGroup(topSpacing = 12.dp) {
         SwitchRow(stringResource(R.string.hide_volume_bar), hideVolumeBar, AppSettings::setHideVolumeBar)
@@ -279,36 +241,6 @@ internal fun LyricsOptions(actions: EditorActions) {
                 trailing = { Chevron() },
                 onClick = actions.onTranslationLanguage,
             )
-        }
-    }
-}
-
-/** The settings of the player that are not a part of its picture, under the preview of the main screen. */
-@Composable
-internal fun PlayerOptions() {
-    val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
-    val swipeCover by AppSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
-    val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
-    val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
-    val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
-    SettingsGroup(header = stringResource(R.string.player_editor_settings)) {
-        SwitchRow(
-            stringResource(R.string.keep_screen_on),
-            keepScreenOn,
-            AppSettings::setKeepScreenOn,
-            subtitle = stringResource(R.string.keep_screen_on_subtitle),
-        )
-        RowDivider(start = ROW_INSET)
-        SwitchRow(
-            stringResource(R.string.swipe_cover_to_skip),
-            swipeCover,
-            AppSettings::setSwipeCoverToSkip,
-            subtitle = stringResource(R.string.swipe_cover_to_skip_subtitle),
-        )
-        // A clip loops for as long as its track plays; nothing to ask while both kinds are off.
-        if (animatedCanvas || backgroundVideo) {
-            RowDivider(start = ROW_INSET)
-            SwitchRow(stringResource(R.string.animated_cover_cellular), canvasOverCellular, AppSettings::setCanvasOverCellular)
         }
     }
 }

@@ -1,21 +1,27 @@
 package com.music.bitchord.ui.screens.playereditor
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -25,14 +31,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -41,8 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
-import com.music.bitchord.ui.components.PillSegmentedControl
 import com.music.bitchord.ui.player.PlayerZone
+import com.music.bitchord.ui.player.fullBleedArtworkAvailable
+import com.music.bitchord.ui.theme.rememberArtworkPalette
 import kotlinx.coroutines.delay
 
 /** Where the frame's parts sit on the 390 x 844 phone before the player has said, in the player's own dp. */
@@ -64,25 +72,48 @@ private fun PlayerZone.editorZone() = when (this) {
     PlayerZone.LYRICS_PANEL -> PlayerEditorZone.LYRICS
 }
 
-/** The drag handle and sheet padding above a sheet's content, which the sheet's own measure leaves out. */
-private val SheetChrome = 48.dp
-
 /**
- * The player, drawn as it is with the song that is playing, and the parts of it that can be changed outlined on top.
- * Tapping a part opens its options in a sheet; each change is written to the settings as it is made, so the preview
- * (which reads the same ones) answers at once. While a sheet is up the frame moves and shrinks so the part stays in
- * view above it.
+ * The editor: the player, drawn as it is with the song that is playing, filling a dark stage that carries the cover's
+ * colour, with the parts that can be changed outlined on it. Tapping a part opens its options in a panel; the options
+ * that are not a part of the picture are a strip of cards under it, one showing at a time. Each change is written to the
+ * settings as it is made, so the preview (which reads the same ones) answers at once. While a panel is up the frame moves
+ * and shrinks so the part stays in view above it.
  */
 @Composable
 fun PlayerEditorScreen(
     data: PlayerPreviewData,
     windowWidth: Dp,
     initialZone: PlayerEditorZone?,
+    initialOption: PlayerEditorOption?,
+    onClose: () -> Unit,
     onLyricsSources: () -> Unit,
     onTranslationLanguage: () -> Unit,
     onSpotifyCanvasAuth: () -> Unit,
-    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+) {
+    val appScheme = MaterialTheme.colorScheme
+    // The stage is dark whatever the app is; only the player in the frame keeps the app's own colours.
+    MaterialTheme(
+        colorScheme = editorColorScheme(appScheme),
+        typography = MaterialTheme.typography,
+        shapes = MaterialTheme.shapes,
+    ) {
+        EditorStage(data, windowWidth, initialZone, initialOption, appScheme, onClose, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth, modifier)
+    }
+}
+
+@Composable
+private fun EditorStage(
+    data: PlayerPreviewData,
+    windowWidth: Dp,
+    initialZone: PlayerEditorZone?,
+    initialOption: PlayerEditorOption?,
+    appScheme: androidx.compose.material3.ColorScheme,
+    onClose: () -> Unit,
+    onLyricsSources: () -> Unit,
+    onTranslationLanguage: () -> Unit,
+    onSpotifyCanvasAuth: () -> Unit,
+    modifier: Modifier,
 ) {
     val density = LocalDensity.current
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -90,165 +121,237 @@ fun PlayerEditorScreen(
     val hideStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideMini by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
     val hideVolume by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
+    val fullBleed by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
 
-    var tab by rememberSaveable { mutableIntStateOf(if (initialZone == PlayerEditorZone.LYRICS) 1 else 0) }
+    var tab by rememberSaveable {
+        mutableIntStateOf(if (initialZone == PlayerEditorZone.LYRICS || initialOption?.onLyrics == true) 1 else 0)
+    }
     var openZone by remember { mutableStateOf<PlayerEditorZone?>(null) }
     // The last place each part was seen, kept for when a setting takes it off the screen.
     val rects = remember { mutableStateMapOf<PlayerZone, Rect>() }
     val onZoneBounds = remember<(PlayerZone, Rect?) -> Unit> { { zone, rect -> if (rect != null) rects[zone] = rect } }
-
-    // What the frame needs to know about where it stands to be lifted clear of a sheet.
-    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var frameTop by remember { mutableFloatStateOf(0f) }
-    var windowHeight by remember { mutableFloatStateOf(0f) }
     var zoneCenter by remember { mutableFloatStateOf(0f) }
-    var sheetHeight by remember { mutableIntStateOf(0) }
+    var panelHeight by remember { mutableIntStateOf(0) }
 
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val frameHeight = ((screenHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding() - 72.dp) * 0.8f)
-        .coerceIn(300.dp, 620.dp)
-    val frameHeightPx = with(density) { frameHeight.toPx() }
-    val frameWidthPx = frameHeightPx * (PREVIEW_WIDTH_DP / PREVIEW_HEIGHT_DP)
-    val scale = frameHeightPx / with(density) { PREVIEW_HEIGHT_DP.dp.toPx() }
+    // The glow behind the frame: the cover's own colour, as it changes with the song.
+    val glow = rememberArtworkPalette(data.song.thumbnailUrl, dark = true).accent
 
-    fun open(zone: PlayerEditorZone, centerY: Float) {
-        val coords = frame ?: return
-        frameTop = coords.positionInWindow().y
-        windowHeight = coords.findRootCoordinates().size.height.toFloat()
-        zoneCenter = centerY
-        sheetHeight = 0
-        openZone = zone
-    }
+    BackHandler(enabled = openZone != null) { openZone = null }
 
-    // How far, and how small, the frame goes while a sheet is up.
-    val sheetTotal = if (sheetHeight > 0) sheetHeight + with(density) { SheetChrome.toPx() } else windowHeight * 0.45f
-    val visibleTop = with(density) { (contentPadding.calculateTopPadding() + 8.dp).toPx() }
-    val visibleBottom = windowHeight - sheetTotal
-    val region = (visibleBottom - visibleTop).coerceAtLeast(1f)
-    val liftScale = (region * 0.96f / frameHeightPx).coerceIn(0.55f, 1f)
-    val shownHeight = liftScale * frameHeightPx
-    val centerTarget = if (shownHeight <= region) {
-        (visibleTop + visibleBottom) / 2
-    } else {
-        ((visibleTop + visibleBottom) / 2 - (zoneCenter - frameHeightPx / 2) * liftScale)
-            .coerceIn(visibleBottom - shownHeight / 2, visibleTop + shownHeight / 2)
-    }
-    val lifted = openZone != null && windowHeight > 0f
-    val spec = if (reduceAnimation) snap<Float>() else spring(dampingRatio = 1f, stiffness = 300f)
-    val liftedScale = animateFloatAsState(if (lifted) liftScale else 1f, spec, label = "editorFrameScale")
-    val liftedShift = animateFloatAsState(
-        if (lifted) centerTarget - (frameTop + frameHeightPx / 2) else 0f,
-        spec,
-        label = "editorFrameShift",
-    )
-
-    LaunchedEffect(Unit) {
-        if (initialZone != null) {
-            // A moment for the player to lay itself out, so the frame lifts to where the part really is.
-            delay(300)
-            val center = rects[initialZone.playerZone()]?.takeIf { initialZone != PlayerEditorZone.BACKGROUND }
-                ?.let { (it.top + it.bottom) / 2 * scale }
-                ?: (frameHeightPx / 2)
-            open(initialZone, center)
-        }
-    }
-
-    Column(
+    BoxWithConstraints(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(Stage)
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(glow.copy(alpha = 0.35f), Color.Transparent),
+                        center = Offset(size.width / 2f, size.height * 0.4f),
+                        radius = size.maxDimension * 0.7f,
+                    ),
+                )
+            }
+            .pointerInput(Unit) { detectTapGestures { openZone = null } },
     ) {
-        Spacer(Modifier.height(8.dp))
-        PillSegmentedControl(
-            options = listOf(stringResource(R.string.now_playing), stringResource(R.string.settings_block_lyrics)),
-            selectedIndex = tab,
-            onSelect = { tab = it },
-            modifier = Modifier.padding(horizontal = 16.dp),
+        val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val topReserved = topInset + 8.dp + 40.dp + 8.dp
+        val stripHeight = 72.dp + 10.dp + 6.dp
+        val bottomReserved = bottomInset + 8.dp + stripHeight + 8.dp
+        val maxHeightPx = with(density) { maxHeight.toPx() }
+
+        // As tall as the room between the controls and the strip allows, as wide as a phone is of its height.
+        val room = maxHeight - topReserved - bottomReserved
+        val frameHeight = minOf(room, (maxWidth - 24.dp) * (PREVIEW_HEIGHT_DP / PREVIEW_WIDTH_DP))
+        val frameTop = topReserved + (room - frameHeight) / 2
+        val frameHeightPx = with(density) { frameHeight.toPx() }
+        val frameTopPx = with(density) { frameTop.toPx() }
+        val frameWidthPx = frameHeightPx * (PREVIEW_WIDTH_DP / PREVIEW_HEIGHT_DP)
+        val scale = frameHeightPx / with(density) { PREVIEW_HEIGHT_DP.dp.toPx() }
+
+        fun open(zone: PlayerEditorZone, centerY: Float) {
+            zoneCenter = centerY
+            openZone = zone
+        }
+
+        // How far, and how small, the frame goes while a panel is up.
+        val panelTotal = with(density) {
+            if (panelHeight > 0) panelHeight + (bottomInset + 20.dp).toPx() else maxHeightPx * 0.42f
+        }
+        val visibleTop = with(density) { (topInset + 8.dp + 40.dp + 4.dp).toPx() }
+        val visibleBottom = maxHeightPx - panelTotal
+        val region = (visibleBottom - visibleTop).coerceAtLeast(1f)
+        val liftScale = (region * 0.97f / frameHeightPx).coerceIn(0.5f, 1f)
+        val shownHeight = liftScale * frameHeightPx
+        val centerTarget = if (shownHeight <= region) {
+            (visibleTop + visibleBottom) / 2
+        } else {
+            ((visibleTop + visibleBottom) / 2 - (zoneCenter - frameHeightPx / 2) * liftScale)
+                .coerceIn(visibleBottom - shownHeight / 2, visibleTop + shownHeight / 2)
+        }
+        val lifted = openZone != null
+        val spec = if (reduceAnimation) snap<Float>() else spring(dampingRatio = 1f, stiffness = 300f)
+        val liftedScale = animateFloatAsState(if (lifted) liftScale else 1f, spec, label = "editorFrameScale")
+        val liftedShift = animateFloatAsState(
+            if (lifted) centerTarget - (frameTopPx + frameHeightPx / 2) else 0f,
+            spec,
+            label = "editorFrameShift",
         )
-        Spacer(Modifier.height(14.dp))
+        val stripAlpha = animateFloatAsState(if (lifted) 0f else 1f, spec, label = "editorStrip")
+
+        LaunchedEffect(Unit) {
+            if (initialZone != null) {
+                // A moment for the player to lay itself out, so the frame lifts to where the part really is.
+                delay(450)
+                val center = rects[initialZone.playerZone()]?.takeIf { initialZone != PlayerEditorZone.BACKGROUND }
+                    ?.let { (it.top + it.bottom) / 2 * scale }
+                    ?: (frameHeightPx / 2)
+                open(initialZone, center)
+            }
+        }
+
+        // The frame.
         Box(
             Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { frame = it },
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Box(
-                Modifier.graphicsLayer {
+                .align(Alignment.TopCenter)
+                .padding(top = frameTop)
+                .graphicsLayer {
                     transformOrigin = TransformOrigin.Center
                     scaleX = liftedScale.value
                     scaleY = liftedScale.value
                     translationY = liftedShift.value
                 },
-            ) {
-                val inset = with(density) { 5.dp.toPx() }
+        ) {
+            val inset = with(density) { 5.dp.toPx() }
+            val frameShape = RoundedCornerShape(34.dp)
+            MaterialTheme(colorScheme = appScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
                 PlayerPreview(
                     data = data,
                     screen = if (tab == 1) LastPlayerScreen.LYRICS else LastPlayerScreen.MAIN,
                     height = frameHeight,
+                    modifier = Modifier.shadow(28.dp, frameShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black),
+                    corner = 34.dp,
+                    rim = Color.White.copy(alpha = 0.12f),
                     onZoneBounds = onZoneBounds,
                 ) { s ->
-                    val hiddenLabel = stringResource(R.string.zone_hidden)
-                    // The background first, so every other card sits over it.
-                    val backgroundInset = with(density) { 6.dp.toPx() }
-                    ZoneCard(
-                        rect = Rect(backgroundInset, backgroundInset, frameWidthPx - backgroundInset, frameHeightPx - backgroundInset),
-                        label = PlayerEditorZone.BACKGROUND.title(),
-                        hidden = false,
-                        hiddenLabel = hiddenLabel,
-                        onClick = { open(PlayerEditorZone.BACKGROUND, frameHeightPx / 2) },
-                        animate = !reduceAnimation,
-                        chipAtBottom = true,
-                    )
-                    val zones = if (tab == 1) listOf(PlayerZone.LYRICS_PANEL) else MainZones
-                    zones.forEach { zone ->
-                        val r = rects[zone] ?: defaultRect(zone).let {
-                            // The defaults are in dp of the player's own phone, the reported rectangles in its pixels.
-                            val px = with(density) { 1.dp.toPx() }
-                            Rect(it.left * px, it.top * px, it.right * px, it.bottom * px)
+                    // Every card of a screen comes in anew when the screen changes.
+                    key(tab) {
+                        val hiddenLabel = stringResource(R.string.zone_hidden)
+                        fun emphasis(zone: PlayerEditorZone) = when (openZone) {
+                            null -> ZoneEmphasis.NORMAL
+                            zone -> ZoneEmphasis.SELECTED
+                            else -> ZoneEmphasis.DIMMED
                         }
-                        val hidden = when (zone) {
-                            PlayerZone.TOP_BAR -> hideHandle && hideStatus
-                            PlayerZone.MINI_LYRICS -> hideMini
-                            PlayerZone.VOLUME -> hideVolume
-                            else -> false
-                        }
-                        val card = Rect(r.left * s - inset, r.top * s - inset, r.right * s + inset, r.bottom * s + inset)
+                        // The background first, so every other card sits over it.
+                        val backgroundInset = with(density) { 6.dp.toPx() }
                         ZoneCard(
-                            rect = card,
-                            label = zone.editorZone().title(),
-                            hidden = hidden,
+                            rect = Rect(backgroundInset, backgroundInset, frameWidthPx - backgroundInset, frameHeightPx - backgroundInset),
+                            label = PlayerEditorZone.BACKGROUND.title(),
+                            hidden = false,
                             hiddenLabel = hiddenLabel,
-                            onClick = { open(zone.editorZone(), (card.top + card.bottom) / 2) },
+                            onClick = { open(PlayerEditorZone.BACKGROUND, frameHeightPx / 2) },
                             animate = !reduceAnimation,
+                            chipAtBottom = true,
+                            chipCentered = true,
+                            index = 0,
+                            emphasis = emphasis(PlayerEditorZone.BACKGROUND),
                         )
+                        val zones = if (tab == 1) listOf(PlayerZone.LYRICS_PANEL) else MainZones
+                        zones.forEachIndexed { i, zone ->
+                            val r = rects[zone] ?: defaultRect(zone).let {
+                                // The defaults are in dp of the player's own phone, the reported rectangles in its pixels.
+                                val px = with(density) { 1.dp.toPx() }
+                                Rect(it.left * px, it.top * px, it.right * px, it.bottom * px)
+                            }
+                            val hidden = when (zone) {
+                                PlayerZone.TOP_BAR -> hideHandle && hideStatus
+                                PlayerZone.MINI_LYRICS -> hideMini
+                                PlayerZone.VOLUME -> hideVolume
+                                else -> false
+                            }
+                            // A full-bleed cover is the banner from the frame's top edge to the sleeve's bottom, whatever its slot.
+                            val banner = zone == PlayerZone.COVER && fullBleed && fullBleedArtworkAvailable(PREVIEW_WIDTH_DP.dp)
+                            // Kept inside the frame, so no outline is cut by its rounded corners.
+                            val edge = with(density) { 6.dp.toPx() }
+                            val card = if (banner) {
+                                // Under the top bar's card, not over it, and a step in from the background's outline.
+                                val side = with(density) { 14.dp.toPx() }
+                                val below = (rects[PlayerZone.TOP_BAR] ?: defaultRect(PlayerZone.TOP_BAR).let {
+                                    val px = with(density) { 1.dp.toPx() }
+                                    Rect(it.left * px, it.top * px, it.right * px, it.bottom * px)
+                                }).bottom * s + inset + with(density) { 10.dp.toPx() }
+                                Rect(side, below, frameWidthPx - side, (r.bottom * s + inset).coerceAtMost(frameHeightPx - edge))
+                            } else {
+                                Rect(
+                                    (r.left * s - inset).coerceAtLeast(edge),
+                                    (r.top * s - inset).coerceAtLeast(edge),
+                                    (r.right * s + inset).coerceAtMost(frameWidthPx - edge),
+                                    (r.bottom * s + inset).coerceAtMost(frameHeightPx - edge),
+                                )
+                            }
+                            ZoneCard(
+                                rect = card,
+                                label = zone.editorZone().title(),
+                                hidden = hidden,
+                                hiddenLabel = hiddenLabel,
+                                onClick = { open(zone.editorZone(), (card.top + card.bottom) / 2) },
+                                animate = !reduceAnimation,
+                                index = i + 1,
+                                emphasis = emphasis(zone.editorZone()),
+                            )
+                        }
                     }
                 }
             }
         }
-        Column(Modifier.fillMaxWidth()) {
-            if (tab == 1) {
-                LyricsOptions(EditorActions(windowWidth, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth))
-            } else {
-                PlayerOptions()
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
 
-    openZone?.let { zone ->
-        ZoneSheet(
-            zone = zone,
-            // A sheet covers the page, and what it opens is under it: leave the sheet first.
+        // The controls, over the stage.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(top = topInset + 8.dp, start = 16.dp, end = 16.dp)
+                .height(40.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.align(Alignment.CenterStart)) { CloseButton(onClose, stringResource(R.string.close)) }
+            ScreenSelector(
+                labels = listOf(stringResource(R.string.now_playing), stringResource(R.string.settings_block_lyrics)),
+                selected = tab,
+                onSelect = {
+                    tab = it
+                    openZone = null
+                },
+                reduce = reduceAnimation,
+            )
+            Box(Modifier.align(Alignment.CenterEnd)) { DonePill(stringResource(R.string.done), onClose) }
+        }
+
+        // The strip of options that are no part of the picture.
+        OptionsStrip(
+            lyrics = tab == 1,
+            actions = EditorActions(windowWidth, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth),
+            start = initialOption,
+            reduce = reduceAnimation,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset + 8.dp)
+                .graphicsLayer { alpha = stripAlpha.value },
+        )
+
+        EditorPanel(
+            zone = openZone,
+            // A panel covers the stage, and what it opens is over it: leave the panel first.
             actions = EditorActions(
                 windowWidth = windowWidth,
                 onLyricsSources = { openZone = null; onLyricsSources() },
                 onTranslationLanguage = { openZone = null; onTranslationLanguage() },
                 onSpotifyCanvasAuth = { openZone = null; onSpotifyCanvasAuth() },
             ),
+            bottomInset = bottomInset,
+            reduce = reduceAnimation,
             onDismiss = { openZone = null },
-            onHeight = { sheetHeight = it },
+            onHeight = { panelHeight = it },
         )
     }
 }

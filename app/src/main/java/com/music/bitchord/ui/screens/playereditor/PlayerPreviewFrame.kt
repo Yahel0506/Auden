@@ -128,6 +128,7 @@ fun PlayerPreview(
     height: Dp,
     modifier: Modifier = Modifier,
     corner: Dp = 30.dp,
+    rim: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
     isPlaying: Boolean = data.isPlaying,
     onZoneBounds: ((PlayerZone, Rect?) -> Unit)? = null,
     overlay: @Composable BoxScope.(scale: Float) -> Unit = {},
@@ -140,7 +141,7 @@ fun PlayerPreview(
             .size(width, height)
             .clip(shape)
             .background(Color.Black)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape),
+            .border(1.dp, rim, shape),
     ) {
         Box(
             Modifier
