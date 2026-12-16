@@ -71,6 +71,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.ui.MainViewModel
+import dev.auden.library.LocalPlaylists
+import dev.auden.library.PlaylistCovers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.music.bitchord.R
 import com.music.bitchord.data.model.PlaylistPrivacy
 import com.music.bitchord.data.model.ROW_ART_PX
@@ -441,6 +450,36 @@ private fun SheetTopBar(
     }
 }
 
+/**
+ * The cover the Library shows for this list: a library playlist resolves through [PlaylistCovers.coverFor] (the
+ * listener's own cover, else the mosaic), read off the main thread and again when a mosaic lands; the offline
+ * Liked list gets the heart tile; an account playlist keeps its own thumbnail.
+ */
+@Composable
+private fun PlaylistRowCover(playlist: UserPlaylist) {
+    val shape = RoundedCornerShape(7.dp)
+    val context = LocalContext.current
+    val revision by PlaylistCovers.revision.collectAsState()
+    val libraryId = playlist.playlistId.removePrefix(MainViewModel.DEVICE_PLAYLIST_PREFIX)
+    val cover by produceState(playlist.thumbnailUrl, playlist.playlistId, playlist.thumbnailUrl, revision) {
+        value = withContext(Dispatchers.IO) {
+            LocalPlaylists.get(libraryId)?.let { PlaylistCovers.coverFor(context, it) }
+        } ?: playlist.thumbnailUrl
+    }
+    val modifier = Modifier
+        .size(44.dp)
+        .clip(shape)
+        .thumbnailBorder(shape)
+        .background(MaterialTheme.colorScheme.surfaceVariant)
+    if (playlist.playlistId == OfflinePlaylists.LIKED_ID && cover == null) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Icon(SfIcons.HeartFill, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        }
+    } else {
+        AsyncImage(model = cover.artworkAt(ROW_ART_PX), contentDescription = null, modifier = modifier)
+    }
+}
+
 @Composable
 private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, busy: Boolean, onClick: () -> Unit) {
     Row(
@@ -450,15 +489,7 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, busy: Boolean
             .padding(horizontal = 22.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = playlist.thumbnailUrl.artworkAt(ROW_ART_PX),
-            contentDescription = null,
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .thumbnailBorder(RoundedCornerShape(7.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        )
+        PlaylistRowCover(playlist)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
