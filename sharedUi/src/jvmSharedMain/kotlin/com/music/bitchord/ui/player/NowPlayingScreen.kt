@@ -3501,6 +3501,8 @@ fun NowPlayingScreen(
                         // is not where the stats sit, nor where a drag should start.
                         Box(
                             modifier = Modifier
+                                // Over the queue's list while that is up, so the cover is still the way back out of it.
+                                .zIndex(if (queueOpen) 2f else 0f)
                                 // Measured and placed at layout time rather than in
                                 // composition, so the collapse costs a layout pass and
                                 // not a recomposition per frame. Reports no height and
@@ -4331,9 +4333,6 @@ fun NowPlayingScreen(
                                     onToggleAutoplay = onToggleAutoplay,
                                     automixEnabled = automixEnabled,
                                     onToggleAutomix = { PlayerSettings.setSmartFadeEnabled(!automixEnabled) },
-                                    collapsePlayerOnScroll = true,
-                                    onRevealPlayer = { queueControlsOpen = true },
-                                    onHidePlayer = { queueControlsOpen = false },
                                     modifier = Modifier.weight(1f),
                                 )
                             }

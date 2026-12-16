@@ -323,7 +323,10 @@ internal fun InlineQueue(
         onHide = onHidePlayer,
     )
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
-    val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
+    val spaced = probe != null
+    // Apple Music always has its history above the song; the setting is for the rows' own place in the list.
+    val historyOn = showHistory || spaced
+    val tracks = remember(queue, currentIndex, historyOn) { splitQueue(queue, currentIndex, historyOn) }
     val drag = rememberQueueDrag(listState, tracks, onMove, onDragActiveChange)
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
@@ -380,15 +383,14 @@ internal fun InlineQueue(
     // Include the entry key because trimming history can leave the index unchanged.
     var hasScrolledOnce by remember { mutableStateOf(false) }
     var posed by remember { mutableStateOf(false) }
-    val spaced = probe != null
     // With the song's row up in the header, the list's own rest is the gap it leaves: the history, and the
     // heading over it, are above the fold unless there is none to hide.
     val restIndex = if (spaced) {
-        if (showHistory) 1 + tracks.history.size else 0
+        if (historyOn) 1 + tracks.history.size else 0
     } else {
         if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
     }
-    LaunchedEffect(currentIndex, nowPlaying?.key, showHistory, tracks.history.size) {
+    LaunchedEffect(currentIndex, nowPlaying?.key, historyOn, tracks.history.size) {
         val target = if (spaced && tracks.history.isEmpty()) 0 else restIndex
         val scrolledAway = listState.firstVisibleItemIndex != target || listState.firstVisibleItemScrollOffset != 0
         if (drag.held == null && nowPlaying != null && scrolledAway) {
@@ -401,16 +403,27 @@ internal fun InlineQueue(
         }
         posed = true
     }
+    // Back on the queue, it is always where it began: the song, not wherever it was left scrolled to.
+    LaunchedEffect(shown) {
+        if (!shown) {
+            val target = if (spaced && tracks.history.isEmpty()) 0 else restIndex
+            listState.scrollToItem(target)
+        }
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val headerPx = with(density) { headerHeight.toPx() }
     val pillGapPx = with(density) { QUEUE_PILLS_GAP_ABOVE.toPx() }
     val pillsTopPinned = with(density) { QUEUE_PILLS_PINNED_TOP.toPx() }
     // Where the gap's top is, in the list's own pixels: past the top once it has scrolled away, and below the
     // bottom while the history is on show above it.
-    val gapIndex = if (showHistory) 1 + tracks.history.size else 0
-    val gapTop = gapTop@{
+    val gapIndex = if (historyOn) 1 + tracks.history.size else 0
+    val pillsHeightPx = with(density) { QUEUE_PILLS_HEIGHT.toPx() }
+    val belowPillsPx = with(density) { 6.dp.toPx() }
+    // The song's row and the pills under it, as one block.
+    val blockPx = headerPx + pillGapPx + pillsHeightPx + belowPillsPx
+    val rawGapTop = rawGap@{
         // Until the list has taken its rest, the song's row stays where it is.
-        if (!posed) return@gapTop 0f
+        if (!posed) return@rawGap 0f
         val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == QUEUE_GAP_KEY }
         when {
             visible != null -> visible.offset.toFloat()
@@ -418,6 +431,10 @@ internal fun InlineQueue(
             else -> listState.layoutInfo.viewportSize.height.toFloat()
         }
     }
+    // The lowest the block goes: with the history on show it stays at the foot of the list, over the scrubber,
+    // and the rows go behind it. And the highest, for the pills, is the top of the list.
+    val maxGapTop = { (listState.layoutInfo.viewportSize.height - blockPx).coerceAtLeast(0f) }
+    val gapTop = { minOf(rawGapTop(), maxGapTop()) }
     if (probe != null) SideEffect { probe.gapTop = gapTop }
 
     Column(modifier.fillMaxWidth()) {
@@ -455,10 +472,14 @@ internal fun InlineQueue(
                             // Under the pills once they have stuck: the rows go behind them, not through them.
                             Modifier.drawWithContent {
                                 val pillsTop = maxOf(gapTop() + headerPx + pillGapPx, pillsTopPinned)
-                                if (pillsTop <= pillsTopPinned + 0.5f) {
-                                    clipRect(top = pillsTopPinned + QUEUE_PILLS_HEIGHT.toPx() + 6.dp.toPx()) {
-                                        this@drawWithContent.drawContent()
-                                    }
+                                val top = if (pillsTop <= pillsTopPinned + 0.5f) {
+                                    pillsTopPinned + pillsHeightPx + belowPillsPx
+                                } else {
+                                    0f
+                                }
+                                val bottom = if (rawGapTop() > maxGapTop() + 0.5f) maxGapTop() else size.height
+                                if (top > 0f || bottom < size.height) {
+                                    clipRect(top = top, bottom = bottom) { this@drawWithContent.drawContent() }
                                 } else {
                                     drawContent()
                                 }
@@ -470,7 +491,7 @@ internal fun InlineQueue(
                 contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
             ) {
                 if (spaced) {
-                    if (showHistory) {
+                    if (historyOn) {
                         item(key = "header-history") {
                             QueueHeading(
                                 title = stringResource(Res.string.queue_history),
