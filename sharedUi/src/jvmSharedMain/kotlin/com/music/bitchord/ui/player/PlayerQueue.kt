@@ -389,8 +389,9 @@ internal fun InlineQueue(
     // With the song's row up in the header, the list's own rest is the gap it leaves: the history, and the
     // heading over it, are above the fold unless there is none to hide.
     val restIndex = if (spaced) {
-        // The heading, which sits between the history above and the song's gap below.
-        tracks.history.size
+        // The song's gap, at the top: the history and its heading are above the fold until the list is pulled
+        // down to them.
+        tracks.history.size + 1
     } else {
         if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
     }
