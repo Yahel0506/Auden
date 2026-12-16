@@ -7443,36 +7443,20 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun resolveMusicOnly(video: Song): Song? {
         val hasAddons = SourceRegistry.activeForPlayback().any { it.kind == SourceKind.ADDON }
         if (!hasAddons) return runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
-        return coroutineScope {
-            val target = TrackMatcher.targetOf(video)
-            val addon = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
-                runCatching { SourceResolver.addonAudioFor(target) }.getOrNull()
-            }
-            val youtube = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
-                runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
-            }
-            val addonFirst = select<Boolean> {
-                addon.onAwait { true }
-                youtube.onAwait { false }
-            }
-            if (addonFirst) {
-                val found = addon.await()
-                if (found != null) {
-                    youtube.cancel()
-                    return@coroutineScope found
+        val target = TrackMatcher.targetOf(video)
+        return MusicOnlyPlayback.resolveFastestAudio(
+            videoId = video.videoId,
+            addon = {
+                withContext(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                    SourceResolver.addonAudioFor(target)
                 }
-                return@coroutineScope youtube.await()
-            }
-            val fromYouTube = youtube.await()
-            if (fromYouTube == null || fromYouTube.videoId == video.videoId || fromYouTube.isVideo) {
-                return@coroutineScope addon.await()
-            }
-            val preferredAddon = withTimeoutOrNull(MusicOnlyPlayback.ADDON_PREFERENCE_WINDOW_MS) {
-                addon.await()
-            }
-            if (preferredAddon == null) addon.cancel()
-            preferredAddon ?: fromYouTube
-        }
+            },
+            youtube = {
+                withContext(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                    YtMusicRepository.resolveAudio(video)
+                }
+            },
+        )
     }
 
     private fun applyMusicOnly(exoPlayer: ExoPlayer, index: Int, item: MediaItem, video: Song, audio: Song) {
