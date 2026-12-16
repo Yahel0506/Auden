@@ -2264,6 +2264,14 @@
     <string name="mix_likes">מיקס השירים שאהבתם</string>
     <string name="mix_deep_cuts">רצועות נסתרות: %1$s</string>
     <string name="mix_one_year_ago">לפני שנה</string>
+    <string name="mix_desc_in_loop">השירים שאתה כל הזמן חוזר אליהם, הכול במקום אחד. מתעדכנת תוך כדי שאתה מאזין.</string>
+    <string name="mix_desc_genre">%1$s של אמנים שאתה כבר מאזין להם. נוצרת מחדש בכל יום.</string>
+    <string name="mix_desc_new">מוזיקה חדשה בקו של מה שאתה שומע. נוצרת מחדש בכל יום.</string>
+    <string name="mix_desc_because">שירים שדומים ל-%1$s, כדי להמשיך מאיפה שעצרת. נוצרת מחדש בכל יום.</string>
+    <string name="mix_desc_rediscover">שירים שאהבת ולא שמעת כבר זמן מה. בכל יום קבוצה אחרת.</string>
+    <string name="mix_desc_likes">כל מה שאהבת, בסדר שונה בכל יום.</string>
+    <string name="mix_desc_deep_cuts">שירים של %1$s שעדיין לא שמעת.</string>
+    <string name="mix_desc_one_year_ago">מה שהאזנת לו בערך בתקופה הזו ב-%1$s.</string>
     <string name="setup_welcome_title">ברוכים הבאים ל-Auden</string>
     <string name="setup_welcome_body">המוזיקה שלכם, בדרך שלכם. בואו נתאים את Auden בשבילכם.</string>
     <string name="setup_music_title">הביאו את המוזיקה שלכם</string>

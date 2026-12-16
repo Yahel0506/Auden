@@ -2234,6 +2234,14 @@
     <string name="mix_likes">Beğendiklerin miksi</string>
     <string name="mix_deep_cuts">%1$s: az bilinenler</string>
     <string name="mix_one_year_ago">Bir yıl önce</string>
+    <string name="mix_desc_in_loop">Sürekli geri döndüğün şarkılar, hepsi tek bir yerde. Dinledikçe güncellenir.</string>
+    <string name="mix_desc_genre">Zaten dinlediğin sanatçılardan %1$s. Her gün yeniden hazırlanır.</string>
+    <string name="mix_desc_new">Dinlediklerine yakın yeni müzikler. Her gün yeniden hazırlanır.</string>
+    <string name="mix_desc_because">%1$s gibi şarkılar, kaldığın yerden devam etmen için. Her gün yeniden hazırlanır.</string>
+    <string name="mix_desc_rediscover">Çok sevip bir süredir dinlemediğin şarkılar. Her gün farklı bir seçki.</string>
+    <string name="mix_desc_likes">Beğendiğin her şey, her gün farklı bir sırayla.</string>
+    <string name="mix_desc_deep_cuts">%1$s sanatçısının henüz dinlemediğin şarkıları.</string>
+    <string name="mix_desc_one_year_ago">%1$s yılında bu zamanlarda dinlediklerin.</string>
     <string name="setup_welcome_title">Auden\'e hoş geldin</string>
     <string name="setup_welcome_body">Müziğin, senin tarzın. Auden\'i birlikte sana göre ayarlayalım.</string>
     <string name="setup_music_title">Müziğini getir</string>

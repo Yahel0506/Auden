@@ -1759,6 +1759,14 @@
     <string name="mix_likes">Микс из любимого</string>
     <string name="mix_deep_cuts">Редкие песни: %1$s</string>
     <string name="mix_one_year_ago">Год назад</string>
+    <string name="mix_desc_in_loop">Песни, к которым вы постоянно возвращаетесь, в одном месте. Обновляется по мере прослушивания.</string>
+    <string name="mix_desc_genre">%1$s от исполнителей, которых вы уже слушаете. Обновляется каждый день.</string>
+    <string name="mix_desc_new">Новая музыка в духе того, что вы слушаете. Обновляется каждый день.</string>
+    <string name="mix_desc_because">Песни, похожие на «%1$s», чтобы продолжить с того же места. Обновляется каждый день.</string>
+    <string name="mix_desc_rediscover">Песни, которые вы любили и давно не слушали. Каждый день новая подборка.</string>
+    <string name="mix_desc_likes">Всё, что вам понравилось, каждый день в другом порядке.</string>
+    <string name="mix_desc_deep_cuts">Песни исполнителя %1$s, которые вы ещё не слушали.</string>
+    <string name="mix_desc_one_year_ago">Что вы слушали примерно в это время в %1$s году.</string>
     <string name="tv_up_next">Далее</string>
     <string name="tv_not_playing">Ничего не воспроизводится</string>
     <string name="tv_on">Вкл.</string>

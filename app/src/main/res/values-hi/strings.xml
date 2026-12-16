@@ -2143,6 +2143,14 @@
     <string name="mix_likes">आपके पसंदीदा गानों का मिक्स</string>
     <string name="mix_deep_cuts">कम सुने गीत: %1$s</string>
     <string name="mix_one_year_ago">एक साल पहले</string>
+    <string name="mix_desc_in_loop">वे गाने जिन्हें आप बार-बार सुनते हैं, एक ही जगह पर। सुनने के साथ अपडेट होती है।</string>
+    <string name="mix_desc_genre">उन कलाकारों के %1$s जिन्हें आप पहले से सुनते हैं। हर दिन नए सिरे से बनती है।</string>
+    <string name="mix_desc_new">आप जो सुनते हैं उसी तरह का नया संगीत। हर दिन नए सिरे से बनती है।</string>
+    <string name="mix_desc_because">%1$s जैसे गाने, ताकि आप वहीं से आगे सुन सकें जहाँ छोड़ा था। हर दिन नए सिरे से बनती है।</string>
+    <string name="mix_desc_rediscover">वे गाने जो आपको पसंद थे और जिन्हें काफ़ी समय से नहीं सुना। हर दिन अलग चुनाव।</string>
+    <string name="mix_desc_likes">वह सब जो आपको पसंद आया, हर दिन अलग क्रम में।</string>
+    <string name="mix_desc_deep_cuts">%1$s के वे गाने जो आपने अभी तक नहीं सुने।</string>
+    <string name="mix_desc_one_year_ago">%1$s में इन्हीं दिनों आप क्या सुन रहे थे।</string>
     <string name="setup_welcome_title">Auden में आपका स्वागत है</string>
     <string name="setup_welcome_body">आपका संगीत, आपके तरीके से। Auden को मनचाहा बनाएँ।</string>
     <string name="setup_music_title">अपना संगीत लाएँ</string>

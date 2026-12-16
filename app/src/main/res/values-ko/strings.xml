@@ -2269,6 +2269,14 @@
     <string name="mix_likes">좋아요 믹스</string>
     <string name="mix_deep_cuts">숨은 명곡: %1$s</string>
     <string name="mix_one_year_ago">1년 전</string>
+    <string name="mix_desc_in_loop">계속 다시 듣게 되는 노래를 한곳에 모았어요. 들을수록 업데이트돼요.</string>
+    <string name="mix_desc_genre">이미 듣고 있는 아티스트의 %1$s. 매일 새로 만들어져요.</string>
+    <string name="mix_desc_new">듣는 음악과 결이 비슷한 새로운 음악. 매일 새로 만들어져요.</string>
+    <string name="mix_desc_because">%1$s와(과) 비슷한 노래로 이어서 들어 보세요. 매일 새로 만들어져요.</string>
+    <string name="mix_desc_rediscover">좋아했지만 한동안 듣지 않은 노래. 매일 다른 선곡이에요.</string>
+    <string name="mix_desc_likes">좋아요를 누른 모든 곡을 매일 다른 순서로.</string>
+    <string name="mix_desc_deep_cuts">아직 듣지 않은 %1$s의 노래.</string>
+    <string name="mix_desc_one_year_ago">%1$s년 이맘때 즐겨 듣던 음악.</string>
     <string name="lyrics_preview_1">노을의 여운 속에 안아 줘</string>
     <string name="lyrics_preview_2">모든 불빛이 천천히 어두워져</string>
     <string name="lyrics_preview_3">강물이 흐르는 곳으로 데려가 줘</string>

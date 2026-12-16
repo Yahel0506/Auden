@@ -1678,6 +1678,14 @@
     <string name="mix_likes">お気に入りミックス</string>
     <string name="mix_deep_cuts">隠れた名曲: %1$s</string>
     <string name="mix_one_year_ago">1年前</string>
+    <string name="mix_desc_in_loop">繰り返し聴いている曲を、ひとつの場所に。聴くたびに更新されます。</string>
+    <string name="mix_desc_genre">いつも聴いているアーティストの%1$s。毎日作り直されます。</string>
+    <string name="mix_desc_new">あなたが聴いている音楽に沿った新しい音楽。毎日作り直されます。</string>
+    <string name="mix_desc_because">%1$sに似た曲で、続きから楽しめます。毎日作り直されます。</string>
+    <string name="mix_desc_rediscover">好きだったのに、しばらく聴いていない曲。毎日違う選曲です。</string>
+    <string name="mix_desc_likes">高評価にしたすべての曲を、毎日違う順番で。</string>
+    <string name="mix_desc_deep_cuts">まだ聴いていない%1$sの曲。</string>
+    <string name="mix_desc_one_year_ago">%1$sのこの時期によく聴いていた曲。</string>
     <string name="setup_transfer_done">完了</string>
     <string name="replay_play_playlist">再生</string>
     <string name="tv_account">アカウント</string>

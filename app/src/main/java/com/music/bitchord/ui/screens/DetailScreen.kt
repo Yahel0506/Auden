@@ -1410,7 +1410,7 @@ private fun ReleaseHeader(
             }
             // What is written about a playlist — by the listener for one of their own, by YouTube or whoever made it for
             // a list from the catalogue — sits right under its buttons, rather than at the foot of the page.
-            val about = page.description?.takeIf { listPage && it.isNotBlank() }
+            val about = page.description?.takeIf { (listPage || page.browseId.startsWith("local:mix:")) && it.isNotBlank() }
             if (about != null) {
                 Spacer(Modifier.height(18.dp))
                 Text(

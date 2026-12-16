@@ -1219,6 +1219,21 @@ private fun BitChordApp(
     // What the listener wrote about a playlist of their own shows as its description. Applied to every page that is
     // drawn, not only the top one: the page itself is read off the stack, which does not hold the note.
     val withNote: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { page ->
+        // A list Auden made says what it is made of, in a line of its own.
+        val mix = if (page.browseId.startsWith(dev.auden.home.GeneratedMixes.PAGE_PREFIX)) dev.auden.home.GeneratedMixes.get(page.browseId) else null
+        if (mix != null) {
+            val text = when (mix.kind) {
+                TopPickKind.IN_LOOP -> context.getString(R.string.mix_desc_in_loop)
+                TopPickKind.GENRE_MIX -> context.getString(R.string.mix_desc_genre, mix.title)
+                TopPickKind.NEW_FOR_YOU -> context.getString(R.string.mix_desc_new)
+                TopPickKind.REDISCOVER -> context.getString(R.string.mix_desc_rediscover)
+                TopPickKind.LIKES_MIX -> context.getString(R.string.mix_desc_likes)
+                TopPickKind.DEEP_CUTS -> context.getString(R.string.mix_desc_deep_cuts, mix.title)
+                TopPickKind.ONE_YEAR_AGO -> context.getString(R.string.mix_desc_one_year_ago, mix.title)
+                else -> context.getString(R.string.mix_desc_because, mix.title)
+            }
+            page.copy(description = text)
+        } else
         playlistNotes[page.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")]
             ?.takeIf { page.browseId.startsWith("local:playlist:") || OfflinePlaylists.isOfflinePlaylist(page.browseId) }
             ?.let { page.copy(description = it) } ?: page

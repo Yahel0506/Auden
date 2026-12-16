@@ -2492,6 +2492,14 @@
     <string name="mix_likes">Bản phối bài đã thích</string>
     <string name="mix_deep_cuts">Bài ít nghe: %1$s</string>
     <string name="mix_one_year_ago">Một năm trước</string>
+    <string name="mix_desc_in_loop">Những bài hát bạn nghe đi nghe lại, tất cả ở một nơi. Cập nhật khi bạn nghe.</string>
+    <string name="mix_desc_genre">%1$s từ các nghệ sĩ bạn đã nghe. Được tạo lại mỗi ngày.</string>
+    <string name="mix_desc_new">Nhạc mới cùng phong cách với những gì bạn nghe. Được tạo lại mỗi ngày.</string>
+    <string name="mix_desc_because">Những bài giống %1$s, để tiếp tục từ nơi bạn dừng lại. Được tạo lại mỗi ngày.</string>
+    <string name="mix_desc_rediscover">Những bài bạn từng yêu thích mà lâu rồi chưa nghe. Mỗi ngày một tuyển chọn khác.</string>
+    <string name="mix_desc_likes">Tất cả những gì bạn đã thích, theo thứ tự khác nhau mỗi ngày.</string>
+    <string name="mix_desc_deep_cuts">Những bài của %1$s bạn chưa nghe.</string>
+    <string name="mix_desc_one_year_ago">Những gì bạn nghe vào khoảng thời gian này năm %1$s.</string>
     <string name="radio">Radio</string>
     <string name="youtube_premium_audio">Âm thanh YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Tôi có Premium: phát Opus chất lượng cao hơn ~256 kbps thay vì 160 kbps tiêu chuẩn</string>

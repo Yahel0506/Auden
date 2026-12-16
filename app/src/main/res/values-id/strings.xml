@@ -2259,6 +2259,14 @@
     <string name="mix_likes">Mix lagu yang Anda sukai</string>
     <string name="mix_deep_cuts">Lagu tersembunyi: %1$s</string>
     <string name="mix_one_year_ago">Setahun lalu</string>
+    <string name="mix_desc_in_loop">Lagu-lagu yang selalu kamu putar ulang, semuanya di satu tempat. Diperbarui saat kamu mendengarkan.</string>
+    <string name="mix_desc_genre">%1$s dari artis yang sudah kamu dengarkan. Dibuat ulang setiap hari.</string>
+    <string name="mix_desc_new">Musik baru yang sejalan dengan yang kamu dengarkan. Dibuat ulang setiap hari.</string>
+    <string name="mix_desc_because">Lagu-lagu mirip %1$s, untuk melanjutkan dari tempat terakhir. Dibuat ulang setiap hari.</string>
+    <string name="mix_desc_rediscover">Lagu yang dulu kamu suka dan sudah lama tak kamu dengar. Pilihan berbeda setiap hari.</string>
+    <string name="mix_desc_likes">Semua yang kamu sukai, dengan urutan berbeda setiap hari.</string>
+    <string name="mix_desc_deep_cuts">Lagu %1$s yang belum pernah kamu dengar.</string>
+    <string name="mix_desc_one_year_ago">Yang kamu dengarkan sekitar waktu ini pada %1$s.</string>
     <string name="setup_welcome_title">Selamat datang di Auden</string>
     <string name="setup_welcome_body">Musik Anda, cara Anda. Mari sesuaikan Auden untuk Anda.</string>
     <string name="setup_music_title">Bawa musik Anda</string>

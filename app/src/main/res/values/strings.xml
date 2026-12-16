@@ -2133,6 +2133,14 @@
     <string name="mix_likes">Your Likes Mix</string>
     <string name="mix_deep_cuts">Deep cuts: %1$s</string>
     <string name="mix_one_year_ago">One year ago</string>
+    <string name="mix_desc_in_loop">The songs you keep coming back to, all in one place. Updated as you listen.</string>
+    <string name="mix_desc_genre">%1$s from the artists you already play. Made again every day.</string>
+    <string name="mix_desc_new">New music along the lines of what you play. Made again every day.</string>
+    <string name="mix_desc_because">Songs like %1$s, to keep going where it left off. Made again every day.</string>
+    <string name="mix_desc_rediscover">Songs you loved and haven’t heard in a while. A different handful every day.</string>
+    <string name="mix_desc_likes">Everything you’ve liked, in a different order every day.</string>
+    <string name="mix_desc_deep_cuts">Songs by %1$s you haven’t heard yet.</string>
+    <string name="mix_desc_one_year_ago">What you were listening to around this day in %1$s.</string>
     <string name="setup_welcome_title">Welcome to Auden</string>
     <string name="setup_welcome_body">Your music, your way. Let’s make Auden yours.</string>
     <string name="setup_music_title">Bring your music</string>

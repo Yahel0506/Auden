@@ -2241,6 +2241,14 @@
     <string name="mix_likes">Mix polubionych</string>
     <string name="mix_deep_cuts">Mniej znane utwory: %1$s</string>
     <string name="mix_one_year_ago">Rok temu</string>
+    <string name="mix_desc_in_loop">Piosenki, do których ciągle wracasz, w jednym miejscu. Aktualizowana w trakcie słuchania.</string>
+    <string name="mix_desc_genre">%1$s od wykonawców, których już słuchasz. Tworzona na nowo każdego dnia.</string>
+    <string name="mix_desc_new">Nowa muzyka w stylu tego, czego słuchasz. Tworzona na nowo każdego dnia.</string>
+    <string name="mix_desc_because">Piosenki podobne do „%1$s”, by kontynuować od tego miejsca. Tworzona na nowo każdego dnia.</string>
+    <string name="mix_desc_rediscover">Piosenki, które kochałeś(-aś) i dawno nie słuchałeś(-aś). Codziennie inny zestaw.</string>
+    <string name="mix_desc_likes">Wszystko, co polubiłeś(-aś), codziennie w innej kolejności.</string>
+    <string name="mix_desc_deep_cuts">Piosenki wykonawcy %1$s, których jeszcze nie słuchałeś(-aś).</string>
+    <string name="mix_desc_one_year_ago">Czego słuchałeś(-aś) mniej więcej w tym czasie w %1$s roku.</string>
     <string name="dj_nav_tab">DJ</string>
     <string name="dj_nav_setting">DJ na pasku nawigacji</string>
     <string name="dj_nav_setting_subtitle">Przycisk DJ-a na środku paska</string>

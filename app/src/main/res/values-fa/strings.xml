@@ -2209,6 +2209,14 @@
     <string name="mix_likes">میکس پسندهای شما</string>
     <string name="mix_deep_cuts">آهنگ‌های کمتر شنیده‌شده: %1$s</string>
     <string name="mix_one_year_ago">یک سال پیش</string>
+    <string name="mix_desc_in_loop">آهنگ‌هایی که مدام به سراغشان برمی‌گردید، همه در یک جا. با گوش دادن به‌روز می‌شود.</string>
+    <string name="mix_desc_genre">%1$s از هنرمندانی که از قبل گوش می‌دهید. هر روز دوباره ساخته می‌شود.</string>
+    <string name="mix_desc_new">موسیقی تازه در راستای آنچه گوش می‌دهید. هر روز دوباره ساخته می‌شود.</string>
+    <string name="mix_desc_because">آهنگ‌هایی شبیه %1$s تا از همان‌جایی که ماند ادامه دهید. هر روز دوباره ساخته می‌شود.</string>
+    <string name="mix_desc_rediscover">آهنگ‌هایی که دوستشان داشتید و مدتی است نشنیده‌اید. هر روز مجموعه‌ای متفاوت.</string>
+    <string name="mix_desc_likes">هر آنچه پسندیده‌اید، هر روز با ترتیبی متفاوت.</string>
+    <string name="mix_desc_deep_cuts">آهنگ‌های %1$s که هنوز نشنیده‌اید.</string>
+    <string name="mix_desc_one_year_ago">آنچه در همین روزها در %1$s گوش می‌دادید.</string>
     <string name="setup_welcome_title">به Auden خوش آمدید</string>
     <string name="setup_welcome_body">موسیقی شما، به روش خودتان. بیایید Auden را مال خودتان کنیم.</string>
     <string name="setup_music_title">موسیقی خود را بیاورید</string>

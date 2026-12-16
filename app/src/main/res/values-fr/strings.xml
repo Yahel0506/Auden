@@ -2260,6 +2260,14 @@
     <string name="mix_likes">Mix de vos J’aime</string>
     <string name="mix_deep_cuts">Pépites de %1$s</string>
     <string name="mix_one_year_ago">Il y a un an</string>
+    <string name="mix_desc_in_loop">Les titres que tu réécoutes sans cesse, réunis au même endroit. Mise à jour au fil de tes écoutes.</string>
+    <string name="mix_desc_genre">%1$s des artistes que tu écoutes déjà. Recréée chaque jour.</string>
+    <string name="mix_desc_new">De la nouvelle musique dans la veine de ce que tu écoutes. Recréée chaque jour.</string>
+    <string name="mix_desc_because">Des titres comme %1$s, pour poursuivre sur sa lancée. Recréée chaque jour.</string>
+    <string name="mix_desc_rediscover">Des titres que tu as adorés et que tu n’as pas écoutés depuis un moment. Une sélection différente chaque jour.</string>
+    <string name="mix_desc_likes">Tout ce que tu as aimé, dans un ordre différent chaque jour.</string>
+    <string name="mix_desc_deep_cuts">Des titres de %1$s que tu n’as pas encore écoutés.</string>
+    <string name="mix_desc_one_year_ago">Ce que tu écoutais à cette époque en %1$s.</string>
     <string name="setup_welcome_title">Bienvenue dans Auden</string>
     <string name="setup_welcome_body">Votre musique, à votre façon. Personnalisons Auden.</string>
     <string name="setup_music_title">Importer votre musique</string>

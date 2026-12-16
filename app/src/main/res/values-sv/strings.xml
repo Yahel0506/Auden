@@ -2209,6 +2209,14 @@
     <string name="mix_likes">Din gillade-mix</string>
     <string name="mix_deep_cuts">Djupa spår: %1$s</string>
     <string name="mix_one_year_ago">För ett år sedan</string>
+    <string name="mix_desc_in_loop">Låtarna du ständigt återvänder till, samlade på ett ställe. Uppdateras medan du lyssnar.</string>
+    <string name="mix_desc_genre">%1$s från artister du redan lyssnar på. Görs om varje dag.</string>
+    <string name="mix_desc_new">Ny musik i linje med det du lyssnar på. Görs om varje dag.</string>
+    <string name="mix_desc_because">Låtar som liknar %1$s, för att fortsätta där den slutade. Görs om varje dag.</string>
+    <string name="mix_desc_rediscover">Låtar du älskade men inte har hört på ett tag. En ny handfull varje dag.</string>
+    <string name="mix_desc_likes">Allt du har gillat, i en ny ordning varje dag.</string>
+    <string name="mix_desc_deep_cuts">Låtar av %1$s som du ännu inte har hört.</string>
+    <string name="mix_desc_one_year_ago">Vad du lyssnade på runt den här tiden %1$s.</string>
     <string name="setup_welcome_title">Välkommen till Auden</string>
     <string name="setup_welcome_body">Din musik, ditt sätt. Låt oss göra Auden till din.</string>
     <string name="setup_music_title">Ta med din musik</string>

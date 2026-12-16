@@ -2276,6 +2276,14 @@
     <string name="mix_likes">你的喜欢歌曲合集</string>
     <string name="mix_deep_cuts">冷门佳作：%1$s</string>
     <string name="mix_one_year_ago">一年前</string>
+    <string name="mix_desc_in_loop">你反复聆听的歌曲，全都在这里。会随着你的聆听更新。</string>
+    <string name="mix_desc_genre">来自你已在听的艺人的%1$s。每天重新生成。</string>
+    <string name="mix_desc_new">与你常听的音乐风格相近的新音乐。每天重新生成。</string>
+    <string name="mix_desc_because">与%1$s相似的歌曲，从上次的地方继续。每天重新生成。</string>
+    <string name="mix_desc_rediscover">你曾经喜爱却有一阵子没听的歌曲。每天换一批。</string>
+    <string name="mix_desc_likes">你喜欢过的所有歌曲，每天以不同的顺序呈现。</string>
+    <string name="mix_desc_deep_cuts">%1$s你还没听过的歌曲。</string>
+    <string name="mix_desc_one_year_ago">%1$s年的这个时候你在听的歌曲。</string>
     <string name="setup_welcome_title">欢迎使用 Auden</string>
     <string name="setup_welcome_body">以你的方式聆听音乐。来打造专属的 Auden 吧。</string>
     <string name="setup_music_title">导入你的音乐</string>

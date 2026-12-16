@@ -1703,6 +1703,14 @@
     <string name="mix_likes">Seu mix de curtidas</string>
     <string name="mix_deep_cuts">Lados B: %1$s</string>
     <string name="mix_one_year_ago">Um ano atrás</string>
+    <string name="mix_desc_in_loop">As músicas a que você não para de voltar, todas num só lugar. Atualizada conforme você ouve.</string>
+    <string name="mix_desc_genre">%1$s dos artistas que você já ouve. Refeita todos os dias.</string>
+    <string name="mix_desc_new">Música nova na linha do que você ouve. Refeita todos os dias.</string>
+    <string name="mix_desc_because">Músicas parecidas com %1$s, para continuar de onde parou. Refeita todos os dias.</string>
+    <string name="mix_desc_rediscover">Músicas que você amou e não ouve há um tempo. Um punhado diferente a cada dia.</string>
+    <string name="mix_desc_likes">Tudo o que você curtiu, numa ordem diferente a cada dia.</string>
+    <string name="mix_desc_deep_cuts">Músicas de %1$s que você ainda não ouviu.</string>
+    <string name="mix_desc_one_year_ago">O que você ouvia nesta época em %1$s.</string>
     <string name="setup_transfer_likes">Músicas curtidas</string>
     <string name="setup_transfer_done">Concluído</string>
     <string name="setup_name_hint">Seu nome</string>
