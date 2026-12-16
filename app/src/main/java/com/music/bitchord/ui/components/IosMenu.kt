@@ -186,6 +186,8 @@ fun Modifier.iosMenuPanel(
     rimOverride: Color? = null,
     /** False where the caller casts [iosMenuShadow] itself, apart from the panel. */
     castsShadow: Boolean = true,
+    /** How much harder than usual the frost blurs what is under it. */
+    blurGain: Float = 1f,
 ): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -203,7 +205,7 @@ fun Modifier.iosMenuPanel(
         val style = remember(colors, fill) { menuFrost(fill, alpha = fill.alpha) }
         shadowed.clip(IosMenuShape).optimizedHazeEffect(state = hazeState, style = style)
     } else if (backdropFrost) {
-        shadowed.menuBackdropFrost(backdrop, IosMenuShape, fill)
+        shadowed.menuBackdropFrost(backdrop, IosMenuShape, fill, blurGain)
     } else {
         shadowed.clip(IosMenuShape).background(fill)
     }
@@ -225,14 +227,14 @@ fun Modifier.iosMenuShadow(shape: Shape = IosMenuShape): Modifier = shadow(
  * [fill] — the panel's own, and the player's drawers' and popups', so the two
  * are one material (see [com.music.bitchord.ui.player.PlayerFrost]).
  */
-fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color): Modifier = drawBackdrop(
+fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, blurGain: Float = 1f): Modifier = drawBackdrop(
     backdrop = backdrop,
     shape = { shape },
     effects = {
         // Real glass takes the colour of what is behind it: the cover, or the page, saturated well past what it has,
         // blurred less than it used to be so its shapes still show as light and colour, and bent at the edges.
         colorControls(saturation = MENU_GLASS_SATURATION)
-        blur(MENU_BLUR.toPx() * MENU_BACKDROP_SCALE)
+        blur(MENU_BLUR.toPx() * MENU_BACKDROP_SCALE * blurGain)
     },
     // The rim catching light, as the nav bar's has it.
     highlight = { NAV_GLASS_RIM },

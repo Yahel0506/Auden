@@ -145,6 +145,8 @@ fun <T : Any> HeldContextMenu(
     BackHandler(enabled = open, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    // The player bar's menu: the page is only dimmed, and the menu itself carries the blur.
+    val asCardMenu = shownPreview != null
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     // Plain white or black at half strength, so the blur shows through as
     // frost rather than the surface greys reading as a flat slab over it. With
@@ -155,6 +157,7 @@ fun <T : Any> HeldContextMenu(
     // The scrim does less work when the blur is there to push the page back,
     // and more when it is the only thing doing it.
     val scrimColor = when {
+        asCardMenu && !reduceDynamicBlur -> Color.Black.copy(alpha = if (dark) 0.34f else 0.16f)
         reduceDynamicBlur && dark -> Color.Black.copy(alpha = 0.62f)
         reduceDynamicBlur -> Color.Black.copy(alpha = 0.36f)
         dark -> Color.Black.copy(alpha = 0.30f)
@@ -185,7 +188,7 @@ fun <T : Any> HeldContextMenu(
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (reduceDynamicBlur) {
+                        if (reduceDynamicBlur || asCardMenu) {
                             Modifier
                         } else {
                             Modifier.optimizedHazeEffect(
@@ -217,7 +220,7 @@ fun <T : Any> HeldContextMenu(
                         if (reduceDynamicBlur) {
                             Modifier.background(plate)
                         } else {
-                            Modifier.alertGlass(cardShape)
+                            Modifier.alertGlass(cardShape, blur = if (asCardMenu) 1.8f else 0.7f)
                         },
                     )
                     .border(0.5.dp, hairline, cardShape)
@@ -253,6 +256,7 @@ fun <T : Any> HeldContextMenu(
                         backdrop = LocalAppBackdrop.current,
                         fillOverride = if (reduceDynamicBlur) plate else null,
                         rimOverride = hairline,
+                        blurGain = if (asCardMenu) 2.2f else 1f,
                     )
                     .padding(vertical = 8.dp),
             ) {
@@ -309,8 +313,10 @@ fun <T : Any> HeldContextMenu(
             (itemBounds.center.x - visualW / 2f).coerceIn(margin.toFloat(), (width - margin - visualW).coerceAtLeast(margin.toFloat()))
         }
         var visualTop = if (asCard) {
-            // The card goes up under the status bar and the menu hangs below it; it travels there from the bar it was held on.
-            (top + 36.dp.roundToPx()).toFloat().coerceAtMost((bottom - visualH - gap - menu.height).coerceAtLeast(top.toFloat()))
+            // Centred, card and menu together, in the room above the bar it was held on, so the navbar stays clear.
+            val room = (minOf(bottom.toFloat(), itemBounds.top - gap) - top).coerceAtLeast(0f)
+            val block = (visualH + gap + menu.height).coerceAtMost(room)
+            (top + (room - block) / 2f).coerceAtLeast(top.toFloat())
         } else {
             (itemBounds.center.y - visualH / 2f).coerceIn(top.toFloat(), (bottom - visualH).coerceAtLeast(top.toFloat()))
         }

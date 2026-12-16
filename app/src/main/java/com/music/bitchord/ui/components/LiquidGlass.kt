@@ -428,12 +428,12 @@ fun alertTint(): Color = navGlassTint().let { it.copy(alpha = (it.alpha * ALERT_
  * fight the words.
  */
 @Composable
-fun Modifier.alertGlass(shape: CornerBasedShape): Modifier = liquidGlass(
+fun Modifier.alertGlass(shape: CornerBasedShape, blur: Float = 0.7f): Modifier = liquidGlass(
     shape = shape,
     // A denser film than the bar's: these hold text, and the page behind should not fight it.
     surfaceTint = alertTint(),
     rim = NAV_GLASS_RIM,
-    blur = 0.7f,
+    blur = blur,
     vibrancy = NAV_GLASS_VIBRANCY,
     lens = false,
     flatFilm = true,
