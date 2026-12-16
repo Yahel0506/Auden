@@ -38,6 +38,10 @@ object KaraokeDevice {
     @Volatile var mayRun = false
         private set
 
+    /** [mayRun] as a flow, so a status read before [install] updates when it settles. */
+    private val _mayRunState = MutableStateFlow(false)
+    val mayRunState: StateFlow<Boolean> = _mayRunState.asStateFlow()
+
     private var prefs: SharedPreferences? = null
 
     fun install(context: Context) {
@@ -48,6 +52,7 @@ object KaraokeDevice {
             memory.totalMem >= MIN_MEMORY_BYTES &&
             Runtime.getRuntime().availableProcessors() >= MIN_CORES &&
             Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        _mayRunState.value = mayRun
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
         // Timed again when the app or the model changes: either may run faster.
         val timedHere = stored.getInt(KEY_VERSION, -1) == BuildConfig.VERSION_CODE &&

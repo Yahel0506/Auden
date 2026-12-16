@@ -1,6 +1,8 @@
 package com.music.bitchord.playback.karaoke
 
 import com.music.bitchord.playback.smart.AutomixEngine
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** What Karaoke is doing, for whatever control the UI puts on it; see [KaraokeController.status]. */
 sealed interface KaraokeStatus {
@@ -65,4 +67,34 @@ internal fun karaokeStatusOf(
     playback.bypassed -> KaraokeStatus.Failed("Karaoke is not available on this audio output")
     playback.masksReady -> KaraokeStatus.Ready
     else -> KaraokeStatus.Processing
+}
+
+/**
+ * [karaokeStatusOf] over its inputs as flows. Whether the phone may run it and whether an engine exists settle at
+ * startup, possibly after this is first collected, so they are flows too: read as plain values they left the status
+ * stuck on Unavailable and the Karaoke button never showed.
+ */
+internal fun karaokeStatusFlow(
+    mayRun: Flow<Boolean>,
+    verdict: Flow<KaraokeDevice.Verdict>,
+    engineSupported: Flow<Boolean>,
+    download: Flow<AutomixEngine.State>,
+    bytesToFetch: () -> Long,
+    enabled: Flow<Boolean>,
+    playback: Flow<KaraokePlayback>,
+): Flow<KaraokeStatus> = combine(
+    combine(mayRun, verdict, engineSupported) { may, v, supported -> Triple(may, v, supported) },
+    download,
+    enabled,
+    playback,
+) { (may, v, supported), state, on, seen ->
+    karaokeStatusOf(
+        mayRun = may,
+        tooSlow = v == KaraokeDevice.Verdict.TooSlow,
+        engineSupported = supported,
+        download = state,
+        bytesToFetch = bytesToFetch(),
+        enabled = on,
+        playback = seen,
+    )
 }

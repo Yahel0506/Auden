@@ -135,6 +135,7 @@ object AutomixEngine {
         }.onFailure { Log.w(TAG, "No Automix engine manifest", it) }.getOrNull()
         manifest = read
         abi = read?.let { m -> Build.SUPPORTED_ABIS.firstOrNull { it in m.natives } }
+        _supportedState.value = supported
         refresh()
         refreshKaraoke()
         if (_state.value == State.Ready) scope.launch { filesDir?.let(::sweep) }
@@ -215,6 +216,10 @@ object AutomixEngine {
 
     /** Whether this phone's processor has an engine at all; Karaoke and Automix both need it. */
     val supported: Boolean get() = manifest != null && abi != null
+
+    /** [supported] as a flow, set once [install] has read the manifest. */
+    private val _supportedState = MutableStateFlow(false)
+    val supportedState: StateFlow<Boolean> = _supportedState.asStateFlow()
 
     /** What Karaoke still has to fetch, in bytes: its model, and the runtime when Automix has not brought it. */
     fun karaokeBytesToFetch(): Long {

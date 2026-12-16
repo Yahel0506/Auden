@@ -44,23 +44,15 @@ object KaraokeController {
     val canSing: StateFlow<Boolean> = combine(playing, singable) { id, found -> id != null && id == found }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    val status: StateFlow<KaraokeStatus> = combine(
-        KaraokeDevice.unsupported,
-        KaraokeDevice.verdict,
-        AutomixEngine.karaokeState,
-        AppSettings.karaokeEnabled,
-        playback,
-    ) { _, verdict, download, on, seen ->
-        karaokeStatusOf(
-            mayRun = KaraokeDevice.mayRun,
-            tooSlow = verdict == KaraokeDevice.Verdict.TooSlow,
-            engineSupported = AutomixEngine.supported,
-            download = download,
-            bytesToFetch = AutomixEngine.karaokeBytesToFetch(),
-            enabled = on,
-            playback = seen,
-        )
-    }.stateIn(scope, SharingStarted.Eagerly, KaraokeStatus.Unavailable(KaraokeStatus.Reason.Device))
+    val status: StateFlow<KaraokeStatus> = karaokeStatusFlow(
+        mayRun = KaraokeDevice.mayRunState,
+        verdict = KaraokeDevice.verdict,
+        engineSupported = AutomixEngine.supportedState,
+        download = AutomixEngine.karaokeState,
+        bytesToFetch = AutomixEngine::karaokeBytesToFetch,
+        enabled = AppSettings.karaokeEnabled,
+        playback = playback,
+    ).stateIn(scope, SharingStarted.Eagerly, KaraokeStatus.Unavailable(KaraokeStatus.Reason.Device))
 
     /**
      * Turns Karaoke on for the playing song, and starts the download of what it lacks. Returns false, leaving it off,
