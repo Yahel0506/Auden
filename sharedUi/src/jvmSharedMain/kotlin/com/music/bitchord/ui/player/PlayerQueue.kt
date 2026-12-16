@@ -718,7 +718,7 @@ private fun QueueModePill(
     )
     Box(
         modifier = modifier
-            .height(34.dp)
+            .height(38.dp)
             .clip(SquirclePillShape())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
