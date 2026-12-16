@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -794,7 +796,9 @@ private class SelectionPillBackdrop(
         val dent = BAR_EDGE_DENT.toPx() * lift()
         val topLeft = Offset(-offset.x + dent, -offset.y + dent)
         val barSize = Size(glass.size.width.toFloat() - 2f * dent, glass.size.height.toFloat() - 2f * dent)
-        val radius = androidx.compose.ui.geometry.CornerRadius(barSize.height / 2f)
+        // The bar's own shape, so the edge in the drop curves as the bar does.
+        val barOutline = com.music.bitchord.ui.components.SquirclePillShape()
+            .createOutline(barSize, androidx.compose.ui.unit.LayoutDirection.Ltr, this)
         val stroke = { width: Float -> androidx.compose.ui.graphics.drawscope.Stroke(width) }
         // The rim as the bar has it: a fine bright line, the light fading out smoothly from it. Many hairline strokes,
         // each a little narrower than the last and each a little light, add up to a ramp; two broad strokes of their
@@ -802,7 +806,9 @@ private class SelectionPillBackdrop(
         val steps = 10
         for (i in 0 until steps) {
             val width = (1.2f + 0.7f * i).dp.toPx()
-            drawRoundRect(Color.White.copy(alpha = BAR_EDGE_LIGHT * lift()), topLeft, barSize, radius, style = stroke(width))
+            translate(topLeft.x, topLeft.y) {
+                drawOutline(barOutline, Color.White.copy(alpha = BAR_EDGE_LIGHT * lift()), style = stroke(width))
+            }
         }
     }
 
@@ -821,13 +827,13 @@ private class SelectionPillBackdrop(
         val dent = BAR_EDGE_DENT.toPx() * lift()
         val w = glass.size.width.toFloat() - 2f * dent
         val h = glass.size.height.toFloat() - 2f * dent
+        val outline = com.music.bitchord.ui.components.SquirclePillShape()
+            .createOutline(Size(w, h), androidx.compose.ui.unit.LayoutDirection.Ltr, this)
         return androidx.compose.ui.graphics.Path().apply {
-            addRoundRect(
-                androidx.compose.ui.geometry.RoundRect(
-                    -offset.x + dent, -offset.y + dent, -offset.x + dent + w, -offset.y + dent + h,
-                    androidx.compose.ui.geometry.CornerRadius(h / 2f),
-                ),
-            )
+            when (outline) {
+                is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path, Offset(-offset.x + dent, -offset.y + dent))
+                else -> addRect(androidx.compose.ui.geometry.Rect(-offset.x + dent, -offset.y + dent, -offset.x + dent + w, -offset.y + dent + h))
+            }
         }
     }
 }
