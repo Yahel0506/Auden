@@ -656,7 +656,7 @@ private fun QueueModePills(
 
 /** The mode pills' ink where the blend dodges it, as the bars' on this screen. */
 private val QueuePillTintInk = Color(0xFFA6A6A6)
-private const val QUEUE_PILL_FLOOR = 0.08f
+private const val QUEUE_PILL_FLOOR = 0.14f
 
 @Composable
 private fun QueueModePill(
@@ -674,14 +674,14 @@ private fun QueueModePill(
     val chrome = LocalPlayerChrome.current
     // Plain white carries the level the pills always had; the cover's colour is only laid lightly over it.
     val fill by animateColorAsState(
-        if (lit) Color.White.copy(alpha = 0.46f) else Color.White.copy(alpha = 0.10f),
+        if (lit) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.10f),
         label = "queueModeFill",
     )
     val tintFill by animateColorAsState(
         when {
             !chrome -> Color.Transparent
-            lit -> QueuePillTintInk.copy(alpha = 0.16f)
-            else -> QueuePillTintInk.copy(alpha = 0.09f)
+            lit -> QueuePillTintInk.copy(alpha = 0.32f)
+            else -> QueuePillTintInk.copy(alpha = 0.18f)
         },
         label = "queueModeTint",
     )
