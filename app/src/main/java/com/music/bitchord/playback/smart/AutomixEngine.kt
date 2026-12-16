@@ -10,7 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +30,8 @@ import kotlinx.serialization.json.long
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
@@ -360,7 +366,7 @@ object AutomixEngine {
         return "https://github.com/${m.repo}/releases/download/${m.tag}/${item.name}"
     }
 
-    private fun fetchMissing(dir: File) {
+    private suspend fun fetchMissing(dir: File) {
         val todo = missing()
         val total = todo.sumOf { it.bytes }
         var before = 0L
@@ -381,12 +387,13 @@ object AutomixEngine {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             Log.w(TAG, "Automix engine download failed", e)
             _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
 
-    private fun fetchKaraoke(dir: File) {
+    private suspend fun fetchKaraoke(dir: File) {
         val native = abi?.let { manifest?.natives?.get(it) }
             ?: run {
                 _karaokeState.value = State.Failed("This phone's processor is not supported")
@@ -420,25 +427,21 @@ object AutomixEngine {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            // A download cancelled mid-read surfaces as an IOException: that is the listener's choice, not a failure.
+            currentCoroutineContext().ensureActive()
             Log.w(TAG, "Karaoke model download failed", e)
             _karaokeState.value = State.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
 
     /** Resumes from `.part` if there is one, and keeps the file only if it is the size and hash the manifest pins. */
-    private fun fetch(item: Item, target: File, url: String = urlOf(item), progress: (Long) -> Unit) {
+    private suspend fun fetch(item: Item, target: File, url: String = urlOf(item), progress: (Long) -> Unit) {
         val part = File(target.parentFile, item.name + ".part")
         val digest = MessageDigest.getInstance("SHA-256")
         var have = 0L
         if (part.isFile && part.length() in 1 until item.bytes) {
             part.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                    have += n
-                }
+                have += copyChecked(input, null) { buffer, n -> digest.update(buffer, 0, n) }
             }
         } else {
             part.delete()
@@ -446,36 +449,43 @@ object AutomixEngine {
         if (have < item.bytes) {
             val builder = Request.Builder().url(url)
             if (have > 0) builder.header("Range", "bytes=$have-")
-            Http.client.newCall(builder.build()).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${item.name}")
-                val resumed = have > 0 && response.code == 206
-                if (have > 0 && !resumed) {
-                    // The server sent the whole file again: start the hash over.
-                    digest.reset()
-                    have = 0
-                }
-                val body = response.body ?: throw IOException("Empty body for ${item.name}")
-                var read = have
-                java.io.FileOutputStream(part, resumed).use { output ->
-                    body.byteStream().use { input ->
-                        val buffer = ByteArray(64 * 1024)
+            val call = Http.client.newCall(builder.build())
+            // A blocking read does not see the job cancelled: the call is cancelled with it, which ends the read at
+            // once and so lets go of downloadMutex for Automix's own download.
+            coroutineScope {
+                val watcher = launch { try { awaitCancellation() } finally { call.cancel() } }
+                try {
+                    call.execute().use { response ->
+                        if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${item.name}")
+                        val resumed = have > 0 && response.code == 206
+                        if (have > 0 && !resumed) {
+                            // The server sent the whole file again: start the hash over.
+                            digest.reset()
+                            have = 0
+                        }
+                        val body = response.body ?: throw IOException("Empty body for ${item.name}")
+                        var read = have
                         var lastReport = SystemClock.elapsedRealtime()
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            output.write(buffer, 0, n)
-                            digest.update(buffer, 0, n)
-                            read += n
-                            if (read > item.bytes) throw IOException("${item.name} is larger than expected")
-                            val now = SystemClock.elapsedRealtime()
-                            if (now - lastReport >= 150) {
-                                lastReport = now
-                                progress(read)
+                        // The .part file stays as it is when cancelled, for the next download to resume from.
+                        java.io.FileOutputStream(part, resumed).use { output ->
+                            body.byteStream().use { input ->
+                                copyChecked(input, output) { buffer, n ->
+                                    digest.update(buffer, 0, n)
+                                    read += n
+                                    if (read > item.bytes) throw IOException("${item.name} is larger than expected")
+                                    val now = SystemClock.elapsedRealtime()
+                                    if (now - lastReport >= 150) {
+                                        lastReport = now
+                                        progress(read)
+                                    }
+                                }
                             }
                         }
+                        have = read
                     }
+                } finally {
+                    watcher.cancel()
                 }
-                have = read
             }
         }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
@@ -492,7 +502,7 @@ object AutomixEngine {
     }
 
     /** Unpacks the archive's libraries, and only those the manifest names, each into the store by its hash. */
-    private fun unpack(dir: File, archive: File, natives: Natives) {
+    private suspend fun unpack(dir: File, archive: File, natives: Natives) {
         try {
             ZipInputStream(archive.inputStream().buffered()).use { zip ->
                 while (true) {
@@ -503,13 +513,7 @@ object AutomixEngine {
                     val part = File(target.parentFile, lib.name + ".part")
                     val digest = MessageDigest.getInstance("SHA-256")
                     part.outputStream().use { out ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = zip.read(buffer)
-                            if (n < 0) break
-                            out.write(buffer, 0, n)
-                            digest.update(buffer, 0, n)
-                        }
+                        copyChecked(zip, out) { buffer, n -> digest.update(buffer, 0, n) }
                     }
                     val hash = digest.digest().joinToString("") { "%02x".format(it) }
                     if (part.length() != lib.bytes || !hash.equals(lib.sha256, ignoreCase = true)) {
@@ -557,4 +561,26 @@ object AutomixEngine {
     internal fun shutdown() {
         scope.cancel()
     }
+}
+
+/**
+ * Copies [input] to [output] (when there is one) in chunks, telling [onChunk] about each, and stops with a
+ * CancellationException at the first chunk after the caller's job is cancelled. Returns the bytes copied.
+ */
+internal suspend fun copyChecked(
+    input: InputStream,
+    output: OutputStream?,
+    onChunk: (buffer: ByteArray, count: Int) -> Unit,
+): Long {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val n = input.read(buffer)
+        if (n < 0) break
+        output?.write(buffer, 0, n)
+        onChunk(buffer, n)
+        total += n
+    }
+    return total
 }
