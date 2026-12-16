@@ -251,7 +251,7 @@ internal object QuickJsExecutor {
         withContext(QuickJsThread.dispatcher) { newEngineOnThread(jsCode, fetchBase, sourceId) }
 
     private suspend fun newEngineOnThread(jsCode: String, fetchBase: String, sourceId: String): QuickJs {
-        val qjs = QuickJs.create(QuickJsThread.dispatcher)
+        val qjs = QuickJs.create(QuickJsThread.shared)
         qjs.maxStackSize = 512 * 1024L
         // A module is untrusted code. Bound both the heap it can allocate and
         // the wall clock a single evaluation may consume; a coroutine timeout

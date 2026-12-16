@@ -1,6 +1,8 @@
 package com.music.bitchord.data.sources.module
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -26,6 +28,18 @@ internal object QuickJsThread {
     const val STACK_BYTES = 4L * 1024 * 1024
 
     val dispatcher: ExecutorCoroutineDispatcher by lazy { newDispatcher("quickjs", STACK_BYTES) }
+
+    /**
+     * What each interpreter is given to run its jobs on: the same thread, but a dispatcher that cannot be closed. The
+     * library closes the dispatcher it was given along with the interpreter, which shut this thread's executor down the
+     * first time any module was unloaded; every later evaluation was then refused ("executor rejected").
+     */
+    val shared: CoroutineDispatcher by lazy {
+        object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = dispatcher.dispatch(context, block)
+            override fun isDispatchNeeded(context: CoroutineContext) = dispatcher.isDispatchNeeded(context)
+        }
+    }
 
     /** For work that must run there with no caller to wait on it, such as closing a runtime. */
     val scope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + dispatcher) }
