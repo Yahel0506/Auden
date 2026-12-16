@@ -329,8 +329,8 @@ fun <T : Any> HeldContextMenu(
         }
         var visualTop = if (asCard) {
             // Low on the screen, over the place the bar was held: the card grows up out of the bar, the menu under it,
-            // the whole standing on the bar's own top.
-            val foot = minOf(bottom.toFloat(), itemBounds.top - gap)
+            // the menu's foot a little above where the bar's own foot was.
+            val foot = minOf(bottom.toFloat(), itemBounds.bottom - 12.dp.roundToPx())
             (foot - menu.height - gap - visualH).coerceAtLeast(top.toFloat())
         } else {
             (itemBounds.center.y - visualH / 2f).coerceIn(top.toFloat(), (bottom - visualH).coerceAtLeast(top.toFloat()))
