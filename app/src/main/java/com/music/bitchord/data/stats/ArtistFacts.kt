@@ -150,7 +150,15 @@ object ArtistFacts {
     fun fetchForDj(artist: String) {
         if (!ready) return
         val have = known[key(artist)]
-        if (have != null && (have.genres.isNotEmpty() || System.currentTimeMillis() - have.genresAt < TimeUnit.HOURS.toMillis(6))) return
+        val age = System.currentTimeMillis() - (have?.genresAt ?: 0L)
+        if (have != null) {
+            if (BuildConfig.LASTFM_API_KEY.isBlank()) {
+                // Without a key, Deezer's answer is the one wanted: anything older (an earlier lookup elsewhere) is asked again.
+                if (have.genresSrc == 2 && (have.genres.isNotEmpty() || age < TimeUnit.DAYS.toMillis(3))) return
+            } else if (have.genres.isNotEmpty() || age < TimeUnit.HOURS.toMillis(6)) {
+                return
+            }
+        }
         runCatching { fetchGenres(artist) }
             .onFailure { android.util.Log.w("ArtistFacts", "no genres for $artist", it) }
     }
@@ -276,7 +284,7 @@ object ArtistFacts {
             ?.firstOrNull { fold(it["name"]?.jsonPrimitive?.content.orEmpty()) == fold(name) }
             ?: return emptyList()
         val id = artist["id"]?.jsonPrimitive?.content ?: return emptyList()
-        val albums = get("https://api.deezer.com/artist/$id/top?limit=4")?.get("data")?.jsonArray
+        val albums = get("https://api.deezer.com/artist/$id/top?limit=5")?.get("data")?.jsonArray
             ?.mapNotNull { it.jsonObject["album"]?.jsonObject?.get("id")?.jsonPrimitive?.content }
             ?.distinct().orEmpty()
         val votes = HashMap<String, Int>()
@@ -292,17 +300,20 @@ object ArtistFacts {
      * The artists Deezer's chart puts first in [genre] (as [deezerGenre] writes it): a catalogue of who plays it,
      * for when the listener's own record has too little of it. A network call: off the main thread.
      */
-    fun chartArtistsIn(genre: String, limit: Int = 15): List<String> = runCatching {
+    fun chartArtistsIn(limit: Int = 15, matches: (String) -> Boolean): List<String> = runCatching {
         fun get(url: String): kotlinx.serialization.json.JsonObject? {
             val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Language", "en").build()
             val body = Http.client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null } ?: return null
             return runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
         }
-        val id = get("https://api.deezer.com/genre")?.get("data")?.jsonArray?.map { it.jsonObject }
-            ?.firstOrNull { deezerGenre(it["name"]?.jsonPrimitive?.content.orEmpty()) == genre }
-            ?.get("id")?.jsonPrimitive?.content ?: return emptyList()
-        get("https://api.deezer.com/chart/$id/artists?limit=$limit")?.get("data")?.jsonArray
-            ?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content }.orEmpty()
+        // Every one of Deezer's genres that falls in the family, and the artists at the top of each one's chart.
+        val ids = get("https://api.deezer.com/genre")?.get("data")?.jsonArray?.map { it.jsonObject }
+            ?.filter { it["id"]?.jsonPrimitive?.content != "0" && matches(it["name"]?.jsonPrimitive?.content.orEmpty()) }
+            ?.mapNotNull { it["id"]?.jsonPrimitive?.content }.orEmpty()
+        ids.flatMap { id ->
+            get("https://api.deezer.com/chart/$id/artists?limit=$limit")?.get("data")?.jsonArray
+                ?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content }.orEmpty()
+        }.distinct()
     }.getOrDefault(emptyList())
 
     /** Deezer's name for a genre as this app writes it: lowercase, one word for each, none for "Films/Games"-like shelves. */
@@ -315,9 +326,9 @@ object ArtistFacts {
 
     private fun fetchGenres(name: String) {
         if (BuildConfig.LASTFM_API_KEY.isBlank()) {
-            val genres = fetchDeezerGenres(name).take(MAX_GENRES_PER_ARTIST)
+            val genres = fetchDeezerGenres(name).take(3)
             val entry = known[key(name)] ?: StoredArtist(key = key(name))
-            known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis())
+            known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis(), genresSrc = 2)
             dirty = true
             return
         }
@@ -407,6 +418,8 @@ object ArtistFacts {
         val image: String? = null,
         val browseId: String? = null,
         val cardAt: Long = 0L,
+        /** 2 when [genres] came from Deezer (see [fetchDeezerGenres]); 0 for Last.fm or older lookups. */
+        val genresSrc: Int = 0,
     )
 
     private const val TAG = "BitChordArtists"

@@ -10,7 +10,6 @@ import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.playback.AutoplayMood
 import com.music.bitchord.playback.MoodChip
 import dev.auden.dj.DjPool
-import dev.auden.dj.DjTaste
 import dev.auden.dj.DjTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -33,20 +32,21 @@ object MoodEngine {
     private const val GENRE = "genre:"
     private const val MAX_GENRE_CHIPS = 7
     private const val REFRESH_MS = 10 * 60_000L
+    private const val LEARNED_ARTISTS = 40
 
     private var builtAt = 0L
     private var loaded: DjPool.Loaded? = null
-    private var profile: DjTaste.Profile? = null
+    private var profile: Taste? = null
 
     /** Registers the engine as the one AutoPlay asks, and fills the chips (at most every ten minutes). */
-    suspend fun refreshChips(context: Context, force: Boolean = false) {
+    suspend fun refreshChips(context: Context, force: Boolean = false, learn: Boolean = true) {
         AutoplayMood.provider = ::songsFor
         val now = System.currentTimeMillis()
         val interval = if (AutoplayMood.chips.value.any { it.id.startsWith(GENRE) }) REFRESH_MS else 60_000L
         if (!force && now - builtAt < interval && AutoplayMood.chips.value.isNotEmpty()) return
         val pool = withContext(Dispatchers.IO) { DjPool.load(context) }
         loaded = pool
-        val taste = DjTaste.profile(pool.tracks, ArtistFacts::genresForDj, maxGenres = MAX_GENRE_CHIPS)
+        val taste = profileOf(pool)
         profile = taste
         builtAt = now
         val chips = ArrayList<MoodChip>()
@@ -59,48 +59,116 @@ object MoodEngine {
         taste.genres.forEach { genre ->
             chips += MoodChip(GENRE + genre, genreLabel(context, genre))
         }
+        android.util.Log.i("AutoplayMood", "chips: ${chips.map { it.label }}")
         AutoplayMood.setChips(chips)
-        learnGenres(context, pool)
+        if (learn) learnGenres(context, pool)
     }
 
     private var learning = false
 
-    /** Asks (slowly, one artist at a time) for the genres of the artists played most, then draws the chips again. */
+    /**
+     * Learns the genres of the artists played most (Deezer, no key), a few seconds for each batch, and draws the
+     * chips again as they come in, so the listener's genres show up without waiting for all of them.
+     */
     private suspend fun learnGenres(context: Context, pool: DjPool.Loaded) {
         if (learning) return
         learning = true
         try {
-            val artists = pool.tracks.filter { it.plays > 0 && it.localUri == null }
+            val artists = pool.tracks.filter { it.plays > 0 }
                 .groupBy { it.leadArtist }.entries.sortedByDescending { e -> e.value.sumOf { it.plays } }
-                .take(15).map { it.key }
-            var asked = false
+                .take(LEARNED_ARTISTS).map { it.key }
+                .filter { ArtistFacts.genresForDj(it).isEmpty() }
+            if (artists.isEmpty()) return
             withContext(Dispatchers.IO) {
-                for (artist in artists) {
-                    if (ArtistFacts.genresForDj(artist).isNotEmpty()) continue
-                    ArtistFacts.fetchForDj(artist)
-                    asked = true
-                    kotlinx.coroutines.delay(1_100)
+                artists.chunked(8).forEach { batch ->
+                    batch.forEach { artist ->
+                        ArtistFacts.fetchForDj(artist)
+                        kotlinx.coroutines.delay(250)
+                    }
+                    withContext(Dispatchers.Main) { refreshChips(context, force = true, learn = false) }
                 }
-            }
-            if (asked) {
-                builtAt = 0L
-                learning = false
-                refreshChips(context, force = true)
             }
         } finally {
             learning = false
         }
     }
 
+    /**
+     * A genre as one of the broad families the chips are made of. Every source names genres its own way
+     * ("Latin Music", "latin pop", "Indie Rock", "Rap/Hip Hop", "Traditional Mexicano"…): they are all read
+     * into these, the most particular family first, so one listener's genres are counted together.
+     */
+    internal fun family(raw: String): String? {
+        val g = raw.lowercase(java.util.Locale.ROOT).replace('-', ' ').trim()
+        fun has(vararg words: String) = words.any { g.contains(it) }
+        return when {
+            g.isEmpty() -> null
+            has("film", "game", "soundtrack", "score", "kids", "children", "comedy", "spoken", "podcast", "audiobook", "singer & songwriter", "singer songwriter") && !has("folk") -> null
+            has("reggaeton", "reggaetón", "urbano", "dembow", "perreo", "latin trap", "trap latino") -> "reggaeton"
+            has("mexican", "mexicano", "corrido", "banda", "norteñ", "norten", "mariachi", "ranchera", "sierreño", "sierreno", "grupero") -> "regional mexicano"
+            has("cumbia", "salsa", "bachata", "merengue", "tropical", "vallenato") -> "tropical"
+            has("hip hop", "hiphop", "rap", "trap", "drill", "grime") -> "hip hop"
+            has("metal", "hardcore", "metalcore") -> "metal"
+            has("indie", "alternative", "alternativ", "shoegaze", "dream pop", "bedroom", "emo", "grunge", "post punk", "lo fi", "lofi", "garage") -> "alternative"
+            has("punk") -> "rock"
+            has("rock") -> "rock"
+            has("r&b", "rnb", "soul", "funk", "neo soul") -> "r&b"
+            has("electro", "edm", "house", "techno", "dance", "trance", "dubstep", "drum and bass", "synthwave", "disco") -> "electronic"
+            has("reggae", "ska", "dancehall") -> "reggae"
+            has("jazz", "bossa", "swing") -> "jazz"
+            has("classical", "clásica", "clasica", "orchestra", "opera", "piano") -> "classical"
+            has("country", "bluegrass", "americana") -> "country"
+            has("folk", "acoustic", "acústic", "cantautor") -> "folk"
+            has("blues") -> "blues"
+            has("bolero", "balada", "ballad", "romantic", "romántic") -> "romantic"
+            has("latin", "latino", "latina", "español", "espanol", "spanish") -> "latin"
+            has("k pop", "kpop", "j pop", "jpop", "pop") -> "pop"
+            else -> null
+        }
+    }
+
+    /** The families an artist is filed under, the main one first. */
+    private fun familiesOf(artist: String): List<String> =
+        ArtistFacts.genresForDj(artist).mapNotNull(::family).distinct()
+
+    class Taste(val artists: List<String>, val genres: List<String>)
+
+    /**
+     * The listener's artists (by plays, this month counting double) and genres: every played song gives its plays
+     * to its artist's families (the main one most) and to its own tag's. The families with a real share of the
+     * listening, at most seven.
+     */
+    private fun profileOf(pool: DjPool.Loaded): Taste {
+        val played = pool.tracks.filter { it.plays > 0 }
+        val artists = played.groupBy { it.leadArtist }.entries
+            .sortedByDescending { (_, songs) -> songs.sumOf { it.plays30 * 2 + it.plays } }
+            .map { it.key }
+        val weight = HashMap<String, Double>()
+        played.forEach { t ->
+            val w = (t.plays + t.plays30).toDouble()
+            val fams = (listOfNotNull(t.genre?.let(::family)) + familiesOf(t.leadArtist)).distinct()
+            fams.forEachIndexed { i, f -> weight.merge(f, w / (i + 1), Double::plus) }
+        }
+        val total = weight.values.sum().coerceAtLeast(1.0)
+        val genres = weight.entries.sortedByDescending { it.value }
+            .filter { it.value / total >= 0.02 }
+            .map { it.key }.take(MAX_GENRE_CHIPS)
+        android.util.Log.i("AutoplayMood", "genres: ${weight.entries.sortedByDescending { it.value }.take(12).map { "${it.key}=${"%.0f".format(it.value)}" }}")
+        return Taste(artists, genres)
+    }
+
     private fun genreLabel(context: Context, genre: String): String {
         val es = context.resources.configuration.locales[0].language == "es"
         val named = if (es) mapOf(
-            "reggaeton" to "Reguetón", "latin" to "Música latina", "hip hop" to "Hip hop", "alternative" to "Alternativa",
-            "dance" to "Dance", "electro" to "Electrónica", "classical" to "Clásica", "jazz" to "Jazz", "pop" to "Pop",
-            "rock" to "Rock", "r&b" to "R&B", "metal" to "Metal", "country" to "Country", "folk" to "Folk",
-            "soul & funk" to "Soul y funk", "blues" to "Blues", "reggae" to "Reggae", "african music" to "Música africana",
-            "asian music" to "Música asiática", "brazilian music" to "Música brasileña", "indian music" to "Música india",
-        ) else emptyMap()
+            "reggaeton" to "Reguetón", "regional mexicano" to "Regional mexicano", "tropical" to "Tropical",
+            "hip hop" to "Hip hop", "metal" to "Metal", "alternative" to "Alternativa", "rock" to "Rock", "r&b" to "R&B",
+            "electronic" to "Electrónica", "reggae" to "Reggae", "jazz" to "Jazz", "classical" to "Clásica",
+            "country" to "Country", "folk" to "Folk", "blues" to "Blues", "romantic" to "Romántica", "latin" to "Pop latino",
+            "pop" to "Pop",
+        ) else mapOf(
+            "alternative" to "Alternative", "electronic" to "Electronic", "romantic" to "Romantic", "latin" to "Latin pop",
+            "regional mexicano" to "Regional Mexican", "r&b" to "R&B", "hip hop" to "Hip hop",
+        )
         return named[genre] ?: genre.replaceFirstChar { it.uppercase() }
     }
 
@@ -115,7 +183,7 @@ object MoodEngine {
             chipId == POPULAR -> popular(taste)
             chipId == DISCOVER -> discover(heard, seed, queued, obscure = false)
             chipId == OBSCURE -> discover(heard, seed, queued, obscure = true)
-            chipId.startsWith(GENRE) -> genre(pool, heard, taste, chipId.removePrefix(GENRE))
+            chipId.startsWith(GENRE) -> genre(pool, heard, chipId.removePrefix(GENRE), limit)
             else -> emptyList()
         }
         return found.filter { it.videoId.isNotBlank() && it.videoId !in queued && it.videoId != seed.videoId }
@@ -139,8 +207,8 @@ object MoodEngine {
     }
 
     /** Whatever is popular in the listener's own world: what the catalogue ranks first for their top artists and genres. */
-    private suspend fun popular(taste: DjTaste.Profile): List<Song> {
-        val queries = taste.artists.take(6) + taste.genres.take(3)
+    private suspend fun popular(taste: Taste): List<Song> {
+        val queries = taste.artists.take(10)
         return interleave(queries.map { searchSongs(it) }, perArtist = 2)
     }
 
@@ -178,34 +246,42 @@ object MoodEngine {
         return ranked.take(60)
     }
 
-    private fun inGenre(artist: String, genre: String): Boolean =
-        ArtistFacts.genresForDj(artist).any { DjTrack.normalizeGenre(it) == genre }
+    private fun inGenre(artist: String, genre: String): Boolean = genre in familiesOf(artist)
 
     /**
-     * Only [genre]: the listener's own songs of it, then songs from the radios of those that are by an artist
-     * known to be in it (each candidate's artist is looked up, and one that is not is left out), then, to fill,
-     * what the chart of the genre says is played in it.
+     * Only [genre]. Every song here is by an artist whose genres were looked up and are in it — an artist not yet
+     * known is looked up first, and one that cannot be told is left out, never guessed in. In order: the
+     * listener's own songs of it; songs from the radios of those; the songs of the artists the genre's chart
+     * puts first.
      */
-    private suspend fun genre(pool: DjPool.Loaded, heard: List<DjTrack>, taste: DjTaste.Profile, genre: String): List<Song> {
-        val mine = heard.filter { it.localUri == null && inGenre(it.leadArtist, genre) }.sortedByDescending { it.plays }
-        val own = mine.take(12).shuffled().take(4).mapNotNull { pool.songs[it.id] }
-        val seeds = mine.take(8).shuffled().take(3).map { it.id }
+    private suspend fun genre(pool: DjPool.Loaded, heard: List<DjTrack>, genre: String, limit: Int): List<Song> {
+        val mine = heard.filter { it.localUri == null && (inGenre(it.leadArtist, genre) || it.genre?.let(::family) == genre) }
+            .sortedByDescending { it.plays + it.plays30 * 2 }
+        val own = mine.take(30).shuffled().take(limit).mapNotNull { pool.songs[it.id] }
+        val seeds = mine.take(10).shuffled().take(4).map { it.id }
         val radios = withContext(Dispatchers.IO) {
             coroutineScope { seeds.map { id -> async { YtMusicRepository.radio(id).getOrNull().orEmpty() } }.awaitAll() }
         }
-        val candidates = radios.flatMap { it }.distinctBy { it.videoId }
-        // The artists not known yet are looked up, a few at a time, so the genre of each can be told.
-        val unknown = candidates.map { DjTrack.leadOf(it.artist) }.distinct().filter { ArtistFacts.genresForDj(it).isEmpty() }.take(24)
+        val charted = withContext(Dispatchers.IO) { ArtistFacts.chartArtistsIn { family(it) == genre } }
+        val charts = coroutineScope {
+            charted.take(10).map { artist ->
+                async { searchSongs(artist).filter { DjTrack.leadOf(it.artist).equals(artist, ignoreCase = true) }.take(3) }
+            }.awaitAll()
+        }
+        val candidates = (radios.flatten() + charts.flatten()).distinctBy { it.videoId }
+        // Each candidate's artist is looked up (a few at a time) before it can count as the genre.
+        val unknown = candidates.map { DjTrack.leadOf(it.artist) }.distinct()
+            .filter { ArtistFacts.genresForDj(it).isEmpty() }.take(40)
         withContext(Dispatchers.IO) {
             val gate = kotlinx.coroutines.sync.Semaphore(4)
-            coroutineScope { unknown.map { a -> async { gate.acquire(); try { ArtistFacts.fetchForDj(a) } finally { gate.release() } } }.awaitAll() }
+            coroutineScope {
+                unknown.map { a -> async { gate.acquire(); try { ArtistFacts.fetchForDj(a) } finally { gate.release() } } }.awaitAll()
+            }
         }
-        val related = candidates.filter { inGenre(DjTrack.leadOf(it.artist), genre) }
-        val charted = withContext(Dispatchers.IO) { ArtistFacts.chartArtistsIn(genre) }
-        val fill = interleave(charted.take(8).map { artist ->
-            searchSongs(artist).filter { DjTrack.leadOf(it.artist).equals(artist, ignoreCase = true) }
-        }, perArtist = 2)
-        return own + interleave(listOf(related, fill), perArtist = 2)
+        val related = radios.flatten().filter { inGenre(DjTrack.leadOf(it.artist), genre) }
+        val fromCharts = charts.flatten().filter { inGenre(DjTrack.leadOf(it.artist), genre) }
+        android.util.Log.i("AutoplayMood", "genre $genre: own=${own.size} radio=${radios.sumOf { it.size }}→${related.size} chart=${charted.size}→${fromCharts.size}")
+        return interleave(listOf(own, related.shuffled(), fromCharts), perArtist = 3)
     }
 
     private suspend fun searchSongs(query: String): List<Song> = withContext(Dispatchers.IO) {

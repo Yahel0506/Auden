@@ -416,29 +416,6 @@ internal fun InlineQueue(
         }
         posed = true
     }
-    // The queue emptying under a list that is at rest (a song skipped, the AutoPlay tail dropped) shortens it and
-    // would slide the song down to the history: it is put back at the top, where it was.
-    val queueCount = tracks.user.size + tracks.context.size + tracks.autoplay.size
-    val latestQueueCount by rememberUpdatedState(queueCount)
-    if (spaced) LaunchedEffect(listState, gapAt) {
-        var restCount = -1
-        snapshotFlow {
-            Triple(
-                listState.isScrollInProgress,
-                listState.firstVisibleItemIndex == gapAt && listState.firstVisibleItemScrollOffset == 0,
-                latestQueueCount,
-            )
-        }.collect { (scrolling, atRest, count) ->
-            when {
-                scrolling -> restCount = -1
-                atRest -> restCount = count
-                restCount != -1 && restCount != count && drag.held == null -> {
-                    restCount = count
-                    listState.scrollToItem(gapAt)
-                }
-            }
-        }
-    }
     // Back on the queue, it is always where it began: the song, not wherever it was left scrolled to.
     LaunchedEffect(shown) {
         if (!shown) {
@@ -454,7 +431,17 @@ internal fun InlineQueue(
         if (viewport <= 0) {
             1_000.dp
         } else {
-            val after = info.visibleItemsInfo.filter { it.index >= gapAt && it.key != "queue-rest-fill" }.sumOf { it.size }
+            // Only what is still in the queue counts, read from the queue itself and not from the last layout: a row
+            // that has just gone (skipped, removed, AutoPlay switched off) gives its room to the fill in the same frame,
+            // so the list is never for one frame too short to hold the song at the top and never slides down.
+            val live = HashSet<Any>()
+            tracks.user.forEach { live += it.key }
+            tracks.context.forEach { live += it.key }
+            tracks.autoplay.forEach { live += it.key }
+            if (tracks.context.isNotEmpty()) live += "header-context"
+            if (autoplayEnabled || tracks.autoplay.isNotEmpty()) live += "autoplay-heading"
+            if (autoplayEnabled && autoplayChips.isNotEmpty()) live += "autoplay-chips"
+            val after = info.visibleItemsInfo.filter { it.key == QUEUE_GAP_KEY || (it.index > gapAt && it.key in live) }.sumOf { it.size }
             with(density) { (viewport - after).coerceAtLeast(0).toDp() }
         }
     }
