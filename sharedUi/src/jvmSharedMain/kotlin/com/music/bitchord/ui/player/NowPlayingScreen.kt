@@ -4256,6 +4256,8 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
+                                        // Clear of the source label, which rises over the panel's foot when the mini lyric is off.
+                                        .padding(bottom = if (hideMiniLyrics) 32.dp else 0.dp)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     RomanizationToggleButton(
@@ -4268,6 +4270,8 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
+                                        // Clear of the source label, which rises over the panel's foot when the mini lyric is off.
+                                        .padding(bottom = if (hideMiniLyrics) 32.dp else 0.dp)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     TranslationToggleButton(
