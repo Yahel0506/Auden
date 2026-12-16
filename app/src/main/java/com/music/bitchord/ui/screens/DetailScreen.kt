@@ -1420,7 +1420,7 @@ private fun ReleaseHeader(
                     textAlign = TextAlign.Start,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
                 )
             }
         }
