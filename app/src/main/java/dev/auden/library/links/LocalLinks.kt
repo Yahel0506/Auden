@@ -332,7 +332,15 @@ object LocalLinks {
     }
 
     /** The file to play for [song]: one of its copies, chosen at random each time when there are several. */
-    fun pickUri(song: Song): String? =
+    fun pickUri(song: Song): String? {
+        // A song that is itself a file on the device plays that file. Looking for "another copy" of it by metadata is
+        // for a streamed song; here it sent a file the listener picked to a download with a similar name.
+        val self = (song.localUri ?: song.videoId).takeIf { it.startsWith("content://") || it.startsWith("file://") }
+        if (self != null && self !in gone && !Downloads.isMissingLocalFile(self)) return self
+        return pickCopy(song)
+    }
+
+    private fun pickCopy(song: Song): String? =
         copiesOf(song).filterNot { Downloads.isMissingLocalFile(it.uri) }.randomOrNull(Random.Default)?.uri
 
     private fun ownDownload(song: Song): LocalCopy? {

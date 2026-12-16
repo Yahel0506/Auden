@@ -244,6 +244,10 @@ private val FULL_BLEED_TITLE_OVERLAP = 44.dp
 private val RELEASE_SIDE_BUTTON = 50.dp
 private val RELEASE_ACTION_GAP = 14.dp
 
+/** A playlist's circles and Play pill: Apple Music's, with the group no wider than they are. */
+private val PLAYLIST_SIDE_BUTTON = 48.dp
+private val PLAYLIST_ACTIONS_MAX_WIDTH = 290.dp
+
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
 private val PILL_SHAPE = RoundedCornerShape(12.dp)
@@ -755,7 +759,7 @@ fun DetailScreen(
             val aboutSignature = if (isArtist && appleArt?.logoUrl != null) signature else null
             val ownPlaylist = page.browseId.startsWith("local:playlist:") || page.browseId.startsWith("local:offline:")
             val showAbout = (!description.isNullOrBlank() &&
-                (page.type == BrowseType.ALBUM || isArtist || ownPlaylist)) || hasStats || aboutSignature != null
+                (page.type == BrowseType.ALBUM || isArtist)) || hasStats || aboutSignature != null
             fun LazyListScope.aboutItem() {
                 if (!showAbout) return
                 item(key = "about") {
@@ -1025,6 +1029,7 @@ private fun ReleaseHeader(
     onMixFrame: (ImageBitmap) -> Unit = {},
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
+    val ownList = page.browseId.startsWith("local:playlist:") || page.browseId.startsWith("local:offline:")
     // Every row on a release carries the same credit — see [pageCredit] — so
     // the first one speaks for the whole page, the same source the rows'
     // own long-press "Open artist" already reads from.
@@ -1258,10 +1263,13 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
+            // A playlist's buttons are a compact group in the middle, not a bar across the page.
+            val listPage = page.type == BrowseType.PLAYLIST || ownList
+            val side = if (listPage) PLAYLIST_SIDE_BUTTON else RELEASE_SIDE_BUTTON
             Spacer(Modifier.height(18.dp))
             Row(
                 modifier = Modifier
-                    .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
+                    .widthIn(max = if (listPage) PLAYLIST_ACTIONS_MAX_WIDTH else RELEASE_ACTIONS_MAX_WIDTH)
                     .fillMaxWidth()
                     .padding(horizontal = HEADER_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
@@ -1275,14 +1283,14 @@ private fun ReleaseHeader(
                         contentDescription = stringResource(R.string.shuffle),
                         onClick = onShuffle,
                         haptic = Haptic.Resume,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                     )
                     ActionPill(
                         icon = BitChordIcons.Play,
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                         modifier = Modifier.weight(1f),
                     )
                     ListDownloadButton(
@@ -1290,7 +1298,7 @@ private fun ReleaseHeader(
                         onDownload = { onDownloadList(songs) },
                         onStop = { ids -> onStopDownload?.invoke(ids) },
                         onDelete = { onDeleteListDownload?.invoke(songs) },
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                     )
                     return@Row
                 }
@@ -1304,7 +1312,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                         modifier = Modifier.weight(1f),
                     )
                     ActionPill(
@@ -1312,7 +1320,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.shuffle),
                         onClick = onShuffle,
                         filled = false,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                         modifier = Modifier.weight(1f),
                     )
                     // The song cache's copies, saved to Downloads in one go —
@@ -1322,7 +1330,7 @@ private fun ReleaseHeader(
                             icon = Icons.Rounded.Download,
                             contentDescription = stringResource(R.string.download_all),
                             onClick = it,
-                            size = RELEASE_SIDE_BUTTON,
+                            size = side,
                         )
                     }
                     return@Row
@@ -1332,14 +1340,14 @@ private fun ReleaseHeader(
                     contentDescription = stringResource(R.string.shuffle),
                     onClick = onShuffle,
                     haptic = Haptic.Resume,
-                    size = RELEASE_SIDE_BUTTON,
+                    size = side,
                 )
                 ActionPill(
                     icon = BitChordIcons.Play,
                     label = stringResource(R.string.play),
                     onClick = onPlay,
                     filled = true,
-                    size = RELEASE_SIDE_BUTTON,
+                    size = side,
                     modifier = Modifier.weight(1f),
                 )
                 if (library != null) {
@@ -1354,14 +1362,14 @@ private fun ReleaseHeader(
                         },
                         onClick = { onToggleLibrary?.invoke() },
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                     )
                 } else if (onToggleDevice != null) {
                     // No account to save to: the release goes to this device's
                     // own library instead, which needs none.
                     if (savingOnDevice) {
                         // Being copied: the circle holds its place and shows it is working.
-                        Box(Modifier.size(RELEASE_SIDE_BUTTON), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(side), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(
                                 strokeWidth = 2.5.dp,
                                 color = palette.onBackground,
@@ -1376,7 +1384,7 @@ private fun ReleaseHeader(
                             ),
                             onClick = onToggleDevice,
                             haptic = if (savedOnDevice) Haptic.ToggleOff else Haptic.ToggleOn,
-                            size = RELEASE_SIDE_BUTTON,
+                            size = side,
                         )
                     }
                 } else {
@@ -1385,10 +1393,25 @@ private fun ReleaseHeader(
                         icon = BitChordIcons.Plus,
                         contentDescription = stringResource(R.string.add_to_library),
                         onClick = {},
-                        size = RELEASE_SIDE_BUTTON,
+                        size = side,
                         enabled = false,
                     )
                 }
+            }
+            // A list of the user's own carries what they wrote about it right under its buttons, in the page's own
+            // voice, rather than at the foot of the page.
+            val about = page.description?.takeIf { ownList && it.isNotBlank() }
+            if (about != null) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = about,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onBackgroundVariant,
+                    textAlign = TextAlign.Start,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = HEADER_GUTTER),
+                )
             }
         }
     }
