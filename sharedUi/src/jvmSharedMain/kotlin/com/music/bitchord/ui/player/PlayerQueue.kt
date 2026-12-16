@@ -659,7 +659,7 @@ private fun QueueModePills(
 /** The mode pills' ink where the blend dodges it, as the bars' on this screen. */
 private val QueuePillTintInk = Color(0xFFA6A6A6)
 private const val QUEUE_PILL_SETTLE_MS = 450L
-private const val QUEUE_PILL_FADE_MS = 220
+private const val QUEUE_PILL_FADE_MS = 320
 private const val QUEUE_PILL_FLOOR = 0.17f
 
 @Composable
@@ -688,6 +688,9 @@ private fun QueueModePill(
     val fill by animateColorAsState(
         when {
             tinted -> if (lit) Color.White.copy(alpha = 0.10f) else Color.Transparent
+            // Before it settles a pill is only faintly there, so what the tint then fades in over is not a different
+            // look to swap for: the pills appear, rather than change.
+            chrome -> if (lit) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f)
             lit -> Color.White.copy(alpha = 0.55f)
             else -> Color.White.copy(alpha = 0.12f)
         },
