@@ -4289,6 +4289,7 @@ fun NowPlayingScreen(
                                     },
                             ) {
                                 InlineQueue(
+                                    shown = queuePanelVisible,
                                     queue = queue,
                                     currentIndex = queueIndex,
                                     autoplayEnabled = autoplayEnabled,

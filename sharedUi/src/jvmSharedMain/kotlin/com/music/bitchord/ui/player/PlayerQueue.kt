@@ -251,6 +251,8 @@ private fun LazyItemScope.queueMotion(): Modifier =
 /** The live queue, in the player itself. */
 @Composable
 internal fun InlineQueue(
+    /** Whether the panel is on show: the mode pills ease in when it turns true. */
+    shown: Boolean = true,
     queue: List<Song>,
     currentIndex: Int,
     autoplayEnabled: Boolean,
@@ -372,6 +374,7 @@ internal fun InlineQueue(
         if (onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
             Spacer(Modifier.height(10.dp))
             QueueModePills(
+                shown = shown,
                 shuffleEnabled = shuffleEnabled,
                 repeatMode = repeatMode,
                 autoplayEnabled = autoplayEnabled,
@@ -591,6 +594,7 @@ private fun SwipeableQueueRow(
 /** Shuffle, repeat and autoplay as pills across the top of the queue; lit while on. */
 @Composable
 private fun QueueModePills(
+    shown: Boolean,
     shuffleEnabled: Boolean,
     repeatMode: Int,
     autoplayEnabled: Boolean,
@@ -600,8 +604,27 @@ private fun QueueModePills(
     automixEnabled: Boolean,
     onToggleAutomix: (() -> Unit)?,
 ) {
+    // Eased in as the panel appears — a rise and a swell with its fade — rather than there from the first frame. The
+    // alpha is modulated per draw, not composited in a layer, so the pills' blend keeps its backdrop.
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(shown) {
+        if (shown) {
+            reveal.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 300f))
+        } else {
+            reveal.snapTo(0f)
+        }
+    }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val t = reveal.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+                alpha = t
+                translationY = (1f - t) * 14.dp.toPx()
+                scaleX = 0.94f + 0.06f * t
+                scaleY = 0.94f + 0.06f * t
+            },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         QueueModePill(
