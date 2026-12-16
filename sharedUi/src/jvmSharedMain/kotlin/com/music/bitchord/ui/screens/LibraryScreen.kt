@@ -202,7 +202,8 @@ fun LibraryScreen(
         onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
-        topInset = contentPadding.calculateTopPadding(),
+        // Under the title's row when the page has one, in the blank the pull opens below it.
+        topInset = contentPadding.calculateTopPadding() + if (showTitle) TAB_TITLE_ROW_HEIGHT else 0.dp,
     ) {
         Box(Modifier.fillMaxSize()) {
         LazyColumn(
