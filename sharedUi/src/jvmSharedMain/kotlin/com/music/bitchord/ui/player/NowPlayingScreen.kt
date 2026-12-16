@@ -4348,6 +4348,28 @@ fun NowPlayingScreen(
                                 )
                             }
                         }
+
+                        // The way back out of the queue: a target of its own over the song's cover, above the queue's list,
+                        // which is laid over that place and would otherwise take the tap. Where the cover is while
+                        // collapsed, and as far down as the queue has carried it.
+                        if (queueOpen && queueShowing && collapseDone) {
+                            Box(
+                                Modifier
+                                    .zIndex(3f)
+                                    .offset {
+                                        val width = thumbWidth.roundToPx().toFloat()
+                                        IntOffset(fromStart(0f, width).roundToInt(), queueShiftPx().roundToInt())
+                                    }
+                                    .size(thumbWidth, THUMB_SIZE)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {
+                                        queueOpen = false
+                                        closeLyrics()
+                                    },
+                            )
+                        }
                     }
 
                     // ---- Bottom: lyric strip, scrubber, transport, volume, toggles ----
