@@ -93,31 +93,30 @@ class StemSeparator(
         val active = session() ?: return null
         val started = System.currentTimeMillis()
         return runCatching {
-            val input = ByteBuffer.allocateDirect(4 * BINS * FRAMES * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
-            val spectrum = input.asFloatBuffer()
+            val count = 4 * BINS * FRAMES
+            val spectrum = FloatArray(count)
             spectrumOf(left, 0, spectrum)
             spectrumOf(right, 1, spectrum)
-            var sum = 0.0
-            val count = 4 * BINS * FRAMES
-            for (i in 0 until count) sum += spectrum.get(i)
-            val mean = (sum / count).toFloat()
-            var squares = 0.0
-            for (i in 0 until count) {
-                val d = spectrum.get(i) - mean
-                squares += d * d
-            }
-            val std = sqrt(squares / (count - 1)).toFloat()
-            val scale = 1f / (1e-5f + std)
-            for (i in 0 until count) spectrum.put(i, (spectrum.get(i) - mean) * scale)
+            val (mean, std) = normalise(spectrum)
+            val input = ByteBuffer.allocateDirect(count * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
+            input.asFloatBuffer().put(spectrum)
+            val preparedAt = System.currentTimeMillis()
 
             val shape = longArrayOf(1, 4, BINS.toLong(), FRAMES.toLong())
             OnnxTensor.createTensor(OrtEnvironment.getEnvironment(), input.asFloatBuffer(), shape).use { tensor ->
                 active.run(mapOf(active.inputNames.first() to tensor)).use { outputs ->
-                    val out = (outputs.get(0) as OnnxTensor).floatBuffer
+                    val ranAt = System.currentTimeMillis()
+                    val buffer = (outputs.get(0) as OnnxTensor).floatBuffer
+                    val out = FloatArray(buffer.remaining())
+                    buffer.get(out)
                     val frames = (left.size - 1) / HOP + 1
                     val stems = sharesOf(out, mean, std, frames)
-                    Result(stems, System.currentTimeMillis() - started).also {
-                        AnalysisLog.warn("stems ${left.size} samples in ${it.millis}ms")
+                    val done = System.currentTimeMillis()
+                    Result(stems, done - started).also {
+                        AnalysisLog.warn(
+                            "stems ${left.size} samples in ${it.millis}ms " +
+                                "(spectrum ${preparedAt - started}, run ${ranAt - preparedAt}, shares ${done - ranAt})",
+                        )
                     }
                 }
             }
@@ -125,7 +124,7 @@ class StemSeparator(
     }
 
     /** One channel's STFT into input channels `2c` (real) and `2c + 1` (imaginary). */
-    private fun spectrumOf(samples: FloatArray, channel: Int, into: java.nio.FloatBuffer) {
+    private fun spectrumOf(samples: FloatArray, channel: Int, into: FloatArray) {
         // The segment zero-padded to PADDED_SAMPLES, then reflect-padded by FFT / 2 each side.
         val half = FFT / 2
         val padded = FloatArray(PADDED_SAMPLES + FFT)
@@ -145,38 +144,55 @@ class StemSeparator(
             im.fill(0f)
             KaraokeFft.transform(re, im, inverse = false)
             for (bin in 0 until BINS) {
-                into.put(realBase + bin * FRAMES + frame, re[bin] * norm)
-                into.put(imagBase + bin * FRAMES + frame, im[bin] * norm)
+                into[realBase + bin * FRAMES + frame] = re[bin] * norm
+                into[imagBase + bin * FRAMES + frame] = im[bin] * norm
             }
         }
-    }
-
-    /** Each stem's share of every bin's power, from the model's normalised stem spectra. */
-    private fun sharesOf(out: java.nio.FloatBuffer, mean: Float, std: Float, frames: Int): Stems {
-        val values = ByteArray(STEMS * CHANNELS * BINS * frames)
-        val power = FloatArray(STEMS)
-        for (channel in 0 until CHANNELS) {
-            for (bin in 0 until BINS) {
-                for (frame in 0 until frames) {
-                    var total = 0f
-                    for (stem in 0 until STEMS) {
-                        val re = out.get(((stem * 4 + 2 * channel) * BINS + bin) * FRAMES + frame) * std + mean
-                        val im = out.get(((stem * 4 + 2 * channel + 1) * BINS + bin) * FRAMES + frame) * std + mean
-                        power[stem] = re * re + im * im
-                        total += power[stem]
-                    }
-                    for (stem in 0 until STEMS) {
-                        val share = if (total > 0f) power[stem] / total else 0.25f
-                        values[((stem * CHANNELS + channel) * BINS + bin) * frames + frame] =
-                            (share * 255f).roundToInt().toByte()
-                    }
-                }
-            }
-        }
-        return Stems(values, frames)
     }
 
     companion object {
+        /** Shifts and scales [spectrum] in place by its mean and standard deviation; returns them. */
+        internal fun normalise(spectrum: FloatArray): Pair<Float, Float> {
+            val count = spectrum.size
+            var sum = 0.0
+            for (i in 0 until count) sum += spectrum[i]
+            val mean = (sum / count).toFloat()
+            var squares = 0.0
+            for (i in 0 until count) {
+                val d = spectrum[i] - mean
+                squares += d * d
+            }
+            val std = sqrt(squares / (count - 1)).toFloat()
+            val scale = 1f / (1e-5f + std)
+            for (i in 0 until count) spectrum[i] = (spectrum[i] - mean) * scale
+            return mean to std
+        }
+
+        /** Each stem's share of every bin's power, from the model's normalised stem spectra. */
+        internal fun sharesOf(out: FloatArray, mean: Float, std: Float, frames: Int): Stems {
+            val values = ByteArray(STEMS * CHANNELS * BINS * frames)
+            val power = FloatArray(STEMS)
+            for (channel in 0 until CHANNELS) {
+                for (bin in 0 until BINS) {
+                    for (frame in 0 until frames) {
+                        var total = 0f
+                        for (stem in 0 until STEMS) {
+                            val re = out[((stem * 4 + 2 * channel) * BINS + bin) * FRAMES + frame] * std + mean
+                            val im = out[((stem * 4 + 2 * channel + 1) * BINS + bin) * FRAMES + frame] * std + mean
+                            power[stem] = re * re + im * im
+                            total += power[stem]
+                        }
+                        for (stem in 0 until STEMS) {
+                            val share = if (total > 0f) power[stem] / total else 0.25f
+                            values[((stem * CHANNELS + channel) * BINS + bin) * frames + frame] =
+                                (share * 255f).roundToInt().toByte()
+                        }
+                    }
+                }
+            }
+            return Stems(values, frames)
+        }
+
         /** The model's sample rate and the segment it was exported for (~7.8 s). */
         const val RATE = 44_100.0
         const val SEGMENT_SAMPLES = 343_980
@@ -189,7 +205,7 @@ class StemSeparator(
 
         /** SCNet's own right padding: up to a whole number of hops, and an odd one. */
         private const val PADDED_SAMPLES = 345_088
-        private const val FRAMES = PADDED_SAMPLES / HOP + 1
+        internal const val FRAMES = PADDED_SAMPLES / HOP + 1
 
         /** In the model's order. */
         const val STEMS = 4
