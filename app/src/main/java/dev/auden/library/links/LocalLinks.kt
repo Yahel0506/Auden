@@ -70,6 +70,7 @@ object LocalLinks {
     fun markGone(uri: String) {
         if (!gone.add(uri)) return
         cache.clear()
+        generation.incrementAndGet()
         _revision.value += 1
     }
     private val _revision = MutableStateFlow(0)
@@ -161,15 +162,19 @@ object LocalLinks {
         index = LocalMatchIndex(tracks)
         android.util.Log.i("LocalLinks", "indexed ${index?.size} local tracks for matching")
         cache.clear()
+        generation.incrementAndGet()
         _revision.value += 1
     }
 
     /** Every copy on the device of [song], the app's own download included. */
-    fun copiesOf(song: Song): List<LocalCopy> {
+    fun copiesOf(song: Song): List<LocalCopy> = copiesOf(song, blocking = false)
+
+    /** [blocking]: build the same-audio index here if it is not ready (only for the off-main snapshot worker). */
+    private fun copiesOf(song: Song, blocking: Boolean): List<LocalCopy> {
         if (song.videoId.isBlank() && song.localUri == null) return emptyList()
         val own = ownDownload(song)
         // Another version of the song, downloaded: the same audio under an id of its own.
-        val sameAudio = if (own == null) ownDownloadsOfSameAudio(song) else emptyList()
+        val sameAudio = if (own == null) ownDownloadsOfSameAudio(song, blocking) else emptyList()
         val found = cache.getOrPut(song.videoId) {
             index?.matches(song, unlinked::contains).orEmpty().map { track ->
                 LocalCopy(
@@ -208,7 +213,70 @@ object LocalLinks {
         return all + listOfNotNull(self?.takeUnless { it.uri in gone })
     }
 
-    fun has(song: Song): Boolean = copiesOf(song).isNotEmpty()
+    /**
+     * Whether [song] is on the device. Safe for rows: reads an immutable snapshot (one map hit), never normalises or
+     * scans. A song the snapshot has not met reads false and is queued for the background worker, which publishes
+     * the answer and bumps [revision]; when the library or downloads change, the worker recomputes every song it has
+     * met and swaps the snapshot in one go, so rows keep the previous answers meanwhile.
+     */
+    fun has(song: Song): Boolean {
+        val key = song.videoId.ifBlank { song.localUri ?: return false }
+        // A song that is itself a file on the device needs no lookup.
+        val uri = song.localUri
+        if (uri != null && (uri.startsWith("content:") || uri.startsWith("file:")) && uri !in gone) return true
+        val snap = snapshot
+        if (snap.stamp.isStale()) kickWorker()
+        val known = snap.has[key]
+        if (known != null) return known
+        if (askedFor.size > MAX_KNOWN) askedFor.clear()
+        if (askedFor.putIfAbsent(key, song) == null) {
+            pending.add(key)
+            kickWorker()
+        }
+        return false
+    }
+
+    /** The ids among [songs] that are on the device, off one snapshot: for lists that ask about every row. */
+    fun idsOnDevice(songs: List<Song>): Set<String> {
+        val out = HashSet<String>()
+        for (s in songs) if (has(s)) out.add(s.videoId)
+        return out
+    }
+
+    private class Stamp(val gen: Int, val saved: Any?, val metadata: Any?) {
+        fun isStale() = gen != generation.get() || saved !== Downloads.saved.value || metadata !== Downloads.savedMetadata.value
+    }
+
+    private class Snapshot(val stamp: Stamp, val has: Map<String, Boolean>)
+
+    private val generation = java.util.concurrent.atomic.AtomicInteger()
+    @Volatile private var snapshot = Snapshot(Stamp(-1, null, null), emptyMap())
+    private val askedFor = ConcurrentHashMap<String, Song>()
+    private val pending = ConcurrentHashMap.newKeySet<String>()
+    private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private const val MAX_KNOWN = 20_000
+
+    private fun kickWorker() { wake.trySend(Unit) }
+
+    /** Recomputes off the main thread what changed, then publishes the new snapshot atomically. */
+    internal fun refreshSnapshot() {
+        val current = snapshot
+        val stamp = Stamp(generation.get(), Downloads.saved.value, Downloads.savedMetadata.value)
+        val full = current.stamp.gen != stamp.gen || current.stamp.saved !== stamp.saved || current.stamp.metadata !== stamp.metadata
+        val keys = if (full) askedFor.keys.toList() else pending.toList()
+        if (keys.isEmpty() && !full) return
+        val next = HashMap<String, Boolean>(if (full) keys.size * 2 else current.has.size + keys.size)
+        if (!full) next.putAll(current.has)
+        for (k in keys) {
+            pending.remove(k)
+            val song = askedFor[k] ?: continue
+            next[k] = copiesOf(song, blocking = true).isNotEmpty()
+        }
+        snapshot = Snapshot(stamp, next)
+        _revision.value += 1
+        // The downloads or library moved on while this ran: go round again.
+        if (stamp.isStale() || pending.isNotEmpty()) kickWorker()
+    }
 
     /**
      * The app's own downloads that are [song] under another id, the same audio: what a download of [song] would fetch again.
@@ -220,13 +288,22 @@ object LocalLinks {
     @Volatile private var sameAudioBuilding: Map<String, SavedSongMetadata>? = null
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
 
+    init {
+        scope.launch {
+            for (ignored in wake) {
+                try { refreshSnapshot() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
+            }
+        }
+    }
+
     /**
      * The index of the downloads for [metadata], or null while it is being built off the main thread
      * (the rows are re-checked when it lands, through [revision]); rows ask from the main thread and must not wait.
      */
-    private fun sameAudioIndexFor(metadata: Map<String, SavedSongMetadata>): SameAudioIndex? {
+    private fun sameAudioIndexFor(metadata: Map<String, SavedSongMetadata>, blocking: Boolean = false): SameAudioIndex? {
         sameAudioIndex?.takeIf { it.source === metadata }?.let { return it }
         if (metadata.isEmpty()) return SameAudioIndex(metadata)
+        if (blocking) return SameAudioIndex(metadata).also { sameAudioIndex = it }
         synchronized(this) {
             if (sameAudioBuilding === metadata) return null
             sameAudioBuilding = metadata
@@ -245,8 +322,8 @@ object LocalLinks {
         return null
     }
 
-    private fun ownDownloadsOfSameAudio(song: Song): List<LocalCopy> {
-        val ids = sameAudioIndexFor(Downloads.savedMetadata.value)?.idsFor(song) ?: return emptyList()
+    private fun ownDownloadsOfSameAudio(song: Song, blocking: Boolean = false): List<LocalCopy> {
+        val ids = sameAudioIndexFor(Downloads.savedMetadata.value, blocking)?.idsFor(song) ?: return emptyList()
         return ids.mapNotNull { id ->
             ownDownload(song.copy(videoId = id))
                 ?.takeUnless { unlinked.contains(song.videoId, it.uri) }

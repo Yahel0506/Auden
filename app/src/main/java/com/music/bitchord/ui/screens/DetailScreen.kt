@@ -2168,8 +2168,11 @@ private fun ListDownloadButton(
 ) {
     val saved by Downloads.saved.collectAsStateWithLifecycle()
     val active by Downloads.active.collectAsStateWithLifecycle()
-    val state = remember(songs, saved, active) {
-        ListDownload.of(songs, saved, active) { dev.auden.library.links.LocalLinks.has(it) }
+    // Which rows are on the device, read off the off-main snapshot once per list and revision, not per song per recompose.
+    val linkRevision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
+    val onDevice = remember(songs, linkRevision, saved) { dev.auden.library.links.LocalLinks.idsOnDevice(songs) }
+    val state = remember(songs, saved, active, onDevice) {
+        ListDownload.of(songs, saved, active) { it.videoId in onDevice }
     }
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = state.progress,

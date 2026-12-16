@@ -4,6 +4,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.SavedSongMetadata
 import dev.auden.library.io.PlaylistMatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SameAudioIndexTest {
@@ -42,5 +43,30 @@ class SameAudioIndexTest {
         assertEquals(downloads.size + 1, calls) // one for the asked song, not one per download
         repeat(100) { index.idsFor(s) }
         assertEquals(downloads.size + 1, calls)
+    }
+
+    @Test
+    fun lookupsAfterARevisionBumpNormaliseNothingAndMatchTheFullScan() {
+        // A bump swaps nothing in the index: rows keep asking the same instance, which has already answered.
+        var calls = 0
+        val index = SameAudioIndex(downloads) { calls++; PlaylistMatcher.normalize(it) }
+        val songs = (0 until 200).map { song("s-$it", "Song number $it", "3:${10 + it % 40}") }
+        val first = songs.map { index.idsFor(it) }
+        val afterFirst = calls
+        // revision bump: rows ask again
+        val second = songs.map { index.idsFor(it) }
+        assertEquals(afterFirst, calls)
+        assertEquals(first, second)
+        songs.forEachIndexed { i, s -> assertEquals(slow(s), second[i]) }
+    }
+
+    @Test
+    fun stressThousandDownloadsFiveHundredRows() {
+        val index = SameAudioIndex(downloads)
+        val rows = (0 until 500).map { song("s-$it", "Song number ${it * 2}", "3:${10 + (it * 2) % 40}") }
+        val start = System.nanoTime()
+        repeat(5) { rows.forEach { index.idsFor(it) } }
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("took ${ms}ms", ms < 5_000)
     }
 }
