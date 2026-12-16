@@ -64,10 +64,22 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
+    /** Names a startup block in a systrace/Perfetto capture; costs nothing when no trace is running. */
+    private inline fun <T> traced(name: String, block: () -> T): T {
+        android.os.Trace.beginSection(name)
+        try { return block() } finally { android.os.Trace.endSection() }
+    }
+
     @OptIn(UnstableApi::class)
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            // Debug only: logs the disk and network work that lands on the main thread (see Trace sections below).
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build(),
+            )
+        }
         com.music.bitchord.data.Http.cleartextAllowed = { url ->
             com.music.bitchord.data.sources.cleartextPermitted(url)
         }
@@ -123,7 +135,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }
         migrateScriptOnlyAppLocale()
         // The DJ reads its language and whether it has a voice; no network, no decoding.
-        dev.auden.dj.DjSession.init(this)
+        traced("onCreate.DjSession") { dev.auden.dj.DjSession.init(this) }
         // A DJ that was on when the app closed is taken up again, on the song the player is on.
         dev.auden.dj.DjSession.resume(this)
         // The Samsung / Pixel / Clear icons are gone with the old mark; a phone still on one moves to the default.
@@ -131,7 +143,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         LyricsTranslation.cacheDir = cacheDir
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
-        authStore = AuthStore(this)
+        authStore = traced("onCreate.AuthStore") { AuthStore(this) }
         // Opened off the main thread, alongside everything below: none of these
         // reads a setting or the session, and between them they are the slowest
         // opens at startup — SourceRegistry's encrypted store most of all.
@@ -170,7 +182,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 ?.let { Innertube.selectChannel(it.pageId, it.dataSyncId, it.authUser) }
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
-        AppSettings.init(this, authStore)
+        traced("onCreate.AppSettings") { AppSettings.init(this, authStore) }
+        // Opens the song cache on its own thread: SimpleCache scans the whole Cached songs folder, which grows with use.
+        // Needs only AppSettings (the size limit) and shares nothing with the work below; joined before the download
+        // queue is restored, and before onCreate returns, so PlaybackService never sees it half open.
+        val audioCacheInit = thread(name = "startup-audiocache") {
+            traced("onCreate.AudioCache") { AudioCache.init(this) }
+        }
         // After AppSettings: settles whether Automix's engine (not in the APK) is on the phone.
         com.music.bitchord.playback.smart.AutomixEngine.install(this)
         com.music.bitchord.playback.smart.NativeAnalysisLibrary.install {
@@ -215,7 +233,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         ListenTogether.init(this)
         // The Auden profile, frozen from today's accounts on the first launch that has it. After the
         // session, AppSettings and ListenTogether: it reads all three.
-        dev.auden.profile.ProfileStore.init(this)
+        traced("onCreate.ProfileStore") { dev.auden.profile.ProfileStore.init(this) }
         // Once, in the background: the YouTube Music account's likes become Auden's own, and playlists downloaded
         // from it get library copies. Read-only against the account; see TransferMigrations.
         dev.auden.transfer.TransferMigrations.start(
@@ -245,23 +263,23 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // including the orphan reclamation, which treats the record as its list
         // of live files — still sees a fully loaded one.
         val recordInit = thread(name = "startup-records") {
-            Downloads.init(this)
+            traced("onCreate.Downloads") { Downloads.init(this) }
         }
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and
         // both live in this process — one owner, one directory.
-        ListeningStats.init(this)
+        traced("onCreate.ListeningStats") { ListeningStats.init(this) }
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.init(this)
         dev.auden.offline.ArtistPhotoStore.init(this)
         // One cache directory can only be opened once per process, and
-        // PlaybackService shares this one — so it's opened here, not there.
-        AudioCache.init(this)
+        // PlaybackService shares this one — so it's opened here, not there
+        // (started above, on its own thread, right after AppSettings).
         // The offscreen WebView that mints a Spotify access token from the
         // listener's own session cookie needs a Context, and nothing in the
         // suspend call chain that reaches it (a track's canvas lookup) has
         // one to hand — see SpotifyToken's doc for why.
-        SpotifyToken.init(this)
+        traced("onCreate.SpotifyToken") { SpotifyToken.init(this) }
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives
         // it untouched. Wipe that on the first launch of a higher versionCode so
@@ -278,7 +296,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 loader.diskCache?.clear()
             }
         }
-        recordInit.join()
+        traced("onCreate.joinAudioCache") { audioCacheInit.join() }
+        traced("onCreate.joinRecords") { recordInit.join() }
         // What was still waiting when the process last stopped goes back in the queue.
         Downloads.restoreQueue(this)
         // Deliberately still on the main thread: init registers a lifecycle
@@ -293,7 +312,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         initLastfm()
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
-        backgroundInit.join()
+        traced("onCreate.joinBackground") { backgroundInit.join() }
         // Offline packages no record points at are reclaimed away from the
         // startup path: a save interrupted by process death, or a re-download
         // whose directory moved, leaves the whole package — segments, lyrics
