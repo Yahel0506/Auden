@@ -50,4 +50,35 @@ class SquirclePillShape(val smoothing: Float = SQUIRCLE_PILL_SMOOTHING) :
 }
 
 /** How much of each end's turn is spent on the curvature ramp: 0 is a plain capsule, 1 the most Apple's corner has. */
-const val SQUIRCLE_PILL_SMOOTHING = 1f
+const val SQUIRCLE_PILL_SMOOTHING = 0.82f
+
+/**
+ * The squircle pill while the corners are the full half-height, and a continuous rounded rectangle of the corner
+ * given once they are less — the mini player's own, which opens into the player and back.
+ */
+class MorphingSquirclePillShape(
+    private val corner: CornerSize,
+) : CornerBasedShape(corner, corner, corner, corner) {
+    private val pill = SquirclePillShape()
+
+    override fun copy(
+        topStart: CornerSize,
+        topEnd: CornerSize,
+        bottomEnd: CornerSize,
+        bottomStart: CornerSize,
+    ): CornerBasedShape = MorphingSquirclePillShape(topStart)
+
+    override fun createOutline(
+        size: Size,
+        topStart: Float,
+        topEnd: Float,
+        bottomEnd: Float,
+        bottomStart: Float,
+        layoutDirection: LayoutDirection,
+    ): Outline {
+        val half = size.minDimension / 2f
+        if (topStart >= half - 0.5f) return pill.createOutline(size, topStart, topEnd, bottomEnd, bottomStart, layoutDirection)
+        return ContinuousCornerShape(CornerSize(topStart), CornerSize(topStart), CornerSize(topStart), CornerSize(topStart))
+            .createOutline(size, topStart, topStart, topStart, topStart, layoutDirection)
+    }
+}

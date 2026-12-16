@@ -565,7 +565,7 @@ private fun GlassNowPlaying(
     }
     // The pill's shape, which in the morph opens to the card's corner (see [PlayerDock.morphCard]).
     val morphShape = remember(dock) {
-        RoundedCornerShape(
+        MorphingSquirclePillShape(
             object : androidx.compose.foundation.shape.CornerSize {
                 override fun toPx(shapeSize: Size, density: Density): Float {
                     val half = shapeSize.minDimension / 2f
