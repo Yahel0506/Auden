@@ -691,6 +691,30 @@ object YtMusicRepository {
             InnertubeParser.parseWatchQueue(Innertube.next(videoId, anonymous = true), preferVideo = preferVideo)
         }
 
+    /** The stations YouTube Music offers over [videoId]'s radio: its chips, in its own order. */
+    suspend fun radioChips(videoId: String): Result<List<com.music.bitchord.data.model.WatchChip>> =
+        call("radio-chips:$videoId") { InnertubeParser.parseWatchChips(Innertube.next(videoId, anonymous = false)) }
+
+    /**
+     * [videoId]'s radio as the station called [chipLabel] makes it — the same song, but only its known songs, its
+     * discoveries, one genre. The plain radio where there is no such chip for this song.
+     */
+    suspend fun radio(videoId: String, preferVideo: Boolean, chipLabel: String?): Result<List<Song>> {
+        if (chipLabel == null) return radio(videoId, preferVideo)
+        return call("radio:$videoId:$chipLabel:$preferVideo") {
+            val chip = InnertubeParser.parseWatchChips(Innertube.next(videoId, anonymous = false))
+                .firstOrNull { it.label.equals(chipLabel, ignoreCase = true) }
+            if (chip == null) {
+                InnertubeParser.parseWatchQueue(Innertube.next(videoId, anonymous = true), preferVideo = preferVideo)
+            } else {
+                InnertubeParser.parseWatchQueue(
+                    Innertube.next(videoId, anonymous = false, playlistId = chip.playlistId, params = chip.params),
+                    preferVideo = preferVideo,
+                )
+            }
+        }
+    }
+
     /**
      * The page of the artist called exactly [name], or null when there is none.
      *

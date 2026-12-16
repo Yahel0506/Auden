@@ -107,7 +107,9 @@ suspend fun loadAutoplayTracks(
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
     val videos = seedSong.isVideo && seed == seedSong.videoId && !MusicOnlyPlayback.isActive()
-    val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
+    // The kind of songs the listener chose over the queue, if any; otherwise the plain radio of the song.
+    val related = YtMusicRepository.radio(seed, preferVideo = videos, chipLabel = AutoplayMood.selected.value)
+        .getOrElse { return Result.failure(it) }
     val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
     if (extra.isEmpty()) return Result.success(emptyList())
 

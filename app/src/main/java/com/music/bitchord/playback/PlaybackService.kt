@@ -8151,6 +8151,21 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
+            // A different kind of songs chosen over the queue: what AutoPlay had lined up is the old kind, so it goes and
+            // the queue is topped up again with the new one.
+            AutoplayMood.selected.drop(1).collect {
+                val live = player ?: return@collect
+                if (!autoplayEnabled(ListenTogether.state.value)) return@collect
+                autoplayLoadJob?.cancel()
+                autoplayLoadJob = null
+                autoplaySeed = null
+                dropAutoplayTracksFromQueue()
+                repeatAllStash = emptyList()
+                repeatAllStashSeed = null
+                if (live.currentMediaItem != null) loadAutoplayForCurrentTrack()
+            }
+        }
+        scope.launch {
             AppSettings.preferUsbDac.drop(1).collect { requestOutputReconfiguration() }
         }
         scope.launch {

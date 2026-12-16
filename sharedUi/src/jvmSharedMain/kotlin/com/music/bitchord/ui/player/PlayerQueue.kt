@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -95,6 +96,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.playback.AutoplayMood
 import com.music.bitchord.playback.autoplaySectionStart
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -328,6 +330,13 @@ internal fun InlineQueue(
         snapshotFlow { listState.isScrollInProgress }.collect(onScrollingChange)
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
+    // The kinds of songs AutoPlay can be asked for, over the song that seeds it.
+    val autoplayChips by AutoplayMood.chips.collectAsState()
+    val autoplayChosen by AutoplayMood.selected.collectAsState()
+    val seedId = queue.getOrNull(currentIndex)?.videoId
+    LaunchedEffect(seedId, autoplayEnabled) {
+        if (autoplayEnabled && !seedId.isNullOrBlank()) AutoplayMood.refresh(seedId)
+    }
     val controlsOnScroll = rememberPlayerControlsOnScroll(
         enabled = collapsePlayerOnScroll,
         onReveal = onRevealPlayer,
@@ -610,6 +619,15 @@ internal fun InlineQueue(
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
                     item(key = "autoplay-heading") {
                         AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion())
+                    }
+                    if (autoplayEnabled && autoplayChips.isNotEmpty()) item(key = "autoplay-chips") {
+                        AutoplayChips(
+                            chips = autoplayChips,
+                            selected = autoplayChosen,
+                            locked = controlsLocked,
+                            onToggle = AutoplayMood::toggle,
+                            modifier = queueMotion(),
+                        )
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe)
@@ -942,6 +960,36 @@ private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> U
             .clickable(enabled = !locked, onClick = onClear)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
+}
+
+/** The kinds of songs AutoPlay can be asked for, as a row of chips: tapping the chosen one again clears it. */
+@Composable
+private fun AutoplayChips(
+    chips: List<com.music.bitchord.data.model.WatchChip>,
+    selected: String?,
+    locked: Boolean,
+    onToggle: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier.fillMaxWidth().padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(chips, key = { it.label }) { chip ->
+            val on = selected.equals(chip.label, ignoreCase = true)
+            Text(
+                text = chip.label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (on) Color.Black.copy(alpha = 0.85f) else Color.White,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(SquirclePillShape())
+                    .background(if (on) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.12f))
+                    .clickable(enabled = !locked) { onToggle(chip.label) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            )
+        }
+    }
 }
 
 @Composable

@@ -1359,6 +1359,20 @@ object InnertubeParser {
         return out.values.toList()
     }
 
+    /**
+     * The chips over a watch queue — one station each — that can be asked for: the label and the playlist id and
+     * parameters of the station behind it. The chip that is already selected ("All") is left out, being the plain mix.
+     */
+    fun parseWatchChips(root: JsonElement): List<com.music.bitchord.data.model.WatchChip> =
+        collectRenderers(root, "chipCloudChipRenderer").mapNotNull { chip ->
+            if (chip.s("isSelected") == "true") return@mapNotNull null
+            val label = chip.o("text").runs().ifBlank { chip.s("uniqueId").orEmpty() }
+            val endpoint = chip.o("navigationEndpoint").o("queueUpdateCommand").o("fetchContentsCommand").o("watchEndpoint")
+            val playlistId = endpoint.s("playlistId") ?: return@mapNotNull null
+            if (label.isBlank()) return@mapNotNull null
+            com.music.bitchord.data.model.WatchChip(label, playlistId, endpoint.s("params"))
+        }.distinctBy { it.label }
+
     /** One row of a watch queue as a [Song], or null for a row with no id or title. */
     private fun panelSong(renderer: JsonObject): Song? {
         val videoId = renderer.s("videoId") ?: return null
