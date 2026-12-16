@@ -52,6 +52,12 @@ object LocalGroups {
     private const val GENRE = "genre"
     private const val FOLDER = "folder"
 
+    /**
+     * What makes two tags one album: the artist's shelf and the Albums tab group by it, so the page they open must
+     * read its tracks the same way, or "Mosca" and "mosca " open an album with half its songs.
+     */
+    fun albumKey(name: String?): String = name.orEmpty().trim().lowercase(Locale.ROOT)
+
     fun albumPageId(folderId: String, name: String): String = pageId(ALBUM, folderId, name)
 
     fun artistPageId(folderId: String, name: String): String = pageId(ARTIST, folderId, name)
@@ -108,7 +114,7 @@ object LocalGroups {
     fun songsOf(browseId: String, folderSongs: List<Song>): List<Song> {
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
-            ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
+            ALBUM -> folderSongs.filter { albumKey(it.albumName) == albumKey(group.name) }.sortedForAlbum()
             GENRE -> folderSongs.filter { it.localGenre == group.name }.sortedByTitle()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
             else -> folderSongs.filter { group.name in ArtistSplitter.split(it.artist) }.sortedByTitle()
@@ -324,11 +330,18 @@ private fun List<Song>.sortedByTitle(): List<Song> =
  * sort after tagged ones rather than interleaving at the head.
  */
 fun List<Song>.sortedForAlbum(): List<Song> {
-    if (none { it.trackNumber != null }) return this
+    if (none { it.trackNumber != null || it.discNumber != null || it.fileTrackNumber() != null }) return this
     return sortedWith(
-        compareBy<Song> { it.trackNumber ?: Int.MAX_VALUE }
+        compareBy<Song> { it.discNumber ?: 1 }
+            .thenBy { it.trackNumber ?: it.fileTrackNumber() ?: Int.MAX_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
     )
+}
+
+/** The leading number of a file named like `03 - Title.flac` or `2-04 Title.mp3` (the track, not the disc), for rows whose tags say nothing. */
+internal fun Song.fileTrackNumber(): Int? {
+    val name = localPath?.replace('\\', '/')?.substringAfterLast('/') ?: return null
+    return Regex("""^(?:\d{1,2}\s*[-.]\s*)?(\d{1,3})(?=\s*[-._ ]|$)""").find(name)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..999 }
 }
 
 /**

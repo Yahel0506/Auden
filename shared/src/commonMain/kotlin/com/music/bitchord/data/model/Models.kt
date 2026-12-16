@@ -117,6 +117,8 @@ data class Song(
      * rather than their position in that list.
      */
     val trackNumber: Int? = null,
+    /** Disc of a multi-disc release, from the file's own tags; null when they don't say or the release has one. */
+    val discNumber: Int? = null,
     /**
      * What a non-YouTube source says it can serve this recording at, as one of
      * `LOSSLESS`, `HIGH` or `LOW` — null for every row that didn't come from

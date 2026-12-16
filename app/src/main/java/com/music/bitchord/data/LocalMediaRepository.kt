@@ -317,6 +317,7 @@ object LocalMediaRepository {
             } else {
                 null
             }
+            val disc = if (track >= 0 && !cursor.isNull(track)) discNumberFromMediaStore(cursor.getInt(track)) else null
             return Song(
                 videoId = videoIdByUri[contentUri] ?: contentUri,
                 title = songTitle,
@@ -329,6 +330,7 @@ object LocalMediaRepository {
                 localDateAddedSeconds = cursor.getLong(dateAdded),
                 localDateModifiedSeconds = cursor.getLong(dateModified),
                 trackNumber = trackNumber,
+                discNumber = disc,
                 localGenre = if (genre >= 0) cursor.getString(genre).cleanTag() else null,
             )
         }
@@ -576,6 +578,10 @@ object LocalMediaRepository {
      * 1003 is disc 1 track 3 rather than track 1003. Unpacks it; null when the
      * scanner wrote nothing usable.
      */
+    /** The disc half of the same packed int: 2003 is disc 2; null for a plain track number, which says nothing of discs. */
+    internal fun discNumberFromMediaStore(raw: Int?): Int? =
+        if (raw == null || raw < 1000) null else (raw / 1000).takeIf { it in 1..99 }
+
     internal fun trackNumberFromMediaStore(raw: Int?): Int? {
         if (raw == null || raw <= 0) return null
         val track = if (raw >= 1000) raw % 1000 else raw
