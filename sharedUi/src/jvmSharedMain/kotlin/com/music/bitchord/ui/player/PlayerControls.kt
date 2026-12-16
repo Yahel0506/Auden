@@ -1495,14 +1495,17 @@ internal fun MarqueeText(
  * fade's width of a pass of [travelPx] and back out over the last, by when the
  * copy chasing it has arrived where it started. [offset] is read as it draws.
  */
+/** The title's fade at the player: narrower than a list's, so a long line runs on until it is close to the buttons. */
+private val PLAYER_LINE_FADE = 20.dp
+
 private fun Modifier.marqueeFade(overflows: Boolean, travelPx: Int, offset: () -> Float): Modifier =
     if (!overflows) {
         this
     } else {
         composed {
-            val fadePx = with(LocalDensity.current) { LINE_FADE.toPx() }
+            val fadePx = with(LocalDensity.current) { PLAYER_LINE_FADE.toPx() }
             fadingEdges(
-                LINE_FADE,
+                PLAYER_LINE_FADE,
                 start = {
                     val moved = -offset()
                     minOf(moved, travelPx - moved) / fadePx
