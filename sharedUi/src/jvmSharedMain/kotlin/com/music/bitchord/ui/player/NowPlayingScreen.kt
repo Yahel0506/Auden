@@ -4220,6 +4220,8 @@ fun NowPlayingScreen(
                                         // there was what made the collapse stutter.
                                         .graphicsLayer {
                                             alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.floatValue else 0f
+                                            // Pushed in from the left, towards the right.
+                                            translationX = if (lyricsPanelVisible) -(1f - panelSwap.floatValue) * 36.dp.toPx() else 0f
                                         },
                                 ) { particleProgress ->
                                     LyricsPanel(
@@ -4342,6 +4344,8 @@ fun NowPlayingScreen(
                                         } else {
                                             panelFade.value * panelSwap.floatValue
                                         }
+                                        // Pushed in from the right, towards the left.
+                                        translationX = if (queuePanelVisible && !queueDragging) (1f - panelSwap.floatValue) * 36.dp.toPx() else 0f
                                         translationY = if (queuePanelVisible) {
                                             (1f - queueSlide.floatValue) * 26.dp.toPx()
                                         } else {
