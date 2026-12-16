@@ -754,7 +754,7 @@ internal fun CircleGlyph(
     val haptics = rememberHaptics()
     Box(
         modifier = modifier
-            .size(42.dp)
+            .size(46.dp)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
