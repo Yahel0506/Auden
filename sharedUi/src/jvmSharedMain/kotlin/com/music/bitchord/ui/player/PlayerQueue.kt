@@ -149,6 +149,7 @@ internal class QueueScrollProbe {
 }
 
 private const val QUEUE_GAP_KEY = "current-song-gap"
+private const val AUTOPLAY_SKELETON_ROWS = 10
 private val QUEUE_PILLS_GAP_ABOVE = 10.dp
 private val QUEUE_PILLS_HEIGHT = 38.dp
 private val QUEUE_PILLS_PINNED_TOP = 6.dp
@@ -333,6 +334,9 @@ internal fun InlineQueue(
     // The kinds of songs AutoPlay can be asked for, over the song that seeds it.
     val autoplayChips by AutoplayMood.chips.collectAsState()
     val autoplayChosen by AutoplayMood.selected.collectAsState()
+    val autoplayLoading by AutoplayMood.loading.collectAsState()
+    // The room of the songs still to come, held by placeholders while AutoPlay is fetching them.
+    val autoplaySkeleton = autoplayEnabled && autoplayLoading && tracks.autoplay.isEmpty()
     val controlsOnScroll = rememberPlayerControlsOnScroll(
         enabled = collapsePlayerOnScroll,
         onReveal = onRevealPlayer,
@@ -456,6 +460,7 @@ internal fun InlineQueue(
             if (tracks.context.isNotEmpty()) live += "header-context"
             if (autoplayEnabled || tracks.autoplay.isNotEmpty()) live += "autoplay-heading"
             if (autoplayEnabled && autoplayChips.isNotEmpty()) live += "autoplay-chips"
+            if (autoplaySkeleton) repeat(AUTOPLAY_SKELETON_ROWS) { live += "autoplay-skeleton:$it" }
             val after = info.visibleItemsInfo.filter { it.key == QUEUE_GAP_KEY || (it.index > gapAt && it.key in live) }.sumOf { it.size }
             with(density) { (viewport - after).coerceAtLeast(0).toDp() }
         }
@@ -659,6 +664,9 @@ internal fun InlineQueue(
                             onToggle = AutoplayMood::toggle,
                             modifier = queueMotion(),
                         )
+                    }
+                    if (autoplaySkeleton) items(AUTOPLAY_SKELETON_ROWS, key = { "autoplay-skeleton:$it" }) { index ->
+                        com.music.bitchord.ui.components.CompactSongRowSkeleton(index)
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe)

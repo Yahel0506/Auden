@@ -24,6 +24,15 @@ object AutoplayMood {
     /** The chosen chip's id, or null for the plain radio. */
     val selected: StateFlow<String?> = _selected
 
+    private val _loading = MutableStateFlow(false)
+
+    /** True while AutoPlay's songs are being fetched: the queue holds their room with placeholders. */
+    val loading: StateFlow<Boolean> = _loading
+
+    fun setLoading(on: Boolean) {
+        _loading.value = on
+    }
+
     /** Songs for the chip [chipId], around the song [seed], leaving out [exclude]. */
     var provider: (suspend (chipId: String, seed: Song, exclude: List<Song>, limit: Int) -> List<Song>)? = null
 
@@ -36,6 +45,8 @@ object AutoplayMood {
 
     /** Chooses [id]; choosing the chosen one again puts it back to the plain radio. */
     fun toggle(id: String) {
+        // The queue is emptied of the old kind at once: its room is held from this very frame.
+        _loading.value = true
         _selected.value = if (_selected.value == id) null else id
     }
 }

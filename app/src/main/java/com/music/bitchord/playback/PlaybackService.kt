@@ -3942,7 +3942,12 @@ class PlaybackService : MediaLibraryService() {
                     val at = activePlayer.currentMediaItemIndex - seedBack
                     if (at >= 0) activePlayer.getMediaItemAt(at).toSong() else current
                 }
-                val result = loadAutoplayTracks(existing, seedSong, remaining, queued = queueSongs)
+                AutoplayMood.setLoading(true)
+                val result = try {
+                    loadAutoplayTracks(existing, seedSong, remaining, queued = queueSongs)
+                } finally {
+                    AutoplayMood.setLoading(false)
+                }
                 val resolved = result.getOrElse {
                     TrackLog.w(
                         "BitChord",
@@ -8168,6 +8173,7 @@ class PlaybackService : MediaLibraryService() {
                 repeatAllStash = emptyList()
                 repeatAllStashSeed = null
                 if (live.currentMediaItem != null) loadAutoplayForCurrentTrack()
+                if (autoplayLoadJob == null) AutoplayMood.setLoading(false)
             }
         }
         scope.launch {
