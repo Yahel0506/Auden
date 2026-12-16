@@ -668,11 +668,11 @@ private fun QueueModePill(
     // Inverted when on: a light glyph on a dark pill at rest, a dark glyph on a light one when lit. Both fills stay
     // translucent, so the player's backdrop shows through either.
     val fill by animateColorAsState(
-        if (lit) Color.White.copy(alpha = 0.76f) else Color.Black.copy(alpha = 0.30f),
+        if (lit) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.14f),
         label = "queueModeFill",
     )
     val ink by animateColorAsState(
-        if (lit) Color.Black.copy(alpha = 0.9f) else Color.White,
+        if (lit) Color.Black.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.9f),
         label = "queueModeInk",
     )
     Box(
