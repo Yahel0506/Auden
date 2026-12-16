@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.collection.LruCache
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -89,18 +90,20 @@ object CarArtwork {
      * [url]'s cover as the car's square JPEG, [px] across, or null when it can't be fetched.
      * Through Coil, so the phone's cached covers and its YouTube/WebDAV handling are reused.
      */
-    suspend fun coverBytes(context: android.content.Context, url: String, px: Int = sizePx): ByteArray? {
+    suspend fun coverBytes(context: android.content.Context, url: String, px: Int = sizePx): ByteArray? =
+        encodedBytes(url, px) { encodeCover(context, url, px) }
+
+    internal suspend fun encodedBytes(url: String, px: Int, encode: suspend () -> ByteArray?): ByteArray? {
         val key = "$px|$url"
         encoded[key]?.let { return it }
-        return encodeCover(context, url, px)?.also { encoded.put(key, it) }
+        return loadOnce(key) {
+            // Another caller may have finished between the first lookup and taking ownership.
+            encoded[key] ?: encode()?.also { encoded.put(key, it) }
+        }
     }
 
-    /**
-     * Covers already encoded, by size and URL. Coil keeps the decoded image, but every browse
-     * (inline covers) and every provider request re-encoded it as a JPEG.
-     * shortcut: a cover is assumed not to change behind its URL; bounded, so a stale one ages out.
-     */
-    private val encoded = object : android.util.LruCache<String, ByteArray>(ENCODED_CACHE_BYTES) {
+    // Coil caches decoded images. Keep a bounded cache of the encoded covers as well.
+    private val encoded = object : LruCache<String, ByteArray>(ENCODED_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ByteArray) = value.size
     }
 
@@ -206,7 +209,7 @@ class CarArtworkProvider : ContentProvider() {
         val (read, write) = ParcelFileDescriptor.createReliablePipe()
         loads.launch {
             try {
-                val bytes = withTimeoutOrNull(5_000) { CarArtwork.loadOnce(key) { CarArtwork.coverBytes(context, url) } }
+                val bytes = withTimeoutOrNull(5_000) { CarArtwork.coverBytes(context, url) }
                 if (bytes == null) write.closeWithError("no cover for $key")
                 else ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(bytes) }
             } catch (e: Exception) {

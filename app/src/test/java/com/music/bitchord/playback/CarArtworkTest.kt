@@ -4,11 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -93,19 +92,21 @@ class CarArtworkTest {
         val loads = AtomicInteger()
         val gate = CompletableDeferred<Unit>()
         val requests = List(15) {
-            async(Dispatchers.Default) {
-                CarArtwork.loadOnce("same-key") {
+            async(start = CoroutineStart.UNDISPATCHED) {
+                CarArtwork.encodedBytes("https://example.test/same-cover", 320) {
                     loads.incrementAndGet()
                     gate.await()
                     byteArrayOf(1, 2, 3)
                 }
             }
         }
-        delay(200)
         gate.complete(Unit)
         val served = requests.awaitAll()
         assertEquals(1, loads.get())
         assertTrue(served.all { it.contentEquals(byteArrayOf(1, 2, 3)) })
+        val url = "https://example.test/same-cover"
+        assertEquals(1, CarArtwork.encodedBytes(url, 320) { error("already encoded") }!!.first().toInt())
+        assertEquals(9, CarArtwork.encodedBytes(url, 640) { byteArrayOf(9) }!!.single().toInt())
     }
 
     @Test
