@@ -334,7 +334,7 @@ internal fun LazyListScope.localFolderItems(
         } else {
             itemsIndexed(songs, key = { index, song -> "song-${song.videoId}-$index" }) { index, song ->
                 // The first row has its line above it too, like every other.
-                if (index == 0) FolderDivider(palette)
+                if (index == 0) FolderDivider(palette, first = true)
                 SongRow(
                     song = song,
                     isCurrent = isCurrentRow(song),
@@ -475,9 +475,10 @@ private fun <T> LazyListScope.gridRows(
 }
 
 @Composable
-private fun FolderDivider(palette: ArtworkPalette) {
+private fun FolderDivider(palette: ArtworkPalette, first: Boolean = false) {
+    // Every line stops short of the screen's edge; the one above the first row starts at the page margin, over its cover.
     HorizontalDivider(
-        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+        modifier = Modifier.padding(start = if (first) PAGE_GUTTER else ROW_DIVIDER_INSET, end = PAGE_GUTTER),
         thickness = 0.5.dp,
         color = palette.divider,
     )

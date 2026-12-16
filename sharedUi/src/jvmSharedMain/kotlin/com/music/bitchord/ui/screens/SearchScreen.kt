@@ -393,7 +393,7 @@ fun SearchScreen(
                             }
                             if (index < section.rows.lastIndex) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                                    modifier = Modifier.padding(start = ROW_DIVIDER_INSET, end = PAGE_GUTTER),
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outline,
                                 )
@@ -497,7 +497,7 @@ private fun LazyListScope.librarySearchResults(
                 )
                 if (index < tracks.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET, end = PAGE_GUTTER),
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outline,
                     )

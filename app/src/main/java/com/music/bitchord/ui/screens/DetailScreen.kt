@@ -880,9 +880,7 @@ fun DetailScreen(
                         // sitting lower than the rest.
                         if (position == 0) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(
-                                    start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,
-                                ),
+                                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER),
                                 thickness = 0.5.dp,
                                 color = palette.divider,
                             )
@@ -913,6 +911,7 @@ fun DetailScreen(
                             HorizontalDivider(
                                 modifier = Modifier.padding(
                                     start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,
+                                    end = PAGE_GUTTER,
                                 ),
                                 thickness = 0.5.dp,
                                 color = palette.divider,
@@ -945,7 +944,7 @@ fun DetailScreen(
                     )
                     if (index < suggested.lastIndex) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET, end = PAGE_GUTTER),
                             thickness = 0.5.dp,
                             color = palette.divider,
                         )
