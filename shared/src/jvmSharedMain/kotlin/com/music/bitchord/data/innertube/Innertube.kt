@@ -88,6 +88,7 @@ object Innertube {
     private const val MUSIC_BASE = "https://music.youtube.com/youtubei/v1"
     private const val MUSIC_ORIGIN = "https://music.youtube.com"
     private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
+    private const val SCOPE_RETRY_AFTER_NANOS = 60_000_000_000L
 
     /**
      * Fallback WEB_REMIX version, used until [SessionScope] reads the live one
@@ -393,12 +394,20 @@ object Innertube {
      */
     suspend fun ensureSessionScope() {
         val session = cookie ?: return
-        if (scope != null) return
+        if (scope != null || inScopeBackoff(session)) return
         scopeLock.withLock {
-            if (scope != null || cookie != session) return
-            runCatching { fetchSessionScope(session) }
-                .onFailure { Log.w(TAG, "could not read the session scope: ${it.message}") }
+            if (scope != null || cookie != session || inScopeBackoff(session)) return
+            var cancelled = false
+            val fetched = runCatching { fetchSessionScope(session) }
+                .onFailure {
+                    cancelled = it is kotlinx.coroutines.CancellationException
+                    Log.w(TAG, "could not read the session scope: ${it.message}")
+                }
                 .getOrNull()
+            // One failed shell fetch (a timeout, a signed-out page) is not worth repeating on every request that
+            // follows it: each would hold the lock and wait out its own timeout. Ask again after a pause.
+            if (!cancelled) scopeFailure = if (fetched == null) session to System.nanoTime() else null
+            fetched
                 ?.let { fresh ->
                     // A login/profile switch can happen while the shell is in
                     // flight. Never install the old cookie's answer under the
@@ -425,9 +434,18 @@ object Innertube {
         }
     }
 
+    /** The session whose shell could not be read, and when; see [ensureSessionScope]. */
+    @Volatile private var scopeFailure: Pair<String, Long>? = null
+
+    private fun inScopeBackoff(session: String): Boolean {
+        val (failedSession, at) = scopeFailure ?: return false
+        return failedSession == session && System.nanoTime() - at < SCOPE_RETRY_AFTER_NANOS
+    }
+
     /** Re-read request context once after an authenticated rejection. */
     suspend fun refreshSessionScope() {
         if (cookie == null) return
+        scopeFailure = null
         scopeLock.withLock { scope = null }
         ensureSessionScope()
     }
