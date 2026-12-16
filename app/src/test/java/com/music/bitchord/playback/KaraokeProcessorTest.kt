@@ -146,6 +146,21 @@ class KaraokeProcessorTest {
     }
 
     @Test
+    fun `the last sample the cut holds is still output when turning off`() {
+        val karaoke = KaraokeProcessor().apply { configure(rate, 2); enabled = true }
+        karaoke.feed(20)
+        karaoke.enabled = false
+        val frames = fadeFrames
+        val out = karaoke.feed(1, frames = frames, firstFrame = 20_000)
+        val last = frames - 1
+        val weight = 1f / frames
+        val dry = sin(((20_000 + last) * 2).toDouble() * 0.01).toFloat()
+        val held = sin(((20_000 + last - StemCut.LATENCY) * 2).toDouble() * 0.01).toFloat()
+        assertEquals(dry * (1f - weight) + held * weight, out[last * 2], 1e-4f)
+        assertTrue(kotlin.math.abs(out[last * 2] - dry) > 1e-6f)
+    }
+
+    @Test
     fun `a slider jump is smoothed instead of stepping`() {
         val karaoke = KaraokeProcessor().apply {
             configure(rate, 2)

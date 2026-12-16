@@ -124,7 +124,6 @@ class KaraokeProcessor {
         val step = 1f / fadeFrames(sampleRate)
         val latency = StemCut.LATENCY
         for (j in 0 until frames) {
-            mix = if (mix < target) minOf(target, mix + step) else maxOf(target, mix - step)
             val warming = fed + j < latency
             for (c in 0..1) {
                 val k = j * 2 + c
@@ -132,6 +131,8 @@ class KaraokeProcessor {
                 val wet = if (warming) (if (k < latency * 2) tail[k] else scratch[k - latency * 2]) else block.samples[k]
                 block.samples[k] = scratch[k] * (1f - mix) + wet * mix
             }
+            // After the sample is mixed, so the last one the cut holds still has a weight when turning off.
+            mix = if (mix < target) minOf(target, mix + step) else maxOf(target, mix - step)
         }
         fed += frames
         remember(frames)
