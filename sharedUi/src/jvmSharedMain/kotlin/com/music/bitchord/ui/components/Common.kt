@@ -1323,6 +1323,9 @@ fun PillTextField(
  */
 class PinnedTitleHost {
     var content by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+
+    /** Whoever set [content] last: a page going away only takes its own title with it, not the one that replaced it. */
+    var owner: Any? = null
 }
 
 /** The phone app's one host, read where the titles are drawn and provided to the pages that hand theirs over. */
@@ -1342,8 +1345,17 @@ fun PinnedTabTitle(top: androidx.compose.ui.unit.Dp, content: @Composable () -> 
         body()
         return
     }
-    androidx.compose.runtime.SideEffect { host.content = body }
+    val token = androidx.compose.runtime.remember { Any() }
+    androidx.compose.runtime.SideEffect {
+        host.owner = token
+        host.content = body
+    }
     androidx.compose.runtime.DisposableEffect(host) {
-        onDispose { host.content = null }
+        onDispose {
+            if (host.owner === token) {
+                host.owner = null
+                host.content = null
+            }
+        }
     }
 }
