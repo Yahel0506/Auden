@@ -86,20 +86,8 @@ object AutomixEngine {
     private const val TAG = "AutomixEngine"
     private const val MANIFEST_ASSET = "automix-engine.json"
 
-    /** Karaoke's SCNet model is released separately and fetched only on explicit enable. */
-    val KARAOKE_MODEL = Item(
-        "stems_scnet_q8.onnx",
-        26_844_182,
-        "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
-    )
-    private const val KARAOKE_MODEL_URL =
-        "https://github.com/kushagrasinghx/BitChord/releases/download/v1.10.1/model_stems_scnet_q8.onnx"
-
     private val _state = MutableStateFlow<State>(State.Missing)
     val state: StateFlow<State> = _state.asStateFlow()
-
-    private val _karaokeState = MutableStateFlow<State>(State.Missing)
-    val karaokeState: StateFlow<State> = _karaokeState.asStateFlow()
 
     /**
      * Whether the dialog that offers the download is wanted on screen. Raised by [requestOn], lowered by the dialog's
@@ -114,7 +102,6 @@ object AutomixEngine {
     private val lock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
-    private var karaokeJob: Job? = null
     private val downloadMutex = Mutex()
 
     @Volatile private var filesDir: File? = null
@@ -135,9 +122,8 @@ object AutomixEngine {
         }.onFailure { Log.w(TAG, "No Automix engine manifest", it) }.getOrNull()
         manifest = read
         abi = read?.let { m -> Build.SUPPORTED_ABIS.firstOrNull { it in m.natives } }
-        _supportedState.value = supported
+        removeKaraokeLeftovers(context)
         refresh()
-        refreshKaraoke()
         if (_state.value == State.Ready) scope.launch { filesDir?.let(::sweep) }
         // An update from a version that carried the engine: its models are still here but its libraries are not, so
         // Automix would be on and silent. It is turned off until the engine is fetched.
@@ -187,82 +173,6 @@ object AutomixEngine {
         }
     }
 
-    /** Fetches only Karaoke's model and any shared runtime files it needs. */
-    fun downloadKaraoke() {
-        synchronized(lock) {
-            if (filesDir == null) return
-            if (manifest == null || abi == null) {
-                _karaokeState.value = State.Failed("This phone's processor is not supported")
-                return
-            }
-            if (karaokeJob?.isActive == true) return
-            val dir = filesDir ?: return
-            karaokeJob = scope.launch {
-                downloadMutex.withLock {
-                    if (karaokeModelPath() != null && natives().all(::libPresent)) {
-                        runCatching { ensureOnnxLoaded() }
-                            .onSuccess { _karaokeState.value = State.Ready }
-                            .onFailure {
-                                Log.w(TAG, "Karaoke ONNX runtime failed to load", it)
-                                _karaokeState.value = State.Failed(it.message ?: it.javaClass.simpleName)
-                            }
-                    } else {
-                        fetchKaraoke(dir)
-                    }
-                }
-            }
-        }
-    }
-
-    /** Whether this phone's processor has an engine at all; Karaoke and Automix both need it. */
-    val supported: Boolean get() = manifest != null && abi != null
-
-    /** [supported] as a flow, set once [install] has read the manifest. */
-    private val _supportedState = MutableStateFlow(false)
-    val supportedState: StateFlow<Boolean> = _supportedState.asStateFlow()
-
-    /** What Karaoke still has to fetch, in bytes: its model, and the runtime when Automix has not brought it. */
-    fun karaokeBytesToFetch(): Long {
-        val native = abi?.let { manifest?.natives?.get(it) }
-        var bytes = if (karaokeModelPath() == null) KARAOKE_MODEL.bytes else 0L
-        if (native != null && !native.libs.all(::libPresent)) bytes += native.archive.bytes
-        return bytes
-    }
-
-    /** Removes only Karaoke's model, for a phone found too slow to use it; the shared runtime stays. */
-    fun deleteKaraoke() {
-        synchronized(lock) {
-            if (karaokeJob?.isActive == true) return
-            val dir = filesDir ?: return
-            store(dir).resolve(KARAOKE_MODEL.sha256.take(16)).deleteRecursively()
-            _karaokeState.value = State.Missing
-        }
-    }
-
-    /** Settles Karaoke's state from the disk, unless its download is under way. */
-    private fun refreshKaraoke() {
-        synchronized(lock) {
-            if (karaokeJob?.isActive == true) return
-            _karaokeState.value = if (supported && karaokeBytesToFetch() == 0L) State.Ready else State.Missing
-        }
-    }
-
-    /** Where Karaoke's verified model lives, or null until downloaded. */
-    fun karaokeModelPath(): String? {
-        val dir = filesDir ?: return null
-        val target = fileOf(dir, KARAOKE_MODEL.sha256, KARAOKE_MODEL.name)
-        return target.takeIf { it.isFile && it.length() == KARAOKE_MODEL.bytes }?.absolutePath
-    }
-
-    /** Stops Karaoke's download under way, keeping what it has fetched so a new one resumes. */
-    fun cancelKaraoke() {
-        synchronized(lock) {
-            karaokeJob?.cancel()
-            karaokeJob = null
-        }
-        refreshKaraoke()
-    }
-
     /** Stops a download under way, keeping what it has fetched so a new one resumes. */
     fun cancel() {
         synchronized(lock) {
@@ -276,15 +186,32 @@ object AutomixEngine {
     /** Removes the engine from the phone, to free the space. Refused while a download runs. */
     fun delete(): Boolean {
         synchronized(lock) {
-            if (job?.isActive == true || karaokeJob?.isActive == true) return false
+            if (job?.isActive == true) return false
             val dir = filesDir ?: return true
             File(dir, "automix").deleteRecursively()
             manifest?.models?.forEach { File(dir, it.name).delete() }
-            _karaokeState.value = State.Missing
         }
         AppSettings.setSmartFadeEnabled(false, force = true)
         refresh()
         return true
+    }
+
+    /**
+     * Karaoke used to download its stem model (`stems_scnet_q8.onnx`, about 26 MB, kept in the store under the first 16
+     * of its SHA-256) and to remember a speed verdict and a vocal level. The feature is gone, so a phone that already
+     * fetched it gets the space back and the leftover settings are dropped. Cheap and idempotent: it finds nothing on
+     * every start after the first.
+     */
+    private fun removeKaraokeLeftovers(context: Context) {
+        scope.launch {
+            runCatching {
+                filesDir?.let { store(it).resolve("2b7ea1b451dc18a4").deleteRecursively() }
+                context.applicationContext.deleteSharedPreferences("karaoke_device")
+                context.applicationContext.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
+                    .takeIf { it.contains("karaoke_vocal_level") }
+                    ?.edit()?.remove("karaoke_vocal_level")?.apply()
+            }.onFailure { Log.w(TAG, "Could not remove Karaoke's leftovers", it) }
+        }
     }
 
     // ---- Disk ------------------------------------------------------------------------------------------------------
@@ -334,7 +261,6 @@ object AutomixEngine {
         val m = manifest ?: return
         val keep = HashSet<String>()
         m.models.forEach { keep += it.sha256.take(16) }
-        keep += KARAOKE_MODEL.sha256.take(16)
         natives().forEach { keep += it.sha256.take(16) }
         store(dir).listFiles()?.forEach { if (it.name !in keep) it.deleteRecursively() }
         File(dir, "automix").listFiles()?.forEach { if (it.name.startsWith("v") && it.isDirectory) it.deleteRecursively() }
@@ -399,49 +325,8 @@ object AutomixEngine {
         }
     }
 
-    private suspend fun fetchKaraoke(dir: File) {
-        val native = abi?.let { manifest?.natives?.get(it) }
-            ?: run {
-                _karaokeState.value = State.Failed("This phone's processor is not supported")
-                return
-            }
-        val needsArchive = !native.libs.all(::libPresent)
-        val total = KARAOKE_MODEL.bytes + if (needsArchive) native.archive.bytes else 0L
-        var before = 0L
-        _karaokeState.value = State.Downloading(0, total)
-        try {
-            val directory = File(dir, "automix").apply { mkdirs() }
-            if (needsArchive) {
-                val archive = File(directory, native.archive.name)
-                fetch(native.archive, archive) { read ->
-                    _karaokeState.value = State.Downloading(before + read, total)
-                }
-                before += native.archive.bytes
-                unpack(dir, archive, native)
-            }
-            if (karaokeModelPath() == null) {
-                val target = fileOf(dir, KARAOKE_MODEL.sha256, KARAOKE_MODEL.name)
-                    .also { it.parentFile?.mkdirs() }
-                fetch(KARAOKE_MODEL, target, KARAOKE_MODEL_URL) { read ->
-                    _karaokeState.value = State.Downloading(before + read, total)
-                }
-            }
-            sweep(dir)
-            ensureOnnxLoaded()
-            _karaokeState.value = State.Ready
-            Log.i(TAG, "Karaoke model and shared runtime ready")
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // A download cancelled mid-read surfaces as an IOException: that is the listener's choice, not a failure.
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Karaoke model download failed", e)
-            _karaokeState.value = State.Failed(e.message ?: e.javaClass.simpleName)
-        }
-    }
-
     /** Resumes from `.part` if there is one, and keeps the file only if it is the size and hash the manifest pins. */
-    private suspend fun fetch(item: Item, target: File, url: String = urlOf(item), progress: (Long) -> Unit) {
+    private suspend fun fetch(item: Item, target: File, progress: (Long) -> Unit) {
         val part = File(target.parentFile, item.name + ".part")
         val digest = MessageDigest.getInstance("SHA-256")
         var have = 0L
@@ -453,11 +338,11 @@ object AutomixEngine {
             part.delete()
         }
         if (have < item.bytes) {
-            val builder = Request.Builder().url(url)
+            val builder = Request.Builder().url(urlOf(item))
             if (have > 0) builder.header("Range", "bytes=$have-")
             val call = Http.client.newCall(builder.build())
             // A blocking read does not see the job cancelled: the call is cancelled with it, which ends the read at
-            // once and so lets go of downloadMutex for Automix's own download.
+            // once and so lets go of downloadMutex.
             cancellingWith(call::cancel) {
                     call.execute().use { response ->
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${item.name}")

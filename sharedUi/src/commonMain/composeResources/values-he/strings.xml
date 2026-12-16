@@ -342,11 +342,4 @@
     <string name="add_to_queue">הוסף לתור</string>
     <string name="mixes_yours">המיקסים שלך</string>
     <string name="mixes_none">עדיין אין מיקסים. המשיכו להאזין ו-YouTube Music ייצור עבורכם מיקסים.</string>
-    <string name="karaoke_start">שרים יחד: הנמכת השירה</string>
-    <string name="karaoke_stop">הפסקת השירה יחד</string>
-    <string name="karaoke_vocal_level">עוצמת השירה</string>
-    <string name="karaoke_preparing">מכינים את השירה</string>
-    <string name="karaoke_downloading">מוריד קריוקי %1$s</string>
-    <string name="karaoke_failed_retry">הקריוקי נכשל. הקש כדי לנסות שוב</string>
-    <string name="karaoke_too_slow">הטלפון הזה איטי מדי לקריוקי</string>
 </resources>

@@ -2723,6 +2723,4 @@
     <string name="source_proxy_summary_custom">%1$s - %2$s:%3$s</string>
     <string name="source_proxy_edit">Proxy settings</string>
     <string name="source_proxy_test">Test this source\'s proxy</string>
-    <string name="karaoke_download_title">Download Karaoke</string>
-    <string name="karaoke_download_body">Karaoke turns the singer down so you can sing along. Its model is a separate download that stays on your phone. Karaoke turns on when it finishes.</string>
 </resources>

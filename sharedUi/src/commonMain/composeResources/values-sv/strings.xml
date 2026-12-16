@@ -290,11 +290,4 @@
     <string name="queue_download">Ladda ner</string>
     <string name="queue_selection_remove">Ta bort</string>
     <string name="queue_add_all_to_playlist">Lägg till alla i spellista</string>
-    <string name="karaoke_start">Sjung med: sänk sången</string>
-    <string name="karaoke_stop">Sluta sjunga med</string>
-    <string name="karaoke_vocal_level">Sångnivå</string>
-    <string name="karaoke_preparing">Förbereder sången</string>
-    <string name="karaoke_downloading">Laddar ner karaoke %1$s</string>
-    <string name="karaoke_failed_retry">Karaoke misslyckades. Tryck för att försöka igen</string>
-    <string name="karaoke_too_slow">Den här telefonen är för långsam för Karaoke</string>
 </resources>

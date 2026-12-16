@@ -2827,6 +2827,4 @@
     <string name="source_proxy_summary_direct">Doğrudan bağlantı</string>
     <string name="source_proxy_summary_inherit">Uygulama proxy\'si kullanılıyor</string>
     <string name="source_proxy_test">Bu kaynağın proxy\'sini test et</string>
-    <string name="karaoke_download_title">Karaoke’yi indir</string>
-    <string name="karaoke_download_body">Karaoke, sana eşlik etmen için şarkıcının sesini kısar. Modeli ayrı bir indirmedir ve telefonunda kalır. Karaoke bittiğinde açılır.</string>
 </resources>

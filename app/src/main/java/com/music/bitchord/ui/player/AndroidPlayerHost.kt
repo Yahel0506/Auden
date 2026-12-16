@@ -118,24 +118,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val translationLanguage get() = AppSettings.translationLanguage
         override val versionAlignmentInProgress get() = AppSettings.versionAlignmentInProgress
 
-        override val karaokeEnabled get() = com.music.bitchord.playback.karaoke.KaraokeController.enabled
-        override val karaokeVocalLevel get() = com.music.bitchord.playback.karaoke.KaraokeController.vocalLevel
-        override val karaokeCanSing get() = com.music.bitchord.playback.karaoke.KaraokeController.canSing
-        override val karaokeStatus: StateFlow<KaraokeUiStatus> = com.music.bitchord.playback.karaoke.KaraokeController.status
-            .map { it.toUi() }
-            .stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Default), SharingStarted.Eagerly, KaraokeUiStatus.Unavailable)
-
-        /** Turning it on for the first time asks first (the model is a download); the alert enables it on Download. */
-        override fun setKaraokeEnabled(on: Boolean) {
-            val controller = com.music.bitchord.playback.karaoke.KaraokeController
-            if (!on) controller.disable()
-            else if (controller.status.value is com.music.bitchord.playback.karaoke.KaraokeStatus.NeedsDownload) {
-                com.music.bitchord.ui.components.KaraokeDownloadAlert.asking = true
-            } else controller.enable()
-        }
-        override fun setKaraokeVocalLevel(value: Float) = com.music.bitchord.playback.karaoke.KaraokeController.setVocalLevel(value)
-        override fun retryKaraoke() = com.music.bitchord.playback.karaoke.KaraokeController.retry()
-
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
         override fun setLyricsOffsetMs(value: Int) = dev.auden.library.lyrics.SongLyricsOffset.set(value)
         override fun setLyricsOffsetPerSong(enabled: Boolean) = dev.auden.library.lyrics.SongLyricsOffset.setPerSong(enabled)
@@ -491,14 +473,4 @@ internal fun toConnectUi(
         )
     }
     return ConnectUi(visible = true, devices = rows)
-}
-
-private fun com.music.bitchord.playback.karaoke.KaraokeStatus.toUi(): KaraokeUiStatus = when (this) {
-    is com.music.bitchord.playback.karaoke.KaraokeStatus.Unavailable ->
-        if (reason == com.music.bitchord.playback.karaoke.KaraokeStatus.Reason.TooSlow) KaraokeUiStatus.TooSlow else KaraokeUiStatus.Unavailable
-    is com.music.bitchord.playback.karaoke.KaraokeStatus.NeedsDownload -> KaraokeUiStatus.NeedsDownload(bytes)
-    is com.music.bitchord.playback.karaoke.KaraokeStatus.Downloading -> KaraokeUiStatus.Downloading(fraction)
-    com.music.bitchord.playback.karaoke.KaraokeStatus.Ready -> KaraokeUiStatus.Ready
-    com.music.bitchord.playback.karaoke.KaraokeStatus.Processing -> KaraokeUiStatus.Processing
-    is com.music.bitchord.playback.karaoke.KaraokeStatus.Failed -> KaraokeUiStatus.Failed(reason)
 }

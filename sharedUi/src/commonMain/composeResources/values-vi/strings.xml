@@ -350,11 +350,4 @@
     <string name="queue_add_all_to_playlist">Thêm tất cả vào danh sách phát</string>
     <string name="mixes_yours">Mix của bạn</string>
     <string name="mixes_none">Chưa có mix nào. Hãy tiếp tục nghe và YouTube Music sẽ tạo mix cho bạn.</string>
-    <string name="karaoke_start">Hát theo: giảm giọng hát</string>
-    <string name="karaoke_stop">Dừng hát theo</string>
-    <string name="karaoke_vocal_level">Mức giọng hát</string>
-    <string name="karaoke_preparing">Đang chuẩn bị giọng hát</string>
-    <string name="karaoke_downloading">Đang tải Karaoke %1$s</string>
-    <string name="karaoke_failed_retry">Karaoke không thành công. Chạm để thử lại</string>
-    <string name="karaoke_too_slow">Điện thoại này quá chậm cho Karaoke</string>
 </resources>

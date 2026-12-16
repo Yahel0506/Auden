@@ -2944,6 +2944,4 @@
     <string name="source_proxy_summary_direct">Połączenie bezpośrednie</string>
     <string name="source_proxy_summary_inherit">Używane jest proxy aplikacji</string>
     <string name="source_proxy_test">Testuj proxy tego źródła</string>
-    <string name="karaoke_download_title">Pobierz karaoke</string>
-    <string name="karaoke_download_body">Karaoke ścisza głos wokalisty, abyś mógł śpiewać. Model to osobne pobranie, które zostaje na telefonie. Karaoke włączy się po zakończeniu.</string>
 </resources>

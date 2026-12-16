@@ -2870,6 +2870,4 @@
     <string name="source_proxy_summary_direct">सीधा कनेक्शन</string>
     <string name="source_proxy_summary_inherit">ऐप प्रॉक्सी का उपयोग हो रहा है</string>
     <string name="source_proxy_test">इस स्रोत की प्रॉक्सी जांचें</string>
-    <string name="karaoke_download_title">करोकी डाउनलोड करें</string>
-    <string name="karaoke_download_body">करोकी गायक की आवाज़ कम कर देता है ताकि आप साथ गा सकें। इसका मॉडल अलग से डाउनलोड होता है और आपके फ़ोन में रहता है। पूरा होने पर करोकी चालू हो जाएगा।</string>
 </resources>

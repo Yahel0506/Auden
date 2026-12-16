@@ -348,11 +348,4 @@
     <string name="queue_add_all_to_playlist">Añadir todas a la lista</string>
     <string name="mixes_yours">Tus mixes</string>
     <string name="mixes_none">Aún no hay mixes. Sigue escuchando y YouTube Music creará algunos para ti.</string>
-    <string name="karaoke_start">Cantar: baja las voces</string>
-    <string name="karaoke_stop">Dejar de cantar</string>
-    <string name="karaoke_vocal_level">Nivel de voz</string>
-    <string name="karaoke_preparing">Preparando las voces</string>
-    <string name="karaoke_downloading">Descargando Karaoke %1$s</string>
-    <string name="karaoke_failed_retry">Karaoke falló. Toca para reintentar</string>
-    <string name="karaoke_too_slow">Este teléfono fue demasiado lento para Karaoke. Toca el micrófono otra vez para reintentar</string>
 </resources>

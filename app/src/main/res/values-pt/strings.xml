@@ -2880,6 +2880,4 @@
     <string name="source_proxy_summary_direct">Conexão direta</string>
     <string name="source_proxy_summary_inherit">Usando o proxy do app</string>
     <string name="source_proxy_test">Testar o proxy desta fonte</string>
-    <string name="karaoke_download_title">Baixar o Karaokê</string>
-    <string name="karaoke_download_body">O Karaokê abaixa a voz do cantor para você cantar junto. O modelo é um download separado que fica no seu celular. O Karaokê é ativado quando terminar.</string>
 </resources>

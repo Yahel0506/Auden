@@ -2704,6 +2704,4 @@
     <string name="source_proxy_summary_direct">직접 연결</string>
     <string name="source_proxy_summary_inherit">앱 프록시 사용 중</string>
     <string name="source_proxy_test">이 소스의 프록시 테스트</string>
-    <string name="karaoke_download_title">노래방 다운로드</string>
-    <string name="karaoke_download_body">노래방은 가수의 목소리를 줄여 따라 부를 수 있게 합니다. 모델은 별도로 다운로드되어 휴대전화에 남습니다. 완료되면 노래방이 켜집니다.</string>
 </resources>

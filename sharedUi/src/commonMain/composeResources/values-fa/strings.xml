@@ -290,11 +290,4 @@
     <string name="queue_download">دانلود</string>
     <string name="queue_selection_remove">حذف</string>
     <string name="queue_add_all_to_playlist">افزودن همه به لیست پخش</string>
-    <string name="karaoke_start">هم‌خوانی: کم‌کردن صدای خواننده</string>
-    <string name="karaoke_stop">توقف هم‌خوانی</string>
-    <string name="karaoke_vocal_level">سطح صدای خواننده</string>
-    <string name="karaoke_preparing">آماده‌سازی صدای خواننده</string>
-    <string name="karaoke_downloading">در حال دانلود کارائوکه %1$s</string>
-    <string name="karaoke_failed_retry">کارائوکه ناموفق بود. برای تلاش دوباره ضربه بزنید</string>
-    <string name="karaoke_too_slow">این گوشی برای کارائوکه کند است</string>
 </resources>

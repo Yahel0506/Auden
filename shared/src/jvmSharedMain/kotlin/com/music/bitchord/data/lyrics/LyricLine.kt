@@ -121,10 +121,6 @@ data class LyricSyllable(
  */
 enum class LyricAlignment { Start, End }
 
-/** Whether any line in this set carries word timing for the Karaoke control. */
-val List<LyricLine>.canSing: Boolean
-    get() = any { it.isWordSynced || it.timingSource?.isWordSynced == true }
-
 /**
  * One synced line. [timeMs] is when it starts; a blank [text] is an
  * instrumental stretch — LRC files mark those with a bare timestamp.

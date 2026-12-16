@@ -2938,6 +2938,4 @@
     <string name="source_proxy_summary_direct">Прямое подключение</string>
     <string name="source_proxy_summary_inherit">Используется прокси приложения</string>
     <string name="source_proxy_test">Проверить прокси этого источника</string>
-    <string name="karaoke_download_title">Скачать караоке</string>
-    <string name="karaoke_download_body">Караоке приглушает голос исполнителя, чтобы вы могли петь сами. Модель загружается отдельно и остаётся на телефоне. Караоке включится после загрузки.</string>
 </resources>

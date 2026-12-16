@@ -2865,6 +2865,4 @@
     <string name="source_proxy_summary_direct">直接接続</string>
     <string name="source_proxy_summary_inherit">アプリのプロキシを使用中</string>
     <string name="source_proxy_test">このソースのプロキシをテスト</string>
-    <string name="karaoke_download_title">カラオケをダウンロード</string>
-    <string name="karaoke_download_body">カラオケは歌手の声を下げて、一緒に歌えるようにします。モデルは別途ダウンロードされ、本体に保存されます。完了するとカラオケがオンになります。</string>
 </resources>

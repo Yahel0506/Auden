@@ -2864,6 +2864,4 @@
     <string name="source_proxy_summary_direct">直接连接</string>
     <string name="source_proxy_summary_inherit">正在使用应用代理</string>
     <string name="source_proxy_test">测试此源的代理</string>
-    <string name="karaoke_download_title">下载卡拉OK</string>
-    <string name="karaoke_download_body">卡拉OK会调低歌手的声音，方便你跟唱。模型需要单独下载，并保存在手机上。下载完成后卡拉OK会自动开启。</string>
 </resources>

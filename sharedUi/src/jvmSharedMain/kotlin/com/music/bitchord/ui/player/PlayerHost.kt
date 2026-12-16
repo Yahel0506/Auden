@@ -343,18 +343,6 @@ interface PlayerSettingsSource {
     val translationLanguage: StateFlow<String>
     val versionAlignmentInProgress: StateFlow<Boolean>
 
-    /** Karaoke is on for the playing song. */
-    val karaokeEnabled: StateFlow<Boolean>
-    /** The original vocal's level under Karaoke, 0..1, kept across launches. */
-    val karaokeVocalLevel: StateFlow<Float>
-    /** The playing song has word-timed lyrics, the only kind Karaoke cuts. */
-    val karaokeCanSing: StateFlow<Boolean>
-    val karaokeStatus: StateFlow<KaraokeUiStatus>
-
-    fun setKaraokeEnabled(on: Boolean)
-    fun setKaraokeVocalLevel(value: Float)
-    /** Fetches Karaoke's files again after a failure. */
-    fun retryKaraoke()
     fun setLastPlayerScreen(value: LastPlayerScreen)
     fun setLyricsOffsetMs(value: Int)
     fun setLyricsOffsetPerSong(enabled: Boolean)
