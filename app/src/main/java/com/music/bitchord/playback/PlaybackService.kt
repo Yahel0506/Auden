@@ -355,7 +355,7 @@ class PlaybackService : MediaLibraryService() {
     private val searchResults = ConcurrentHashMap<String, List<Song>>()
     private val searchBrowseResults = ConcurrentHashMap<String, List<BrowseItem>>()
     private val searchRankedResults = ConcurrentHashMap<String, List<SearchResult>>()
-    private val songCache = ConcurrentHashMap<String, Song>()
+    private val songCache = AutoSongCache { com.music.bitchord.data.innertube.Innertube.accountCacheIdentity() }
 
     /**
      * [YtMusicRepository.home] cached briefly for Android Auto's browse tree.
@@ -390,7 +390,7 @@ class PlaybackService : MediaLibraryService() {
         if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return null
         if (!songs.isNullOrEmpty()) {
             cachedRecents = Triple(SystemClock.elapsedRealtime(), identity, songs)
-            songs.forEach { songCache[it.videoId] = it }
+            songCache.putAll(identity, songs)
         }
         songs
     }
@@ -419,7 +419,7 @@ class PlaybackService : MediaLibraryService() {
         if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return null
         if (!songs.isNullOrEmpty()) {
             cachedQuickPicks = Triple(SystemClock.elapsedRealtime(), identity, songs)
-            songs.forEach { songCache[it.videoId] = it }
+            songCache.putAll(identity, songs)
         }
         songs
     }
@@ -597,12 +597,13 @@ class PlaybackService : MediaLibraryService() {
         } catch (_: Exception) {
             null
         }
+        if (identity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) return emptyList()
         val songs = page?.songs.orEmpty()
         if (songs.isNotEmpty()) {
             cachedLikedPage = page
             cachedLiked = SystemClock.elapsedRealtime() to songs
             cachedLikedIdentity = identity
-            songs.forEach { songCache[it.videoId] = it }
+            songCache.putAll(identity, songs)
             LikeState.seedLiked(songs.mapTo(HashSet()) { it.videoId })
         }
         songs
@@ -10104,6 +10105,7 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future(Dispatchers.IO) {
+            val requestIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
             val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID || parentId == MEDIA_PARTY_ID || parseMoodMediaId(parentId) != null
             val items: List<MediaItem> = when (parentId) {
                 MEDIA_ROOT_ID -> listOf(
@@ -10155,7 +10157,7 @@ class PlaybackService : MediaLibraryService() {
                         } else {
                             cachedRecentsSongs()
                         }
-                        songs?.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(requestIdentity, songs.orEmpty())
                         if (songs == null) listOf(loadFailedItem(parentId)) else if (songs.isNotEmpty()) autoBrowseItems(songs, QueueSource(getString(R.string.auto_recents), PlaybackSourceType.BROWSE, parentId), withShuffle = true) else listOf(
                             createInfoItem(
                                 "msg:empty_recents",
@@ -10182,7 +10184,7 @@ class PlaybackService : MediaLibraryService() {
                                 .orEmpty()
                         }
                     }
-                    songs.forEach { songCache[it.videoId] = it }
+                    songCache.putAll(requestIdentity, songs)
                     if (songs.isNotEmpty()) autoBrowseItems(songs, QueueSource(getString(R.string.auto_quick_picks), PlaybackSourceType.BROWSE, parentId), withShuffle = true) else listOf(
                         loadFailedItem(parentId),
                     )
@@ -10202,7 +10204,7 @@ class PlaybackService : MediaLibraryService() {
                         } else {
                             cachedLikedSongs()
                         }
-                        songs.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(requestIdentity, songs)
                         if (songs.isNotEmpty()) {
                             likedMutex.withLock {
                                 val page = cachedLikedPage
@@ -10228,7 +10230,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 MEDIA_DOWNLOADS_ID -> {
                     val downloaded = Downloads.getDownloadedSongs(this@PlaybackService)
-                    downloaded.forEach { songCache[it.videoId] = it }
+                    songCache.putAll(requestIdentity, downloaded)
                     if (downloaded.isNotEmpty()) autoBrowseItems(downloaded, QueueSource(getString(R.string.downloads), PlaybackSourceType.BROWSE, parentId), accountIdentity = null, withShuffle = true) else listOf(
                         createInfoItem(
                             "msg:empty_downloads",
@@ -10263,7 +10265,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 MEDIA_LOCAL_MUSIC_ID -> {
                     val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
-                    local.forEach { songCache[it.videoId] = it }
+                    songCache.putAll(requestIdentity, local)
                     if (local.isNotEmpty()) autoBrowseItems(local, QueueSource(getString(R.string.local_music), PlaybackSourceType.BROWSE, parentId), accountIdentity = null, withShuffle = true) else listOf(
                         createInfoItem(
                             "msg:empty_local",
@@ -10301,7 +10303,7 @@ class PlaybackService : MediaLibraryService() {
                                 cachedBrowsePage(parentId, browseId, id) to null
                             }
                             if (songPage == null || songPage.songs.isEmpty()) listOf(loadFailedItem(parentId)) else {
-                                songPage.songs.forEach { songCache[it.videoId] = it }
+                                songCache.putAll(requestIdentity, songPage.songs)
                                 val source = QueueSource(
                                     artistName ?: songPage.header?.title ?: getString(R.string.playlists),
                                     PlaybackSourceType.BROWSE,
@@ -10327,10 +10329,11 @@ class PlaybackService : MediaLibraryService() {
                     playableStyleFor(parentId),
                 ),
             ).build()
-            LibraryResult.ofItemList(
-                ImmutableList.copyOf(paginate(items, page, pageSize).withInlineCovers().map { it.forCar() }),
-                returnParams,
-            )
+            val pageItems = paginate(items, page, pageSize).withInlineCovers().map { it.forCar() }
+            if (requestIdentity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) {
+                return@future LibraryResult.ofItemList(ImmutableList.of(), returnParams)
+            }
+            LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), returnParams)
         }
 
         override fun onGetItem(
@@ -10677,6 +10680,8 @@ class PlaybackService : MediaLibraryService() {
             val resolved = mutableListOf<MediaItem>()
             for (item in mediaItems) {
                 val id = item.mediaId
+                val accountIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
+                val cachedSong = songCache[id]
                 val searchQuery = item.requestMetadata.searchQuery
                 when {
                     // Adding one browsed track to an existing queue must resolve
@@ -10689,7 +10694,6 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     !searchQuery.isNullOrBlank() -> {
-                        val accountIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
                         val cached = searchResults[searchCacheKey(searchQuery, accountIdentity)]
                         val songs = if (!cached.isNullOrEmpty()) {
                             cached
@@ -10710,7 +10714,7 @@ class PlaybackService : MediaLibraryService() {
                             }
                         }.ifEmpty { offlineMatches(searchQuery) }
                         if (accountIdentity != com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()) continue
-                        songs.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, songs)
                         if (songs.isNotEmpty()) {
                             resolved.addAll(songs.map { it.toMediaItem() })
                         }
@@ -10719,13 +10723,13 @@ class PlaybackService : MediaLibraryService() {
                         val playlistId = id.removePrefix("playlist:")
                         val page = cachedBrowsePage("playlist:$playlistId", "VL$playlistId", playlistId)
                         val songs = page?.songs.orEmpty()
-                        songs.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, songs)
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
                     id.startsWith("browse:") -> {
                         val browseId = id.removePrefix("browse:")
                         val songs = cachedBrowsePage("browse:$browseId", browseId, browseId)?.songs.orEmpty()
-                        songs.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, songs)
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
                     id == MEDIA_ROOT_ID || id == MEDIA_RECENTS_ID -> {
@@ -10749,7 +10753,7 @@ class PlaybackService : MediaLibraryService() {
                     }
                     id == MEDIA_DOWNLOADS_ID -> {
                         val downloaded = Downloads.getDownloadedSongs(this@PlaybackService)
-                        downloaded.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, downloaded)
                         resolved.addAll(downloaded.map { it.toMediaItem() })
                     }
                     id == MEDIA_PLAYLISTS_ID -> {
@@ -10765,16 +10769,16 @@ class PlaybackService : MediaLibraryService() {
                         } catch (_: Exception) {
                             emptyList()
                         }
-                        songs.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, songs)
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
                     id == MEDIA_LOCAL_MUSIC_ID -> {
                         val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
-                        local.forEach { songCache[it.videoId] = it }
+                        songCache.putAll(accountIdentity, local)
                         resolved.addAll(local.map { it.toMediaItem() })
                     }
-                    songCache.containsKey(id) -> {
-                        resolved.add(songCache[id]!!.toMediaItem())
+                    cachedSong != null -> {
+                        resolved.add(cachedSong.toMediaItem())
                     }
                     item.localConfiguration != null -> {
                         resolved.add(item)
@@ -10794,13 +10798,7 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     else -> {
-                        val cached = songCache[id]
-                        if (cached != null) {
-                            resolved.add(cached.toMediaItem())
-                        } else {
-                            val song = item.toSong()
-                            resolved.add(song.toMediaItem())
-                        }
+                        resolved.add(item.toSong().toMediaItem())
                     }
                 }
             }
@@ -10970,7 +10968,7 @@ class PlaybackService : MediaLibraryService() {
         searchResults[cacheKey] = songs
         searchBrowseResults[cacheKey] = browses
         searchRankedResults[cacheKey] = results
-        songs.forEach { songCache[it.videoId] = it }
+        songCache.putAll(accountIdentity, songs)
     }
 
     private suspend fun searchItems(query: String, ranked: List<SearchResult>): List<MediaItem> =
@@ -10998,12 +10996,13 @@ class PlaybackService : MediaLibraryService() {
 
     private suspend fun offlineMatches(query: String): List<Song> {
         if (query.isBlank()) return emptyList()
+        val accountIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
         return (Downloads.getDownloadedSongs(this@PlaybackService) + LocalMediaRepository.getLocalMusic(this@PlaybackService))
             .distinctBy { it.videoId }
             .filter { song -> offlineQueryMatches(query, song.title, song.artist) }
             .sortedByDescending { song -> offlineMatchScore(query, song.title, song.artist) }
             .take(MAX_AUTO_PAGE_SIZE)
-            .also { songs -> songs.forEach { songCache[it.videoId] = it } }
+            .also { songs -> songCache.putAll(accountIdentity, songs) }
     }
 
     private fun browseItemToGridItem(item: BrowseItem): MediaItem = createGridPlaylistItem(
@@ -11088,7 +11087,6 @@ class PlaybackService : MediaLibraryService() {
                 artist = InnertubeParser.artistFromSubtitle(subtitle),
                 thumbnailUrl = thumbnailUrl,
             )
-            songCache[vid] = song
             return song.toMediaItem()
         }
         val bid = browseId
