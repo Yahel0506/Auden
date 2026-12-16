@@ -354,5 +354,5 @@
     <string name="karaoke_preparing">Preparando las voces</string>
     <string name="karaoke_downloading">Descargando Karaoke %1$s</string>
     <string name="karaoke_failed_retry">Karaoke falló. Toca para reintentar</string>
-    <string name="karaoke_too_slow">Este teléfono es demasiado lento para Karaoke</string>
+    <string name="karaoke_too_slow">Este teléfono fue demasiado lento para Karaoke. Toca el micrófono otra vez para reintentar</string>
 </resources>

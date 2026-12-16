@@ -162,7 +162,7 @@ internal fun KaraokeControl(enabled: Boolean = true) {
                         onClick = {
                             if (tooSlow) {
                                 haptics.play(Haptic.Tap)
-                                tooSlowShown = !tooSlowShown
+                                if (tooSlowShown) settings.retryKaraoke() else tooSlowShown = true
                             } else {
                                 haptics.play(if (on) Haptic.ToggleOff else Haptic.ToggleOn)
                                 settings.setKaraokeEnabled(!on)

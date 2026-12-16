@@ -88,6 +88,13 @@ object KaraokeDevice {
         return verdict
     }
 
+    /** The listener asks to try again: forgets a TooSlow verdict (and its stored copy) so the next warm window is timed. */
+    fun clearVerdict() {
+        _verdict.value = Verdict.Unknown
+        _unsupported.value = !mayRun
+        prefs?.edit()?.remove(KEY_VERDICT)?.remove(KEY_VERSION)?.remove(KEY_RULE)?.remove(KEY_MODEL)?.apply()
+    }
+
     private const val TAG = "KaraokeDevice"
     private const val PREFS = "karaoke_device"
     private const val KEY_VERDICT = "verdict"
@@ -95,8 +102,8 @@ object KaraokeDevice {
     private const val KEY_MODEL = "model"
     private const val KEY_RULE = "rule"
 
-    /** Bumped when how a phone is timed changes, so a verdict from the old way is not kept. 2: a warm window only. */
-    private const val RULE = 2
+    /** Bumped whenever how a phone is timed or what is timed (the separation code) changes, so a verdict from the old way is not kept. 2: a warm window only. */
+    private const val RULE = 3
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L

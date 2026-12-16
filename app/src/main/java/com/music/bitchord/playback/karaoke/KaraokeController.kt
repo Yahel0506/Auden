@@ -87,6 +87,7 @@ object KaraokeController {
 
     /** Tries again after a failure: the download if it failed, and the playing song's separation if that did. */
     fun retry() {
+        if (KaraokeDevice.verdict.value == KaraokeDevice.Verdict.TooSlow) KaraokeDevice.clearVerdict()
         if (!AppSettings.karaokeEnabled.value) return
         if (AutomixEngine.karaokeState.value is AutomixEngine.State.Failed) AutomixEngine.downloadKaraoke()
         if (playback.value.failed) {
