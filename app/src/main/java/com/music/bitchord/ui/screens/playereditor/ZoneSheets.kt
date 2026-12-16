@@ -202,7 +202,7 @@ internal fun <T> WordChoice(items: List<T>, selected: T, label: @Composable (T) 
             .fillMaxWidth()
             .padding(top = 2.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(Color.Black.copy(alpha = 0.3f))
             .padding(3.dp),
     ) {
         items.forEach { item ->
@@ -211,14 +211,14 @@ internal fun <T> WordChoice(items: List<T>, selected: T, label: @Composable (T) 
                 Modifier
                     .weight(1f)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
-                    .background(if (on) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                    .background(if (on) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                     .clickable { onSelect(item) }
                     .padding(vertical = 9.dp),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
                 Text(
                     label(item),
-                    color = if (on) Color.White else Color.White.copy(alpha = 0.6f),
+                    color = if (on) Color.White else Color.White.copy(alpha = 0.75f),
                     fontSize = 13.sp,
                     fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
                     maxLines = 1,

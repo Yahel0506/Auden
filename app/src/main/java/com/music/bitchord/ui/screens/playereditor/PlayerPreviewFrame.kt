@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens.playereditor
 
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -131,6 +133,8 @@ fun PlayerPreview(
     rim: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
     isPlaying: Boolean = data.isPlaying,
     onZoneBounds: ((PlayerZone, Rect?) -> Unit)? = null,
+    /** Lays a pane over the player that takes every touch, so none of its buttons, bars or gestures can be reached. */
+    blockInput: Boolean = false,
     overlay: @Composable BoxScope.(scale: Float) -> Unit = {},
 ) {
     val width = height * (PREVIEW_WIDTH_DP / PREVIEW_HEIGHT_DP)
@@ -209,6 +213,17 @@ fun PlayerPreview(
                 forcedScreen = screen,
                 onZoneBounds = onZoneBounds,
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (blockInput) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    },
             )
         }
         overlay(scale)

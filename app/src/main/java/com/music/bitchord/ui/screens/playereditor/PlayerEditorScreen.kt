@@ -134,8 +134,15 @@ private fun EditorStage(
     var tab by rememberSaveable {
         mutableIntStateOf(if (initialZone == PlayerEditorZone.LYRICS || initialOption?.onLyrics == true) 1 else 0)
     }
-    var panel by remember { mutableStateOf<PanelTarget?>(null) }
-    val openZone = (panel as? PanelTarget.Zone)?.zone
+    // A part's own panel, over everything; the options sheet stays at the foot, up or down.
+    var panel by remember { mutableStateOf<PanelTarget.Zone?>(null) }
+    val openZone = panel?.zone
+    var sheetOpen by remember { mutableStateOf(false) }
+    var sheetHighlight by remember { mutableStateOf<PlayerEditorOption?>(null) }
+    var sheetExpandedHeight by remember { mutableIntStateOf(0) }
+    // 0 down, 1 up: held by a finger while it pulls, on a spring otherwise.
+    val sheetProgress = remember { Animatable(0f) }
+    var sheetPulling by remember { mutableStateOf(false) }
     // The last place each part was seen, kept for when a setting takes it off the screen.
     val rects = remember { mutableStateMapOf<PlayerZone, Rect>() }
     val onZoneBounds = remember<(PlayerZone, Rect?) -> Unit> { { zone, rect -> if (rect != null) rects[zone] = rect } }
@@ -156,7 +163,16 @@ private fun EditorStage(
         }
     }
 
-    BackHandler(enabled = panel != null) { panel = null }
+    LaunchedEffect(sheetOpen, sheetPulling, reduceAnimation) {
+        if (!sheetPulling) {
+            val to = if (sheetOpen) 1f else 0f
+            if (reduceAnimation) sheetProgress.snapTo(to) else sheetProgress.animateTo(to, spring(dampingRatio = 1f, stiffness = 300f))
+        }
+    }
+
+    BackHandler(enabled = panel != null || sheetOpen) {
+        if (panel != null) panel = null else sheetOpen = false
+    }
 
     BoxWithConstraints(
         modifier
@@ -171,12 +187,12 @@ private fun EditorStage(
                     ),
                 )
             }
-            .pointerInput(Unit) { detectTapGestures { panel = null } },
+            .pointerInput(Unit) { detectTapGestures { panel = null; sheetOpen = false } },
     ) {
         val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val topReserved = topInset + 8.dp + 40.dp + 8.dp
-        val stripHeight = PeekHeight
+        val stripHeight = StackCollapsedHeight
         val bottomReserved = bottomInset + 8.dp + stripHeight + 8.dp
         val maxHeightPx = with(density) { maxHeight.toPx() }
 
@@ -191,33 +207,38 @@ private fun EditorStage(
 
         fun open(zone: PlayerEditorZone, centerY: Float) {
             zoneCenter = centerY
+            sheetOpen = false
             panel = PanelTarget.Zone(zone)
         }
 
-        // How far, and how small, the frame goes while a panel is up.
-        val panelTotal = with(density) {
-            if (panelHeight > 0) panelHeight + (bottomInset + 20.dp).toPx() else maxHeightPx * 0.42f
-        }
+        // How far, and how small, the frame goes for something [coverPx] tall at the foot of the stage, the part being
+        // edited kept in view above it.
         val visibleTop = with(density) { (topInset + 8.dp + 40.dp + 4.dp).toPx() }
-        val visibleBottom = maxHeightPx - panelTotal
-        val region = (visibleBottom - visibleTop).coerceAtLeast(1f)
-        val liftScale = (region * 0.97f / frameHeightPx).coerceIn(0.5f, 1f)
-        val shownHeight = liftScale * frameHeightPx
-        val centerTarget = if (shownHeight <= region) {
-            (visibleTop + visibleBottom) / 2
-        } else {
-            ((visibleTop + visibleBottom) / 2 - (zoneCenter - frameHeightPx / 2) * liftScale)
-                .coerceIn(visibleBottom - shownHeight / 2, visibleTop + shownHeight / 2)
+        fun liftFor(coverPx: Float, center: Float): Pair<Float, Float> {
+            val visibleBottom = maxHeightPx - coverPx
+            val region = (visibleBottom - visibleTop).coerceAtLeast(1f)
+            val s = (region * 0.97f / frameHeightPx).coerceIn(0.4f, 1f)
+            val shown = s * frameHeightPx
+            val c = if (shown <= region) {
+                (visibleTop + visibleBottom) / 2
+            } else {
+                ((visibleTop + visibleBottom) / 2 - (center - frameHeightPx / 2) * s)
+                    .coerceIn(visibleBottom - shown / 2, visibleTop + shown / 2)
+            }
+            return s to c - (frameTopPx + frameHeightPx / 2)
         }
-        val lifted = panel != null
-        val spec = if (reduceAnimation) snap<Float>() else spring(dampingRatio = 1f, stiffness = 300f)
-        val liftedScale = animateFloatAsState(if (lifted) liftScale else 1f, spec, label = "editorFrameScale")
-        val liftedShift = animateFloatAsState(
-            if (lifted) centerTarget - (frameTopPx + frameHeightPx / 2) else 0f,
-            spec,
-            label = "editorFrameShift",
+        val pad = with(density) { (bottomInset + 20.dp).toPx() }
+        val (zoneScale, zoneShift) = liftFor(if (panelHeight > 0) panelHeight + pad else maxHeightPx * 0.42f, zoneCenter)
+        val (sheetScale, sheetShift) = liftFor(
+            if (sheetExpandedHeight > 0) sheetExpandedHeight + pad else maxHeightPx * 0.45f,
+            frameHeightPx / 2,
         )
-        val stripAlpha = animateFloatAsState(if (lifted) 0f else 1f, spec, label = "editorStrip")
+        val spec = if (reduceAnimation) snap<Float>() else spring(dampingRatio = 1f, stiffness = 300f)
+        val zoneLift = animateFloatAsState(if (panel != null) 1f else 0f, spec, label = "editorZoneLift")
+        // A part's panel wins over the sheet; both read in the layer, so a pull moves the frame without recomposing.
+        fun sheetShare() = sheetProgress.value.coerceIn(0f, 1f) * (1f - zoneLift.value)
+        fun liftedScale() = 1f + (zoneScale - 1f) * zoneLift.value + (sheetScale - 1f) * sheetShare()
+        fun liftedShift() = zoneShift * zoneLift.value + sheetShift * sheetShare()
 
         LaunchedEffect(Unit) {
             if (initialZone != null) {
@@ -237,15 +258,17 @@ private fun EditorStage(
                 .padding(top = frameTop)
                 .graphicsLayer {
                     transformOrigin = TransformOrigin.Center
-                    scaleX = liftedScale.value
-                    scaleY = liftedScale.value
-                    translationY = liftedShift.value
+                    val k = liftedScale()
+                    scaleX = k
+                    scaleY = k
+                    translationY = liftedShift()
                 },
         ) {
             val inset = with(density) { 5.dp.toPx() }
             val frameShape = RoundedCornerShape(34.dp)
             MaterialTheme(colorScheme = appScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
                 PlayerPreview(
+                    blockInput = true,
                     data = data,
                     screen = if (tab == 1) LastPlayerScreen.LYRICS else LastPlayerScreen.MAIN,
                     height = frameHeight,
@@ -275,7 +298,7 @@ private fun EditorStage(
                             chipAtBottom = true,
                             chipCentered = true,
                             index = 0,
-                            chipScale = 1f / liftedScale.value,
+                            chipScale = 1f / liftedScale(),
                             emphasis = emphasis(PlayerEditorZone.BACKGROUND),
                         )
                         MainZones.forEachIndexed { i, zone ->
@@ -324,7 +347,7 @@ private fun EditorStage(
                                 onClick = { open(zone.editorZone(), (card.top + card.bottom) / 2) },
                                 animate = !reduceAnimation,
                                 index = i + 1,
-                                chipScale = 1f / liftedScale.value,
+                                chipScale = 1f / liftedScale(),
                                 emphasis = emphasis(zone.editorZone()),
                             )
                         }
@@ -349,6 +372,7 @@ private fun EditorStage(
                 onSelect = {
                     tab = it
                     panel = null
+                    sheetOpen = false
                 },
                 reduce = reduceAnimation,
             )
@@ -364,43 +388,33 @@ private fun EditorStage(
             onSpotifyCanvasAuth = { panel = null; onSpotifyCanvasAuth() },
         )
         val cards = optionCards(tab == 1, leave)
-        // A search that came for one of the options lands on it.
+        // A search that came for one of the options lands on it, the sheet up and the row lit.
         LaunchedEffect(Unit) {
             if (initialOption != null) {
                 delay(450)
-                panel = PanelTarget.Options(tab == 1, initialOption)
-                zoneCenter = frameHeightPx / 2
+                sheetHighlight = initialOption
+                sheetOpen = true
             }
         }
-        AnimatedContent(
-            targetState = tab,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomInset + 6.dp)
-                .graphicsLayer { alpha = stripAlpha.value },
-            transitionSpec = { (if (reduceAnimation) fadeIn(snap()) else fadeIn(tween(200))) togetherWith (if (reduceAnimation) fadeOut(snap()) else fadeOut(tween(120))) },
-            label = "editorPeek",
-        ) { _ ->
-            OptionsPeek(
-                cards = cards,
-                reduce = reduceAnimation,
-                onOpen = {
-                    zoneCenter = frameHeightPx / 2
-                    panel = PanelTarget.Options(tab == 1)
-                },
-                onPullStart = {
-                    zoneCenter = frameHeightPx / 2
-                    pulling = true
-                    panel = PanelTarget.Options(tab == 1)
-                },
-                onPull = { up -> scope.launch { panelProgress.snapTo((up / with(density) { 300.dp.toPx() }).coerceIn(0f, 1f)) } },
-                onPullEnd = {
-                    pulling = false
-                    // Let go past a third of the way and it goes the rest; short of that it goes back.
-                    if (panelProgress.value < 0.33f) panel = null
-                },
-            )
-        }
+        // The sheet holds the screen's own options: changing screens puts it down.
+        LaunchedEffect(tab) { sheetHighlight = null }
+        OptionsStack(
+            title = stringResource(if (tab == 1) R.string.settings_block_lyrics else R.string.player_editor_settings),
+            cards = cards,
+            highlight = sheetHighlight,
+            bottomInset = bottomInset,
+            reduce = reduceAnimation,
+            progress = sheetProgress.value,
+            hidden = panel != null,
+            onToggle = { sheetOpen = !sheetOpen },
+            onDragStart = { sheetPulling = true },
+            onDrag = { delta -> scope.launch { sheetProgress.snapTo((sheetProgress.value + delta).coerceIn(0f, 1f)) } },
+            onDragEnd = { towardsOpen ->
+                sheetOpen = towardsOpen
+                sheetPulling = false
+            },
+            onExpandedHeight = { sheetExpandedHeight = it },
+        )
 
         EditorPanel(
             target = panel,
