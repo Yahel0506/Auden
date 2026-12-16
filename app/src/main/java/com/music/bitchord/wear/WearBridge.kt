@@ -398,7 +398,8 @@ object WearBridge {
                     }
                     streams
                 }
-                val opened = factory?.let { f ->
+                val typedRequest = P.isTypedStreamRequest(uri)
+                val openResult = factory?.let { f ->
                     val ds = f.createDataSource().also { source = it }
                     runCatching {
                         // The watch reads what *it* is playing, which the
@@ -425,16 +426,31 @@ object WearBridge {
                                 .setLength(if (length < 0) C.LENGTH_UNSET.toLong() else length)
                                 .build(),
                         ) }
-                    }.onFailure { Log.w(TAG, "stream open failed: ${it.message}") }.getOrNull()
-                }
+                    }
+                } ?: Result.failure(IllegalStateException("Playback stream is unavailable"))
+                val opened = openResult.getOrNull()
                 val ds = source
                 if (opened == null || ds == null) {
+                    val manifest = openResult.exceptionOrNull()?.manifestSourceRequired()
+                    if (typedRequest && manifest != null) {
+                        output.writeByte(P.STREAM_MANIFEST)
+                        output.writeUTF(manifest.mime)
+                        output.flush()
+                        return@execute
+                    }
+                    Log.w(TAG, "stream open failed: ${openResult.exceptionOrNull()?.message}")
                     output.writeByte(P.STREAM_FAILED)
                     output.writeLong(-1L)
                     output.flush()
                     return@execute
                 }
-                output.writeByte(P.STREAM_OK)
+                if (typedRequest) {
+                    val manifestRetry = P.hasManifestReopenMarker(uri)
+                    output.writeByte(if (manifestRetry) P.STREAM_V2_OK else P.STREAM_OK)
+                    if (manifestRetry) output.writeUTF(ds.uri?.toString() ?: uri)
+                } else {
+                    output.writeByte(P.STREAM_OK)
+                }
                 output.writeLong(if (opened == C.LENGTH_UNSET.toLong()) -1L else opened)
                 output.flush()
                 Log.d(TAG, "stream open ${SystemClock.elapsedRealtime() - asked}ms @$position ${uri.take(60)}")
@@ -460,6 +476,17 @@ object WearBridge {
     }
 
     private const val STREAM_BUFFER = 32 * 1024
+
+    private fun Throwable.manifestSourceRequired(): com.music.bitchord.playback.ManifestSourceRequired? {
+        var cause: Throwable? = this
+        repeat(8) {
+            if (cause is com.music.bitchord.playback.ManifestSourceRequired) {
+                return cause as com.music.bitchord.playback.ManifestSourceRequired
+            }
+            cause = cause?.cause?.takeIf { it !== cause } ?: return null
+        }
+        return null
+    }
 
     // ---- Internals ----
 

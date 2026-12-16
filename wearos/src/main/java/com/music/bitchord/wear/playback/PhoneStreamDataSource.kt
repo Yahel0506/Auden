@@ -38,6 +38,7 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
     private var input: InputStream? = null
     private var uri: Uri? = null
     private var remaining = C.LENGTH_UNSET.toLong()
+    private var hasTransferStarted = false
 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
@@ -47,8 +48,9 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
         try {
             val opened = Tasks.await(channels.openChannel(node, P.PATH_STREAM), OPEN_TIMEOUT_S, TimeUnit.SECONDS)
             channel = opened
+            val requestedUri = P.streamRequestUri(dataSpec.uri.toString())
             DataOutputStream(Tasks.await(channels.getOutputStream(opened), OPEN_TIMEOUT_S, TimeUnit.SECONDS)).apply {
-                writeUTF(dataSpec.uri.toString())
+                writeUTF(requestedUri)
                 writeLong(dataSpec.position)
                 writeLong(dataSpec.length)
                 flush()
@@ -57,12 +59,28 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
                 BufferedInputStream(Tasks.await(channels.getInputStream(opened), OPEN_TIMEOUT_S, TimeUnit.SECONDS), BUFFER),
             )
             // The phone may spend seconds resolving before it answers.
-            if (stream.readUnsignedByte() != P.STREAM_OK) {
-                throw DataSourceException(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+            when (stream.readUnsignedByte()) {
+                P.STREAM_MANIFEST -> {
+                    val mime = stream.readUTF()
+                    throw DataSourceException(
+                        WearManifestRequired(mime),
+                        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+                    )
+                }
+                P.STREAM_V2_OK -> {
+                    uri = Uri.parse(stream.readUTF())
+                    val length = stream.readLong()
+                    input = stream
+                    remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else length
+                }
+                P.STREAM_OK -> {
+                    // Older phones use the original framing and remain able to serve progressive reads.
+                    val length = stream.readLong()
+                    input = stream
+                    remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else length
+                }
+                else -> throw DataSourceException(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
             }
-            val length = stream.readLong()
-            input = stream
-            remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else length
         } catch (e: DataSourceException) {
             close()
             throw e
@@ -72,6 +90,7 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
             throw DataSourceException(e, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
         }
         transferStarted(dataSpec)
+        hasTransferStarted = true
         return remaining
     }
 
@@ -97,7 +116,8 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
         runCatching { input?.close() }
         input = null
         channel?.let { runCatching { channels.close(it) } }
-        if (channel != null) transferEnded()
+        if (hasTransferStarted) transferEnded()
+        hasTransferStarted = false
         channel = null
         uri = null
     }
@@ -105,6 +125,8 @@ class PhoneStreamDataSource(context: Context) : BaseDataSource(true) {
     class Factory(private val context: Context) : DataSource.Factory {
         override fun createDataSource(): DataSource = PhoneStreamDataSource(context)
     }
+
+    class WearManifestRequired(val mime: String) : java.io.IOException("The phone resolved a manifest requiring a typed watch source")
 
     companion object {
         private const val OPEN_TIMEOUT_S = 25L

@@ -18,6 +18,7 @@ import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
+import com.music.bitchord.wear.WearProtocol
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
@@ -1199,7 +1200,9 @@ object AudioCache {
 
             override fun open(dataSpec: DataSpec): Long {
                 val scheme = dataSpec.uri.scheme
-                activeDs = if (scheme == "file" || scheme == "content") {
+                val manifestReopen = WearProtocol.isTypedStreamRequest(dataSpec.uri.toString()) &&
+                    StreamContainer.hasManifestReopenMarker(dataSpec.uri.toString())
+                activeDs = if (scheme == "file" || scheme == "content" || manifestReopen) {
                     upstreamDs
                 } else {
                     settleDirectEntry(dataSpec.uri)
