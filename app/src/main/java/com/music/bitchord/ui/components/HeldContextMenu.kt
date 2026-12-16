@@ -328,10 +328,10 @@ fun <T : Any> HeldContextMenu(
             (itemBounds.center.x - visualW / 2f).coerceIn(margin.toFloat(), (width - margin - visualW).coerceAtLeast(margin.toFloat()))
         }
         var visualTop = if (asCard) {
-            // Centred on the screen, card and menu together.
+            // The menu is what sits on the screen's middle, the card hanging just above it.
             val room = (bottom - top).toFloat().coerceAtLeast(0f)
-            val block = (visualH + gap + menu.height).coerceAtMost(room)
-            (top + (room - block) / 2f).coerceAtLeast(top.toFloat())
+            val menuTop = top + (room - menu.height) / 2f
+            (menuTop - gap - visualH).coerceAtLeast(top.toFloat())
         } else {
             (itemBounds.center.y - visualH / 2f).coerceIn(top.toFloat(), (bottom - visualH).coerceAtLeast(top.toFloat()))
         }
