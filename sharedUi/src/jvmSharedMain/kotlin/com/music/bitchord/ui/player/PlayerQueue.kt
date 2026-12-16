@@ -675,7 +675,8 @@ private fun QueueModePill(
     // Where the player blends, the fill is the cover-tinted ink alone; elsewhere, plain white.
     val fill by animateColorAsState(
         when {
-            chrome -> Color.Transparent
+            // A lit pill is given some plain white under its tint, so it reads lighter, not more coloured.
+            chrome -> if (lit) Color.White.copy(alpha = 0.20f) else Color.Transparent
             lit -> Color.White.copy(alpha = 0.55f)
             else -> Color.White.copy(alpha = 0.12f)
         },
