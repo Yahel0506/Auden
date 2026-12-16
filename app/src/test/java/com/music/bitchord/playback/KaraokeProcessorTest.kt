@@ -115,6 +115,27 @@ class KaraokeProcessorTest {
     }
 
     @Test
+    fun `masks falling behind the playhead leave the input playing, with no click, until they catch up`() {
+        // Silences where ready; the stretch [behind] has no masks yet, as if separation had fallen behind.
+        val behind = 20_000L until 40_000L
+        val karaoke = KaraokeProcessor().apply {
+            configure(rate, 2)
+            enabled = true
+            levels = silenced()
+            setSources(current = { sample, _, _, into -> (sample !in behind).also { if (it) into.fill(1f) } }, upcoming = null)
+        }
+        val out = karaoke.feed(80)
+        val delay = StemCut.LATENCY * 2
+        // Well inside the stretch with no masks: the input itself, a latency later, never silence.
+        val expected = input(80)
+        for (i in 26_000 * 2 until 34_000 * 2) assertEquals(expected[i - delay], out[i], 1e-4f)
+        // Silenced before and after it, and the way in and out are smooth (a sine of 0.01 rad moves < 0.02 a sample).
+        assertTrue(out.copyOfRange(14_000 * 2, 18_000 * 2).maxOf { kotlin.math.abs(it) } < 1e-3f)
+        assertTrue(out.copyOfRange(60_000 * 2, 78_000 * 2).maxOf { kotlin.math.abs(it) } < 1e-3f)
+        assertTrue("click: ${maxStep(out, fadeFrames * 2)}", maxStep(out, fadeFrames * 2) < 0.05f)
+    }
+
+    @Test
     fun `turning on fades in from the input, with no silence at the start`() {
         val karaoke = KaraokeProcessor().apply { configure(rate, 2) }
         val before = karaoke.feed(10)

@@ -124,17 +124,22 @@ object KaraokeDevice {
     private const val KEY_RULE = "rule"
 
     /** Bumped whenever how a phone is timed or what is timed (the separation code) changes, so a verdict from the old way is not kept. 2: a warm window only. */
-    private const val RULE = 5
+    private const val RULE = 6
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L
     private const val MIN_CORES = 8
 
     /**
-     * How much faster than playback Karaoke has to prepare song on its first, cool window.
+     * How much faster than playback Karaoke has to prepare song on a warm window. A Galaxy S24 runs ~1.4x, so 1.2x
+     * lets it through; where the cut falls behind the playhead the input plays on as it is (see KaraokeProcessor) and
+     * the cut catches up, so the margin is not a promise of never falling behind.
+     * (Upstream asked 1.8x of its first, cool window.)
+     *
+     * Why upstream wanted more:
      * Minutes of it heat a phone up: a Galaxy S25 charging at the same time slowed to ~55%
      * of its first window's speed. A phone has to stay above 1x through that, so its first
      * window has to manage nearly twice playback.
      */
-    private const val MIN_SPEED = 1.8
+    private const val MIN_SPEED = 1.2
 }

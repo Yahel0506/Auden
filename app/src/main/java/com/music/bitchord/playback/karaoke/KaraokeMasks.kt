@@ -37,7 +37,6 @@ class KaraokeMasks(context: Context) {
         // On a Galaxy S25 one thread ran a segment at 1.8x real time, two at 3x, and four were no faster than two; a
         // Galaxy S24 needed more than two, so the count follows the phone's big and mid cores.
         threads = KaraokeDevice.separationThreads(),
-        xnnpack = { java.io.File(context.applicationContext.filesDir, "karaoke-xnnpack").exists() },
     )
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
