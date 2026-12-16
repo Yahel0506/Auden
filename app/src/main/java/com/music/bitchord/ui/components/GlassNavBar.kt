@@ -478,6 +478,8 @@ fun GlassNavBar(
                         val s = 1f + swell(narrow.value, drop.value) * ACCESSORY_SWELL
                         scaleX = s
                         scaleY = s
+                        // Gone while its menu is up: the bar has become the card on show.
+                        alpha = if (PlayerMenuPreview.hidesBar) 0f else 1f
                     },
             ) {
                 val inline by remember { derivedStateOf { narrow.value >= 0.5f } }
@@ -1134,3 +1136,7 @@ private const val MORPH_GLASS_SPAN = 0.42f
 
 private val MORPH_SHEET_CORNER = 40.dp
 private const val TRANSPORT_FADE_SPAN = 0.25f
+
+/** The width of the mini player when the bar is folded: what is left of the row between the two circles. */
+fun compactMiniPlayerWidth(screenWidth: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp =
+    screenWidth - INLINE_GUTTER * 2 - INLINE_ROW * 2 - INLINE_SPACING * 2

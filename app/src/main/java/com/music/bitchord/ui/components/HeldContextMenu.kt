@@ -120,9 +120,12 @@ fun <T : Any> HeldContextMenu(
     val reduceMotion = appReduceAnimation || systemAnimationsOff
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
+    // The player bar's menu: the page is only dimmed, and the menu itself carries the blur.
+    val asCardMenu = shownPreview != null
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         if (open) {
+            if (asCardMenu) PlayerMenuPreview.hidesBar = true
             progress.animateTo(
                 1f,
                 if (reduceMotion) {
@@ -138,15 +141,15 @@ fun <T : Any> HeldContextMenu(
                 0f,
                 tween(durationMillis = if (reduceMotion) 110 else 230, easing = FastOutSlowInEasing),
             )
+            PlayerMenuPreview.hidesBar = false
             last = null
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerMenuPreview.hidesBar = false } }
 
     BackHandler(enabled = open, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    // The player bar's menu: the page is only dimmed, and the menu itself carries the blur.
-    val asCardMenu = shownPreview != null
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     // Plain white or black at half strength, so the blur shows through as
     // frost rather than the surface greys reading as a flat slab over it. With
@@ -283,9 +286,11 @@ fun <T : Any> HeldContextMenu(
         // pixel for pixel what was held; a full-width row is then scaled down
         // just enough for the plate to clear the screen edges.
         val asCard = shownPreview != null
+        // As wide as the mini player of the folded bar, card and menu alike.
+        val cardWidth = if (asCard) compactMiniPlayerWidth(width.toDp()).roundToPx().coerceAtMost(width - margin * 2) else 0
         // A card of its own is as wide as the screen allows and as tall as what it holds; a picture is the item's size.
         val card = if (asCard) {
-            measurables[1].measure(Constraints(minWidth = width - margin * 2, maxWidth = width - margin * 2, maxHeight = (height / 3)))
+            measurables[1].measure(Constraints(minWidth = cardWidth, maxWidth = cardWidth, maxHeight = (height / 3)))
         } else {
             measurables[1].measure(
                 Constraints.fixed((itemBounds.width.roundToInt() + pad * 2).coerceAtLeast(1), (itemBounds.height.roundToInt() + pad * 2).coerceAtLeast(1)),
@@ -297,7 +302,7 @@ fun <T : Any> HeldContextMenu(
         val visualW = plateW * liftScale
         val visualH = plateH * liftScale
 
-        val menuWidth = (width - margin * 2).coerceAtMost(IosMenuWidth.roundToPx()).coerceAtLeast(0)
+        val menuWidth = if (asCard) cardWidth else (width - margin * 2).coerceAtMost(IosMenuWidth.roundToPx()).coerceAtLeast(0)
         val menuMaxHeight = (bottom - top - visualH.roundToInt() - gap).coerceAtLeast(0)
         val menu = measurables[2].measure(
             Constraints(minWidth = menuWidth, maxWidth = menuWidth, maxHeight = menuMaxHeight),
@@ -313,8 +318,8 @@ fun <T : Any> HeldContextMenu(
             (itemBounds.center.x - visualW / 2f).coerceIn(margin.toFloat(), (width - margin - visualW).coerceAtLeast(margin.toFloat()))
         }
         var visualTop = if (asCard) {
-            // Centred, card and menu together, in the room above the bar it was held on, so the navbar stays clear.
-            val room = (minOf(bottom.toFloat(), itemBounds.top - gap) - top).coerceAtLeast(0f)
+            // Centred on the screen, card and menu together.
+            val room = (bottom - top).toFloat().coerceAtLeast(0f)
             val block = (visualH + gap + menu.height).coerceAtMost(room)
             (top + (room - block) / 2f).coerceAtLeast(top.toFloat())
         } else {

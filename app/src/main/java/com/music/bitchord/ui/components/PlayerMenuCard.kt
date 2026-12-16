@@ -34,6 +34,9 @@ import com.music.bitchord.ui.icons.SfIcons
 object PlayerMenuPreview {
     var fromPlayerBar by mutableStateOf(false)
 
+    /** True while the menu is up: the bar it was held on is hidden, for it has turned into the card. */
+    var hidesBar by mutableStateOf(false)
+
     private val card: @Composable (Song) -> Unit = { PlayerMenuCard(it) }
 
     /** What the song menu lifts: the card while it was held on the player bar, else null (a picture of the held row). */
