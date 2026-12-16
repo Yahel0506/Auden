@@ -2885,4 +2885,8 @@
     <string name="element_cover_animated_desc">Un video en bucle de la portada</string>
     <string name="element_cover_square_desc">Videos como cuadrados</string>
     <string name="element_bg_video_desc">Un video en bucle de fondo</string>
+    <string name="autoplay_mood_known">Canciones conocidas</string>
+    <string name="autoplay_mood_popular">Popular</string>
+    <string name="autoplay_mood_discover">Canciones por descubrir</string>
+    <string name="autoplay_mood_obscure">Canciones poco conocidas</string>
 </resources>

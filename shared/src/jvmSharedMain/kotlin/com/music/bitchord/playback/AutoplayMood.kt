@@ -1,46 +1,41 @@
 package com.music.bitchord.playback
 
-import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.data.model.WatchChip
+import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** One kind of songs AutoPlay can be asked for: a stable [id] and the [label] the listener reads. */
+data class MoodChip(val id: String, val label: String)
+
 /**
- * Which kind of songs AutoPlay is asked for: YouTube Music's chips over the radio — known songs, popular ones,
- * discoveries, deep cuts, one genre. Nothing selected is the plain radio, songs related to the one playing.
+ * Which kind of songs AutoPlay brings, chosen from the chips over the queue. Nothing chosen is the plain radio:
+ * songs related to the one playing.
  *
- * One state for the whole process: the queue draws the chips and writes the choice, and the playback service reads
- * it when it tops the queue up and starts over when it changes.
+ * One state for the process: the queue draws the chips and writes the choice; the playback service reads it
+ * when it tops the queue up and starts over when it changes. The chips and the songs behind them come from
+ * Auden's own engine (the app registers [provider] and fills [chips]) out of the listener's local data.
  */
 object AutoplayMood {
-    private val _chips = MutableStateFlow<List<WatchChip>>(emptyList())
-    val chips: StateFlow<List<WatchChip>> = _chips
+    private val _chips = MutableStateFlow<List<MoodChip>>(emptyList())
+    val chips: StateFlow<List<MoodChip>> = _chips
 
     private val _selected = MutableStateFlow<String?>(null)
 
-    /** The chosen chip's label, or null for the plain radio. */
+    /** The chosen chip's id, or null for the plain radio. */
     val selected: StateFlow<String?> = _selected
 
-    /** Chooses [label]; choosing the chosen one again puts it back to the plain radio. */
-    fun toggle(label: String) {
-        _selected.value = if (_selected.value.equals(label, ignoreCase = true)) null else label
+    /** Songs for the chip [chipId], around the song [seed], leaving out [exclude]. */
+    var provider: (suspend (chipId: String, seed: Song, exclude: List<Song>, limit: Int) -> List<Song>)? = null
+
+    fun setChips(chips: List<MoodChip>) {
+        _chips.value = chips
+        // A genre the listener no longer has is no longer chosen.
+        val chosen = _selected.value
+        if (chosen != null && chips.none { it.id == chosen }) _selected.value = null
     }
 
-    fun clear() {
-        _selected.value = null
-    }
-
-    private var chipsFor: String? = null
-
-    /** Loads the chips on offer over [videoId]'s radio, once for each song. */
-    suspend fun refresh(videoId: String) {
-        if (chipsFor == videoId) return
-        chipsFor = videoId
-        val loaded = YtMusicRepository.radioChips(videoId).getOrNull()
-        if (loaded == null) {
-            chipsFor = null
-            return
-        }
-        if (loaded.isNotEmpty()) _chips.value = loaded
+    /** Chooses [id]; choosing the chosen one again puts it back to the plain radio. */
+    fun toggle(id: String) {
+        _selected.value = if (_selected.value == id) null else id
     }
 }

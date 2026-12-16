@@ -2754,4 +2754,8 @@
     <string name="element_cover_animated_desc">A looping video of the cover</string>
     <string name="element_cover_square_desc">Videos shown as squares</string>
     <string name="element_bg_video_desc">A video loop behind the player</string>
+    <string name="autoplay_mood_known">Known songs</string>
+    <string name="autoplay_mood_popular">Popular</string>
+    <string name="autoplay_mood_discover">Songs to discover</string>
+    <string name="autoplay_mood_obscure">Lesser-known songs</string>
 </resources>

@@ -3898,6 +3898,8 @@ class PlaybackService : MediaLibraryService() {
         }
         val current = exoPlayer.currentMediaItem?.toSong() ?: return
         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += current
+        // Auden's own chips over the queue, drawn from the listening record (throttled inside).
+        scope.launch { runCatching { dev.auden.autoplay.MoodEngine.refreshChips(applicationContext) } }
         // In a party the server's queue is the one being topped up, and this
         // player's copy of it lags behind by however long reconcile is held off
         // — read from the copy, a batch that had already landed counted as

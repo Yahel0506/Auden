@@ -333,10 +333,6 @@ internal fun InlineQueue(
     // The kinds of songs AutoPlay can be asked for, over the song that seeds it.
     val autoplayChips by AutoplayMood.chips.collectAsState()
     val autoplayChosen by AutoplayMood.selected.collectAsState()
-    val seedId = queue.getOrNull(currentIndex)?.videoId
-    LaunchedEffect(seedId, autoplayEnabled) {
-        if (autoplayEnabled && !seedId.isNullOrBlank()) AutoplayMood.refresh(seedId)
-    }
     val controlsOnScroll = rememberPlayerControlsOnScroll(
         enabled = collapsePlayerOnScroll,
         onReveal = onRevealPlayer,
@@ -429,6 +425,16 @@ internal fun InlineQueue(
         }
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val restFill = if (!spaced) 0.dp else {
+        val info = listState.layoutInfo
+        val viewport = info.viewportEndOffset - info.viewportStartOffset
+        if (viewport <= 0) {
+            1_000.dp
+        } else {
+            val after = info.visibleItemsInfo.filter { it.index >= gapAt && it.key != "queue-rest-fill" }.sumOf { it.size }
+            with(density) { (viewport - after).coerceAtLeast(0).toDp() }
+        }
+    }
     val headerPx = with(density) { headerHeight.toPx() }
     val pillGapPx = with(density) { QUEUE_PILLS_GAP_ABOVE.toPx() }
     val pillsTopPinned = with(density) { QUEUE_PILLS_PINNED_TOP.toPx() }
@@ -632,6 +638,7 @@ internal fun InlineQueue(
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe)
                 }
+                if (spaced) item(key = "queue-rest-fill") { Spacer(Modifier.fillMaxWidth().height(restFill)) }
             }
             if (spaced && onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
                 Box(
@@ -965,7 +972,7 @@ private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> U
 /** The kinds of songs AutoPlay can be asked for, as a row of chips: tapping the chosen one again clears it. */
 @Composable
 private fun AutoplayChips(
-    chips: List<com.music.bitchord.data.model.WatchChip>,
+    chips: List<com.music.bitchord.playback.MoodChip>,
     selected: String?,
     locked: Boolean,
     onToggle: (String) -> Unit,
@@ -975,8 +982,8 @@ private fun AutoplayChips(
         modifier = modifier.fillMaxWidth().padding(bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(chips, key = { it.label }) { chip ->
-            val on = selected.equals(chip.label, ignoreCase = true)
+        items(chips, key = { it.id }) { chip ->
+            val on = selected == chip.id
             Text(
                 text = chip.label,
                 style = MaterialTheme.typography.labelLarge,
@@ -985,7 +992,7 @@ private fun AutoplayChips(
                 modifier = Modifier
                     .clip(SquirclePillShape())
                     .background(if (on) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.12f))
-                    .clickable(enabled = !locked) { onToggle(chip.label) }
+                    .clickable(enabled = !locked) { onToggle(chip.id) }
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             )
         }

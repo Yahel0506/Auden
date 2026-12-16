@@ -704,16 +704,9 @@ object Innertube {
      * The watch queue that YouTube Music would play after [videoId] — the
      * "RDAMVM" radio mix. Used to keep AutoPlay going past the last track.
      */
-    suspend fun next(
-        videoId: String,
-        anonymous: Boolean = false,
-        /** A chip's own station, in place of the plain radio mix; see [WatchChip]. */
-        playlistId: String? = null,
-        params: String? = null,
-    ): JsonObject = postMusic("next", anonymous = anonymous) {
+    suspend fun next(videoId: String, anonymous: Boolean = false): JsonObject = postMusic("next", anonymous = anonymous) {
         put("videoId", videoId)
-        put("playlistId", playlistId ?: "RDAMVM$videoId")
-        if (params != null) put("params", params)
+        put("playlistId", "RDAMVM$videoId")
         put("isAudioOnly", true)
     }
 

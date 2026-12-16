@@ -840,13 +840,3 @@ sealed interface UiState<out T> {
 
 /** The media id prefix of a DJ clip. See [Song.isDjClip]. */
 const val DJ_CLIP_PREFIX = "dj:"
-
-/**
- * One of the chips YouTube Music offers over a radio's queue — "Popular", "Discover", a genre of the listener's own —
- * each a different station of the same song: its own playlist id and parameters, asked for in place of the plain one.
- */
-data class WatchChip(
-    val label: String,
-    val playlistId: String,
-    val params: String?,
-)
