@@ -8254,15 +8254,16 @@ private fun FrostedSortMenu(
     onDismiss: () -> Unit,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
-        // Date added is one row, Spotify-style: the arrow on it shows
-        // the direction — up for newest first, down for oldest — and
-        // tapping flips it, the rotation animating the flip. Up is
-        // also where a fresh activation lands, newest first being the
-        // point of the feature.
+        // Date added is one row: the arrow on it shows the direction the
+        // list runs — down for newest first (a descending date), up for
+        // oldest first — and tapping flips it, the rotation animating the
+        // flip. Newest first is where a fresh activation lands. It was the
+        // other way round, and three reports took the newest song sitting
+        // at the top under an up arrow for the sort not working.
         val dateActive = selected == SongSort.DATE_ADDED_ASC ||
             selected == SongSort.DATE_ADDED_DESC
         val arrowRotation by animateFloatAsState(
-            targetValue = if (selected == SongSort.DATE_ADDED_ASC) 180f else 0f,
+            targetValue = if (selected == SongSort.DATE_ADDED_DESC) 180f else 0f,
             animationSpec = tween(durationMillis = 200),
             label = "dateAddedArrow",
         )

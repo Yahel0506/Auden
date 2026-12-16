@@ -246,7 +246,7 @@ private val RELEASE_ACTION_GAP = 14.dp
 
 /** A playlist's circles and Play pill: Apple Music's, with the group no wider than they are. */
 private val PLAYLIST_SIDE_BUTTON = 48.dp
-private val PLAYLIST_ACTIONS_MAX_WIDTH = 290.dp
+private val PLAYLIST_ACTIONS_MAX_WIDTH = 330.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
@@ -2115,7 +2115,7 @@ private fun ActionPill(
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
             color = content,
             maxLines = 1,
         )
