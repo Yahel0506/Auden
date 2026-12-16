@@ -3400,6 +3400,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             }
+            val onDevice = onDeviceJob?.await().orEmpty()
             // Update by id — the user may have pushed another page meanwhile.
             // A page showing its downloaded copy takes only a real listing: a
             // failed or empty fetch leaves the downloaded tracks up.
@@ -3410,7 +3411,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         songs = state,
                         sections = sections,
-            val onDevice = onDeviceJob?.await().orEmpty()
                         thumbnailUrl = artwork ?: it.thumbnailUrl,
                         title = name ?: it.title,
                         subtitle = credit ?: it.subtitle,
