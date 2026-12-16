@@ -1676,7 +1676,23 @@ fun SettingsScreen(
         // The player, as it is, one tap from its editor: a doorway onto the same dark stage the editor is.
         if (section == SettingsCategory.APPEARANCE && playerPreview != null) {
             SettingsGroup(header = stringResource(R.string.edit_player)) {
-                val glow = com.music.bitchord.ui.theme.rememberArtworkPalette(playerPreview.song.thumbnailUrl, dark = true).accent
+                // The player's preview is a whole player to compose and its palette a picture to read: done as the page
+                // opens they made it hitch, so they wait for the page to be in place and fade in.
+                var previewReady by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(450)
+                    previewReady = true
+                }
+                val previewAlpha by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (previewReady) 1f else 0f,
+                    animationSpec = androidx.compose.animation.core.tween(280),
+                    label = "editorPreviewAlpha",
+                )
+                val glow = if (previewReady) {
+                    com.music.bitchord.ui.theme.rememberArtworkPalette(playerPreview.song.thumbnailUrl, dark = true).accent
+                } else {
+                    Color.Transparent
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -1694,14 +1710,19 @@ fun SettingsScreen(
                         .clickable { onOpenPlayerEditor(null, null) },
                 ) {
                     // Taller than the doorway, so the player is going on beyond its bottom edge.
-                    PlayerPreview(
-                        data = playerPreview,
-                        screen = LastPlayerScreen.MAIN,
-                        height = 250.dp,
-                        corner = 22.dp,
-                        rim = Color.White.copy(alpha = 0.12f),
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp),
-                    )
+                    if (previewReady) {
+                        PlayerPreview(
+                            data = playerPreview,
+                            screen = LastPlayerScreen.MAIN,
+                            height = 250.dp,
+                            corner = 22.dp,
+                            rim = Color.White.copy(alpha = 0.12f),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 18.dp)
+                                .alpha(previewAlpha),
+                        )
+                    }
                     Box(
                         Modifier
                             .align(Alignment.BottomCenter)
