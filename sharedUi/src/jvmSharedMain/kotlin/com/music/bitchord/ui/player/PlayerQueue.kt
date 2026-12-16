@@ -424,6 +424,21 @@ internal fun InlineQueue(
             if (spaced) listState.animateScrollToItem(restIndex) else listState.scrollToItem(restIndex)
         }
     }
+    // If the list ever leaves its rest without the listener scrolling (rows leaving under it while AutoPlay reloads),
+    // it goes straight back: the song stays at the top unless the listener moves it.
+    if (spaced) LaunchedEffect(listState, gapAt) {
+        var away = false
+        snapshotFlow {
+            listState.isScrollInProgress to
+                (listState.firstVisibleItemIndex == gapAt && listState.firstVisibleItemScrollOffset == 0)
+        }.collect { (scrolling, atRest) ->
+            when {
+                scrolling -> away = true
+                atRest -> away = false
+                !away && drag.held == null -> listState.scrollToItem(gapAt)
+            }
+        }
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val restFill = if (!spaced) 0.dp else {
         val info = listState.layoutInfo

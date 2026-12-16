@@ -3942,7 +3942,7 @@ class PlaybackService : MediaLibraryService() {
                     val at = activePlayer.currentMediaItemIndex - seedBack
                     if (at >= 0) activePlayer.getMediaItemAt(at).toSong() else current
                 }
-                val result = loadAutoplayTracks(existing, seedSong, remaining)
+                val result = loadAutoplayTracks(existing, seedSong, remaining, queued = queueSongs)
                 val resolved = result.getOrElse {
                     TrackLog.w(
                         "BitChord",

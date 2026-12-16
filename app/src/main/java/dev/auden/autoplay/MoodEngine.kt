@@ -194,16 +194,21 @@ object MoodEngine {
     /** Songs already played, the ones closest to the song playing and to the listener's habits first. */
     private fun known(pool: DjPool.Loaded, heard: List<DjTrack>, seedLead: String): List<Song> {
         val now = System.currentTimeMillis()
-        return heard.asSequence().filter { it.localUri == null }
-            .map { t ->
-                val days = ((now - t.lastPlayedAt) / 86_400_000.0).coerceAtLeast(0.0)
-                val score = t.plays + t.plays30 * 2 + (if (t.leadArtist.lowercase() == seedLead) 6 else 0) +
-                    kotlin.random.Random.nextDouble() * 8 - days.coerceAtMost(60.0) / 30.0
-                t to score
-            }
-            .sortedByDescending { it.second }
-            .take(60).shuffled().mapNotNull { pool.songs[it.first.id] }
-            .toList()
+        val scored = heard.filter { it.localUri == null }.map { t ->
+            val days = ((now - t.lastPlayedAt) / 86_400_000.0).coerceAtLeast(0.0)
+            t to (t.plays + t.plays30 * 2 + (if (t.leadArtist.lowercase() == seedLead) 6 else 0) +
+                kotlin.random.Random.nextDouble() * 8 - days.coerceAtMost(60.0) / 30.0)
+        }
+        // One song from each artist in turn, so the batch is spread over the listener's artists and not the few
+        // they play most: the queue keeps no more than two of one.
+        val byArtist = scored.groupBy { it.first.leadArtist }.values
+            .map { it.sortedByDescending { p -> p.second } }
+            .sortedByDescending { it.first().second }
+        val out = ArrayList<Song>()
+        for (round in 0 until 3) {
+            byArtist.forEach { list -> list.getOrNull(round)?.let { pool.songs[it.first.id] }?.let { out += it } }
+        }
+        return out.take(80)
     }
 
     /** Whatever is popular in the listener's own world: what the catalogue ranks first for their top artists and genres. */

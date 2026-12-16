@@ -100,6 +100,8 @@ suspend fun loadAutoplayTracks(
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
+    /** What is in the queue now, without the songs only suggested earlier: a chip of known songs repeats those. */
+    queued: List<Song> = existing,
 ): Result<List<Song>> {
     // Offline there is no station to ask for: the queue plays out as it is.
     if (dev.auden.offline.OfflineMode.isOffline) return Result.success(emptyList())
@@ -111,18 +113,24 @@ suspend fun loadAutoplayTracks(
     // is chosen) the plain radio of the song: songs related to the one playing.
     val chosen = AutoplayMood.selected.value
     val own = if (chosen != null) {
-        runCatching { AutoplayMood.provider?.invoke(chosen, seedSong, existing, limit) }.getOrNull().orEmpty()
+        val leaveOut = if (chosen == "known") queued else existing
+        runCatching { AutoplayMood.provider?.invoke(chosen, seedSong, leaveOut, limit) }.getOrNull().orEmpty()
     } else {
         emptyList()
     }
-    // A chosen kind is played as it is, even if short: filled out with the plain radio it would no longer be what
-    // was chosen. Only a chip with nothing at all (a young listening record) gives way to the radio for that batch,
-    // and never a genre, whose radio would be anything.
-    val extra = if (chosen != null && (own.isNotEmpty() || chosen.startsWith("genre:"))) {
-        QueueBuilder.extend(existing, own, limit)
+    // A genre is played as it is, even if short: its radio would be anything. Any other chip, when it has fewer songs
+    // than the queue wants, is filled out with the song's own radio, so the queue is whole at once.
+    val base = if (chosen == "known") queued else existing
+    val picked = QueueBuilder.extend(base, own, limit)
+    val extra = if (chosen != null && chosen.startsWith("genre:") && own.isNotEmpty()) {
+        picked
+    } else if (picked.size >= limit) {
+        picked
     } else {
-        val radio = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
-        QueueBuilder.extend(existing, radio, limit, preferVideos = videos)
+        val radio = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse {
+            if (picked.isEmpty()) return Result.failure(it) else emptyList()
+        }
+        picked + QueueBuilder.extend(existing + picked, radio, limit - picked.size, preferVideos = videos)
     }
     if (extra.isEmpty()) return Result.success(emptyList())
 
