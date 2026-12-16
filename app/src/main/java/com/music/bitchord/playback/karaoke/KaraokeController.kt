@@ -87,10 +87,19 @@ object KaraokeController {
 
     fun setVocalLevel(level: Float) = AppSettings.setKaraokeVocalLevel(level)
 
-    /** Fetches again after a failure. */
+    /**
+     * Set by the playback service while it runs: clears the playing song's separation failure and works its stems out
+     * again.
+     */
+    @Volatile internal var separationRetry: (() -> Unit)? = null
+
+    /** Tries again after a failure: the download if it failed, and the playing song's separation if that did. */
     fun retry() {
-        if (AppSettings.karaokeEnabled.value && AutomixEngine.karaokeState.value is AutomixEngine.State.Failed) {
-            AutomixEngine.downloadKaraoke()
+        if (!AppSettings.karaokeEnabled.value) return
+        if (AutomixEngine.karaokeState.value is AutomixEngine.State.Failed) AutomixEngine.downloadKaraoke()
+        if (playback.value.failed) {
+            separationRetry?.invoke()
+            playback.value = playback.value.copy(failed = false)
         }
     }
 

@@ -829,7 +829,7 @@ class PlaybackService : MediaLibraryService() {
     private val karaokeA = KaraokeProcessor()
     private val karaokeB = KaraokeProcessor()
     private val karaokeMasks by lazy { KaraokeMasks(this) }
-    private var karaokeTrack: TrackMasks? = null
+    @Volatile private var karaokeTrack: TrackMasks? = null
     private var karaokeSilentTicks = 0
     private var loudnessRetryJob: Job? = null
 
@@ -1765,6 +1765,7 @@ class PlaybackService : MediaLibraryService() {
                 KaraokeController.reportPlayback(KaraokePlayback())
             }
         }
+        KaraokeController.separationRetry = { karaokeTrack?.retry() }
         // A phone found too slow for Karaoke on its first song: off.
         scope.launch {
             KaraokeDevice.unsupported.collect { unsupported -> if (unsupported) KaraokeController.disable() }
@@ -8920,6 +8921,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        KaraokeController.separationRetry = null
         runCatching { unregisterReceiver(carConnectionReceiver) }
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()

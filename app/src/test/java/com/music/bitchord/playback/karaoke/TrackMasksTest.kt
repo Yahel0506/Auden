@@ -75,6 +75,26 @@ class TrackMasksTest {
     }
 
     @Test
+    fun `a failed song works its stems out again after retry`() {
+        var fail = true
+        val asked = mutableListOf<Int>()
+        val masks = TrackMasks { index ->
+            asked += index
+            if (fail) TrackMasks.Result.Failed else TrackMasks.Result.Ready(window(index))
+        }
+        masks.step()
+        assertTrue(masks.failed)
+        assertFalse(masks.step())
+        assertEquals(listOf(0), asked)
+        fail = false
+        masks.retry()
+        assertFalse(masks.failed)
+        assertTrue(masks.step())
+        assertEquals(listOf(0, 0), asked)
+        assertTrue(masks.ready)
+    }
+
+    @Test
     fun `follows a window's real start and maps bins across sample rates`() {
         // The decoder landed 0.5 s early; frame 0 is at 0.5 s of track time. Stem 0, channel 0.
         val cells = cells().also { m ->

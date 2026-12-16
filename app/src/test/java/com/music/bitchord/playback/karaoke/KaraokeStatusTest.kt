@@ -33,6 +33,12 @@ class KaraokeStatusTest {
         assertEquals(KaraokeStatus.Ready, status(playback = KaraokePlayback(masksReady = true)))
     }
 
+    @Test fun aFailedSeparationShowsUntilTheFlagIsCleared() {
+        val failed = KaraokePlayback(failed = true)
+        assertEquals(KaraokeStatus.Failed("Karaoke could not separate this song"), status(playback = failed))
+        assertEquals(KaraokeStatus.Processing, status(playback = failed.copy(failed = false)))
+    }
+
     @Test fun aSongThatCannotBeSeparatedOrAnOutputThatBypassesTheChainFails() {
         assertEquals(KaraokeStatus.Failed("Karaoke could not separate this song"), status(playback = KaraokePlayback(failed = true)))
         assertEquals(

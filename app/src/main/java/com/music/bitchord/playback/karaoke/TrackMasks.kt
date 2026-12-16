@@ -44,6 +44,11 @@ class TrackMasks(private val compute: (index: Int) -> Result) : KaraokeMaskSourc
     @Volatile var failed = false
         private set
 
+    /** Forgets a failure, so the next [step] works the window out again; windows already done are kept. */
+    fun retry() {
+        failed = false
+    }
+
     /** Nothing more to compute: every window to the end of the track is done. */
     val ended: Boolean get() = neededIndices().none { it <= lastIndex && !windows.containsKey(it) }
 
