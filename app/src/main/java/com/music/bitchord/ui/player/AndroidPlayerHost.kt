@@ -494,7 +494,8 @@ internal fun toConnectUi(
 }
 
 private fun com.music.bitchord.playback.karaoke.KaraokeStatus.toUi(): KaraokeUiStatus = when (this) {
-    is com.music.bitchord.playback.karaoke.KaraokeStatus.Unavailable -> KaraokeUiStatus.Unavailable
+    is com.music.bitchord.playback.karaoke.KaraokeStatus.Unavailable ->
+        if (reason == com.music.bitchord.playback.karaoke.KaraokeStatus.Reason.TooSlow) KaraokeUiStatus.TooSlow else KaraokeUiStatus.Unavailable
     is com.music.bitchord.playback.karaoke.KaraokeStatus.NeedsDownload -> KaraokeUiStatus.NeedsDownload(bytes)
     is com.music.bitchord.playback.karaoke.KaraokeStatus.Downloading -> KaraokeUiStatus.Downloading(fraction)
     com.music.bitchord.playback.karaoke.KaraokeStatus.Ready -> KaraokeUiStatus.Ready

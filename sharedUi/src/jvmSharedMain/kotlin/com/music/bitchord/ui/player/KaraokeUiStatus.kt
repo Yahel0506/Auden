@@ -5,6 +5,9 @@ sealed interface KaraokeUiStatus {
     /** This phone cannot run Karaoke: no button. */
     data object Unavailable : KaraokeUiStatus
 
+    /** Timed on this phone and too slow to keep up: the button stays, greyed, and says so. */
+    data object TooSlow : KaraokeUiStatus
+
     /** Its model is not on the phone; turning it on asks first. */
     data class NeedsDownload(val bytes: Long) : KaraokeUiStatus
 

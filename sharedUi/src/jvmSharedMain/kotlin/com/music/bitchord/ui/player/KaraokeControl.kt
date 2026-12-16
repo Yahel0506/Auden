@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.karaoke_downloading
 import com.music.bitchord.sharedui.resources.karaoke_failed_retry
+import com.music.bitchord.sharedui.resources.karaoke_too_slow
 import com.music.bitchord.sharedui.resources.karaoke_preparing
 import com.music.bitchord.sharedui.resources.karaoke_start
 import com.music.bitchord.sharedui.resources.karaoke_stop
@@ -68,6 +70,8 @@ internal fun KaraokeControl(enabled: Boolean = true) {
     val status by settings.karaokeStatus.collectAsStateWithLifecycle()
     val on by settings.karaokeEnabled.collectAsStateWithLifecycle()
     if (!canSing || status == KaraokeUiStatus.Unavailable) return
+    var tooSlowShown by remember { mutableStateOf(false) }
+    val tooSlow = status == KaraokeUiStatus.TooSlow
 
     val saved by settings.karaokeVocalLevel.collectAsStateWithLifecycle()
     var level by remember { mutableFloatStateOf(saved) }
@@ -79,6 +83,7 @@ internal fun KaraokeControl(enabled: Boolean = true) {
     val busy = on && (status is KaraokeUiStatus.Downloading || status == KaraokeUiStatus.Processing)
     val failed = on && status is KaraokeUiStatus.Failed
     val note = when {
+        tooSlow -> if (tooSlowShown) stringResource(Res.string.karaoke_too_slow) else null
         !on -> null
         status is KaraokeUiStatus.Downloading ->
             stringResource(Res.string.karaoke_downloading, "${((status as KaraokeUiStatus.Downloading).fraction * 100).roundToInt()}%")
@@ -88,7 +93,7 @@ internal fun KaraokeControl(enabled: Boolean = true) {
     }
     val discAlpha by animateFloatAsState(if (on) 0.34f else 0.18f, motion, label = "karaokeDisc")
     val tint = when {
-        !enabled || failed -> chromeWhite(0.42f)
+        !enabled || failed || tooSlow -> chromeWhite(0.42f)
         on -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
@@ -155,8 +160,13 @@ internal fun KaraokeControl(enabled: Boolean = true) {
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
-                            haptics.play(if (on) Haptic.ToggleOff else Haptic.ToggleOn)
-                            settings.setKaraokeEnabled(!on)
+                            if (tooSlow) {
+                                haptics.play(Haptic.Tap)
+                                tooSlowShown = !tooSlowShown
+                            } else {
+                                haptics.play(if (on) Haptic.ToggleOff else Haptic.ToggleOn)
+                                settings.setKaraokeEnabled(!on)
+                            }
                         },
                     )
                     .semantics { contentDescription = description },

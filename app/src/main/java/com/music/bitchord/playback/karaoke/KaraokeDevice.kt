@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Two steps. A phone short of memory or cores is turned away at once ([mayRun]), before
  * its user downloads a model it can't use. Any other phone is timed on the first full
- * window it works out ([record]): one that prepares song faster than [MIN_SPEED] times
+ * warm window it works out ([record]; the first run of a freshly opened model pays one-time setup and is not timed): one that prepares song faster than [MIN_SPEED] times
  * real time passes, a slower one is told Karaoke needs a faster phone and its model is
  * deleted. The verdict is kept until the app is updated, since a new version may run the
  * model faster.
@@ -56,6 +56,7 @@ object KaraokeDevice {
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
         // Timed again when the app or the model changes: either may run faster.
         val timedHere = stored.getInt(KEY_VERSION, -1) == BuildConfig.VERSION_CODE &&
+            stored.getInt(KEY_RULE, 0) == RULE &&
             stored.getString(KEY_MODEL, null) == AutomixEngine.KARAOKE_MODEL.name
         _verdict.value = if (timedHere) {
             Verdict.entries.getOrNull(stored.getInt(KEY_VERDICT, 0)) ?: Verdict.Unknown
@@ -81,6 +82,7 @@ object KaraokeDevice {
         prefs?.edit()
             ?.putInt(KEY_VERDICT, verdict.ordinal)
             ?.putInt(KEY_VERSION, BuildConfig.VERSION_CODE)
+            ?.putInt(KEY_RULE, RULE)
             ?.putString(KEY_MODEL, AutomixEngine.KARAOKE_MODEL.name)
             ?.apply()
         return verdict
@@ -91,6 +93,10 @@ object KaraokeDevice {
     private const val KEY_VERDICT = "verdict"
     private const val KEY_VERSION = "version"
     private const val KEY_MODEL = "model"
+    private const val KEY_RULE = "rule"
+
+    /** Bumped when how a phone is timed changes, so a verdict from the old way is not kept. 2: a warm window only. */
+    private const val RULE = 2
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L

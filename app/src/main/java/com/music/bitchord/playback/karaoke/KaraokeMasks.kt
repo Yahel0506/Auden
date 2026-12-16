@@ -53,6 +53,9 @@ class KaraokeMasks(context: Context) {
     }
 
     /** True while the stem model is not on the phone yet. */
+    /** The model has run a segment since it was opened: its next run is the steady speed. */
+    @Volatile private var warm = false
+
     @Volatile var awaitingModel = false
         private set
 
@@ -81,7 +84,7 @@ class KaraokeMasks(context: Context) {
         job = null
         order = emptyList()
         // On the same single thread, so after any segment still running.
-        scope.launch { separator.close() }
+        scope.launch { separator.close(); warm = false }
     }
 
     private fun window(item: Item, index: Int): Result {
@@ -109,12 +112,15 @@ class KaraokeMasks(context: Context) {
         if (!copy.complete && left.size < wanted * 0.98) return Result.NotYet
         val samples = minOf(left.size, StemSeparator.SEGMENT_SAMPLES)
         if (samples == 0) return if (index > 0) Result.PastEnd else Result.Failed
+        val wasWarm = warm
         val result = separator.separate(left.copyOf(samples), right.copyOf(samples))
             ?: return Result.Failed.also { Log.w(TAG, "No stems for ${item.id} window $index") }
+        warm = true
         // The first full window decides whether this phone can keep up (KaraokeDevice): each
         // takes the playhead TrackMasks.STEP_SECONDS further, and costs its decode as well as
         // the model. One that can't loses the model, and the service turns Karaoke off.
-        if (samples >= StemSeparator.SEGMENT_SAMPLES * 0.9 &&
+        // The first run of an opened model also pays its one-time setup, so only a warm window is timed.
+        if (wasWarm && samples >= StemSeparator.SEGMENT_SAMPLES * 0.9 &&
             KaraokeDevice.record(TrackMasks.STEP_SECONDS, System.currentTimeMillis() - began) ==
             KaraokeDevice.Verdict.TooSlow
         ) {

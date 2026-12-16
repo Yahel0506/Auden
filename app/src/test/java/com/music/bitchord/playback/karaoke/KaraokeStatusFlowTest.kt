@@ -27,4 +27,21 @@ class KaraokeStatusFlowTest {
         supported.value = true
         assertEquals(KaraokeStatus.NeedsDownload(5L), flow.first())
     }
+
+    /** A phone timed too slow keeps its reason, so the lyrics view can say so instead of dropping the button. */
+    @Test fun aSlowVerdictIsUnavailableForTheReasonTooSlow() = runBlocking {
+        val verdict = MutableStateFlow(KaraokeDevice.Verdict.Capable)
+        val flow = karaokeStatusFlow(
+            mayRun = MutableStateFlow(true),
+            verdict = verdict,
+            engineSupported = MutableStateFlow(true),
+            download = MutableStateFlow(State.Ready),
+            bytesToFetch = { 0L },
+            enabled = MutableStateFlow(false),
+            playback = MutableStateFlow(KaraokePlayback()),
+        )
+        assertEquals(KaraokeStatus.Ready, flow.first())
+        verdict.value = KaraokeDevice.Verdict.TooSlow
+        assertEquals(KaraokeStatus.Unavailable(KaraokeStatus.Reason.TooSlow), flow.first())
+    }
 }
