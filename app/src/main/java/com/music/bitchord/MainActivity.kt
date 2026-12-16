@@ -4785,6 +4785,8 @@ private fun BitChordApp(
                                 // "Transfer your music", never read live into this page.
                                 signedIn = true,
                                 state = LOCAL_LIBRARY,
+                                // Albums and followed artists are cards of the Library too, and can be pinned: without
+                                // them here a pinned one counted against the limit and showed nowhere.
                                 pinnableLists = listOf(
                                     ShelfItem(
                                         title = stringResource(R.string.downloads),
@@ -4793,7 +4795,7 @@ private fun BitChordApp(
                                         videoId = null,
                                         browseId = "local:downloads",
                                     ),
-                                ),
+                                ) + albumItemsNow + followedArtistCards.filter { it.browseId != null },
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
                                 // Every shelf here has a menu behind it now — the account's
