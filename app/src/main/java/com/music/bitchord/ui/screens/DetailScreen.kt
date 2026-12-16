@@ -1281,13 +1281,13 @@ private fun ReleaseHeader(
             val listPage = page.type == BrowseType.PLAYLIST || ownList || (onDownloadList != null && page.browseId.startsWith("local:"))
             val side = if (listPage) PLAYLIST_SIDE_BUTTON else RELEASE_SIDE_BUTTON
             Spacer(Modifier.height(18.dp))
-            // A list of the device with no download button has only Shuffle and Play: the playlist group, one circle short.
+            // Two pills, each as wide as a playlist's Play pill.
             val twoButtons = page.browseId.startsWith("local:") && onDownloadList == null && onDownloadAll == null
             Row(
                 modifier = Modifier
                     .widthIn(
                         max = when {
-                            twoButtons -> side + RELEASE_ACTION_GAP + PLAYLIST_PLAY_WIDTH + HEADER_GUTTER * 2
+                            twoButtons -> PLAYLIST_PLAY_WIDTH * 2 + RELEASE_ACTION_GAP + HEADER_GUTTER * 2
                             listPage || page.browseId.startsWith("local:") -> PLAYLIST_ACTIONS_MAX_WIDTH
                             else -> RELEASE_ACTIONS_MAX_WIDTH
                         },
@@ -1329,18 +1329,19 @@ private fun ReleaseHeader(
                     // playlist — so there is no library to add it to, and a
                     // greyed-out plus would only promise one. Apple Music's
                     // own pair for that case: Play and Shuffle, side by side.
-                    CircleIconButton(
-                        icon = BitChordIcons.Shuffle,
-                        contentDescription = stringResource(R.string.shuffle),
-                        onClick = onShuffle,
-                        haptic = Haptic.Resume,
-                        size = side,
-                    )
                     ActionPill(
                         icon = BitChordIcons.Play,
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
+                        size = side,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ActionPill(
+                        icon = BitChordIcons.Shuffle,
+                        label = stringResource(R.string.shuffle),
+                        onClick = onShuffle,
+                        filled = false,
                         size = side,
                         modifier = Modifier.weight(1f),
                     )
@@ -3119,10 +3120,12 @@ private fun CapturedMixCover(
         }
         Box(Modifier.fillMaxSize()) {
             // What travels between pages is this picture; the video comes in over it once the page is at rest.
-            if (poster != null && !videoShowing) {
-                androidx.compose.foundation.Image(poster, null, modifier, contentScale = ContentScale.Crop)
-            } else {
-                com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier)
+            if (!videoShowing) {
+                if (poster != null) {
+                    androidx.compose.foundation.Image(poster, null, modifier, contentScale = ContentScale.Crop)
+                } else {
+                    com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier)
+                }
             }
             if (!travelling) {
                 CanvasArtworkPlayer(
