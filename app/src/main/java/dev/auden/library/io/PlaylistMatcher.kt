@@ -52,10 +52,15 @@ class PlaylistMatcher(library: List<TrackEntity>) {
     companion object {
         /** Lower-case, accent-free, without bracketed credits or punctuation. */
         fun normalize(text: String): String =
-            Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "")
                 .lowercase()
-                .replace(Regex("[(\\[].*?[)\\]]"), " ")
-                .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+                .replace(BRACKETED, " ")
+                .replace(NON_WORD, " ")
                 .trim()
+
+        // Compiled once: normalize runs for every saved download and every row shown.
+        private val MARKS = Regex("\\p{M}+")
+        private val BRACKETED = Regex("[(\\[].*?[)\\]]")
+        private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
     }
 }

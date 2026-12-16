@@ -13,6 +13,7 @@ import com.music.bitchord.download.SavedSongMetadata
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
@@ -215,21 +216,37 @@ object LocalLinks {
      */
     fun ownAudioOf(song: Song): List<LocalCopy> = if (ownDownload(song) != null) emptyList() else ownDownloadsOfSameAudio(song)
 
-    @Volatile private var sameAudioFor: Map<String, SavedSongMetadata>? = null
-    private val sameAudioIds = ConcurrentHashMap<String, List<String>>()
+    @Volatile private var sameAudioIndex: SameAudioIndex? = null
+    @Volatile private var sameAudioBuilding: Map<String, SavedSongMetadata>? = null
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * The index of the downloads for [metadata], or null while it is being built off the main thread
+     * (the rows are re-checked when it lands, through [revision]); rows ask from the main thread and must not wait.
+     */
+    private fun sameAudioIndexFor(metadata: Map<String, SavedSongMetadata>): SameAudioIndex? {
+        sameAudioIndex?.takeIf { it.source === metadata }?.let { return it }
+        if (metadata.isEmpty()) return SameAudioIndex(metadata)
+        synchronized(this) {
+            if (sameAudioBuilding === metadata) return null
+            sameAudioBuilding = metadata
+        }
+        scope.launch {
+            android.os.Trace.beginSection("LocalLinks.sameAudioIndex")
+            val built = try { SameAudioIndex(metadata) } finally { android.os.Trace.endSection() }
+            // A newer set of downloads may have arrived while this was built: that one is built next.
+            if (Downloads.savedMetadata.value === metadata) {
+                sameAudioIndex = built
+                _revision.value += 1
+            } else {
+                synchronized(this@LocalLinks) { if (sameAudioBuilding === metadata) sameAudioBuilding = null }
+            }
+        }
+        return null
+    }
 
     private fun ownDownloadsOfSameAudio(song: Song): List<LocalCopy> {
-        val metadata = Downloads.savedMetadata.value
-        // The matches are worked out once per song until the downloads change (a new map each time).
-        if (sameAudioFor !== metadata) {
-            sameAudioIds.clear()
-            sameAudioFor = metadata
-        }
-        val ids = sameAudioIds.getOrPut(song.videoId) {
-            val title = PlaylistMatcher.normalize(song.title)
-            if (title.isEmpty()) emptyList()
-            else metadata.values.filter { PlaylistMatcher.normalize(it.title) == title && SameAudio.of(song, it) }.map { it.videoId }
-        }
+        val ids = sameAudioIndexFor(Downloads.savedMetadata.value)?.idsFor(song) ?: return emptyList()
         return ids.mapNotNull { id ->
             ownDownload(song.copy(videoId = id))
                 ?.takeUnless { unlinked.contains(song.videoId, it.uri) }
@@ -260,4 +277,22 @@ object LocalLinks {
     }
 
     private const val UNLINKED_FILE = "unlinked_pairs.txt"
+}
+
+/**
+ * The downloads in [source], keyed by normalised title once, so a row's lookup is a map hit and never normalises
+ * every download. The answer per song is kept until the downloads change (a new map is a new index).
+ */
+internal class SameAudioIndex(
+    val source: Map<String, SavedSongMetadata>,
+    private val normalize: (String) -> String = PlaylistMatcher::normalize,
+) {
+    private val byTitle: Map<String, List<SavedSongMetadata>> = source.values.groupBy { normalize(it.title) }
+    private val ids = ConcurrentHashMap<String, List<String>>()
+
+    fun idsFor(song: Song): List<String> = ids.getOrPut(song.videoId) {
+        val title = normalize(song.title)
+        if (title.isEmpty()) emptyList()
+        else byTitle[title].orEmpty().filter { SameAudio.of(song, it) }.map { it.videoId }
+    }
 }
