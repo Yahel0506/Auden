@@ -5061,7 +5061,8 @@ private fun BitChordApp(
                             detail != null && detailActiveShelf != null -> true
                             detail != null -> detailScrolled
                             selectedMoodGenre != null -> true
-                            else -> scrolled || selectedTab == TAB_SEARCH
+                            // Home, Explore and Library keep their large title pinned, so the bar has none to add.
+                            else -> selectedTab == TAB_SEARCH
                         }
                     },
                     refreshing = currentFeed != null && currentFeed in refreshing,

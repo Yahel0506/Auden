@@ -228,13 +228,15 @@ fun HomeScreen(
         modifier = modifier,
         topInset = contentPadding.calculateTopPadding(),
     ) {
+        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
             if (title != null) {
-                item { HomeTitle(title, festiveLogo = festiveLogo, onFestiveLogoClick = onFestiveLogoClick) }
+                // Drawn over the list, pinned; this holds its place.
+                item { Spacer(Modifier.fillMaxWidth().height(TAB_TITLE_ROW_HEIGHT + TAB_TITLE_GAP)) }
             }
             // The year story's banner, right under the name and over everything else, from the first of December
             // to the thirty-first. It plays on through a scroll: it is a video, not a drawing to keep up.
@@ -302,6 +304,15 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
+        }
+        if (title != null) {
+            HomeTitle(
+                title,
+                modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
+                festiveLogo = festiveLogo,
+                onFestiveLogoClick = onFestiveLogoClick,
+            )
+        }
         }
     }
 

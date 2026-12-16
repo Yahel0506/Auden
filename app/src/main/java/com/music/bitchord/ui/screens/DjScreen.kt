@@ -288,6 +288,7 @@ fun DjScreen(
                 }
             }
         }
+        PinnedTitle(Modifier.padding(top = contentPadding.calculateTopPadding()))
     }
 }
 
@@ -322,12 +323,21 @@ private fun variantKey(card: DjSetCard): String = when (card.kind) {
 @Composable
 private fun Header() {
     Column(Modifier.padding(horizontal = Gutter)) {
-        // As tall as the bar's row and centred in it, so at rest the title sits level with the account pill.
-        Box(Modifier.fillMaxWidth().padding(bottom = com.music.bitchord.ui.components.TAB_TITLE_GAP).height(com.music.bitchord.ui.components.TAB_TITLE_ROW_HEIGHT), contentAlignment = Alignment.CenterStart) {
-            Text(stringResource(R.string.dj_home_title), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
-        }
+        // The title itself is drawn over the list, pinned; this holds its place.
+        Spacer(Modifier.fillMaxWidth().height(com.music.bitchord.ui.components.TAB_TITLE_ROW_HEIGHT + com.music.bitchord.ui.components.TAB_TITLE_GAP))
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.dj_home_subtitle), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp, lineHeight = 19.sp)
+    }
+}
+
+/** The page's title, as tall as the bar's row and centred in it so it sits level with the account pill, and fixed there. */
+@Composable
+private fun PinnedTitle(modifier: Modifier = Modifier) {
+    Box(
+        modifier.padding(horizontal = Gutter).fillMaxWidth().height(com.music.bitchord.ui.components.TAB_TITLE_ROW_HEIGHT),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(stringResource(R.string.dj_home_title), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
     }
 }
 

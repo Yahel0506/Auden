@@ -87,26 +87,8 @@ fun ExploreScreen(
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (showTitle) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = TAB_TITLE_GAP)
-                                .height(TAB_TITLE_ROW_HEIGHT)
-                                .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.explore),
-                                style = MaterialTheme.typography.displayLarge,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                // The title is drawn over the list, pinned; this holds its place.
+                if (showTitle) item { Spacer(Modifier.fillMaxWidth().height(TAB_TITLE_ROW_HEIGHT + TAB_TITLE_GAP)) }
                 when (state) {
                     UiState.Loading -> item { ExploreSkeletonRows(columns) }
                     is UiState.Error -> item {
@@ -122,6 +104,24 @@ fun ExploreScreen(
                             MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }
                     }
+                }
+            }
+            if (showTitle) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = contentPadding.calculateTopPadding())
+                        .fillMaxWidth()
+                        .height(TAB_TITLE_ROW_HEIGHT)
+                        .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.explore),
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
