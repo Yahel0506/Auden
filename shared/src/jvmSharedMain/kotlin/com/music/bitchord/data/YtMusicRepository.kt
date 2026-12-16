@@ -354,9 +354,10 @@ object YtMusicRepository {
     /** A category card borrows the first real cover from the playlists it opens. */
     suspend fun moodGenreArtwork(browseId: String, params: String?): Result<String?> =
         moodGenreShelves(browseId, params).map { shelves ->
-            shelves.asSequence().flatMap { it.items.asSequence() }
-                .mapNotNull(ShelfItem::thumbnailUrl)
-                .firstOrNull()
+            val items = shelves.asSequence().flatMap { it.items.asSequence() }.filter { it.thumbnailUrl != null }
+            // An artist's own picture first (the top one the category lists); else the first cover it has.
+            (items.firstOrNull { it.isArtist || it.browseId?.startsWith("UC") == true } ?: items.firstOrNull())
+                ?.thumbnailUrl
         }
 
     /** One page of a search response, with the token for its next page if present. */

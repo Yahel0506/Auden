@@ -168,12 +168,11 @@ private fun MoodGenreCard(
 }
 
 /**
- * A solid stripe down the left and the category's cover filling the rest,
- * redrawn as a duotone of the stripe's colour so every card reads as one
- * tinted sleeve rather than a photo pasted onto a swatch.
+ * The category's picture across the whole card, redrawn as a duotone of the category's colour so every card reads as
+ * one saturated sleeve rather than a photo pasted onto a swatch; the title sits at its foot.
  *
- * Only the artwork: the caller sizes, clips and makes it clickable, which is
- * how the TV app wraps the same sleeve in its own focus treatment.
+ * Only the artwork: the caller sizes, clips and makes it clickable, which is how the TV app wraps the same sleeve in
+ * its own focus treatment.
  */
 @Composable
 fun MoodGenreSleeve(
@@ -183,41 +182,33 @@ fun MoodGenreSleeve(
 ) {
     val tone = remember(item.stripeColor, item.title) { moodTone(item) }
     Box(modifier = modifier.background(tone.stripe)) {
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .fillMaxWidth(1f - MOOD_STRIPE_FRACTION)
-                .background(tone.placeholder),
-        ) {
-            item.thumbnailUrl?.let { artwork ->
-                AsyncImage(
-                    model = artwork,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = tone.duotone,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+        item.thumbnailUrl?.let { artwork ->
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                colorFilter = tone.duotone,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-        // Pale stripes (Energize's cream, Feel good's mint) would swallow
-        // white type; a soft shade under the title keeps it legible.
+        // A soft shade at the foot, so the title reads on pale colours and busy pictures alike.
         Box(
             Modifier
                 .matchParentSize()
-                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = .24f), .62f to Color.Transparent)),
+                .background(Brush.verticalGradient(.5f to Color.Transparent, 1f to Color.Black.copy(alpha = .32f))),
         )
         Text(
             text = item.title,
             style = titleStyle.copy(
                 shadow = Shadow(Color.Black.copy(alpha = .35f), offset = Offset(0f, 1f), blurRadius = 6f),
             ),
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(Alignment.TopStart)
+                .align(Alignment.BottomStart)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         )
     }
@@ -226,15 +217,15 @@ fun MoodGenreSleeve(
 private class MoodTone(val stripe: Color, val placeholder: Color, val duotone: ColorFilter)
 
 private fun moodTone(item: MoodGenre): MoodTone {
-    val base = item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title)
-    // YouTube's palette is already pastel; a touch of black keeps it from
-    // glowing against the black page.
-    val stripe = lerp(base, Color.Black, .08f)
-    val shadow = lerp(base, Color.Black, .68f)
-    val highlight = lerp(base, Color.White, .32f)
+    val raw = item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title)
+    // YouTube's palette is pastel; Apple's tiles are vivid. Pushed to full colour: saturation up, brightness held high.
+    val base = vivid(raw)
+    val stripe = base
+    val shadow = lerp(base, Color.Black, .55f)
+    val highlight = lerp(base, Color.White, .12f)
     return MoodTone(
         stripe = stripe,
-        placeholder = lerp(shadow, highlight, .45f),
+        placeholder = base,
         duotone = duotone(shadow, highlight),
     )
 }
@@ -258,6 +249,26 @@ private fun duotone(shadow: Color, highlight: Color): ColorFilter {
     )
 }
 
+/** [color] pushed toward full saturation, its brightness kept high. */
+private fun vivid(color: Color): Color {
+    val max = maxOf(color.red, color.green, color.blue)
+    val min = minOf(color.red, color.green, color.blue)
+    val delta = max - min
+    val hue = when {
+        delta == 0f -> 0f
+        max == color.red -> ((color.green - color.blue) / delta).mod(6f)
+        max == color.green -> (color.blue - color.red) / delta + 2f
+        else -> (color.red - color.green) / delta + 4f
+    }
+    val sat = ((if (max == 0f) 0f else delta / max) * 1.6f + .12f).coerceAtMost(1f)
+    val value = maxOf(max, .92f)
+    fun channel(n: Float): Float {
+        val k = (n + hue).mod(6f)
+        return value - value * sat * minOf(minOf(k, 4f - k), 1f).coerceAtLeast(0f)
+    }
+    return Color(channel(5f), channel(3f), channel(1f))
+}
+
 /** For a button that came without YouTube's colour: muted, never neon. */
 private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
     0 -> Color(0xFFCC6A55)
@@ -276,7 +287,7 @@ private val MOOD_SPACING = 12.dp
 private val MOOD_CARD_SHAPE = RoundedCornerShape(22.dp)
 
 /** Width over height; a two-column phone row lands at about 100dp tall. */
-const val MOOD_CARD_ASPECT = 1.72f
+const val MOOD_CARD_ASPECT = 1.78f
 
 /** How much of the card the solid stripe covers before the artwork starts. */
 private const val MOOD_STRIPE_FRACTION = .28f
