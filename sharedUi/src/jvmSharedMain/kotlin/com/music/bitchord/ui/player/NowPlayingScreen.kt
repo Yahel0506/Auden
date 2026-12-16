@@ -1729,10 +1729,9 @@ fun NowPlayingScreen(
         }
     }
 
-    // Horizontal fling skips tracks. The portrait player hangs it on the whole
-    // screen, the landscape one on the sleeve alone — the right column there is
-    // full of horizontal sliders and a lyric list that should not be one stray
-    // sideways drag away from changing the song.
+    // Horizontal fling skips tracks. Both layouts hang it on the main screen's
+    // sleeve alone — never on the controls, the title or the seek bar, and never
+    // on the thumbnail the sleeve shrinks to above the lyrics or the queue.
     val canGoPrevious by rememberUpdatedState(hasPrevious && !controlsLocked)
     val canGoNext by rememberUpdatedState(hasNext && !controlsLocked)
     val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
@@ -2282,7 +2281,7 @@ fun NowPlayingScreen(
                                         drawContent()
                                     }
                                 }
-                                .then(skipSwipeGesture)
+                                .then(if (panelOpen) Modifier else skipSwipeGesture)
                                 .graphicsLayer {
                                     // The paused shrink and the swipe nudge are
                                     // let go of on the way, as the portrait
@@ -2825,8 +2824,7 @@ fun NowPlayingScreen(
                         .toggleSpotifyCanvasControlsOnTap(
                             enabled = spotifyCanvasPresentation && !mixing,
                             onToggle = { spotifyCanvasControlsOpen = !spotifyCanvasControlsOpen },
-                        )
-                        .then(skipSwipeGesture),
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // The only strip that passes drags through to the sheet, so the
@@ -3692,6 +3690,8 @@ fun NowPlayingScreen(
                                 }
                                 // Collapsed, the sleeve is the way back: tapping the
                                 // thumbnail puts the queue or the lyrics away again.
+                                // Expanded, it is the only place a sideways swipe
+                                // changes the song.
                                 .then(
                                     if (queueOpen || lyricsOpen) {
                                         Modifier.clickable {
@@ -3699,7 +3699,7 @@ fun NowPlayingScreen(
                                             closeLyrics()
                                         }
                                     } else {
-                                        Modifier
+                                        skipSwipeGesture
                                     },
                                 ),
                             contentAlignment = Alignment.Center,
