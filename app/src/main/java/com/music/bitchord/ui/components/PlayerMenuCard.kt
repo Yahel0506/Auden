@@ -31,6 +31,9 @@ import com.music.bitchord.ui.icons.SfIcons
  * Whether the song menu now open was held on the navigation bar's player: it then lifts the song's card (see
  * [PlayerMenuCard]) rather than a picture of a row. Read by the one host of that menu; closing the menu puts it back.
  */
+/** True inside the menu held on the player bar, which offers fewer rows. */
+val LocalPlayerBarMenu = androidx.compose.runtime.compositionLocalOf { false }
+
 object PlayerMenuPreview {
     var fromPlayerBar by mutableStateOf(false)
 

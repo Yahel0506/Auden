@@ -272,7 +272,9 @@ fun <T : Any> HeldContextMenu(
             ) {
                 // Added onto the plate, on a dark one only: see [IosMenuPopover].
                 Column(Modifier.additiveChrome(dark && !plain)) {
-                    actions(menuItem)
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerBarMenu provides asCardMenu) {
+                        actions(menuItem)
+                    }
                 }
             }
         },

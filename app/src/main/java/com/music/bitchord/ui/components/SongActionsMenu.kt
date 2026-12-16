@@ -206,6 +206,8 @@ fun SongActionsMenu(
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
     val palette = neutralMenuPalette()
+    // The menu of the player bar leaves out what is about queueing, selecting and where the song belongs.
+    val onBar = LocalPlayerBarMenu.current
     val liked = likeStatus == LikeStatus.LIKE
     // A local file or a finished download is played off the device, with no account
     // behind it to rate, save, queue into a playlist or fetch again. A download
@@ -254,7 +256,7 @@ fun SongActionsMenu(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same group.
-        if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
+        if (onRollbackToOriginal != null || onUpgradeQuality != null || (onToggleAudioVersion != null && !onBar)) {
             if (startsGroup()) IosMenuSeparator()
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
@@ -274,7 +276,7 @@ fun SongActionsMenu(
             // Which recording, not which quality — a different question from
             // the row above, so it sits right under it rather than merged
             // into it.
-            onToggleAudioVersion?.let {
+            onToggleAudioVersion?.takeIf { !onBar }?.let {
                 ActionRow(
                     icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
                     label = stringResource(
@@ -316,7 +318,7 @@ fun SongActionsMenu(
             }
             // With the playlist rows: filing several songs at once is what a
             // selection is started for more often than anything else.
-            onSelect?.let {
+            onSelect?.takeIf { !onBar }?.let {
                 ActionRow(
                     icon = Icons.Rounded.Checklist,
                     label = stringResource(R.string.select_songs),
@@ -336,13 +338,13 @@ fun SongActionsMenu(
             accent = palette.accent,
             onClick = onStartRadio,
         )
-        ActionRow(
+        if (!onBar) ActionRow(
             icon = SfIcons.PlayNext,
             label = stringResource(R.string.play_next),
             accent = palette.accent,
             onClick = onPlayNext,
         )
-        ActionRow(
+        if (!onBar) ActionRow(
             icon = SfIcons.PlayLast,
             label = stringResource(R.string.add_to_queue),
             accent = palette.accent,
@@ -379,7 +381,7 @@ fun SongActionsMenu(
         // information last.
         run {
             if (startsGroup()) IosMenuSeparator()
-            song.artistId?.let { id ->
+            song.artistId?.takeIf { !onBar }?.let { id ->
                 ActionRow(
                     icon = SfIcons.Artist,
                     label = stringResource(R.string.open_artist),
@@ -387,7 +389,7 @@ fun SongActionsMenu(
                     onClick = { onOpenArtist(id) },
                 )
             }
-            song.albumId?.let { id ->
+            song.albumId?.takeIf { !onBar }?.let { id ->
                 ActionRow(
                     icon = SfIcons.Album,
                     label = stringResource(R.string.open_album),
