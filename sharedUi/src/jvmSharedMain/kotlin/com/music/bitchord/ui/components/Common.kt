@@ -1315,3 +1315,35 @@ fun PillTextField(
         )
     }
 }
+
+
+/**
+ * Where a tab's pinned title is drawn, when the app has a place for it above its scroll-edge blur: the screen hands
+ * its title here instead of drawing it in its own list, so the blur does not fall on it.
+ */
+class PinnedTitleHost {
+    var content by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+}
+
+/** The phone app's one host, read where the titles are drawn and provided to the pages that hand theirs over. */
+val AppPinnedTitleHost = PinnedTitleHost()
+
+val LocalPinnedTitleHost = androidx.compose.runtime.staticCompositionLocalOf<PinnedTitleHost?> { null }
+
+/**
+ * A tab's title, held at the top of the page while its list scrolls. Drawn by the host above everything the page
+ * scrolls under when there is one, and where it is called otherwise.
+ */
+@Composable
+fun PinnedTabTitle(top: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    val host = LocalPinnedTitleHost.current
+    val body: @Composable () -> Unit = { Box(Modifier.padding(top = top)) { content() } }
+    if (host == null) {
+        body()
+        return
+    }
+    androidx.compose.runtime.SideEffect { host.content = body }
+    androidx.compose.runtime.DisposableEffect(host) {
+        onDispose { host.content = null }
+    }
+}

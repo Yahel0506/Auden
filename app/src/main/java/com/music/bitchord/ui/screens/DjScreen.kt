@@ -288,7 +288,7 @@ fun DjScreen(
                 }
             }
         }
-        PinnedTitle(Modifier.padding(top = contentPadding.calculateTopPadding()))
+        com.music.bitchord.ui.components.PinnedTabTitle(contentPadding.calculateTopPadding()) { PinnedTitle() }
     }
 }
 

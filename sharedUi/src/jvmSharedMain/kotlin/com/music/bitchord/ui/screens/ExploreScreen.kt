@@ -107,21 +107,22 @@ fun ExploreScreen(
                 }
             }
             if (showTitle) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = contentPadding.calculateTopPadding())
-                        .fillMaxWidth()
-                        .height(TAB_TITLE_ROW_HEIGHT)
-                        .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.explore),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                com.music.bitchord.ui.components.PinnedTabTitle(contentPadding.calculateTopPadding()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(TAB_TITLE_ROW_HEIGHT)
+                            .padding(start = PAGE_GUTTER, end = TAB_TITLE_END_RESERVE),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.explore),
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

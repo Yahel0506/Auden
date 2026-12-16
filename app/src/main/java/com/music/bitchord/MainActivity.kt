@@ -569,6 +569,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
+                    com.music.bitchord.ui.components.LocalPinnedTitleHost provides com.music.bitchord.ui.components.AppPinnedTitleHost,
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalAppBackdrop provides appBackdrop,
                     com.music.bitchord.ui.components.LocalSignInBannerBackground provides { m, motion ->
@@ -5009,6 +5010,10 @@ private fun BitChordApp(
                     )
                 }
 
+                // The tabs' pinned titles, above the scroll-edge blur and under the bar's own controls.
+                com.music.bitchord.ui.components.AppPinnedTitleHost.content?.let { title ->
+                    Box(Modifier.align(Alignment.TopStart).fillMaxWidth()) { title() }
+                }
                 FrostedTopBar(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)

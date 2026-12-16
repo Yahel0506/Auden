@@ -306,12 +306,13 @@ fun HomeScreen(
             }
         }
         if (title != null) {
-            HomeTitle(
-                title,
-                modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
-                festiveLogo = festiveLogo,
-                onFestiveLogoClick = onFestiveLogoClick,
-            )
+            com.music.bitchord.ui.components.PinnedTabTitle(contentPadding.calculateTopPadding()) {
+                HomeTitle(
+                    title,
+                    festiveLogo = festiveLogo,
+                    onFestiveLogoClick = onFestiveLogoClick,
+                )
+            }
         }
         }
     }
