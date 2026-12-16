@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -1247,7 +1248,8 @@ fun NowPlayingScreen(
     // The slot loses exactly what the gaps below gain, so the controls' block never changes
     // height and the title above it stays where it is, mid-animation as well.
     val lyricSlotGone by animateFloatAsState(
-        targetValue = if (hideMiniLyrics && !lyricsOpen) 1f else 0f,
+        // Stays gone with the lyrics open too: the source label is drawn over what is left of the slot, upward.
+        targetValue = if (hideMiniLyrics) 1f else 0f,
         animationSpec = tween(durationMillis = 220),
         label = "lyricSlotGone",
     )
@@ -1256,7 +1258,7 @@ fun NowPlayingScreen(
     // same block as before and sit centred in it. The gaps are: under the title, between the
     // lyric line and the scrubber (when there is one), between the scrubber and the transport,
     // and around the volume bar (two gaps with the bar, one without).
-    val lyricStripGone = hideMiniLyrics && !lyricsOpen
+    val lyricStripGone = hideMiniLyrics
     val freedHeight = lyricSlotHeight * lyricSlotGone + if (hideVolumeBar) VOLUME_ROW_HEIGHT else 0.dp
     val gapShare = freedHeight / ((if (lyricStripGone) 1 else 2) + 1 + (if (hideVolumeBar) 1 else 2))
     val lyricSlotShare = gapShare * (if (lyricStripGone) 1 else 2)
@@ -4482,6 +4484,9 @@ fun NowPlayingScreen(
                             onStatusClick = { showLyricsProviders = true },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // Where the slot is gone the label is taller than it and rises over the title's gap, so the
+                                // controls keep their height.
+                                .then(if (hideMiniLyrics) Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true) else Modifier)
                                 .offset(y = 6.dp)
                                 .padding(vertical = 4.dp),
                         )
