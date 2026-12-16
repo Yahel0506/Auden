@@ -5,7 +5,6 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -101,10 +100,19 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
         delay(MAX_MS)
         ended.value = true
     }
-    // From [STATIC_AT_MS] the picture is only the logo standing still: nothing on screen can hitch, so this is when the
-    // app is allowed to start composing underneath. Until then the video has the device to itself and runs smooth.
+    // The app composes under the splash so it is ready when the splash ends. Its first composition holds the main thread
+    // for a while, so it must not land before the video is on screen: it starts [COMPOSE_AFTER_FIRST_FRAME_MS] after the
+    // first video frame is rendered (the decoder and surface are then up, and the logo is still gathering), or after
+    // [COMPOSE_FALLBACK_MS] if no frame ever comes (no decoder: the splash then only waits out [MAX_MS]).
+    // With [COMPOSE_UNDER_SPLASH] off it is the old behaviour: only once the picture stands still, at [STATIC_AT_MS].
     LaunchedEffect(player) {
-        while (!ended.value && player.currentPosition < STATIC_AT_MS) delay(50)
+        if (COMPOSE_UNDER_SPLASH) {
+            val start = System.nanoTime()
+            while (!ended.value && !renderedFirst.value && (System.nanoTime() - start) / 1_000_000 < COMPOSE_FALLBACK_MS) delay(10)
+            if (renderedFirst.value) delay(COMPOSE_AFTER_FIRST_FRAME_MS)
+        } else {
+            while (!ended.value && player.currentPosition < STATIC_AT_MS) delay(50)
+        }
         staticReached.value()
     }
     LaunchedEffect(renderedFirst.value) {
@@ -135,7 +143,12 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
                 scaleY = k
             }
             .background(floor)
-            .pointerInput(Unit) { detectTapGestures { } },
+            // Everything is swallowed, drags included: the app is composed underneath, and nothing of it may be touched.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            },
     ) {
         // The video is square: as wide as the screen allows, never taller than it.
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
@@ -169,6 +182,11 @@ private const val MAX_MS = 6_000L
 private const val CLIP_START_MS = 120L
 private const val CLIP_END_MS = 1_320L
 private const val STATIC_AT_MS = 1_100L
+
+/** Quick opt-out: false composes the app only once the picture has stopped moving, as before. */
+private const val COMPOSE_UNDER_SPLASH = true
+private const val COMPOSE_AFTER_FIRST_FRAME_MS = 100L
+private const val COMPOSE_FALLBACK_MS = 400L
 
 /** The share of the video's side its edges fade over. */
 private const val FEATHER = 0.08f

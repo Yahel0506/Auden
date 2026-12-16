@@ -136,6 +136,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -580,9 +581,8 @@ class MainActivity : AppCompatActivity() {
                 // longer exists and a page squeezed to a sliver to pay for it.
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
-                // Once per launch: saved with the instance, so a rotation does not play it again. The app is not
-                // composed until the video's picture has stopped moving, so that its start-up does not fight the
-                // video for the device while it is still playing.
+                // Once per launch: saved with the instance, so a rotation does not play it again. The app is composed
+                // under it from just after the video's first frame (see LaunchSplash), so it is ready when the splash goes.
                 var splashing by rememberSaveable { mutableStateOf(true) }
                 var appStarted by rememberSaveable { mutableStateOf(false) }
                 // Once, on the first launch after the update that brought it; never on a fresh install.
@@ -616,7 +616,12 @@ class MainActivity : AppCompatActivity() {
                         // Not the whole status bar is hidden under the banner: what is left is the gap between the rounded edge and the bars.
                         val shiftPx = Math.round(((statusTop - with(bannerDensity) { NO_INTERNET_GAP.toPx() }).coerceAtLeast(0f)) * bannerOpen)
                         val corner = NO_INTERNET_CORNER * bannerOpen
-                        Box(Modifier.fillMaxSize()) {
+                        // While the splash is up the app is composed but must not be seen by a screen reader.
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .then(if (splashing) Modifier.clearAndSetSemantics { } else Modifier),
+                        ) {
                             // Behind the app, reaching down past its rounded corners: they are cut out of the banner's colour.
                             if (bannerOpen > 0f) Box(
                                 Modifier
