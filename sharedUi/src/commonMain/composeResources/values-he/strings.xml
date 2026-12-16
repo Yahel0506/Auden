@@ -342,4 +342,7 @@
     <string name="add_to_queue">הוסף לתור</string>
     <string name="mixes_yours">המיקסים שלך</string>
     <string name="mixes_none">עדיין אין מיקסים. המשיכו להאזין ו-YouTube Music ייצור עבורכם מיקסים.</string>
+    <string name="queue_history">היסטוריה</string>
+    <string name="keep_playing">המשך ניגון</string>
+    <string name="keep_playing_from">מתוך %1$s</string>
 </resources>

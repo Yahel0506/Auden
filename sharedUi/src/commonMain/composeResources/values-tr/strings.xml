@@ -342,4 +342,7 @@
     <string name="queue_add_all_to_playlist">Tümünü çalma listesine ekle</string>
     <string name="mixes_yours">Mikslerin</string>
     <string name="mixes_none">Henüz miks yok. Dinlemeye devam et, YouTube Music senin için miksler oluşturacak.</string>
+    <string name="queue_history">Geçmiş</string>
+    <string name="keep_playing">Çalmaya devam et</string>
+    <string name="keep_playing_from">Kaynak: %1$s</string>
 </resources>

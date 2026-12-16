@@ -342,4 +342,7 @@
     <string name="queue_add_all_to_playlist">すべてプレイリストに追加</string>
     <string name="mixes_yours">あなたのミックス</string>
     <string name="mixes_none">まだミックスはありません。聴き続けると、YouTube Music があなた向けのミックスを作成します。</string>
+    <string name="queue_history">履歴</string>
+    <string name="keep_playing">続けて再生</string>
+    <string name="keep_playing_from">%1$s から</string>
 </resources>

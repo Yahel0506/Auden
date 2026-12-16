@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,7 +78,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Velocity
 import coil3.compose.AsyncImage
 import com.music.bitchord.ui.components.thumbnailBorder
@@ -137,13 +140,24 @@ internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollC
  */
 private val QUEUE_ROW_MOTION = tween<IntOffset>(durationMillis = 200, easing = FastOutSlowInEasing)
 
+/** Where the queue's gap for the player's own song row is: see [InlineQueue]'s `probe`. */
+internal class QueueScrollProbe {
+    /** The gap's top in the list's pixels; read in placement, so a scroll moves the row without recomposing. */
+    var gapTop: () -> Float = { 0f }
+}
+
+private const val QUEUE_GAP_KEY = "current-song-gap"
+private val QUEUE_PILLS_GAP_ABOVE = 10.dp
+private val QUEUE_PILLS_HEIGHT = 38.dp
+private val QUEUE_PILLS_PINNED_TOP = 6.dp
+
 /** Softens the list where it meets the header and the scrubber. */
-internal fun Modifier.fadingEdges(): Modifier = this
+internal fun Modifier.fadingEdges(top: Boolean = true): Modifier = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
         val fade = 28.dp.toPx()
-        drawRect(
+        if (top) drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(Color.Transparent, Color.Black),
                 startY = 0f,
@@ -288,6 +302,14 @@ internal fun InlineQueue(
     onToggleAutoplay: (() -> Unit)? = null,
     automixEnabled: Boolean = false,
     onToggleAutomix: (() -> Unit)? = null,
+    /**
+     * Set where the song being played is a row of the screen's own, above this list — the player's header, with
+     * its like and menu buttons. The list then holds a gap where that row goes, and reports how far the gap has
+     * been scrolled so the row can follow it; the history is above it, and the mode pills stick under it.
+     */
+    probe: QueueScrollProbe? = null,
+    /** The height of the row the gap stands for. */
+    headerHeight: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -357,21 +379,49 @@ internal fun InlineQueue(
     // Keep Now playing in view; history is available by scrolling upwards.
     // Include the entry key because trimming history can leave the index unchanged.
     var hasScrolledOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(currentIndex, nowPlaying?.key, showHistory) {
-        val nowPlayingRow = if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
-        val scrolledAway = listState.firstVisibleItemIndex != nowPlayingRow || listState.firstVisibleItemScrollOffset != 0
+    var posed by remember { mutableStateOf(false) }
+    val spaced = probe != null
+    // With the song's row up in the header, the list's own rest is the gap it leaves: the history, and the
+    // heading over it, are above the fold unless there is none to hide.
+    val restIndex = if (spaced) {
+        if (showHistory) 1 + tracks.history.size else 0
+    } else {
+        if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
+    }
+    LaunchedEffect(currentIndex, nowPlaying?.key, showHistory, tracks.history.size) {
+        val target = if (spaced && tracks.history.isEmpty()) 0 else restIndex
+        val scrolledAway = listState.firstVisibleItemIndex != target || listState.firstVisibleItemScrollOffset != 0
         if (drag.held == null && nowPlaying != null && scrolledAway) {
             if (hasScrolledOnce) {
-                listState.animateScrollToItem(nowPlayingRow)
+                listState.animateScrollToItem(target)
             } else {
-                listState.scrollToItem(nowPlayingRow)
+                listState.scrollToItem(target)
                 hasScrolledOnce = true
             }
         }
+        posed = true
     }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val headerPx = with(density) { headerHeight.toPx() }
+    val pillGapPx = with(density) { QUEUE_PILLS_GAP_ABOVE.toPx() }
+    val pillsTopPinned = with(density) { QUEUE_PILLS_PINNED_TOP.toPx() }
+    // Where the gap's top is, in the list's own pixels: past the top once it has scrolled away, and below the
+    // bottom while the history is on show above it.
+    val gapIndex = if (showHistory) 1 + tracks.history.size else 0
+    val gapTop = gapTop@{
+        // Until the list has taken its rest, the song's row stays where it is.
+        if (!posed) return@gapTop 0f
+        val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == QUEUE_GAP_KEY }
+        when {
+            visible != null -> visible.offset.toFloat()
+            listState.firstVisibleItemIndex > gapIndex -> -(headerPx * 3f)
+            else -> listState.layoutInfo.viewportSize.height.toFloat()
+        }
+    }
+    if (probe != null) SideEffect { probe.gapTop = gapTop }
 
     Column(modifier.fillMaxWidth()) {
-        if (onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
+        if (!spaced && onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
             Spacer(Modifier.height(10.dp))
             QueueModePills(
                 shown = shown,
@@ -385,12 +435,12 @@ internal fun InlineQueue(
                 onToggleAutomix = onToggleAutomix,
             )
         }
-        Spacer(Modifier.height(4.dp))
+        if (!spaced) Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .bleedHorizontally(PLAYER_GUTTER)
-                .fadingEdges(),
+                .fadingEdges(top = !spaced),
         ) {
             LazyColumn(
                 state = listState,
@@ -399,15 +449,43 @@ internal fun InlineQueue(
                     // Without this the sheet treats the list's leftover scroll as a
                     // drag on itself and slides the whole player away.
                     .nestedScroll(keepScroll)
-                    .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier),
+                    .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier)
+                    .then(
+                        if (spaced) {
+                            // Under the pills once they have stuck: the rows go behind them, not through them.
+                            Modifier.drawWithContent {
+                                val pillsTop = maxOf(gapTop() + headerPx + pillGapPx, pillsTopPinned)
+                                if (pillsTop <= pillsTopPinned + 0.5f) {
+                                    clipRect(top = pillsTopPinned + QUEUE_PILLS_HEIGHT.toPx() + 6.dp.toPx()) {
+                                        this@drawWithContent.drawContent()
+                                    }
+                                } else {
+                                    drawContent()
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
             ) {
-                if (tracks.history.isNotEmpty()) {
-                    item(key = "header-history") {
-                        QueueHeading(
-                            title = stringResource(Res.string.previously_played),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
+                if (spaced) {
+                    if (showHistory) {
+                        item(key = "header-history") {
+                            QueueHeading(
+                                title = stringResource(Res.string.queue_history),
+                                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                            ) {
+                                QueueClearButton(
+                                    MaterialTheme.typography.labelLarge,
+                                    controlsLocked || tracks.history.isEmpty(),
+                                ) {
+                                    // From the last row back, so the indices still to go do not move.
+                                    tracks.history.sortedByDescending { it.timelineIndex }
+                                        .forEach { onRemove(it.timelineIndex) }
+                                }
+                            }
+                        }
                     }
                     items(tracks.history, key = { it.key }) { track ->
                         SwipeableQueueRow(
@@ -422,25 +500,52 @@ internal fun InlineQueue(
                             modifier = queueMotion(),
                         )
                     }
-                }
-                if (nowPlaying != null) {
-                    item(key = "header-now-playing") {
-                        QueueHeading(
-                            title = stringResource(Res.string.now_playing),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
+                    // Where the song's row is, with the mode pills under it: the header and the pills are drawn
+                    // over this, which only holds the room.
+                    item(key = QUEUE_GAP_KEY) {
+                        Spacer(Modifier.fillMaxWidth().height(headerHeight + QUEUE_PILLS_GAP_ABOVE + QUEUE_PILLS_HEIGHT + 6.dp))
                     }
-                    item(key = nowPlaying.key) {
-                        InlineQueueRow(
-                            song = nowPlaying.song,
-                            isCurrent = true,
-                            onClick = { onJumpTo(nowPlaying.timelineIndex) },
-                            onRemove = { onRemove(nowPlaying.timelineIndex) },
-                            locked = controlsLocked,
-                            modifier = queueMotion(),
-                        )
+                } else {
+                if (tracks.history.isNotEmpty()) {
+                        item(key = "header-history") {
+                            QueueHeading(
+                                title = stringResource(Res.string.queue_history),
+                                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                            )
+                        }
+                        items(tracks.history, key = { it.key }) { track ->
+                            SwipeableQueueRow(
+                                track = track,
+                                onClick = { onJumpTo(track.timelineIndex) },
+                                onRemove = { onRemove(track.timelineIndex) },
+                                locked = controlsLocked,
+                                swipesEnabled = swipesEnabled,
+                                reduceAnimation = reduceAnimation,
+                                canCommitSwipe = canCommitSwipe,
+                                commitSwipe = commitSwipe,
+                                modifier = queueMotion(),
+                            )
+                        }
                     }
-                }
+                    if (nowPlaying != null) {
+                        item(key = "header-now-playing") {
+                            QueueHeading(
+                                title = stringResource(Res.string.now_playing),
+                                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                            )
+                        }
+                        item(key = nowPlaying.key) {
+                            InlineQueueRow(
+                                song = nowPlaying.song,
+                                isCurrent = true,
+                                onClick = { onJumpTo(nowPlaying.timelineIndex) },
+                                onRemove = { onRemove(nowPlaying.timelineIndex) },
+                                locked = controlsLocked,
+                                modifier = queueMotion(),
+                            )
+                        }
+                    }
+                    }
                 if (tracks.user.isNotEmpty()) {
                     item(key = "header-user-queue") {
                         QueueHeading(
@@ -456,11 +561,8 @@ internal fun InlineQueue(
                 if (tracks.context.isNotEmpty()) {
                     item(key = "header-context") {
                         QueueHeading(
-                            title = if (contextTitle != null) {
-                                stringResource(Res.string.next_from, contextTitle)
-                            } else {
-                                stringResource(Res.string.queue)
-                            },
+                            title = stringResource(Res.string.keep_playing),
+                            subtitle = contextTitle?.let { stringResource(Res.string.keep_playing_from, it) },
                             modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).then(queueMotion()),
                         )
                     }
@@ -473,6 +575,29 @@ internal fun InlineQueue(
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe)
+                }
+            }
+            if (spaced && onToggleShuffle != null && onCycleRepeat != null && onToggleAutoplay != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PLAYER_GUTTER)
+                        .graphicsLayer {
+                            // Rides the gap, and sticks at the top once the gap has gone past it.
+                            translationY = maxOf(gapTop() + headerPx + pillGapPx, pillsTopPinned)
+                        },
+                ) {
+                    QueueModePills(
+                        shown = shown,
+                        shuffleEnabled = shuffleEnabled,
+                        repeatMode = repeatMode,
+                        autoplayEnabled = autoplayEnabled,
+                        onToggleShuffle = onToggleShuffle,
+                        onCycleRepeat = onCycleRepeat,
+                        onToggleAutoplay = onToggleAutoplay,
+                        automixEnabled = automixEnabled,
+                        onToggleAutomix = onToggleAutomix,
+                    )
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned
@@ -744,15 +869,26 @@ private fun QueueModePill(
 private fun QueueHeading(
     title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White.copy(alpha = if (subtitle != null) 0.92f else 0.75f),
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
         trailing()
     }
 }

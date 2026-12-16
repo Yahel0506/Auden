@@ -350,4 +350,7 @@
     <string name="queue_download">Download</string>
     <string name="queue_selection_remove">Remove</string>
     <string name="queue_add_all_to_playlist">Add all to playlist</string>
+    <string name="queue_history">History</string>
+    <string name="keep_playing">Continue playing</string>
+    <string name="keep_playing_from">From %1$s</string>
 </resources>

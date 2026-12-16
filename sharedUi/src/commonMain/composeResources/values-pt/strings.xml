@@ -342,4 +342,7 @@
     <string name="queue_add_all_to_playlist">Adicionar todas à playlist</string>
     <string name="mixes_yours">Seus mixes</string>
     <string name="mixes_none">Ainda não há mixes. Continue ouvindo e o YouTube Music criará alguns para você.</string>
+    <string name="queue_history">Histórico</string>
+    <string name="keep_playing">Continuar a tocar</string>
+    <string name="keep_playing_from">De %1$s</string>
 </resources>

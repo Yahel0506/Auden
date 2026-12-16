@@ -290,4 +290,7 @@
     <string name="queue_download">Ladda ner</string>
     <string name="queue_selection_remove">Ta bort</string>
     <string name="queue_add_all_to_playlist">Lägg till alla i spellista</string>
+    <string name="queue_history">Historik</string>
+    <string name="keep_playing">Fortsätt spela</string>
+    <string name="keep_playing_from">Från %1$s</string>
 </resources>

@@ -290,4 +290,7 @@
     <string name="queue_download">دانلود</string>
     <string name="queue_selection_remove">حذف</string>
     <string name="queue_add_all_to_playlist">افزودن همه به لیست پخش</string>
+    <string name="queue_history">تاریخچه</string>
+    <string name="keep_playing">ادامهٔ پخش</string>
+    <string name="keep_playing_from">از %1$s</string>
 </resources>

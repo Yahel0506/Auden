@@ -1261,6 +1261,8 @@ fun NowPlayingScreen(
     val gapShare = freedHeight / ((if (lyricStripGone) 1 else 2) + 1 + (if (hideVolumeBar) 1 else 2))
     val lyricSlotShare = gapShare * (if (lyricStripGone) 1 else 2)
     val queueSlide = remember { mutableFloatStateOf(0f) }
+    // Where the queue's gap for the song's row has scrolled to — see [InlineQueue]'s `probe`.
+    val queueProbe = remember { QueueScrollProbe() }
     // Expensive, song-scoped preparation is deliberately staggered. The small
     // backdrop decode runs after the track hand-off has settled; lyrics and
     // queue are then composed offscreen on separate beats rather than all three
@@ -3281,13 +3283,26 @@ fun NowPlayingScreen(
                             .coerceAtLeast(0.dp)
                         // Functions of the collapse, called at placement and measure
                         // — see [p]. Composition never reads them.
+                        // The queue carries the song's row with it as it scrolls: the row's collapsed place is
+                        // wherever the queue's gap for it has got to, and it fades as it leaves the top.
+                        fun queueShiftPx(): Float {
+                            val slide = queueSlide.floatValue
+                            if (slide <= 0.001f) return 0f
+                            val header = with(density) { HEADER_HEIGHT.toPx() }
+                            return queueProbe.gapTop().coerceAtLeast(-header * 1.2f) * slide
+                        }
+                        fun queueShiftDp(): Dp = with(density) { queueShiftPx().toDp() }
+                        fun queueHeaderFade(): Float {
+                            val header = with(density) { HEADER_HEIGHT.toPx() }
+                            return ((queueShiftPx() + header) / (header * 0.6f)).coerceIn(0f, 1f)
+                        }
                         fun artSize(): Dp = lerp(fullArt, THUMB_SIZE, p())
-                        fun artTop(): Dp = lerp(groupTop, 0.dp, p())
+                        fun artTop(): Dp = lerp(groupTop, queueShiftDp(), p())
                         // Expanded and height-bound, the sleeve is narrower than the
                         // player and has to be centred in it; collapsed, it belongs
                         // hard against the left edge with the credits beside it.
                         fun artStart(): Dp = lerp((maxWidth - fullArt) / 2, 0.dp, p())
-                        fun regularTitleTop(): Dp = lerp(groupTop + fullArt + ART_TITLE_GAP, 0.dp, p())
+                        fun regularTitleTop(): Dp = lerp(groupTop + fullArt + ART_TITLE_GAP, queueShiftDp(), p())
                         // Once Spotify's control deck has left, keep the only remaining
                         // player chrome against the bottom edge instead of stranding it
                         // where the artwork's title normally sits near mid-screen.
@@ -3401,7 +3416,7 @@ fun NowPlayingScreen(
                             )
                             val thumbW = thumbWidth.roundToPx().toFloat()
                             val thumbH = THUMB_SIZE.roundToPx().toFloat()
-                            val thumb = Rect(Offset(fromStart(0f, thumbW), 0f), Size(thumbW, thumbH))
+                            val thumb = Rect(Offset(fromStart(0f, thumbW), queueShiftPx()), Size(thumbW, thumbH))
                             lerp(video, thumb, p())
                         }
                         fun sleeveRect(): Rect {
@@ -3420,7 +3435,7 @@ fun NowPlayingScreen(
                                 )
                             }
                             val thumbSide = with(density) { THUMB_SIZE.roundToPx().toFloat() }
-                            val thumb = Rect(Offset(fromStart(0f, thumbSide), 0f), Size(thumbSide, thumbSide))
+                            val thumb = Rect(Offset(fromStart(0f, thumbSide), queueShiftPx()), Size(thumbSide, thumbSide))
                             return lerp(card, lerp(banner, thumb, p()), share)
                         }
                         // The box's left edge in the player — the gutter, which the two
@@ -3562,7 +3577,7 @@ fun NowPlayingScreen(
                                         if (stillTakesOver()) 1f
                                         else if (heroClip != null) 1f - canvasCover.floatValue
                                         else 1f
-                                        ) *
+                                        ) * queueHeaderFade() *
                                         // A music video has no square sleeve: its
                                         // picture box stands in, still frame first.
                                         // The sleeve is only the collapsed header's
@@ -3947,6 +3962,9 @@ fun NowPlayingScreen(
                         // ---- Title + menu ----
                         Row(
                             modifier = Modifier
+                                // Above the queue's list, which is laid over the row's place and would take its taps.
+                                .zIndex(2f)
+                                .graphicsLayer { alpha = queueHeaderFade() }
                                 .fillMaxWidth()
                                 // Collapsed, this row shares the header with the sleeve
                                 // rather than sitting under it, and the two are not the
@@ -3963,7 +3981,9 @@ fun NowPlayingScreen(
                                         y = (
                                             currentTitleTop() -
                                                 lerp(0.dp, (HEADER_HEIGHT - THUMB_SIZE) / 2, p())
-                                        ).roundToPx(),
+                                        ).roundToPx() -
+                                            // Scrolled out of sight, it is out of the way of what is up there too.
+                                            (if (queueHeaderFade() <= 0f) 100_000 else 0),
                                     )
                                 }
                                 // What `.padding(start = titleStart)` laid out, asked at
@@ -4266,7 +4286,6 @@ fun NowPlayingScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(top = HEADER_HEIGHT)
                                     .offset {
                                         if (queuePanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
                                     }
@@ -4290,6 +4309,8 @@ fun NowPlayingScreen(
                             ) {
                                 InlineQueue(
                                     shown = queuePanelVisible,
+                                    probe = queueProbe,
+                                    headerHeight = HEADER_HEIGHT,
                                     queue = queue,
                                     currentIndex = queueIndex,
                                     autoplayEnabled = autoplayEnabled,
