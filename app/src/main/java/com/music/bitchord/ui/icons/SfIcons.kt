@@ -6,6 +6,17 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
 import com.composables.sfsymbols.SfSymbols
+import com.composables.sfsymbols.monochrome.SFHandDraw
+import com.composables.sfsymbols.monochrome.SFWind
+import com.composables.sfsymbols.monochrome.SFCrop
+import com.composables.sfsymbols.monochrome.SFPaintpalette
+import com.composables.sfsymbols.monochrome.SFPlaySquare
+import com.composables.sfsymbols.monochrome.SFTrayFull
+import com.composables.sfsymbols.monochrome.SFAntennaRadiowavesLeftAndRight
+import com.composables.sfsymbols.monochrome.SFFilm
+import com.composables.sfsymbols.monochrome.SFLink
+import com.composables.sfsymbols.monochrome.SFMinus
+import com.composables.sfsymbols.monochrome.SFTextQuote
 import com.composables.sfsymbols.monochrome.SFApplewatch
 import com.composables.sfsymbols.monochrome.SFArchivebox
 import com.composables.sfsymbols.monochrome.SFArrowDown
@@ -136,6 +147,24 @@ import com.composables.sfsymbols.monochrome.SFXmark
  * plain vector that drops into any `Icon`.
  */
 object SfIcons {
+    // ---- The player editor: each one depicts the thing the option changes ----
+    val EdPalette: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPaintpalette) }
+    val EdWind: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWind) }
+    val EdFilm: ImageVector by lazy { bold(SfSymbols.Monochrome.SFFilm) }
+    val EdLink: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLink) }
+    val EdMinus: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMinus) }
+    val EdFullscreen: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowUpLeftAndArrowDownRight) }
+    val EdPlaySquare: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlaySquare) }
+    val EdCrop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCrop) }
+    val EdSunMax: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSunMax) }
+    val EdHandDraw: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHandDraw) }
+    val EdAntenna: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAntennaRadiowavesLeftAndRight) }
+    val EdTextQuote: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTextQuote) }
+    val EdDrop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDropHalffull) }
+    val EdSliders: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSliderHorizontal3) }
+    val EdTray: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTrayFull) }
+    val EdClock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFClock) }
+    val EdNoteList: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteList) }
     // ---- Settings ----
     val AccountPlaceholder: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPersonCropCircleFill) }
     val Add: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlus) }

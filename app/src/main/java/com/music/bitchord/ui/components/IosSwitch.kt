@@ -66,6 +66,8 @@ fun IosSwitch(
     @Suppress("UNUSED_PARAMETER") thumbContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
+    /** The track while off, where the theme's grey does not read (on a dark stage). */
+    offTrack: Color? = null,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
@@ -85,7 +87,7 @@ fun IosSwitch(
     val track by animateColorAsState(
         targetValue = when {
             checked -> accent
-            else -> Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
+            else -> offTrack ?: Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
         },
         label = "iosSwitchTrack",
     )

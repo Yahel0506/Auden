@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.icons
 
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -20,6 +21,9 @@ import androidx.compose.ui.unit.dp
  * [Home] is the exception and says why it is one.
  */
 object BitChordIcons {
+    /** The translate glyph the lyrics view itself uses. */
+    val Translate: ImageVector get() = androidx.compose.material.icons.Icons.Rounded.Translate
+
 
     private const val STROKE = 2.2f
     private val stroke = SolidColor(Color.Black)

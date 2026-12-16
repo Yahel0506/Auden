@@ -2,6 +2,10 @@ package com.music.bitchord.ui.screens.playereditor
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -59,6 +63,7 @@ internal fun ZoneCard(
     animate: Boolean,
     chipAtBottom: Boolean = false,
     chipCentered: Boolean = false,
+    chipScale: Float = 1f,
     index: Int = 0,
     emphasis: ZoneEmphasis = ZoneEmphasis.NORMAL,
 ) {
@@ -69,7 +74,7 @@ internal fun ZoneCard(
     val fill = animateFloatAsState(if (pressed) 0.16f else 0.08f, spec, label = "zoneCardFill")
     val outline = animateFloatAsState(
         when (emphasis) {
-            ZoneEmphasis.NORMAL -> if (hidden) 0.45f else 0.55f
+            ZoneEmphasis.NORMAL -> if (hidden) 0.28f else 0.55f
             ZoneEmphasis.SELECTED -> 1f
             ZoneEmphasis.DIMMED -> 0.25f
         },
@@ -85,6 +90,13 @@ internal fun ZoneCard(
             appear.animateTo(1f, spring(dampingRatio = 1f, stiffness = 300f))
         }
     }
+    // The label shows only under the finger that presses the card: the panel that opens says the same at its head,
+    // and a label left on the frame would sit over the player's own text.
+    val chipAlpha = animateFloatAsState(
+        if (pressed) 1f else 0f,
+        if (animate) tween(300) else snap(),
+        label = "zoneChip",
+    )
     Box(
         Modifier
             .layout { measurable, _ ->
@@ -101,7 +113,7 @@ internal fun ZoneCard(
             }
             .drawBehind {
                 val corner = CornerRadius(CardCorner.toPx())
-                drawRoundRect(Color.White.copy(alpha = fill.value), cornerRadius = corner)
+                if (!hidden) drawRoundRect(Color.White.copy(alpha = fill.value), cornerRadius = corner)
                 val stroke = CardBorder.toPx()
                 drawRoundRect(
                     color = Color.White.copy(alpha = outline.value),
@@ -118,7 +130,15 @@ internal fun ZoneCard(
     ) {
         Chip(
             text = if (hidden) "$label · $hiddenLabel" else label,
-            modifier = Modifier.align(if (chipCentered) Alignment.BottomCenter else if (chipAtBottom) Alignment.BottomStart else Alignment.TopStart),
+            modifier = Modifier
+                .align(if (chipCentered) Alignment.BottomCenter else if (chipAtBottom) Alignment.BottomStart else Alignment.TopStart)
+                .graphicsLayer {
+                    alpha = chipAlpha.value
+                    // Kept at a readable size however far the frame is shrunk.
+                    scaleX = chipScale
+                    scaleY = chipScale
+                    transformOrigin = TransformOrigin(if (chipCentered) 0.5f else 0f, if (chipAtBottom) 1f else 0.5f)
+                },
             atBottom = chipAtBottom,
             centered = chipCentered,
         )

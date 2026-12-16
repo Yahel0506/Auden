@@ -1,6 +1,9 @@
 package com.music.bitchord.ui.screens.playereditor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -138,9 +141,20 @@ private fun EditorStage(
     val onZoneBounds = remember<(PlayerZone, Rect?) -> Unit> { { zone, rect -> if (rect != null) rects[zone] = rect } }
     var zoneCenter by remember { mutableFloatStateOf(0f) }
     var panelHeight by remember { mutableIntStateOf(0) }
+    // How far up the panel is, 0 to 1: pulled by a finger, or let go to settle on a spring.
+    val panelProgress = remember { Animatable(0f) }
+    var pulling by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     // The glow behind the frame: the cover's own colour, as it changes with the song.
     val glow = rememberArtworkPalette(data.song.thumbnailUrl, dark = true).accent
+
+    LaunchedEffect(panel, pulling, reduceAnimation) {
+        if (!pulling) {
+            val to = if (panel != null) 1f else 0f
+            if (reduceAnimation) panelProgress.snapTo(to) else panelProgress.animateTo(to, spring(dampingRatio = 1f, stiffness = 300f))
+        }
+    }
 
     BackHandler(enabled = panel != null) { panel = null }
 
@@ -261,6 +275,7 @@ private fun EditorStage(
                             chipAtBottom = true,
                             chipCentered = true,
                             index = 0,
+                            chipScale = 1f / liftedScale.value,
                             emphasis = emphasis(PlayerEditorZone.BACKGROUND),
                         )
                         MainZones.forEachIndexed { i, zone ->
@@ -309,6 +324,7 @@ private fun EditorStage(
                                 onClick = { open(zone.editorZone(), (card.top + card.bottom) / 2) },
                                 animate = !reduceAnimation,
                                 index = i + 1,
+                                chipScale = 1f / liftedScale.value,
                                 emphasis = emphasis(zone.editorZone()),
                             )
                         }
@@ -360,7 +376,7 @@ private fun EditorStage(
             targetState = tab,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = bottomInset + 8.dp)
+                .padding(bottom = bottomInset + 6.dp)
                 .graphicsLayer { alpha = stripAlpha.value },
             transitionSpec = { (if (reduceAnimation) fadeIn(snap()) else fadeIn(tween(200))) togetherWith (if (reduceAnimation) fadeOut(snap()) else fadeOut(tween(120))) },
             label = "editorPeek",
@@ -372,6 +388,17 @@ private fun EditorStage(
                     zoneCenter = frameHeightPx / 2
                     panel = PanelTarget.Options(tab == 1)
                 },
+                onPullStart = {
+                    zoneCenter = frameHeightPx / 2
+                    pulling = true
+                    panel = PanelTarget.Options(tab == 1)
+                },
+                onPull = { up -> scope.launch { panelProgress.snapTo((up / with(density) { 300.dp.toPx() }).coerceIn(0f, 1f)) } },
+                onPullEnd = {
+                    pulling = false
+                    // Let go past a third of the way and it goes the rest; short of that it goes back.
+                    if (panelProgress.value < 0.33f) panel = null
+                },
             )
         }
 
@@ -382,6 +409,7 @@ private fun EditorStage(
             actions = leave,
             bottomInset = bottomInset,
             reduce = reduceAnimation,
+            progress = panelProgress,
             onDismiss = { panel = null },
             onHeight = { panelHeight = it },
         )

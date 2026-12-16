@@ -37,12 +37,16 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +97,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
+internal val EditorOffTrack = Color.White.copy(alpha = 0.2f)
 internal val Stage = Color(0xFF0B0B0D)
 private val PanelColor = Color(0xFF151518)
 
@@ -132,15 +138,15 @@ internal fun ScreenSelector(labels: List<String>, selected: Int, onSelect: (Int)
         }
     }
     Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             labels.forEachIndexed { i, label ->
                 val alpha by animateFloatAsState(if (i == selected) 1f else 0.45f, motion(reduce), label = "selectorWord")
                 Text(
                     text = label.uppercase(Locale.ROOT),
                     color = Color.White.copy(alpha = alpha),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.6.sp,
+                    letterSpacing = 1.3.sp,
                     maxLines = 1,
                     modifier = Modifier
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
@@ -179,27 +185,31 @@ internal fun CloseButton(onClick: () -> Unit, description: String) {
 internal fun DonePill(text: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .height(36.dp)
+            .height(32.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.14f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 // ---- The options strip: one card at a time ----
 
-/** One card of the strip. A [slider] makes it a card with a track under its title; otherwise it ends in [control]. */
+/**
+ * One option, as a card of the strip or a row of a panel: its glyph and title, then either a [control] at its end, or,
+ * under the title, a [slider] or a [choice] of a few words.
+ */
 internal class OptionCard(
-    val key: PlayerEditorOption,
+    val key: PlayerEditorOption?,
     val icon: ImageVector,
     val title: String,
     val subtitle: String? = null,
     val onClick: (() -> Unit)? = null,
     val slider: CardSlider? = null,
+    val choice: (@Composable () -> Unit)? = null,
     val control: @Composable () -> Unit = {},
 )
 
@@ -215,25 +225,25 @@ private fun mainCards(): List<OptionCard> {
     return buildList {
         add(
             OptionCard(
-                PlayerEditorOption.KEEP_SCREEN_ON, SfIcons.Lightbulb, stringResource(R.string.keep_screen_on),
+                PlayerEditorOption.KEEP_SCREEN_ON, SfIcons.EdSunMax, stringResource(R.string.keep_screen_on),
                 stringResource(R.string.keep_screen_on_subtitle),
                 onClick = { AppSettings.setKeepScreenOn(!keepScreenOn) },
-            ) { IosSwitch(keepScreenOn, AppSettings::setKeepScreenOn) },
+            ) { IosSwitch(keepScreenOn, AppSettings::setKeepScreenOn, offTrack = EditorOffTrack) },
         )
         add(
             OptionCard(
-                PlayerEditorOption.SWIPE_COVER, SfIcons.PlayNext, stringResource(R.string.swipe_cover_to_skip),
+                PlayerEditorOption.SWIPE_COVER, SfIcons.EdHandDraw, stringResource(R.string.swipe_cover_to_skip),
                 stringResource(R.string.swipe_cover_to_skip_subtitle),
                 onClick = { AppSettings.setSwipeCoverToSkip(!swipeCover) },
-            ) { IosSwitch(swipeCover, AppSettings::setSwipeCoverToSkip) },
+            ) { IosSwitch(swipeCover, AppSettings::setSwipeCoverToSkip, offTrack = EditorOffTrack) },
         )
         // A clip loops for as long as its track plays; nothing to ask while both kinds are off.
         if (animatedCanvas || backgroundVideo) {
             add(
                 OptionCard(
-                    PlayerEditorOption.CELLULAR, SfIcons.SignalCellularAlt, stringResource(R.string.animated_cover_cellular),
+                    PlayerEditorOption.CELLULAR, SfIcons.EdAntenna, stringResource(R.string.animated_cover_cellular),
                     onClick = { AppSettings.setCanvasOverCellular(!canvasOverCellular) },
-                ) { IosSwitch(canvasOverCellular, AppSettings::setCanvasOverCellular) },
+                ) { IosSwitch(canvasOverCellular, AppSettings::setCanvasOverCellular, offTrack = EditorOffTrack) },
             )
         }
     }
@@ -256,36 +266,36 @@ private fun lyricsCards(actions: EditorActions): List<OptionCard> {
     return buildList {
         add(
             OptionCard(
-                PlayerEditorOption.SYNCED_LYRICS, BitChordIcons.Lyrics, stringResource(R.string.synced_lyrics),
+                PlayerEditorOption.SYNCED_LYRICS, SfIcons.EdTextQuote, stringResource(R.string.synced_lyrics),
                 onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
-            ) { IosSwitch(syncedLyrics, AppSettings::setSyncedLyrics) },
+            ) { IosSwitch(syncedLyrics, AppSettings::setSyncedLyrics, offTrack = EditorOffTrack) },
         )
         // Nothing to choose between while the feature is off.
         if (syncedLyrics) {
             add(
                 OptionCard(
-                    PlayerEditorOption.BLUR, SfIcons.Waves, stringResource(R.string.blur_unfocused_lyrics),
+                    PlayerEditorOption.BLUR, SfIcons.EdDrop, stringResource(R.string.blur_unfocused_lyrics),
                     onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                ) { IosSwitch(lyricsBlur, AppSettings::setLyricsBlur) },
+                ) { IosSwitch(lyricsBlur, AppSettings::setLyricsBlur, offTrack = EditorOffTrack) },
             )
             // Only while there is a blur to strengthen; the preview answers the slider.
             if (lyricsBlur) {
                 add(
                     OptionCard(
-                        PlayerEditorOption.BLUR_AMOUNT, SfIcons.Tune, stringResource(R.string.lyrics_blur_amount),
+                        PlayerEditorOption.BLUR_AMOUNT, SfIcons.EdSliders, stringResource(R.string.lyrics_blur_amount),
                         slider = CardSlider(lyricsBlurAmount) { AppSettings.setLyricsBlurAmount(it) },
                     ),
                 )
             }
             add(
                 OptionCard(
-                    PlayerEditorOption.LYRICS_SOURCES, SfIcons.Cloud, stringResource(R.string.lyrics_sources), sourcesSubtitle,
+                    PlayerEditorOption.LYRICS_SOURCES, SfIcons.EdTray, stringResource(R.string.lyrics_sources), sourcesSubtitle,
                     onClick = actions.onLyricsSources,
                 ) { ChevronGlyph() },
             )
             add(
                 OptionCard(
-                    PlayerEditorOption.TRANSLATION, SfIcons.Transfer, stringResource(R.string.translation_language), translationSubtitle,
+                    PlayerEditorOption.TRANSLATION, BitChordIcons.Translate, stringResource(R.string.translation_language), translationSubtitle,
                     onClick = actions.onTranslationLanguage,
                 ) { ChevronGlyph() },
             )
@@ -303,70 +313,75 @@ private fun ChevronGlyph() {
 internal fun optionCards(lyrics: Boolean, actions: EditorActions): List<OptionCard> =
     if (lyrics) lyricsCards(actions) else mainCards()
 
-/** How tall the peek under the preview is: the first card, and the second going out of sight below it. */
-internal val PeekHeight = 68.dp + 6.dp + 34.dp
+/** How tall the strip is: the first card, a slice of the next fading out, and the arrow under it. */
+internal val PeekHeight = 68.dp + 4.dp + 30.dp + 20.dp
 
 /**
- * The options as a list of which only the first card shows; the next one fades out downwards, blurred, with an arrow
- * bobbing in the fade. A swipe up on it, or a tap, opens the whole list.
+ * The options as a list of which only the first card shows; the next one is a slice that fades out downwards, blurred,
+ * with the arrow bobbing under it, clear of the fade. A swipe up on it, or a tap, opens the whole list.
  */
 @Composable
-internal fun OptionsPeek(cards: List<OptionCard>, reduce: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OptionsPeek(
+    cards: List<OptionCard>,
+    reduce: Boolean,
+    onOpen: () -> Unit,
+    onPullStart: () -> Unit,
+    onPull: (Float) -> Unit,
+    onPullEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val first = cards.firstOrNull() ?: return
-    val second = cards.getOrNull(1)
-    Box(
+    val hasMore = cards.size > 1
+    Column(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .height(PeekHeight)
-            .pointerInput(Unit) {
-                var pulled = 0f
+            .pointerInput(hasMore) {
+                if (!hasMore) return@pointerInput
+                var total = 0f
+                var started = false
                 detectVerticalDragGestures(
-                    onDragStart = { pulled = 0f },
+                    onDragStart = { total = 0f; started = false },
                     onVerticalDrag = { change, amount ->
-                        pulled += amount
-                        if (pulled < -24.dp.toPx()) {
+                        total -= amount
+                        if (!started && total > 8.dp.toPx()) {
+                            started = true
+                            onPullStart()
+                        }
+                        if (started) {
                             change.consume()
-                            pulled = 0f
-                            onOpen()
+                            onPull(total)
                         }
                     },
+                    onDragEnd = { if (started) onPullEnd() },
+                    onDragCancel = { if (started) onPullEnd() },
                 )
             },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(68.dp)) { OptionCardView(first, reduce) }
-        if (second != null) {
+        if (hasMore) {
+            Spacer(Modifier.height(4.dp))
+            // Only the next card's top edge, going out of the picture by a gradient: a hint that there is more.
+            val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             Box(
                 Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
+                    .height(30.dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
-                        drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent)), blendMode = BlendMode.DstIn)
-                    },
-            ) {
-                // Its top edge, as far as the fade lets it be read.
-                Box(Modifier.fillMaxWidth().height(68.dp).blur(7.dp)) { OptionCardView(second, reduce) }
-            }
-            val bob = if (reduce) null else rememberInfiniteTransition(label = "peekArrow")
-            val lift = bob?.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "peekArrowLift")
-            Icon(
-                SfIcons.ChevronRight,
-                null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 4.dp)
-                    .size(20.dp)
-                    .graphicsLayer {
-                        rotationZ = 90f
-                        translationY = (lift?.value ?: 0f) * 4.dp.toPx()
-                    },
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent)),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    .clip(shape)
+                    .background(Color.White.copy(alpha = 0.16f), shape)
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), shape),
             )
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -392,7 +407,7 @@ internal fun OptionsList(cards: List<OptionCard>, highlight: PlayerEditorOption?
         cards.forEachIndexed { i, card ->
             val glow by animateFloatAsState(if (card.key == lit) 0.14f else 0f, motion(reduce), label = "optionLit")
             if (i > 0) Box(Modifier.padding(start = 52.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-            Box(Modifier.fillMaxWidth().height(if (card.slider != null) 68.dp else 58.dp).drawBehind { drawRect(Color.White.copy(alpha = glow)) }) {
+            Box(Modifier.fillMaxWidth().drawBehind { drawRect(Color.White.copy(alpha = glow)) }) {
                 OptionCardView(card, reduce, plain = true)
             }
         }
@@ -402,8 +417,9 @@ internal fun OptionsList(cards: List<OptionCard>, highlight: PlayerEditorOption?
 @Composable
 private fun OptionCardView(card: OptionCard, reduce: Boolean, plain: Boolean = false) {
     val shape = RoundedCornerShape(20.dp)
+    // In a panel a row is as tall as what it holds; on the strip the card fills the strip's slot.
     val base = if (plain) {
-        Modifier.fillMaxSize()
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
     } else {
         Modifier
             .fillMaxSize()
@@ -411,34 +427,40 @@ private fun OptionCardView(card: OptionCard, reduce: Boolean, plain: Boolean = f
             .background(Color.White.copy(alpha = 0.08f))
             .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
     }
-    if (card.slider != null) {
-        Column(base.padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+    if (card.slider != null || card.choice != null) {
+        Column(
+            base.padding(horizontal = 16.dp, vertical = if (plain) 12.dp else 0.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(card.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
+                EditorIcon(card.icon)
+                Spacer(Modifier.width(14.dp))
                 Text(card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                Text("${card.slider.value}%", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                if (card.slider != null) Text("${card.slider.value}%", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
             }
-            Spacer(Modifier.height(4.dp))
-            CompactSlider(card.slider.value, card.slider.onValue, reduce)
+            Spacer(Modifier.height(if (card.choice != null) 10.dp else 4.dp))
+            if (card.slider != null) CompactSlider(card.slider.value, card.slider.onValue, reduce) else card.choice?.invoke()
         }
     } else {
         Row(
             (if (card.onClick != null) base.clickable(onClick = card.onClick) else base).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(card.icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            EditorIcon(card.icon)
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                // A title that needs two lines has no room for the description under it.
+            Column(Modifier.weight(1f).padding(vertical = if (plain) 10.dp else 0.dp)) {
+                // A title that needs two lines has no room for the description under it on the strip.
                 var titleLines by remember(card.title) { mutableStateOf(1) }
                 Text(
                     card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, lineHeight = 18.sp, overflow = TextOverflow.Ellipsis,
                     onTextLayout = { titleLines = it.lineCount },
                 )
-                if (card.subtitle != null && titleLines == 1) {
-                    Text(card.subtitle, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (card.subtitle != null && (plain || titleLines == 1)) {
+                    Text(
+                        card.subtitle, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, lineHeight = 15.sp,
+                        maxLines = if (plain) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -494,9 +516,12 @@ internal fun BoxScope.EditorPanel(
     actions: EditorActions,
     bottomInset: Dp,
     reduce: Boolean,
+    progress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
     onDismiss: () -> Unit,
     onHeight: (Int) -> Unit,
 ) {
+    var measured by remember { mutableIntStateOf(0) }
+    val visible by remember { androidx.compose.runtime.derivedStateOf { progress.value > 0.001f } }
     // What it held when it was last up, for the way down.
     var held by remember { mutableStateOf(target) }
     SideEffect { if (target != null && target != held) held = target }
@@ -512,19 +537,19 @@ internal fun BoxScope.EditorPanel(
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val maxHeight = (screenHeight * (if (shown is PanelTarget.Options) 0.55f else 0.5f)).dp
     val shape = RoundedCornerShape(28.dp)
-    AnimatedVisibility(
-        visible = target != null,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(motion(reduce)) { it } + fadeIn(motion(reduce)),
-        exit = slideOutVertically(motion(reduce)) { it } + fadeOut(motion(reduce)),
-    ) {
-        if (shown == null) return@AnimatedVisibility
+    if ((target != null || visible) && shown != null) {
+        Box(Modifier.align(Alignment.BottomCenter)) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 10.dp, bottom = bottomInset + 10.dp)
-                .graphicsLayer { translationY = drag.value.coerceAtLeast(0f) }
-                .onSizeChanged { onHeight(it.height) }
+                .graphicsLayer {
+                    // Rises with the finger that is pulling it, or on its spring; a pull down on its head lowers it.
+                    val away = (if (measured > 0) measured else size.height).toFloat() + (bottomInset + 20.dp).toPx()
+                    translationY = drag.value.coerceAtLeast(0f) + (1f - progress.value) * away
+                    alpha = if (measured > 0 || progress.value > 0f) 1f else 0f
+                }
+                .onSizeChanged { measured = it.height; onHeight(it.height) }
                 .heightIn(max = maxHeight)
                 .clip(shape)
                 // Glass without a blur pass: the stage's own black, lit from above by the cover's colour, with a
@@ -578,17 +603,20 @@ internal fun BoxScope.EditorPanel(
                         Spacer(Modifier.height(10.dp))
                         OptionsList(cards, shown.highlight, reduce)
                     }
-                    is PanelTarget.Zone -> when (shown.zone) {
-                        PlayerEditorZone.BACKGROUND -> BackgroundOptions(actions)
-                        PlayerEditorZone.TOP_BAR -> TopBarOptions()
-                        PlayerEditorZone.COVER -> CoverOptions(actions.windowWidth)
-                        PlayerEditorZone.MINI_LYRICS -> MiniLyricsOptions()
-                        PlayerEditorZone.VOLUME -> VolumeOptions()
-                        PlayerEditorZone.LYRICS -> LyricsOptions(actions)
+                    is PanelTarget.Zone -> {
+                        Spacer(Modifier.height(10.dp))
+                        OptionsList(zoneCards(shown.zone, actions), null, reduce)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
             }
         }
+        }
     }
+}
+
+/** An option's glyph: white at 85%, the size of the player's own. */
+@Composable
+internal fun EditorIcon(icon: ImageVector) {
+    Icon(icon, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(22.dp))
 }

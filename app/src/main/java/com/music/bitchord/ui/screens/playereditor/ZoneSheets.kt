@@ -1,6 +1,9 @@
 package com.music.bitchord.ui.screens.playereditor
 
-import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,28 +26,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
-import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import com.music.bitchord.ui.screens.Chevron
-import com.music.bitchord.ui.screens.IllustrationCard
-import com.music.bitchord.ui.screens.PreviewTiles
-import com.music.bitchord.ui.screens.ROW_INSET
-import com.music.bitchord.ui.screens.RowDivider
-import com.music.bitchord.ui.screens.SettingsGroup
-import com.music.bitchord.ui.screens.SettingsRow
-import com.music.bitchord.ui.screens.SliderRow
-import com.music.bitchord.ui.screens.backdropMotionPreview
-import com.music.bitchord.ui.screens.coverModePreview
 import com.music.bitchord.ui.screens.localizedLabel
-import com.music.bitchord.ui.screens.playerThemePreview
-import com.music.bitchord.ui.screens.thumbnailPreview
-import java.util.Locale
-import kotlin.math.roundToInt
 
 /** The parts of the player the editor lets you open. Also what a search result points at. */
 enum class PlayerEditorZone { BACKGROUND, TOP_BAR, COVER, MINI_LYRICS, VOLUME, LYRICS }
@@ -82,193 +72,158 @@ internal class EditorActions(
 )
 
 @Composable
-internal fun SwitchRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    subtitle: String? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-) {
-    SettingsRow(
-        icon = icon,
-        title = title,
-        subtitle = subtitle,
-        trailing = { IosSwitch(checked = checked, onCheckedChange = onCheckedChange) },
-        onClick = { onCheckedChange(!checked) },
+private fun EditorSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) =
+    IosSwitch(checked = checked, onCheckedChange = onCheckedChange, offTrack = EditorOffTrack)
+
+/** A card that shows or hides a part of the player: on shows it, off takes it away. */
+@Composable
+private fun partCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, shown: Boolean, onShown: (Boolean) -> Unit) =
+    OptionCard(null, icon, title, subtitle, onClick = { onShown(!shown) }) { EditorSwitch(shown, onShown) }
+
+/** The options of one part of the player, as the same rows as the list of the others. */
+@Composable
+internal fun zoneCards(zone: PlayerEditorZone, actions: EditorActions): List<OptionCard> = when (zone) {
+    PlayerEditorZone.BACKGROUND -> backgroundCards(actions)
+    PlayerEditorZone.TOP_BAR -> topBarCards()
+    PlayerEditorZone.COVER -> coverCards(actions.windowWidth)
+    PlayerEditorZone.MINI_LYRICS -> {
+        val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
+        listOf(
+            partCard(
+                BitChordIcons.LyricsQuote, stringResource(R.string.zone_mini_lyrics),
+                stringResource(R.string.element_mini_lyrics_desc), !hideMiniLyrics,
+            ) { AppSettings.setHideMiniLyrics(!it) },
+        )
+    }
+    PlayerEditorZone.VOLUME -> {
+        val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
+        listOf(
+            partCard(
+                SfIcons.VolumeUp, stringResource(R.string.zone_volume),
+                stringResource(R.string.element_volume_desc), !hideVolumeBar,
+            ) { AppSettings.setHideVolumeBar(!it) },
+        )
+    }
+    PlayerEditorZone.LYRICS -> optionCards(lyrics = true, actions = actions)
+}
+
+@Composable
+private fun backgroundCards(actions: EditorActions): List<OptionCard> {
+    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
+    val backdropMotion by AppSettings.backdropMotion.collectAsStateWithLifecycle()
+    val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
+    val themeLabel: @Composable (PlayerTheme) -> String = { it.localizedLabel() }
+    val motionLabel: @Composable (BackdropMotion) -> String = { it.localizedLabel() }
+    return buildList {
+        add(
+            OptionCard(
+                null, SfIcons.EdPalette, stringResource(R.string.player_theme),
+                choice = { WordChoice(PlayerTheme.entries.toList(), playerTheme, themeLabel, AppSettings::setPlayerTheme) },
+            ),
+        )
+        // Only the Continuation backdrop has colours to move; the others have their own.
+        if (playerTheme == PlayerTheme.DEFAULT) {
+            add(
+                OptionCard(
+                    null, SfIcons.EdWind, stringResource(R.string.backdrop_motion),
+                    choice = { WordChoice(BackdropMotion.entries.toList(), backdropMotion, motionLabel, AppSettings::setBackdropMotion) },
+                ),
+            )
+        }
+        add(
+            OptionCard(
+                null, SfIcons.EdFilm, stringResource(R.string.background_video), stringResource(R.string.element_bg_video_desc),
+                onClick = { AppSettings.setBackgroundVideo(!backgroundVideo) },
+            ) { EditorSwitch(backgroundVideo, AppSettings::setBackgroundVideo) },
+        )
+        if (backgroundVideo) {
+            add(
+                OptionCard(null, SfIcons.EdLink, stringResource(R.string.integrate_spotify_canvas), onClick = actions.onSpotifyCanvasAuth) {
+                    Chevron()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun topBarCards(): List<OptionCard> {
+    val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
+    val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val hideStatusBar by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
+    return listOf(
+        partCard(SfIcons.EdMinus, stringResource(R.string.element_handle), stringResource(R.string.element_handle_desc), !hidePlayerHandle) {
+            AppSettings.setHidePlayerHandle(!it)
+        },
+        partCard(SfIcons.EdNoteList, stringResource(R.string.element_song_source), stringResource(R.string.element_song_source_desc), !hideSongStatus) {
+            AppSettings.setHideSongStatus(!it)
+        },
+        partCard(SfIcons.EdClock, stringResource(R.string.element_status_bar), stringResource(R.string.element_status_bar_desc), !hideStatusBar) {
+            AppSettings.setHideStatusBarInPlayer(!it)
+        },
     )
 }
 
 @Composable
-internal fun BackgroundOptions(actions: EditorActions) {
-    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
-    val backdropMotion by AppSettings.backdropMotion.collectAsStateWithLifecycle()
-    val backgroundVideo by AppSettings.backgroundVideo.collectAsStateWithLifecycle()
-    SettingsGroup(topSpacing = 12.dp) {
-        SettingsRow(title = stringResource(R.string.player_theme))
-        PreviewTiles(
-            items = PlayerTheme.entries.toList(),
-            selected = playerTheme,
-            label = { it.localizedLabel() },
-            onSelect = AppSettings::setPlayerTheme,
-            ratio = 0.62f,
-            preview = { playerThemePreview(it) },
-        )
-        // Only the Continuation backdrop has colours to move; the others have their own.
-        if (playerTheme == PlayerTheme.DEFAULT) {
-            RowDivider(start = ROW_INSET)
-            SettingsRow(title = stringResource(R.string.backdrop_motion))
-            PreviewTiles(
-                items = com.music.bitchord.data.settings.BackdropMotion.entries.toList(),
-                selected = backdropMotion,
-                label = { it.localizedLabel() },
-                onSelect = AppSettings::setBackdropMotion,
-                ratio = 1.5f,
-                preview = { backdropMotionPreview(it) },
-            )
-        }
-    }
-    SettingsGroup(topSpacing = 14.dp) {
-        SwitchRow(
-            stringResource(R.string.background_video), backgroundVideo, AppSettings::setBackgroundVideo,
-            subtitle = stringResource(R.string.element_bg_video_desc), icon = SfIcons.Video,
-        )
-        if (backgroundVideo) {
-            RowDivider(start = ROW_INSET)
-            SettingsRow(
-                icon = SfIcons.Extension,
-                title = stringResource(R.string.integrate_spotify_canvas),
-                trailing = { Chevron() },
-                onClick = actions.onSpotifyCanvasAuth,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun TopBarOptions() {
-    val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
-    val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
-    val hideStatusBar by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
-    // Each part is a thing the player has, on or off: a switch on shows it, off takes it away.
-    SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(
-            stringResource(R.string.element_handle), !hidePlayerHandle, { AppSettings.setHidePlayerHandle(!it) },
-            subtitle = stringResource(R.string.element_handle_desc), icon = SfIcons.DragHandle,
-        )
-        RowDivider(start = ROW_INSET)
-        SwitchRow(
-            stringResource(R.string.element_song_source), !hideSongStatus, { AppSettings.setHideSongStatus(!it) },
-            subtitle = stringResource(R.string.element_song_source_desc), icon = SfIcons.PlayCircle,
-        )
-        RowDivider(start = ROW_INSET)
-        SwitchRow(
-            stringResource(R.string.element_status_bar), !hideStatusBar, { AppSettings.setHideStatusBarInPlayer(!it) },
-            subtitle = stringResource(R.string.element_status_bar_desc), icon = SfIcons.Phone,
-        )
-    }
-}
-
-@Composable
-internal fun CoverOptions(windowWidth: Dp) {
+private fun coverCards(windowWidth: Dp): List<OptionCard> {
     val fullBleed by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val squareVideo by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
-    val ink = MaterialTheme.colorScheme.onSurface
-    val panel = MaterialTheme.colorScheme.surface
-    SettingsGroup(topSpacing = 12.dp) {
+    return buildList {
         // Left out where the player won't honour it — see [fullBleedArtworkAvailable].
         if (fullBleedArtworkAvailable(windowWidth)) {
-            SwitchRow(
-                stringResource(R.string.full_screen_cover_art), fullBleed, AppSettings::setFullBleedArtwork,
-                subtitle = stringResource(R.string.element_cover_full_desc), icon = SfIcons.Album,
+            add(
+                OptionCard(
+                    null, SfIcons.EdFullscreen, stringResource(R.string.full_screen_cover_art), stringResource(R.string.element_cover_full_desc),
+                    onClick = { AppSettings.setFullBleedArtwork(!fullBleed) },
+                ) { EditorSwitch(fullBleed, AppSettings::setFullBleedArtwork) },
             )
-            IllustrationCard(height = 120.dp) { coverModePreview(fullBleed, ink, panel) }
-            RowDivider(start = ROW_INSET)
         }
-        SwitchRow(
-            stringResource(R.string.animated_cover_art), animatedCanvas, AppSettings::setAnimatedCanvas,
-            subtitle = stringResource(R.string.element_cover_animated_desc), icon = SfIcons.Animation,
+        add(
+            OptionCard(
+                null, SfIcons.EdPlaySquare, stringResource(R.string.animated_cover_art), stringResource(R.string.element_cover_animated_desc),
+                onClick = { AppSettings.setAnimatedCanvas(!animatedCanvas) },
+            ) { EditorSwitch(animatedCanvas, AppSettings::setAnimatedCanvas) },
         )
-        RowDivider(start = ROW_INSET)
-        SwitchRow(
-            stringResource(R.string.square_video_thumbnails), squareVideo, AppSettings::setSquareVideoThumbnails,
-            subtitle = stringResource(R.string.element_cover_square_desc), icon = SfIcons.Apps,
-        )
-        IllustrationCard(height = 76.dp) { thumbnailPreview(squareVideo, ink) }
-    }
-}
-
-@Composable
-internal fun MiniLyricsOptions() {
-    val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
-    SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(
-            stringResource(R.string.zone_mini_lyrics), !hideMiniLyrics, { AppSettings.setHideMiniLyrics(!it) },
-            subtitle = stringResource(R.string.element_mini_lyrics_desc), icon = BitChordIcons.Lyrics,
+        add(
+            OptionCard(
+                null, SfIcons.EdCrop, stringResource(R.string.square_video_thumbnails), stringResource(R.string.element_cover_square_desc),
+                onClick = { AppSettings.setSquareVideoThumbnails(!squareVideo) },
+            ) { EditorSwitch(squareVideo, AppSettings::setSquareVideoThumbnails) },
         )
     }
 }
 
+/** A few words to choose between, in a row: the preview above shows what each one does. */
 @Composable
-internal fun VolumeOptions() {
-    val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
-    SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(
-            stringResource(R.string.zone_volume), !hideVolumeBar, { AppSettings.setHideVolumeBar(!it) },
-            subtitle = stringResource(R.string.element_volume_desc), icon = SfIcons.VolumeUp,
-        )
-    }
-}
-
-/** The lyrics screen's options: the sheet of its part, and the card under the preview of it. */
-@Composable
-internal fun LyricsOptions(actions: EditorActions) {
-    val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
-    val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
-    val lyricsBlurAmount by AppSettings.lyricsBlurAmount.collectAsStateWithLifecycle()
-    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
-    val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
-    SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(stringResource(R.string.synced_lyrics), syncedLyrics, AppSettings::setSyncedLyrics)
-        // Nothing to choose between while the feature is off.
-        if (syncedLyrics) {
-            RowDivider(start = ROW_INSET)
-            SwitchRow(stringResource(R.string.blur_unfocused_lyrics), lyricsBlur, AppSettings::setLyricsBlur)
-            // Only while there is a blur to strengthen; the preview answers the slider.
-            if (lyricsBlur) {
-                SliderRow(
-                    title = stringResource(R.string.lyrics_blur_amount),
-                    value = "$lyricsBlurAmount%",
-                    sliderValue = lyricsBlurAmount.toFloat(),
-                    onSliderValue = { AppSettings.setLyricsBlurAmount((it / 5f).roundToInt() * 5) },
-                    valueRange = 0f..100f,
-                    steps = 19,
+internal fun <T> WordChoice(items: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .padding(3.dp),
+    ) {
+        items.forEach { item ->
+            val on = item == selected
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .weight(1f)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                    .background(if (on) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                    .clickable { onSelect(item) }
+                    .padding(vertical = 9.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                Text(
+                    label(item),
+                    color = if (on) Color.White else Color.White.copy(alpha = 0.6f),
+                    fontSize = 13.sp,
+                    fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                    maxLines = 1,
                 )
             }
-            RowDivider(start = ROW_INSET)
-            SettingsRow(
-                title = stringResource(R.string.lyrics_sources),
-                subtitle = lyricsSources
-                    .sortedBy { it.ordinal }
-                    .joinToString(", ") { it.label }
-                    .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) },
-                trailing = { Chevron() },
-                onClick = actions.onLyricsSources,
-            )
-            RowDivider(start = ROW_INSET)
-            SettingsRow(
-                title = stringResource(R.string.translation_language),
-                subtitle = if (translationLanguage.isBlank()) {
-                    stringResource(R.string.translation_language_subtitle)
-                } else {
-                    translationLanguageName(
-                        translationLanguage,
-                        AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault(),
-                    )
-                },
-                trailing = { Chevron() },
-                onClick = actions.onTranslationLanguage,
-            )
         }
     }
 }
