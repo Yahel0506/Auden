@@ -1263,6 +1263,17 @@ fun NowPlayingScreen(
     val queueSlide = remember { mutableFloatStateOf(0f) }
     // Where the queue's gap for the song's row has scrolled to — see [InlineQueue]'s `probe`.
     val queueProbe = remember { QueueScrollProbe() }
+    // How far the song's row follows the queue's gap, eased on its own: coming over from the lyrics the queue's own
+    // slide is set to 1 at once, and the row would jump to its place instead of travelling there.
+    val queueRowFollow = animateFloatAsState(
+        targetValue = if (queueOpen) 1f else 0f,
+        animationSpec = if (PlayerSettings.reduceAnimation.collectAsStateWithLifecycle().value) {
+            androidx.compose.animation.core.snap()
+        } else {
+            spring(dampingRatio = 1f, stiffness = 300f)
+        },
+        label = "queueRowFollow",
+    )
     // Expensive, song-scoped preparation is deliberately staggered. The small
     // backdrop decode runs after the track hand-off has settled; lyrics and
     // queue are then composed offscreen on separate beats rather than all three
@@ -3286,7 +3297,7 @@ fun NowPlayingScreen(
                         // The queue carries the song's row with it as it scrolls: the row's collapsed place is
                         // wherever the queue's gap for it has got to, and it fades as it leaves the top.
                         fun queueShiftPx(): Float {
-                            val slide = queueSlide.floatValue
+                            val slide = queueRowFollow.value
                             if (slide <= 0.001f) return 0f
                             val header = with(density) { HEADER_HEIGHT.toPx() }
                             return queueProbe.gapTop().coerceAtLeast(-header * 1.2f) * slide
