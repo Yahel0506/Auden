@@ -349,4 +349,5 @@
     <string name="karaoke_preparing">보컬 준비 중</string>
     <string name="karaoke_downloading">노래방 다운로드 중 %1$s</string>
     <string name="karaoke_failed_retry">노래방에 실패했습니다. 탭하여 다시 시도</string>
+    <string name="karaoke_too_slow">이 휴대폰은 노래방에 너무 느립니다</string>
 </resources>

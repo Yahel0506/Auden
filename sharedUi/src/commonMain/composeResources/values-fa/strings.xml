@@ -296,4 +296,5 @@
     <string name="karaoke_preparing">آماده‌سازی صدای خواننده</string>
     <string name="karaoke_downloading">در حال دانلود کارائوکه %1$s</string>
     <string name="karaoke_failed_retry">کارائوکه ناموفق بود. برای تلاش دوباره ضربه بزنید</string>
+    <string name="karaoke_too_slow">این گوشی برای کارائوکه کند است</string>
 </resources>

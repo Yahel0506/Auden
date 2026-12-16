@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">ボーカルを準備中</string>
     <string name="karaoke_downloading">カラオケをダウンロード中 %1$s</string>
     <string name="karaoke_failed_retry">カラオケに失敗しました。タップして再試行</string>
+    <string name="karaoke_too_slow">この端末はカラオケには遅すぎます</string>
 </resources>

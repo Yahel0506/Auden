@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Przygotowywanie wokalu</string>
     <string name="karaoke_downloading">Pobieranie karaoke: %1$s</string>
     <string name="karaoke_failed_retry">Karaoke nie wyszło. Dotknij, aby spróbować ponownie</string>
+    <string name="karaoke_too_slow">Ten telefon jest za wolny na Karaoke</string>
 </resources>

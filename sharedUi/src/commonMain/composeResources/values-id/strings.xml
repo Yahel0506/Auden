@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Menyiapkan vokal</string>
     <string name="karaoke_downloading">Mengunduh Karaoke %1$s</string>
     <string name="karaoke_failed_retry">Karaoke gagal. Ketuk untuk coba lagi</string>
+    <string name="karaoke_too_slow">Ponsel ini terlalu lambat untuk Karaoke</string>
 </resources>

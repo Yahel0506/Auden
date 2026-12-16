@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Préparation des voix</string>
     <string name="karaoke_downloading">Téléchargement de Karaoké %1$s</string>
     <string name="karaoke_failed_retry">Karaoké a échoué. Touchez pour réessayer</string>
+    <string name="karaoke_too_slow">Ce téléphone est trop lent pour le Karaoké</string>
 </resources>

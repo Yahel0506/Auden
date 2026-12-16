@@ -356,4 +356,5 @@
     <string name="karaoke_preparing">Đang chuẩn bị giọng hát</string>
     <string name="karaoke_downloading">Đang tải Karaoke %1$s</string>
     <string name="karaoke_failed_retry">Karaoke không thành công. Chạm để thử lại</string>
+    <string name="karaoke_too_slow">Điện thoại này quá chậm cho Karaoke</string>
 </resources>

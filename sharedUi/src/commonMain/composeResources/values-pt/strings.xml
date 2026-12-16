@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Preparando os vocais</string>
     <string name="karaoke_downloading">Baixando o Karaokê %1$s</string>
     <string name="karaoke_failed_retry">O Karaokê falhou. Toque para tentar de novo</string>
+    <string name="karaoke_too_slow">Este celular é lento demais para o Karaokê</string>
 </resources>

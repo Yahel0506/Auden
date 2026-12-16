@@ -351,4 +351,5 @@
     <string name="karaoke_preparing">正在準備人聲</string>
     <string name="karaoke_downloading">正在下載卡拉OK %1$s</string>
     <string name="karaoke_failed_retry">卡拉OK失敗。點按重試</string>
+    <string name="karaoke_too_slow">這部手機太慢，無法使用卡拉OK</string>
 </resources>

@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">वोकल तैयार हो रहे हैं</string>
     <string name="karaoke_downloading">करोकी डाउनलोड हो रहा है %1$s</string>
     <string name="karaoke_failed_retry">करोकी विफल रहा। दोबारा कोशिश के लिए टैप करें</string>
+    <string name="karaoke_too_slow">यह फ़ोन करोकी के लिए बहुत धीमा है</string>
 </resources>

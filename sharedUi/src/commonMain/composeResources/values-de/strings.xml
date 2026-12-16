@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Gesang wird vorbereitet</string>
     <string name="karaoke_downloading">Karaoke wird geladen: %1$s</string>
     <string name="karaoke_failed_retry">Karaoke ist fehlgeschlagen. Zum Wiederholen tippen</string>
+    <string name="karaoke_too_slow">Dieses Telefon ist zu langsam für Karaoke</string>
 </resources>

@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Vokaller hazırlanıyor</string>
     <string name="karaoke_downloading">Karaoke indiriliyor: %1$s</string>
     <string name="karaoke_failed_retry">Karaoke başarısız oldu. Tekrar denemek için dokun</string>
+    <string name="karaoke_too_slow">Bu telefon Karaoke için çok yavaş</string>
 </resources>

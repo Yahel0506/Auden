@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">Подготовка вокала</string>
     <string name="karaoke_downloading">Загрузка караоке: %1$s</string>
     <string name="karaoke_failed_retry">Караоке не удалось. Нажмите, чтобы повторить</string>
+    <string name="karaoke_too_slow">Этот телефон слишком медленный для караоке</string>
 </resources>

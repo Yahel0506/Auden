@@ -348,4 +348,5 @@
     <string name="karaoke_preparing">מכינים את השירה</string>
     <string name="karaoke_downloading">מוריד קריוקי %1$s</string>
     <string name="karaoke_failed_retry">הקריוקי נכשל. הקש כדי לנסות שוב</string>
+    <string name="karaoke_too_slow">הטלפון הזה איטי מדי לקריוקי</string>
 </resources>
