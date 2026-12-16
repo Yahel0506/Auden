@@ -94,7 +94,7 @@ class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
  * How squircle the pill is: 2 is a plain capsule. Tuned by eye on device, where
  * even 2.2 read a little boxy.
  */
-const val SQUIRCLE_PILL_EXPONENT = 2.1f
+const val SQUIRCLE_PILL_EXPONENT = 2.5f
 
 /** Segments in each quarter of an end: past what any pill's edge shows as facets. */
 private const val QUARTER_STEPS = 32
