@@ -122,7 +122,7 @@ fun GlassAlertDialog(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = ALERT_ACTION_INSET, vertical = 3.dp)
-                            .clip(CircleShape)
+                            .clip(SquirclePillShape())
                             .background(if (solidConfirm) accentColor() else accentColor().copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) { confirmButton() }
@@ -131,7 +131,7 @@ fun GlassAlertDialog(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = ALERT_ACTION_INSET, vertical = 3.dp)
-                                .clip(CircleShape)
+                                .clip(SquirclePillShape())
                                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center,
                         ) { it() }

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.halilibo.richtext.markdown.Markdown
@@ -1732,7 +1733,7 @@ fun SettingsScreen(
                         Spacer(Modifier.width(10.dp))
                         Row(
                             Modifier
-                                .clip(CircleShape)
+                                .clip(SquirclePillShape())
                                 .background(Color.White.copy(alpha = 0.16f))
                                 .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,

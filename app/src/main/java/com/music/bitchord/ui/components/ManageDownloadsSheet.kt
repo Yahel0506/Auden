@@ -146,7 +146,7 @@ fun ManageDownloadsSheet(onDone: () -> Unit) {
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 10.dp)
-                .clip(CircleShape)
+                .clip(SquirclePillShape())
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable { if (picked.isEmpty()) onDone() else confirming = true }
                 .padding(vertical = 15.dp),

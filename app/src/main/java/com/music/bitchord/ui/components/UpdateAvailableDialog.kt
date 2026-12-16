@@ -104,7 +104,7 @@ internal fun AlertAction(
             .fillMaxWidth()
             .padding(horizontal = ALERT_ACTION_INSET, vertical = 3.dp)
             .height(ACTION_HEIGHT + 2.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clip(SquirclePillShape())
             .background(fill.copy(alpha = fill.alpha * if (enabled) 1f else 0.4f))
             // A press lightens or darkens the capsule instead of drawing a ripple in it.
             .background(if (pressed) Color.Black.copy(alpha = 0.14f) else Color.Transparent)

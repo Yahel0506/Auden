@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.components.continuous
 import androidx.compose.ui.graphics.drawscope.scale
 import android.provider.Settings
@@ -440,7 +441,7 @@ private fun KindPill(selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean)
     val textColor = if (dark) Color.White else Color.Black
     Row(
         Modifier
-            .clip(CircleShape)
+            .clip(SquirclePillShape())
             .background(textColor.copy(alpha = 0.16f))
             .clickable(onClick = onClick)
             .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),

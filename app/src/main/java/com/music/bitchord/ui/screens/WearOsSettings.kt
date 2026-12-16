@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -195,7 +196,7 @@ private fun WatchRow(
 private fun ActionPill(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(CircleShape)
+            .clip(SquirclePillShape())
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 6.dp),
