@@ -5011,7 +5011,10 @@ private fun BitChordApp(
                 }
 
                 // The tabs' pinned titles, above the scroll-edge blur and under the bar's own controls.
-                com.music.bitchord.ui.components.AppPinnedTitleHost.content?.let { title ->
+                // Gone the moment another page is pushed over the tab: the tab itself lingers under the transition, and
+                // its title would stay on show beneath the back button until the tab is finally let go.
+                val onTabPage = (route == null || route == AppRoute.Dj) && detail == null && selectedMoodGenre == null
+                (if (onTabPage) com.music.bitchord.ui.components.AppPinnedTitleHost.content else null)?.let { title ->
                     Box(Modifier.align(Alignment.TopStart).fillMaxWidth()) { title() }
                 }
                 FrostedTopBar(
