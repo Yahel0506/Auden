@@ -191,6 +191,44 @@ object BitChordIcons {
         }.build()
     }
 
+    /**
+     * [LyricsQuote] filled in, for when it is lit: the bubble solid, with the two quote marks left out of it as holes,
+     * so cut out of a disc it takes the disc's own tint back where the marks are.
+     */
+    val LyricsQuoteFilled: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_lyrics_quote_filled", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(fill = stroke, pathFillType = PathFillType.EvenOdd) {
+                // The bubble, out to where the outline's stroke reaches.
+                moveTo(6f, 2.5f)
+                lineTo(18f, 2.5f)
+                quadTo(22f, 2.5f, 22f, 6.5f)
+                lineTo(22f, 15f)
+                quadTo(22f, 19f, 18f, 19f)
+                lineTo(10.6f, 19f)
+                lineTo(6f, 22.4f)
+                lineTo(6f, 19f)
+                quadTo(2f, 19f, 2f, 15f)
+                lineTo(2f, 6.5f)
+                quadTo(2f, 2.5f, 6f, 2.5f)
+                close()
+                // The marks, wound into the same path so even-odd leaves them open.
+                for (x in listOf(7.6f, 12.8f)) {
+                    moveTo(x, 8f)
+                    lineTo(x + 3f, 8f)
+                    lineTo(x + 3f, 11.1f)
+                    quadTo(x + 3f, 13.2f, x + 0.5f, 13.7f)
+                    lineTo(x + 0.5f, 12.3f)
+                    quadTo(x + 1.7f, 12f, x + 1.7f, 11f)
+                    lineTo(x, 11f)
+                    close()
+                }
+            }
+        }.build()
+    }
+
     /** Bluetooth audio output with the two radio arcs either side. */
     val BluetoothBroadcast: ImageVector by lazy {
         ImageVector.Builder(

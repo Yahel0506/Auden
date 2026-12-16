@@ -695,6 +695,7 @@ internal fun PlayerActionRow(
             ) {
                 BottomGlyph(
                     icon = BitChordIcons.LyricsQuote,
+                    litIcon = BitChordIcons.LyricsQuoteFilled,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
                     // Lyrics and the queue are two things to show in one place, so
                     // opening either closes the other; lit to say which is up.
@@ -920,7 +921,9 @@ private val BOTTOM_ICON_SIZE = 26.dp
  * little over half strength so the artwork still colours it.
  */
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
-private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
+private val BottomDiscTintInk = Color(0xFFA6A6A6)
+private const val BOTTOM_DISC_TINT_ALPHA = 0.58f
+private const val BOTTOM_DISC_FLOOR = 0.17f
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
@@ -1270,6 +1273,8 @@ private fun rememberPartyBadge(): PartyBadge {
 @Composable
 internal fun BottomGlyph(
     icon: ImageVector?,
+    /** What is cut out of the disc while lit, where it is not the outline [icon] is at rest. */
+    litIcon: ImageVector? = null,
     contentDescription: String,
     onClick: () -> Unit,
     highlighted: Boolean = false,
@@ -1295,8 +1300,9 @@ internal fun BottomGlyph(
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileColor = chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
     val tileChrome = LocalPlayerChrome.current
+    // Where the player blends, the disc is the cover-tinted ink the queue's mode pills are filled with.
+    val tileColor = if (tileChrome) BottomDiscTintInk.copy(alpha = BOTTOM_DISC_TINT_ALPHA) else Color.White.copy(alpha = BOTTOM_ACTIVE_TILE_ALPHA)
     Box(
         modifier = modifier
             .size(BOTTOM_ACTION_SIZE)
@@ -1309,20 +1315,17 @@ internal fun BottomGlyph(
                 if (highlighted) {
                     (
                         if (tileChrome) {
-                            Modifier.additiveChrome(true)
+                            Modifier.vibrantChrome(true, BOTTOM_DISC_FLOOR)
                         } else {
                             Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         }
                     )
                         .drawWithContent {
                             drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
+                            drawCircle(
                                 color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
+                                radius = BOTTOM_ACTIVE_TILE_SIZE.toPx() / 2f,
+                                center = center,
                                 blendMode = BlendMode.SrcOut,
                             )
                         }
@@ -1361,7 +1364,7 @@ internal fun BottomGlyph(
         val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
         if (icon != null) {
             Icon(
-                imageVector = icon,
+                imageVector = if (highlighted && litIcon != null) litIcon else icon,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(iconSize).then(glyphChrome),
