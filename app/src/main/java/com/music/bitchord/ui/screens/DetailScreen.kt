@@ -246,7 +246,7 @@ private val RELEASE_ACTION_GAP = 14.dp
 
 /** A playlist's circles and Play pill: Apple Music's, with the group no wider than they are. */
 private val PLAYLIST_SIDE_BUTTON = 48.dp
-private val PLAYLIST_ACTIONS_MAX_WIDTH = 330.dp
+private val PLAYLIST_ACTIONS_MAX_WIDTH = 290.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
@@ -1398,9 +1398,9 @@ private fun ReleaseHeader(
                     )
                 }
             }
-            // A list of the user's own carries what they wrote about it right under its buttons, in the page's own
-            // voice, rather than at the foot of the page.
-            val about = page.description?.takeIf { ownList && it.isNotBlank() }
+            // What is written about a playlist — by the listener for one of their own, by YouTube or whoever made it for
+            // a list from the catalogue — sits right under its buttons, rather than at the foot of the page.
+            val about = page.description?.takeIf { listPage && it.isNotBlank() }
             if (about != null) {
                 Spacer(Modifier.height(18.dp))
                 Text(
