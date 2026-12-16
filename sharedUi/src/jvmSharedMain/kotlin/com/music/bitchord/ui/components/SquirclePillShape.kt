@@ -29,7 +29,10 @@ import kotlin.math.sin
  * A [CornerBasedShape] of half the height, so the backdrop's lens, which reads
  * corner radii off one, takes it for the capsule it nearly is.
  */
-class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
+class SquirclePillShape(
+    val exponent: Float = SQUIRCLE_PILL_EXPONENT,
+    val reach: Float = SQUIRCLE_PILL_REACH,
+) :
     CornerBasedShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) {
 
     /** Always fully rounded, whatever corners are asked for. */
@@ -38,7 +41,7 @@ class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
         topEnd: CornerSize,
         bottomEnd: CornerSize,
         bottomStart: CornerSize,
-    ): CornerBasedShape = SquirclePillShape(exponent)
+    ): CornerBasedShape = SquirclePillShape(exponent, reach)
 
     override fun createOutline(
         size: Size,
@@ -52,17 +55,19 @@ class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
         if (r <= 0f) return Outline.Rectangle(size.toRect())
         val w = size.width
         val h = size.height
+        // Each end reaches [reach] times half the height in along the bar, so the rounding carries on along the
+        // straight edges instead of stopping at the corner; never past the middle of a short bar.
+        val rx = (r * reach).coerceAtMost(w / 2f)
         val path = Path()
-        // Clockwise from the top edge; each quarter centred `r` in from its corner.
-        path.moveTo(r, 0f)
-        path.lineTo(w - r, 0f)
-        path.quarter(w - r, r, 1f, -1f, r, towardEdge = false)
+        path.moveTo(rx, 0f)
+        path.lineTo(w - rx, 0f)
+        path.quarter(w - rx, r, 1f, -1f, rx, r, towardEdge = false)
         path.lineTo(w, h - r)
-        path.quarter(w - r, h - r, 1f, 1f, r, towardEdge = true)
-        path.lineTo(r, h)
-        path.quarter(r, h - r, -1f, 1f, r, towardEdge = false)
+        path.quarter(w - rx, h - r, 1f, 1f, rx, r, towardEdge = true)
+        path.lineTo(rx, h)
+        path.quarter(rx, h - r, -1f, 1f, rx, r, towardEdge = false)
         path.lineTo(0f, r)
-        path.quarter(r, r, -1f, -1f, r, towardEdge = true)
+        path.quarter(rx, r, -1f, -1f, rx, r, towardEdge = true)
         path.close()
         return Outline.Generic(path)
     }
@@ -72,20 +77,20 @@ class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
      * vertical through the centre to the one on its horizontal, or the reverse
      * when [towardEdge] — toward the top or bottom edge.
      */
-    private fun Path.quarter(cx: Float, cy: Float, sx: Float, sy: Float, r: Float, towardEdge: Boolean) {
+    private fun Path.quarter(cx: Float, cy: Float, sx: Float, sy: Float, rx: Float, ry: Float, towardEdge: Boolean) {
         val power = 2f / exponent
         for (i in 1..QUARTER_STEPS) {
             val step = if (towardEdge) i else QUARTER_STEPS - i
             val t = step * (Math.PI / 2) / QUARTER_STEPS
             val x = cos(t).toFloat().coerceAtLeast(0f).pow(power)
             val y = sin(t).toFloat().coerceAtLeast(0f).pow(power)
-            lineTo(cx + sx * r * x, cy + sy * r * y)
+            lineTo(cx + sx * rx * x, cy + sy * ry * y)
         }
     }
 
-    override fun equals(other: Any?): Boolean = other is SquirclePillShape && other.exponent == exponent
+    override fun equals(other: Any?): Boolean = other is SquirclePillShape && other.exponent == exponent && other.reach == reach
 
-    override fun hashCode(): Int = exponent.hashCode()
+    override fun hashCode(): Int = 31 * exponent.hashCode() + reach.hashCode()
 
     override fun toString(): String = "SquirclePillShape(exponent = $exponent)"
 }
@@ -94,7 +99,10 @@ class SquirclePillShape(val exponent: Float = SQUIRCLE_PILL_EXPONENT) :
  * How squircle the pill is: 2 is a plain capsule. Tuned by eye on device, where
  * even 2.2 read a little boxy.
  */
-const val SQUIRCLE_PILL_EXPONENT = 2.5f
+const val SQUIRCLE_PILL_EXPONENT = 2.3f
+
+/** How many times half the height each end reaches in along the bar: 1 keeps the curve in the corners. */
+const val SQUIRCLE_PILL_REACH = 1.7f
 
 /** Segments in each quarter of an end: past what any pill's edge shows as facets. */
 private const val QUARTER_STEPS = 32
