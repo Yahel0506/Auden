@@ -23,15 +23,24 @@ class KaraokeProcessorTest {
     }
 
     /** Feeds [blocks] blocks of [frames], track time following on from [startUs]; returns all output. */
-    private fun KaraokeProcessor.feed(blocks: Int, frames: Int = 1_000, startUs: Long = 0): FloatArray {
+    private fun KaraokeProcessor.feed(blocks: Int, frames: Int = 1_000, startUs: Long = 0, firstFrame: Int = 0): FloatArray {
         val out = FloatArray(blocks * frames * 2)
         for (b in 0 until blocks) {
-            val block = block(frames, b * frames)
+            val block = block(frames, firstFrame + b * frames)
             blockTrackUs = startUs + b * frames * 1_000_000L / rate
             process(block)
             block.samples.copyInto(out, b * frames * 2, 0, frames * 2)
         }
         return out
+    }
+
+    private val fadeFrames = KaraokeProcessor.FADE_MS * rate / 1000
+
+    /** The largest step between neighbouring samples of one channel, which a splice or a silence would blow up. */
+    private fun maxStep(out: FloatArray, from: Int = 0, to: Int = out.size): Float {
+        var worst = 0f
+        for (i in from + 2 until to) worst = maxOf(worst, kotlin.math.abs(out[i] - out[i - 2]))
+        return worst
     }
 
     private fun input(blocks: Int, frames: Int = 1_000) =
@@ -49,7 +58,7 @@ class KaraokeProcessorTest {
         val karaoke = KaraokeProcessor().apply { configure(rate, 2); enabled = true; levels = silenced() }
         val out = karaoke.feed(20)
         val expected = input(20)
-        for (i in StemCut.LATENCY * 2 until out.size) assertEquals(expected[i - StemCut.LATENCY * 2], out[i], 0f)
+        for (i in maxOf(fadeFrames, StemCut.LATENCY) * 2 until out.size) assertEquals(expected[i - StemCut.LATENCY * 2], out[i], 0f)
         assertEquals(StemCut.LATENCY * 1_000_000L / rate, karaoke.latencyUs)
     }
 
@@ -106,15 +115,47 @@ class KaraokeProcessorTest {
     }
 
     @Test
-    fun `turning off drops the delay at once`() {
+    fun `turning on fades in from the input, with no silence at the start`() {
+        val karaoke = KaraokeProcessor().apply { configure(rate, 2) }
+        val before = karaoke.feed(10)
+        karaoke.enabled = true
+        val out = karaoke.feed(20, firstFrame = 10_000)
+        // Neighbouring samples of a 0.01 rad/sample sine never differ by much; a jump to silence would be ~1.
+        assertTrue(maxStep(out) < 0.05f)
+        assertTrue(kotlin.math.abs(out[0] - before[before.size - 2]) < 0.1f)
+    }
+
+    @Test
+    fun `turning off fades back to the input and then adds no delay`() {
         val karaoke = KaraokeProcessor().apply { configure(rate, 2); enabled = true }
-        karaoke.feed(5)
+        karaoke.feed(20)
         karaoke.enabled = false
-        val block = block(1_000, 0)
+        val fading = karaoke.feed(1, firstFrame = 20_000)
+        assertTrue(maxStep(fading) < 0.05f)
+        assertTrue(karaoke.latencyUs > 0)
+        karaoke.feed(2, firstFrame = 21_000)
+        val block = block(1_000, 23_000)
         val copy = block.samples.copyOf()
         karaoke.blockTrackUs = C.TIME_UNSET
         karaoke.process(block)
         assertArrayEquals(copy, block.samples, 0f)
-        assertFalse(karaoke.latencyUs > 0)
+        assertEquals(0L, karaoke.latencyUs)
+        assertFalse(karaoke.running)
+    }
+
+    @Test
+    fun `a slider jump is smoothed instead of stepping`() {
+        val karaoke = KaraokeProcessor().apply {
+            configure(rate, 2)
+            enabled = true
+            setSources(current = { _, _, _, into -> into.fill(1f); true }, upcoming = null)
+        }
+        karaoke.feed(20)
+        karaoke.levels = silenced()
+        val out = karaoke.feed(1, frames = 200, firstFrame = 20_000)
+        // 200 frames = 4 ms into the glide: nowhere near silent yet.
+        assertTrue(out.maxOf { kotlin.math.abs(it) } > 0.5f)
+        val settled = karaoke.feed(60, firstFrame = 20_200)
+        assertTrue(settled.copyOfRange(settled.size - 2_000, settled.size).maxOf { kotlin.math.abs(it) } < 1e-3f)
     }
 }
