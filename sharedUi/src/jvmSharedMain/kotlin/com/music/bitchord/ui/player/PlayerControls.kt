@@ -229,6 +229,7 @@ internal fun PlayerScrubber(
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
+        val ink = sliderInk()
         ThinSlider(
             value = shown,
             onValueChange = onScrub,
@@ -237,6 +238,10 @@ internal fun PlayerScrubber(
             mixing = mixing,
             mixPulse = mixPulse,
             transitionWindow = transitionWindow,
+            vibrant = ink != null,
+            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
         )
         Box(
             modifier = Modifier
@@ -478,10 +483,22 @@ internal fun TransportRow(
     compact: Boolean = false,
     /** The glyphs' colour: white on the player's art, something dark on a pale page like the DJ's. */
     tint: Color = Color.White,
+    /** False while the player is off screen: the glyphs' motion holds still. */
+    animationsActive: Boolean = true,
 ) {
     val playSize = if (compact) 58.dp else 74.dp
     val playTouch = if (compact) 76.dp else 84.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val playVector = vectorResource(Res.drawable.ic_player_play)
+    val pauseVector = vectorResource(Res.drawable.ic_player_pause)
+    val playPauseMotion = rememberExpandedPlayPauseMotion(
+        isPlaying = isPlaying,
+        active = animationsActive && !isLoading && playVector.root.size > 0 && pauseVector.root.size > 0,
+        reduceMotion = reduceAnimation,
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
@@ -499,6 +516,8 @@ internal fun TransportRow(
             onClick = onPrevious,
             enabled = previousEnabled,
             haptic = Haptic.SkipPrevious,
+            skipMotion = previousMotion,
+            skipPrevious = true,
         )
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
@@ -519,6 +538,7 @@ internal fun TransportRow(
                 touchSize = playTouch,
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
+                playPauseMotion = playPauseMotion,
             )
         }
         TransportGlyph(
@@ -531,9 +551,39 @@ internal fun TransportRow(
             onClick = onNext,
             enabled = nextEnabled,
             haptic = Haptic.SkipNext,
+            skipMotion = nextMotion,
         )
     }
 }
+
+/**
+ * The seek and volume bars take the cover's colour as the bottom row's glyphs do — drawn in a grey ink the player's
+ * blend dodges — rather than lying over it in white. Off the blend (a Canvas, the plain player) they stay white.
+ */
+private val SliderChromeInk = Color(0xFFB0B0B0)
+
+/** [SliderChromeInk] a touch down, for [LocalChromeSoftened]. */
+private val SoftenedSliderInk = Color(0xFFA8A8A8)
+
+/** The unplayed track's share of the bars' ink. */
+private const val SLIDER_TRACK_ALPHA = 0.6f
+
+/** Played, unplayed and the Automix window, in the bars' ink. */
+private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+
+/** Null where the bars are drawn as they always were. */
+@Composable
+private fun sliderInk(): SliderInk? =
+    if (LocalPlayerChrome.current) {
+        val ink = if (LocalChromeSoftened.current) SoftenedSliderInk else SliderChromeInk
+        SliderInk(
+            active = ink,
+            inactive = ink.copy(alpha = SLIDER_TRACK_ALPHA),
+            marker = ink.copy(alpha = 0.75f),
+        )
+    } else {
+        null
+    }
 
 /** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
 internal val VOLUME_ROW_HEIGHT = 32.dp
@@ -561,6 +611,7 @@ internal fun VolumeRow(
             modifier = Modifier.size(20.dp).vibrantChrome(chrome),
         )
         Spacer(Modifier.width(10.dp))
+        val ink = sliderInk()
         ThinSlider(
             value = value(),
             onValueChange = onValueChange,
@@ -568,6 +619,9 @@ internal fun VolumeRow(
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
+            vibrant = ink != null,
+            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
@@ -757,8 +811,12 @@ private fun TransportGlyph(
     /** Vertical squash of the glyph alone; its width and touch box are untouched. */
     heightScale: Float = 1f,
     tint: Color = Color.White,
+    skipMotion: PlayerSkipMotion? = null,
+    skipPrevious: Boolean = false,
+    playPauseMotion: ExpandedPlayPauseMotion? = null,
 ) {
     val haptics = rememberHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     // Faded rather than hidden: the row keeps its shape at the ends of a queue.
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.3f,
@@ -767,26 +825,69 @@ private fun TransportGlyph(
     Box(
         modifier = Modifier
             .size(touchSize)
+            .then(
+                if (skipMotion != null) Modifier.playerSkipPressCircle(
+                    motion = skipMotion,
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    tint = tint.copy(alpha = alpha),
+                    glyphSize = size,
+                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
+                    motion = playPauseMotion,
+                    interactionSource = interactionSource,
+                    tint = tint.copy(alpha = alpha),
+                    glyphSize = size,
+                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                ) else Modifier,
+            )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
             ) {
                 haptics.play(haptic)
+                skipMotion?.onTap()
+                playPauseMotion?.onTap()
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = contentDescription,
-            tint = tint.copy(alpha = alpha),
-            modifier = Modifier
-                .size(size)
-                .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
-        )
+        if (skipMotion != null) {
+            PlayerSkipGlyph(
+                motion = skipMotion,
+                contentDescription = contentDescription,
+                tint = tint.copy(alpha = alpha),
+                modifier = Modifier
+                    .size(size)
+                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+                previous = skipPrevious,
+            )
+        } else if (playPauseMotion != null) {
+            ExpandedPlayPauseGlyph(
+                motion = playPauseMotion,
+                interactionSource = interactionSource,
+                playPainter = painterResource(Res.drawable.ic_player_play),
+                pausePainter = painterResource(Res.drawable.ic_player_pause),
+                contentDescription = contentDescription,
+                tint = tint.copy(alpha = alpha),
+                modifier = Modifier.size(size),
+            )
+        } else {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                tint = tint.copy(alpha = alpha),
+                modifier = Modifier
+                    .size(size)
+                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+            )
+        }
     }
 }
+
+/** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
+private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
 private val PLAYER_SKIP_ICON_SIZE = 53.dp
@@ -811,6 +912,9 @@ private val BOTTOM_ICON_SIZE = 26.dp
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
 private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
+
+/** The glyph on a lit tile: dark, with a little of the tile through it. */
+private val LitGlyphInk = Color.Black.copy(alpha = 0.78f)
 
 /**
  * One half of the output capsule — wider than it is tall, so the capsule reads
@@ -987,8 +1091,6 @@ private fun PillSegment(
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
-            .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1004,18 +1106,29 @@ private fun PillSegment(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (vibrant && chrome) {
-            VibrantChromeInk
-        } else {
-            when {
-                !highlighted -> chromeWhite(0.75f)
-                chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
-                else -> Color.White
-            }
+        // Lit: a pale translucent fill with the glyph on it in a dark ink, as [BottomGlyph]'s tile.
+        if (highlighted) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .additiveChrome(chrome)
+                    .background(chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)),
+            )
+        }
+        val tint = when {
+            highlighted -> LitGlyphInk
+            vibrant && chrome -> VibrantChromeInk
+            else -> chromeWhite(0.75f)
         }
         Crossfade(
             targetState = loading,
-            modifier = Modifier.vibrantChrome(chrome && vibrant),
+            modifier = if (highlighted) {
+                Modifier
+            } else if (vibrant) {
+                Modifier.vibrantChrome(chrome)
+            } else {
+                Modifier.additiveChrome(chrome)
+            },
             animationSpec = tween(durationMillis = 200),
             label = "pillSegmentLoading",
         ) { isLoading ->
@@ -1189,36 +1302,6 @@ internal fun BottomGlyph(
     Box(
         modifier = modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
-            // artwork showing through. The glyph is drawn first and the tile over
-            // it with SrcOut, which keeps the tile only where the glyph is not.
-            // Offscreen only while lit, so an unlit glyph costs no extra layer.
-            // The blend's own layer serves as that offscreen when it is on.
-            .then(
-                if (highlighted) {
-                    (
-                        if (tileChrome) {
-                            Modifier.additiveChrome(true)
-                        } else {
-                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        }
-                    )
-                        .drawWithContent {
-                            drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
-                                color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
-                                blendMode = BlendMode.SrcOut,
-                            )
-                        }
-                } else {
-                    Modifier
-                },
-            )
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1239,13 +1322,21 @@ internal fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
-        // layer above, which is blended as a whole.
+        // Lit: a pale rounded tile, still translucent so the artwork shows through it, with the glyph on it in a
+        // dark ink. The tile is the only part drawn into the blend; the glyph sits above it, plain.
+        if (highlighted) {
+            Box(
+                Modifier
+                    .size(BOTTOM_ACTIVE_TILE_SIZE)
+                    .additiveChrome(tileChrome)
+                    .background(tileColor, RoundedCornerShape(BOTTOM_ACTIVE_TILE_CORNER)),
+            )
+        }
         val chrome = LocalPlayerChrome.current && !highlighted
         val tint = if (vibrant && chrome) {
             VibrantChromeInk
         } else {
-            if (highlighted) Color.White else chromeWhite(0.75f)
+            if (highlighted) LitGlyphInk else chromeWhite(0.75f)
         }
         val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
         if (icon != null) {
