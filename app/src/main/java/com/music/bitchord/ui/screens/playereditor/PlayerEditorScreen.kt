@@ -240,8 +240,9 @@ private fun EditorStage(
                     rim = Color.White.copy(alpha = 0.12f),
                     onZoneBounds = onZoneBounds,
                 ) { s ->
-                    // Every card of a screen comes in anew when the screen changes.
-                    key(tab) {
+                    // The lyrics screen is shown bare: its options are the list below. The cards of the main screen come
+                    // in anew each time it is shown again.
+                    if (tab == 0) key(tab) {
                         val hiddenLabel = stringResource(R.string.zone_hidden)
                         fun emphasis(zone: PlayerEditorZone) = when (openZone) {
                             null -> ZoneEmphasis.NORMAL
@@ -262,8 +263,7 @@ private fun EditorStage(
                             index = 0,
                             emphasis = emphasis(PlayerEditorZone.BACKGROUND),
                         )
-                        val zones = if (tab == 1) listOf(PlayerZone.LYRICS_PANEL) else MainZones
-                        zones.forEachIndexed { i, zone ->
+                        MainZones.forEachIndexed { i, zone ->
                             val r = rects[zone] ?: defaultRect(zone).let {
                                 // The defaults are in dp of the player's own phone, the reported rectangles in its pixels.
                                 val px = with(density) { 1.dp.toPx() }
@@ -287,6 +287,12 @@ private fun EditorStage(
                                     Rect(it.left * px, it.top * px, it.right * px, it.bottom * px)
                                 }).bottom * s + inset + with(density) { 10.dp.toPx() }
                                 Rect(side, below, frameWidthPx - side, (r.bottom * s + inset).coerceAtMost(frameHeightPx - edge))
+                            } else if (zone == PlayerZone.TOP_BAR) {
+                                // Only the handle and its caption are up there, a narrow thing in the middle of the strip.
+                                val dp = with(density) { 1.dp.toPx() } * s
+                                val cx = frameWidthPx / 2
+                                val cy = (r.top + r.bottom) / 2 * s - 6 * dp
+                                Rect(cx - 70 * dp, cy - 20 * dp, cx + 70 * dp, cy + 20 * dp)
                             } else {
                                 Rect(
                                     (r.left * s - inset).coerceAtLeast(edge),
