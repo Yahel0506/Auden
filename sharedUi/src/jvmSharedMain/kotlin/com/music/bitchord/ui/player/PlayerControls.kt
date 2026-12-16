@@ -922,8 +922,8 @@ private val BOTTOM_ICON_SIZE = 26.dp
  */
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
 private val BottomDiscTintInk = Color(0xFFA6A6A6)
-private const val BOTTOM_DISC_TINT_ALPHA = 0.58f
-private const val BOTTOM_DISC_FLOOR = 0.17f
+private const val BOTTOM_DISC_TINT_ALPHA = 0.7f
+private const val BOTTOM_DISC_FLOOR = 0.27f
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**

@@ -48,13 +48,13 @@ internal fun chromeWhite(alpha: Float): Color =
  * Its grey sets the dodge's gain, 1 / (1 - grey): 0x99 is about 2.5x. At 0xB4 (3.4x) an
  * already bright or saturated patch of artwork clipped to a flat, loud colour.
  */
-internal val VibrantChromeInk = Color(0xFF999999).copy(alpha = 1f - CHROME_ALPHA_DROP)
+internal val VibrantChromeInk = Color(0xFFAAAAAA).copy(alpha = 1f - CHROME_ALPHA_DROP)
 
 /**
  * Dodge multiplies, and nothing times black is still black. Laid under the dodge
  * so a glyph on a pure black backdrop is lifted with it rather than vanishing.
  */
-internal const val VIBRANT_CHROME_FLOOR = 0.12f
+internal const val VIBRANT_CHROME_FLOOR = 0.18f
 
 /**
  * Adds the content onto the backdrop, so the artwork's colour comes through the
