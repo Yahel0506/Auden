@@ -76,6 +76,24 @@ private const val TAG = "MixCoverVideos"
  * encoder, with its clock stepped by hand one frame at a time (so it does not take the cover's whole length to film
  * it, and no frame is missed whatever the phone is doing). What Home plays afterwards is just the file.
  */
+/**
+ * Why a cover may not be filmed now, or null. The listener's own tap ([manual]: Animate or Regenerate) is never refused for
+ * the phone's condition: strikes, battery saver, warmth, a low battery and low RAM only gate the automatic filming that
+ * nobody asked for. Only what is physically needed stays: a hardware encoder that takes a surface at the sizes filmed.
+ * A manual film that crashes still adds a strike (the lock file is the same), which is the existing intent, but the
+ * strikes never stop a later manual one.
+ */
+internal fun filmGate(
+    manual: Boolean, strikes: Int, maxStrikes: Int, encoderFits: Boolean, lowRam: Boolean, calm: Boolean, charging: Boolean, batteryLevel: Int,
+): String? {
+    if (!encoderFits) return "no hardware encoder that fits"
+    if (manual) return null
+    if (strikes >= maxStrikes) return "stopped after $maxStrikes crashes while filming"
+    if (lowRam) return "low-RAM phone"
+    if (!calm) return "battery saver or phone warm"
+    return if (charging || batteryLevel >= 60) null else "battery at $batteryLevel% and not charging"
+}
+
 object AppMixCoverVideos : MixCoverVideos {
     // A card's cover is 3:4 with room kept for its caption; a page's, and the Library grid's, is square and centred.
     // The dpi follows the width, so both are the same 192 dp across and the scene lays out the same way in each.
@@ -149,13 +167,13 @@ object AppMixCoverVideos : MixCoverVideos {
      */
     fun animate(kind: TopPickKind, images: List<String>, label: String, regenerate: Boolean): String? {
         if (!::app.isInitialized || images.isEmpty() || mixCoverPeriodMs(kind) == 0) return null
-        filmBlocker()?.let { return it }
+        filmBlocker(manual = true)?.let { return it }
         for (page in listOf(false, true)) {
             val file = fileFor(kind, images, label, page)
             if (file.name in filming) continue
             if (!regenerate && file.exists()) continue
             asked.remove(file.name)
-            enqueue(kind, images, label, page, file, force = regenerate)
+            enqueue(kind, images, label, page, file, force = regenerate, manual = true)
         }
         return null
     }
@@ -170,9 +188,7 @@ object AppMixCoverVideos : MixCoverVideos {
     private val prefs get() = app.getSharedPreferences("mix_cover_videos", Context.MODE_PRIVATE)
 
     /** Filming stops after the process crashed in the middle of it [MAX_STRIKES] times running; a film that ends well clears the count. */
-    private fun filmingDisabled() = prefs.getInt(KEY_FILM_STRIKES, 0) >= MAX_STRIKES
-
-    private fun note(text: String) {
+        private fun note(text: String) {
         prefs.edit().putString(KEY_LAST_FILM, "${java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())} $text").apply()
     }
 
@@ -226,18 +242,17 @@ object AppMixCoverVideos : MixCoverVideos {
      * while filming, not a low-memory phone), when it is idle enough to afford it (not saving power, not warm, and
      * charging or with most of its battery left).
      */
-    private fun filmBlocker(): String? {
-        if (filmingDisabled()) return "stopped after $MAX_STRIKES crashes while filming"
-        if (!encoderFits) return "no hardware encoder that fits"
+    private fun filmBlocker(manual: Boolean): String? {
         val manager = app.getSystemService(android.app.ActivityManager::class.java)
-        if (manager?.isLowRamDevice == true) return "low-RAM phone"
-        if (!calm()) return "battery saver or phone warm"
         val battery = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 100) * 100 / it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) } ?: 100
         val charging = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1).let {
             it == android.os.BatteryManager.BATTERY_STATUS_CHARGING || it == android.os.BatteryManager.BATTERY_STATUS_FULL
         }
-        return if (charging || level >= 60) null else "battery at $level% and not charging"
+        return filmGate(
+            manual = manual, strikes = prefs.getInt(KEY_FILM_STRIKES, 0), maxStrikes = MAX_STRIKES, encoderFits = encoderFits,
+            lowRam = manager?.isLowRamDevice == true, calm = calm(), charging = charging, batteryLevel = level,
+        )
     }
 
     fun install(application: Application) {
@@ -348,7 +363,7 @@ object AppMixCoverVideos : MixCoverVideos {
         }
     }
 
-    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File, force: Boolean = false) {
+    private fun enqueue(kind: TopPickKind, images: List<String>, label: String, page: Boolean, file: File, force: Boolean = false, manual: Boolean = false) {
         if (!asked.add(file.name)) return
         filming[file.name] = 0f
         scope.launch {
@@ -362,7 +377,7 @@ object AppMixCoverVideos : MixCoverVideos {
                 // Filming takes the main thread: not while a finger is on the screen or has just left it.
                 while (idleFor() < IDLE_MS) delay(500)
                 // Not now: asked again the next time Home asks, and the cover stays on its first frame meanwhile.
-                val blocker = filmBlocker()
+                val blocker = filmBlocker(manual)
                 if (blocker != null) {
                     note("not filming: $blocker")
                     asked.remove(file.name)
