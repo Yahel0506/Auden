@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,11 +59,18 @@ private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
  * all any of them needs per frame is a fresh gradient.
  */
 @Composable
-fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
-    val base = MaterialTheme.colorScheme.surfaceVariant
-    val highlight = MaterialTheme.colorScheme.onSurfaceVariant
-        .copy(alpha = 0.16f)
-        .compositeOver(base)
+fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    shape: Shape = BlockShape,
+    /** The resting colour, where the page's own grey is not the one wanted (the queue's, over the player). */
+    tint: Color? = null,
+) {
+    val base = tint ?: MaterialTheme.colorScheme.surfaceVariant
+    val highlight = if (tint != null) {
+        Color.White.copy(alpha = 0.12f).compositeOver(base)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f).compositeOver(base)
+    }
     val sweep = rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -90,10 +98,11 @@ fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
 
 /** A placeholder for one line of text, sized as a fraction of its parent. */
 @Composable
-private fun SkeletonLine(fraction: Float, height: Dp, modifier: Modifier = Modifier) {
+private fun SkeletonLine(fraction: Float, height: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
     ShimmerBox(
         modifier = modifier.fillMaxWidth(fraction).height(height),
         shape = LineShape,
+        tint = tint,
     )
 }
 
@@ -325,17 +334,17 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
 
 /** The tighter row used inside the artist page's top-songs pager. */
 @Composable
-internal fun CompactSongRowSkeleton(index: Int) {
+internal fun CompactSongRowSkeleton(index: Int, tint: Color? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(7.dp))
+        ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(7.dp), tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 14.dp)
+            SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 14.dp, tint = tint)
             Spacer(Modifier.height(6.dp))
-            SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
+            SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp, tint = tint)
         }
     }
 }

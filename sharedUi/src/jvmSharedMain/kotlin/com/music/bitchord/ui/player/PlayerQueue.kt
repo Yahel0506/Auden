@@ -666,7 +666,7 @@ internal fun InlineQueue(
                         )
                     }
                     if (autoplaySkeleton) items(AUTOPLAY_SKELETON_ROWS, key = { "autoplay-skeleton:$it" }) { index ->
-                        com.music.bitchord.ui.components.CompactSongRowSkeleton(index)
+                        com.music.bitchord.ui.components.CompactSongRowSkeleton(index, tint = Color.White.copy(alpha = 0.12f))
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe)
