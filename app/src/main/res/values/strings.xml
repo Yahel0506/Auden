@@ -2734,4 +2734,16 @@
     <string name="zone_volume">Volume</string>
     <string name="zone_hidden">Hidden</string>
     <string name="player_editor_settings">Player settings</string>
+    <string name="element_handle">Drag handle</string>
+    <string name="element_handle_desc">The dash at the top</string>
+    <string name="element_song_source">Playing from</string>
+    <string name="element_song_source_desc">Where the song comes from</string>
+    <string name="element_status_bar">Status bar</string>
+    <string name="element_status_bar_desc">Clock and battery on top</string>
+    <string name="element_mini_lyrics_desc">One lyric line over the scrubber</string>
+    <string name="element_volume_desc">The volume slider</string>
+    <string name="element_cover_full_desc">Art runs to the edges</string>
+    <string name="element_cover_animated_desc">A looping video of the cover</string>
+    <string name="element_cover_square_desc">Videos shown as squares</string>
+    <string name="element_bg_video_desc">A video loop behind the player</string>
 </resources>

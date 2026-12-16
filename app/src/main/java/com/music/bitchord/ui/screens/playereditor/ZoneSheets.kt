@@ -27,6 +27,8 @@ import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import com.music.bitchord.ui.screens.Chevron
 import com.music.bitchord.ui.screens.IllustrationCard
@@ -85,8 +87,10 @@ internal fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     SettingsRow(
+        icon = icon,
         title = title,
         subtitle = subtitle,
         trailing = { IosSwitch(checked = checked, onCheckedChange = onCheckedChange) },
@@ -124,10 +128,14 @@ internal fun BackgroundOptions(actions: EditorActions) {
         }
     }
     SettingsGroup(topSpacing = 14.dp) {
-        SwitchRow(stringResource(R.string.background_video), backgroundVideo, AppSettings::setBackgroundVideo)
+        SwitchRow(
+            stringResource(R.string.background_video), backgroundVideo, AppSettings::setBackgroundVideo,
+            subtitle = stringResource(R.string.element_bg_video_desc), icon = SfIcons.Video,
+        )
         if (backgroundVideo) {
             RowDivider(start = ROW_INSET)
             SettingsRow(
+                icon = SfIcons.Extension,
                 title = stringResource(R.string.integrate_spotify_canvas),
                 trailing = { Chevron() },
                 onClick = actions.onSpotifyCanvasAuth,
@@ -141,17 +149,22 @@ internal fun TopBarOptions() {
     val hidePlayerHandle by AppSettings.hidePlayerHandle.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideStatusBar by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
+    // Each part is a thing the player has, on or off: a switch on shows it, off takes it away.
     SettingsGroup(topSpacing = 12.dp) {
         SwitchRow(
-            stringResource(R.string.hide_player_handle),
-            hidePlayerHandle,
-            AppSettings::setHidePlayerHandle,
-            subtitle = stringResource(R.string.hide_player_handle_subtitle),
+            stringResource(R.string.element_handle), !hidePlayerHandle, { AppSettings.setHidePlayerHandle(!it) },
+            subtitle = stringResource(R.string.element_handle_desc), icon = SfIcons.DragHandle,
         )
         RowDivider(start = ROW_INSET)
-        SwitchRow(stringResource(R.string.hide_song_status), hideSongStatus, AppSettings::setHideSongStatus)
+        SwitchRow(
+            stringResource(R.string.element_song_source), !hideSongStatus, { AppSettings.setHideSongStatus(!it) },
+            subtitle = stringResource(R.string.element_song_source_desc), icon = SfIcons.PlayCircle,
+        )
         RowDivider(start = ROW_INSET)
-        SwitchRow(stringResource(R.string.hide_status_bar_in_player), hideStatusBar, AppSettings::setHideStatusBarInPlayer)
+        SwitchRow(
+            stringResource(R.string.element_status_bar), !hideStatusBar, { AppSettings.setHideStatusBarInPlayer(!it) },
+            subtitle = stringResource(R.string.element_status_bar_desc), icon = SfIcons.Phone,
+        )
     }
 }
 
@@ -165,13 +178,22 @@ internal fun CoverOptions(windowWidth: Dp) {
     SettingsGroup(topSpacing = 12.dp) {
         // Left out where the player won't honour it — see [fullBleedArtworkAvailable].
         if (fullBleedArtworkAvailable(windowWidth)) {
-            SwitchRow(stringResource(R.string.full_screen_cover_art), fullBleed, AppSettings::setFullBleedArtwork)
+            SwitchRow(
+                stringResource(R.string.full_screen_cover_art), fullBleed, AppSettings::setFullBleedArtwork,
+                subtitle = stringResource(R.string.element_cover_full_desc), icon = SfIcons.Album,
+            )
             IllustrationCard(height = 120.dp) { coverModePreview(fullBleed, ink, panel) }
             RowDivider(start = ROW_INSET)
         }
-        SwitchRow(stringResource(R.string.animated_cover_art), animatedCanvas, AppSettings::setAnimatedCanvas)
+        SwitchRow(
+            stringResource(R.string.animated_cover_art), animatedCanvas, AppSettings::setAnimatedCanvas,
+            subtitle = stringResource(R.string.element_cover_animated_desc), icon = SfIcons.Animation,
+        )
         RowDivider(start = ROW_INSET)
-        SwitchRow(stringResource(R.string.square_video_thumbnails), squareVideo, AppSettings::setSquareVideoThumbnails)
+        SwitchRow(
+            stringResource(R.string.square_video_thumbnails), squareVideo, AppSettings::setSquareVideoThumbnails,
+            subtitle = stringResource(R.string.element_cover_square_desc), icon = SfIcons.Apps,
+        )
         IllustrationCard(height = 76.dp) { thumbnailPreview(squareVideo, ink) }
     }
 }
@@ -180,7 +202,10 @@ internal fun CoverOptions(windowWidth: Dp) {
 internal fun MiniLyricsOptions() {
     val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
     SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(stringResource(R.string.hide_mini_lyrics), hideMiniLyrics, AppSettings::setHideMiniLyrics)
+        SwitchRow(
+            stringResource(R.string.zone_mini_lyrics), !hideMiniLyrics, { AppSettings.setHideMiniLyrics(!it) },
+            subtitle = stringResource(R.string.element_mini_lyrics_desc), icon = BitChordIcons.Lyrics,
+        )
     }
 }
 
@@ -188,7 +213,10 @@ internal fun MiniLyricsOptions() {
 internal fun VolumeOptions() {
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     SettingsGroup(topSpacing = 12.dp) {
-        SwitchRow(stringResource(R.string.hide_volume_bar), hideVolumeBar, AppSettings::setHideVolumeBar)
+        SwitchRow(
+            stringResource(R.string.zone_volume), !hideVolumeBar, { AppSettings.setHideVolumeBar(!it) },
+            subtitle = stringResource(R.string.element_volume_desc), icon = SfIcons.VolumeUp,
+        )
     }
 }
 

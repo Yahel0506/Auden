@@ -2651,4 +2651,16 @@
     <string name="zone_volume">Volym</string>
     <string name="zone_hidden">Dold</string>
     <string name="player_editor_settings">Spelarinställningar</string>
+    <string name="element_handle">Dragreglage</string>
+    <string name="element_handle_desc">Strecket högst upp</string>
+    <string name="element_song_source">Spelar från</string>
+    <string name="element_song_source_desc">Var låten kommer ifrån</string>
+    <string name="element_status_bar">Statusfält</string>
+    <string name="element_status_bar_desc">Klocka och batteri överst</string>
+    <string name="element_mini_lyrics_desc">En textrad över förloppsfältet</string>
+    <string name="element_volume_desc">Volymreglaget</string>
+    <string name="element_cover_full_desc">Omslaget når kanterna</string>
+    <string name="element_cover_animated_desc">En videoslinga av omslaget</string>
+    <string name="element_cover_square_desc">Videor som kvadrater</string>
+    <string name="element_bg_video_desc">En videoslinga bakom spelaren</string>
 </resources>

@@ -1,7 +1,12 @@
 package com.music.bitchord.ui.screens.playereditor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -126,7 +131,8 @@ private fun EditorStage(
     var tab by rememberSaveable {
         mutableIntStateOf(if (initialZone == PlayerEditorZone.LYRICS || initialOption?.onLyrics == true) 1 else 0)
     }
-    var openZone by remember { mutableStateOf<PlayerEditorZone?>(null) }
+    var panel by remember { mutableStateOf<PanelTarget?>(null) }
+    val openZone = (panel as? PanelTarget.Zone)?.zone
     // The last place each part was seen, kept for when a setting takes it off the screen.
     val rects = remember { mutableStateMapOf<PlayerZone, Rect>() }
     val onZoneBounds = remember<(PlayerZone, Rect?) -> Unit> { { zone, rect -> if (rect != null) rects[zone] = rect } }
@@ -136,7 +142,7 @@ private fun EditorStage(
     // The glow behind the frame: the cover's own colour, as it changes with the song.
     val glow = rememberArtworkPalette(data.song.thumbnailUrl, dark = true).accent
 
-    BackHandler(enabled = openZone != null) { openZone = null }
+    BackHandler(enabled = panel != null) { panel = null }
 
     BoxWithConstraints(
         modifier
@@ -151,12 +157,12 @@ private fun EditorStage(
                     ),
                 )
             }
-            .pointerInput(Unit) { detectTapGestures { openZone = null } },
+            .pointerInput(Unit) { detectTapGestures { panel = null } },
     ) {
         val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val topReserved = topInset + 8.dp + 40.dp + 8.dp
-        val stripHeight = 72.dp + 10.dp + 6.dp
+        val stripHeight = PeekHeight
         val bottomReserved = bottomInset + 8.dp + stripHeight + 8.dp
         val maxHeightPx = with(density) { maxHeight.toPx() }
 
@@ -171,7 +177,7 @@ private fun EditorStage(
 
         fun open(zone: PlayerEditorZone, centerY: Float) {
             zoneCenter = centerY
-            openZone = zone
+            panel = PanelTarget.Zone(zone)
         }
 
         // How far, and how small, the frame goes while a panel is up.
@@ -189,7 +195,7 @@ private fun EditorStage(
             ((visibleTop + visibleBottom) / 2 - (zoneCenter - frameHeightPx / 2) * liftScale)
                 .coerceIn(visibleBottom - shownHeight / 2, visibleTop + shownHeight / 2)
         }
-        val lifted = openZone != null
+        val lifted = panel != null
         val spec = if (reduceAnimation) snap<Float>() else spring(dampingRatio = 1f, stiffness = 300f)
         val liftedScale = animateFloatAsState(if (lifted) liftScale else 1f, spec, label = "editorFrameScale")
         val liftedShift = animateFloatAsState(
@@ -320,37 +326,57 @@ private fun EditorStage(
                 selected = tab,
                 onSelect = {
                     tab = it
-                    openZone = null
+                    panel = null
                 },
                 reduce = reduceAnimation,
             )
             Box(Modifier.align(Alignment.CenterEnd)) { DonePill(stringResource(R.string.done), onClose) }
         }
 
-        // The strip of options that are no part of the picture.
-        OptionsStrip(
-            lyrics = tab == 1,
-            actions = EditorActions(windowWidth, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth),
-            start = initialOption,
-            reduce = reduceAnimation,
+        // The options that are no part of the picture: a list of which one card shows, the rest a swipe away.
+        val leave = EditorActions(
+            windowWidth = windowWidth,
+            // A panel covers the stage, and what it opens is over it: leave the panel first.
+            onLyricsSources = { panel = null; onLyricsSources() },
+            onTranslationLanguage = { panel = null; onTranslationLanguage() },
+            onSpotifyCanvasAuth = { panel = null; onSpotifyCanvasAuth() },
+        )
+        val cards = optionCards(tab == 1, leave)
+        // A search that came for one of the options lands on it.
+        LaunchedEffect(Unit) {
+            if (initialOption != null) {
+                delay(450)
+                panel = PanelTarget.Options(tab == 1, initialOption)
+                zoneCenter = frameHeightPx / 2
+            }
+        }
+        AnimatedContent(
+            targetState = tab,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomInset + 8.dp)
                 .graphicsLayer { alpha = stripAlpha.value },
-        )
+            transitionSpec = { (if (reduceAnimation) fadeIn(snap()) else fadeIn(tween(200))) togetherWith (if (reduceAnimation) fadeOut(snap()) else fadeOut(tween(120))) },
+            label = "editorPeek",
+        ) { _ ->
+            OptionsPeek(
+                cards = cards,
+                reduce = reduceAnimation,
+                onOpen = {
+                    zoneCenter = frameHeightPx / 2
+                    panel = PanelTarget.Options(tab == 1)
+                },
+            )
+        }
 
         EditorPanel(
-            zone = openZone,
-            // A panel covers the stage, and what it opens is over it: leave the panel first.
-            actions = EditorActions(
-                windowWidth = windowWidth,
-                onLyricsSources = { openZone = null; onLyricsSources() },
-                onTranslationLanguage = { openZone = null; onTranslationLanguage() },
-                onSpotifyCanvasAuth = { openZone = null; onSpotifyCanvasAuth() },
-            ),
+            target = panel,
+            glow = glow,
+            cards = cards,
+            actions = leave,
             bottomInset = bottomInset,
             reduce = reduceAnimation,
-            onDismiss = { openZone = null },
+            onDismiss = { panel = null },
             onHeight = { panelHeight = it },
         )
     }

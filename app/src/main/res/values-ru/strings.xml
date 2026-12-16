@@ -2949,4 +2949,16 @@
     <string name="zone_volume">Громкость</string>
     <string name="zone_hidden">Скрыто</string>
     <string name="player_editor_settings">Настройки плеера</string>
+    <string name="element_handle">Ручка</string>
+    <string name="element_handle_desc">Полоска сверху</string>
+    <string name="element_song_source">Играет из</string>
+    <string name="element_song_source_desc">Откуда трек</string>
+    <string name="element_status_bar">Строка состояния</string>
+    <string name="element_status_bar_desc">Часы и батарея сверху</string>
+    <string name="element_mini_lyrics_desc">Строка текста над шкалой</string>
+    <string name="element_volume_desc">Регулятор громкости</string>
+    <string name="element_cover_full_desc">Обложка до краёв</string>
+    <string name="element_cover_animated_desc">Зацикленное видео обложки</string>
+    <string name="element_cover_square_desc">Видео в виде квадратов</string>
+    <string name="element_bg_video_desc">Зацикленное видео на фоне</string>
 </resources>

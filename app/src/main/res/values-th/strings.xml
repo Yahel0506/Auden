@@ -2881,4 +2881,16 @@
     <string name="zone_volume">ระดับเสียง</string>
     <string name="zone_hidden">ซ่อนอยู่</string>
     <string name="player_editor_settings">การตั้งค่าเครื่องเล่น</string>
+    <string name="element_handle">แถบลาก</string>
+    <string name="element_handle_desc">ขีดด้านบน</string>
+    <string name="element_song_source">กำลังเล่นจาก</string>
+    <string name="element_song_source_desc">เพลงมาจากไหน</string>
+    <string name="element_status_bar">แถบสถานะ</string>
+    <string name="element_status_bar_desc">นาฬิกาและแบตเตอรี่ด้านบน</string>
+    <string name="element_mini_lyrics_desc">เนื้อเพลงหนึ่งบรรทัดเหนือแถบเวลา</string>
+    <string name="element_volume_desc">แถบปรับระดับเสียง</string>
+    <string name="element_cover_full_desc">ปกเต็มถึงขอบ</string>
+    <string name="element_cover_animated_desc">วิดีโอวนซ้ำของปก</string>
+    <string name="element_cover_square_desc">วิดีโอเป็นสี่เหลี่ยมจัตุรัส</string>
+    <string name="element_bg_video_desc">วิดีโอวนซ้ำด้านหลังเครื่องเล่น</string>
 </resources>

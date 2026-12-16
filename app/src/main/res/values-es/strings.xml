@@ -2865,4 +2865,16 @@
     <string name="zone_volume">Volumen</string>
     <string name="zone_hidden">Oculto</string>
     <string name="player_editor_settings">Ajustes del reproductor</string>
+    <string name="element_handle">Barra de arrastre</string>
+    <string name="element_handle_desc">La rayita de arriba</string>
+    <string name="element_song_source">Reproduciendo desde</string>
+    <string name="element_song_source_desc">De dónde viene la canción</string>
+    <string name="element_status_bar">Barra de estado</string>
+    <string name="element_status_bar_desc">Reloj y batería arriba</string>
+    <string name="element_mini_lyrics_desc">Una línea de letra sobre la barra</string>
+    <string name="element_volume_desc">El control de volumen</string>
+    <string name="element_cover_full_desc">La portada llega a los bordes</string>
+    <string name="element_cover_animated_desc">Un video en bucle de la portada</string>
+    <string name="element_cover_square_desc">Videos como cuadrados</string>
+    <string name="element_bg_video_desc">Un video en bucle de fondo</string>
 </resources>

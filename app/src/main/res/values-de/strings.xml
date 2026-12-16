@@ -2881,4 +2881,16 @@
     <string name="zone_volume">Lautstärke</string>
     <string name="zone_hidden">Ausgeblendet</string>
     <string name="player_editor_settings">Player-Einstellungen</string>
+    <string name="element_handle">Ziehgriff</string>
+    <string name="element_handle_desc">Der Strich oben</string>
+    <string name="element_song_source">Wiedergabe von</string>
+    <string name="element_song_source_desc">Woher der Song kommt</string>
+    <string name="element_status_bar">Statusleiste</string>
+    <string name="element_status_bar_desc">Uhr und Akku oben</string>
+    <string name="element_mini_lyrics_desc">Eine Textzeile über dem Fortschritt</string>
+    <string name="element_volume_desc">Der Lautstärkeregler</string>
+    <string name="element_cover_full_desc">Cover bis an den Rand</string>
+    <string name="element_cover_animated_desc">Ein Video-Loop des Covers</string>
+    <string name="element_cover_square_desc">Videos als Quadrate</string>
+    <string name="element_bg_video_desc">Ein Video-Loop hinter dem Player</string>
 </resources>

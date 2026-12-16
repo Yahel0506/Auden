@@ -2825,4 +2825,16 @@
     <string name="zone_volume">Volume</string>
     <string name="zone_hidden">Nascosto</string>
     <string name="player_editor_settings">Impostazioni del lettore</string>
+    <string name="element_handle">Maniglia</string>
+    <string name="element_handle_desc">Il trattino in alto</string>
+    <string name="element_song_source">In riproduzione da</string>
+    <string name="element_song_source_desc">Da dove arriva il brano</string>
+    <string name="element_status_bar">Barra di stato</string>
+    <string name="element_status_bar_desc">Ora e batteria in alto</string>
+    <string name="element_mini_lyrics_desc">Una riga di testo sopra la barra</string>
+    <string name="element_volume_desc">Il cursore del volume</string>
+    <string name="element_cover_full_desc">La copertina fino ai bordi</string>
+    <string name="element_cover_animated_desc">Un video in loop della copertina</string>
+    <string name="element_cover_square_desc">Video come quadrati</string>
+    <string name="element_bg_video_desc">Un video in loop dietro il player</string>
 </resources>

@@ -2876,4 +2876,16 @@
     <string name="zone_volume">音量</string>
     <string name="zone_hidden">非表示</string>
     <string name="player_editor_settings">プレーヤーの設定</string>
+    <string name="element_handle">ハンドル</string>
+    <string name="element_handle_desc">上部の線</string>
+    <string name="element_song_source">再生元</string>
+    <string name="element_song_source_desc">曲の出どころ</string>
+    <string name="element_status_bar">ステータスバー</string>
+    <string name="element_status_bar_desc">上部の時計とバッテリー</string>
+    <string name="element_mini_lyrics_desc">進行バーの上の歌詞1行</string>
+    <string name="element_volume_desc">音量スライダー</string>
+    <string name="element_cover_full_desc">ジャケットを端まで表示</string>
+    <string name="element_cover_animated_desc">ジャケットのループ動画</string>
+    <string name="element_cover_square_desc">動画を正方形で表示</string>
+    <string name="element_bg_video_desc">プレーヤー背面のループ動画</string>
 </resources>

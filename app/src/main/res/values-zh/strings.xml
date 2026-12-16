@@ -2875,4 +2875,16 @@
     <string name="zone_volume">音量</string>
     <string name="zone_hidden">已隐藏</string>
     <string name="player_editor_settings">播放器设置</string>
+    <string name="element_handle">拖动条</string>
+    <string name="element_handle_desc">顶部的短横线</string>
+    <string name="element_song_source">播放来源</string>
+    <string name="element_song_source_desc">歌曲来自哪里</string>
+    <string name="element_status_bar">状态栏</string>
+    <string name="element_status_bar_desc">顶部的时间和电量</string>
+    <string name="element_mini_lyrics_desc">进度条上方的一行歌词</string>
+    <string name="element_volume_desc">音量滑块</string>
+    <string name="element_cover_full_desc">封面铺满边缘</string>
+    <string name="element_cover_animated_desc">封面的循环视频</string>
+    <string name="element_cover_square_desc">视频以方形显示</string>
+    <string name="element_bg_video_desc">播放器背后的循环视频</string>
 </resources>

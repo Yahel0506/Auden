@@ -843,6 +843,11 @@ private class ZoneTracker(private val sink: ((PlayerZone, Rect?) -> Unit)?) {
         emit(zone)
     }
 
+    /** Reads every zone again: a move made by a layer (an animation, a scale) changes where it is without a new layout. */
+    fun refresh() {
+        for (zone in coords.keys.toList()) emit(zone)
+    }
+
     fun forget(zone: PlayerZone) {
         coords.remove(zone)
         shapes.remove(zone)
@@ -1048,6 +1053,16 @@ fun NowPlayingScreen(
     val zoneSink by rememberUpdatedState(onZoneBounds)
     val zones = remember(onZoneBounds != null) {
         ZoneTracker(if (onZoneBounds != null) { z, r -> zoneSink?.invoke(z, r) } else null)
+    }
+    // Only for an editor listening: the player's own motion (its entrance, its springs) moves parts through layers,
+    // which no layout pass reports, so a rectangle read once can be where a part was mid-move.
+    if (zones.enabled) {
+        LaunchedEffect(zones) {
+            while (true) {
+                delay(150)
+                zones.refresh()
+            }
+        }
     }
 
     // Remote tracks whose art lives inside the file resolve it here, once —
@@ -3523,6 +3538,8 @@ fun NowPlayingScreen(
                                     scaleX = scale
                                     scaleY = scale
                                 }
+                                // The sleeve as it is drawn, shrink and all: what an editor outlines.
+                                .then(zones.zone(PlayerZone.COVER))
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
                                 // only captured its mesh backdrop.
@@ -3811,7 +3828,6 @@ fun NowPlayingScreen(
                                 // a band that breathed with the shrink would hand it
                                 // back and forth on every play and pause.
                                 .onGloballyPositioned { dismissBandTop = it.boundsInRoot().top }
-                                .then(zones.zone(PlayerZone.COVER))
                                 .graphicsLayer {
                                     // The paused shrink and the swipe nudge only make
                                     // sense on the full sleeve.

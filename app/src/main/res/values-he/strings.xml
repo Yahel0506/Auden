@@ -2891,4 +2891,16 @@
     <string name="zone_volume">עוצמת קול</string>
     <string name="zone_hidden">מוסתר</string>
     <string name="player_editor_settings">הגדרות הנגן</string>
+    <string name="element_handle">ידית גרירה</string>
+    <string name="element_handle_desc">הקו בראש המסך</string>
+    <string name="element_song_source">מנגן מתוך</string>
+    <string name="element_song_source_desc">מאיפה השיר מגיע</string>
+    <string name="element_status_bar">שורת מצב</string>
+    <string name="element_status_bar_desc">שעון וסוללה למעלה</string>
+    <string name="element_mini_lyrics_desc">שורת מילים אחת מעל פס ההתקדמות</string>
+    <string name="element_volume_desc">מחוון עוצמת הקול</string>
+    <string name="element_cover_full_desc">העטיפה עד הקצוות</string>
+    <string name="element_cover_animated_desc">סרטון לולאה של העטיפה</string>
+    <string name="element_cover_square_desc">סרטונים כריבועים</string>
+    <string name="element_bg_video_desc">סרטון לולאה מאחורי הנגן</string>
 </resources>

@@ -2815,4 +2815,16 @@
     <string name="zone_volume">Âm lượng</string>
     <string name="zone_hidden">Đã ẩn</string>
     <string name="player_editor_settings">Cài đặt trình phát</string>
+    <string name="element_handle">Thanh kéo</string>
+    <string name="element_handle_desc">Vạch ở trên cùng</string>
+    <string name="element_song_source">Đang phát từ</string>
+    <string name="element_song_source_desc">Bài hát đến từ đâu</string>
+    <string name="element_status_bar">Thanh trạng thái</string>
+    <string name="element_status_bar_desc">Đồng hồ và pin ở trên</string>
+    <string name="element_mini_lyrics_desc">Một dòng lời trên thanh tiến trình</string>
+    <string name="element_volume_desc">Thanh âm lượng</string>
+    <string name="element_cover_full_desc">Bìa tràn ra các cạnh</string>
+    <string name="element_cover_animated_desc">Video lặp của bìa</string>
+    <string name="element_cover_square_desc">Video dạng hình vuông</string>
+    <string name="element_bg_video_desc">Video lặp phía sau trình phát</string>
 </resources>

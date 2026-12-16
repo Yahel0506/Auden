@@ -2651,4 +2651,16 @@
     <string name="zone_volume">صدا</string>
     <string name="zone_hidden">پنهان</string>
     <string name="player_editor_settings">تنظیمات پخش‌کننده</string>
+    <string name="element_handle">دستگیره کشیدن</string>
+    <string name="element_handle_desc">خط بالای صفحه</string>
+    <string name="element_song_source">در حال پخش از</string>
+    <string name="element_song_source_desc">آهنگ از کجا آمده</string>
+    <string name="element_status_bar">نوار وضعیت</string>
+    <string name="element_status_bar_desc">ساعت و باتری در بالا</string>
+    <string name="element_mini_lyrics_desc">یک خط از متن بالای نوار پیشرفت</string>
+    <string name="element_volume_desc">لغزنده صدا</string>
+    <string name="element_cover_full_desc">جلد تا لبه‌ها</string>
+    <string name="element_cover_animated_desc">ویدیوی تکرارشونده جلد</string>
+    <string name="element_cover_square_desc">ویدیوها به شکل مربع</string>
+    <string name="element_bg_video_desc">ویدیوی تکرارشونده پشت پخش‌کننده</string>
 </resources>

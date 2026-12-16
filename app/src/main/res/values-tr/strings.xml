@@ -2838,4 +2838,16 @@
     <string name="zone_volume">Ses</string>
     <string name="zone_hidden">Gizli</string>
     <string name="player_editor_settings">Oynatıcı ayarları</string>
+    <string name="element_handle">Tutamaç</string>
+    <string name="element_handle_desc">Üstteki çizgi</string>
+    <string name="element_song_source">Şuradan çalıyor</string>
+    <string name="element_song_source_desc">Şarkının geldiği yer</string>
+    <string name="element_status_bar">Durum çubuğu</string>
+    <string name="element_status_bar_desc">Üstte saat ve pil</string>
+    <string name="element_mini_lyrics_desc">İlerleme çubuğu üstünde bir söz satırı</string>
+    <string name="element_volume_desc">Ses kaydırıcısı</string>
+    <string name="element_cover_full_desc">Kapak kenarlara uzanır</string>
+    <string name="element_cover_animated_desc">Kapağın döngüdeki videosu</string>
+    <string name="element_cover_square_desc">Videolar kare olarak</string>
+    <string name="element_bg_video_desc">Oynatıcı arkasında video döngüsü</string>
 </resources>

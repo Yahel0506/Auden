@@ -2875,4 +2875,16 @@
     <string name="zone_volume">Volume</string>
     <string name="zone_hidden">Disembunyikan</string>
     <string name="player_editor_settings">Pengaturan pemutar</string>
+    <string name="element_handle">Gagang geser</string>
+    <string name="element_handle_desc">Garis di atas</string>
+    <string name="element_song_source">Memutar dari</string>
+    <string name="element_song_source_desc">Asal lagu</string>
+    <string name="element_status_bar">Bilah status</string>
+    <string name="element_status_bar_desc">Jam dan baterai di atas</string>
+    <string name="element_mini_lyrics_desc">Satu baris lirik di atas bilah</string>
+    <string name="element_volume_desc">Penggeser volume</string>
+    <string name="element_cover_full_desc">Sampul hingga ke tepi</string>
+    <string name="element_cover_animated_desc">Video sampul berulang</string>
+    <string name="element_cover_square_desc">Video sebagai persegi</string>
+    <string name="element_bg_video_desc">Video berulang di belakang pemutar</string>
 </resources>

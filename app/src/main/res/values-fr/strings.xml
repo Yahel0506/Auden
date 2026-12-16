@@ -2887,4 +2887,16 @@
     <string name="zone_volume">Volume</string>
     <string name="zone_hidden">Masqué</string>
     <string name="player_editor_settings">Réglages du lecteur</string>
+    <string name="element_handle">Poignée</string>
+    <string name="element_handle_desc">Le trait en haut</string>
+    <string name="element_song_source">Lecture depuis</string>
+    <string name="element_song_source_desc">D\'où vient le titre</string>
+    <string name="element_status_bar">Barre d\'état</string>
+    <string name="element_status_bar_desc">Heure et batterie en haut</string>
+    <string name="element_mini_lyrics_desc">Une ligne de paroles au-dessus de la barre</string>
+    <string name="element_volume_desc">Le curseur de volume</string>
+    <string name="element_cover_full_desc">La pochette jusqu\'aux bords</string>
+    <string name="element_cover_animated_desc">Une vidéo en boucle de la pochette</string>
+    <string name="element_cover_square_desc">Vidéos en carrés</string>
+    <string name="element_bg_video_desc">Une vidéo en boucle en arrière-plan</string>
 </resources>

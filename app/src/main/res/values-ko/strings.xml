@@ -2715,4 +2715,16 @@
     <string name="zone_volume">볼륨</string>
     <string name="zone_hidden">숨김</string>
     <string name="player_editor_settings">플레이어 설정</string>
+    <string name="element_handle">핸들</string>
+    <string name="element_handle_desc">상단의 막대</string>
+    <string name="element_song_source">재생 출처</string>
+    <string name="element_song_source_desc">곡의 출처</string>
+    <string name="element_status_bar">상태 표시줄</string>
+    <string name="element_status_bar_desc">상단의 시계와 배터리</string>
+    <string name="element_mini_lyrics_desc">진행 바 위의 가사 한 줄</string>
+    <string name="element_volume_desc">볼륨 슬라이더</string>
+    <string name="element_cover_full_desc">커버를 가장자리까지</string>
+    <string name="element_cover_animated_desc">커버의 반복 영상</string>
+    <string name="element_cover_square_desc">영상을 정사각형으로</string>
+    <string name="element_bg_video_desc">플레이어 뒤의 반복 영상</string>
 </resources>

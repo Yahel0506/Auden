@@ -2881,4 +2881,16 @@
     <string name="zone_volume">वॉल्यूम</string>
     <string name="zone_hidden">छिपा हुआ</string>
     <string name="player_editor_settings">प्लेयर सेटिंग</string>
+    <string name="element_handle">ड्रैग हैंडल</string>
+    <string name="element_handle_desc">ऊपर की रेखा</string>
+    <string name="element_song_source">यहाँ से चल रहा है</string>
+    <string name="element_song_source_desc">गाना कहाँ से आया</string>
+    <string name="element_status_bar">स्टेटस बार</string>
+    <string name="element_status_bar_desc">ऊपर घड़ी और बैटरी</string>
+    <string name="element_mini_lyrics_desc">प्रोग्रेस बार के ऊपर गीत की एक पंक्ति</string>
+    <string name="element_volume_desc">वॉल्यूम स्लाइडर</string>
+    <string name="element_cover_full_desc">कवर किनारों तक</string>
+    <string name="element_cover_animated_desc">कवर का लूप वीडियो</string>
+    <string name="element_cover_square_desc">वीडियो वर्गाकार में</string>
+    <string name="element_bg_video_desc">प्लेयर के पीछे लूप वीडियो</string>
 </resources>

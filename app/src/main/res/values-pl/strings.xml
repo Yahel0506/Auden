@@ -2955,4 +2955,16 @@
     <string name="zone_volume">Głośność</string>
     <string name="zone_hidden">Ukryte</string>
     <string name="player_editor_settings">Ustawienia odtwarzacza</string>
+    <string name="element_handle">Uchwyt</string>
+    <string name="element_handle_desc">Kreska u góry</string>
+    <string name="element_song_source">Odtwarzanie z</string>
+    <string name="element_song_source_desc">Skąd pochodzi utwór</string>
+    <string name="element_status_bar">Pasek stanu</string>
+    <string name="element_status_bar_desc">Zegar i bateria u góry</string>
+    <string name="element_mini_lyrics_desc">Jedna linijka tekstu nad paskiem</string>
+    <string name="element_volume_desc">Suwak głośności</string>
+    <string name="element_cover_full_desc">Okładka do krawędzi</string>
+    <string name="element_cover_animated_desc">Pętla wideo okładki</string>
+    <string name="element_cover_square_desc">Filmy jako kwadraty</string>
+    <string name="element_bg_video_desc">Pętla wideo w tle</string>
 </resources>
