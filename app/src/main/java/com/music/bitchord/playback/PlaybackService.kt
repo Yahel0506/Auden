@@ -8161,7 +8161,10 @@ class PlaybackService : MediaLibraryService() {
                 autoplayLoadJob?.cancel()
                 autoplayLoadJob = null
                 autoplaySeed = null
-                dropAutoplayTracksFromQueue()
+                // The ones dropped are not "already suggested": left in the history they would be refused again and
+                // the new kind would find only the one or two songs the old one had not already used.
+                val dropped = dropAutoplayTracksFromQueue().map { it.mediaId }.toSet()
+                sessionSongHistory.removeAll { it.videoId in dropped }
                 repeatAllStash = emptyList()
                 repeatAllStashSeed = null
                 if (live.currentMediaItem != null) loadAutoplayForCurrentTrack()

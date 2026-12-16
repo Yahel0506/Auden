@@ -416,6 +416,29 @@ internal fun InlineQueue(
         }
         posed = true
     }
+    // The queue emptying under a list that is at rest (a song skipped, the AutoPlay tail dropped) shortens it and
+    // would slide the song down to the history: it is put back at the top, where it was.
+    val queueCount = tracks.user.size + tracks.context.size + tracks.autoplay.size
+    val latestQueueCount by rememberUpdatedState(queueCount)
+    if (spaced) LaunchedEffect(listState, gapAt) {
+        var restCount = -1
+        snapshotFlow {
+            Triple(
+                listState.isScrollInProgress,
+                listState.firstVisibleItemIndex == gapAt && listState.firstVisibleItemScrollOffset == 0,
+                latestQueueCount,
+            )
+        }.collect { (scrolling, atRest, count) ->
+            when {
+                scrolling -> restCount = -1
+                atRest -> restCount = count
+                restCount != -1 && restCount != count && drag.held == null -> {
+                    restCount = count
+                    listState.scrollToItem(gapAt)
+                }
+            }
+        }
+    }
     // Back on the queue, it is always where it began: the song, not wherever it was left scrolled to.
     LaunchedEffect(shown) {
         if (!shown) {

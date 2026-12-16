@@ -149,7 +149,8 @@ object ArtistFacts {
      */
     fun fetchForDj(artist: String) {
         if (!ready) return
-        if ((known[key(artist)]?.genresAt ?: 0L) > 0L) return
+        val have = known[key(artist)]
+        if (have != null && (have.genres.isNotEmpty() || System.currentTimeMillis() - have.genresAt < TimeUnit.HOURS.toMillis(6))) return
         runCatching { fetchGenres(artist) }
             .onFailure { android.util.Log.w("ArtistFacts", "no genres for $artist", it) }
     }
@@ -258,32 +259,63 @@ object ArtistFacts {
     }
 
     /**
-     * The artist's tags from MusicBrainz, which asks for no key: what stands in when this build has no Last.fm one.
-     * Only the artist that is called exactly [name] counts, and the tags are read in their order of votes.
+     * The artist's genres from Deezer's public catalogue, which asks for no key and no account: what every build
+     * uses when it has no Last.fm one. The artist (only one called exactly [name]), then the albums of its top
+     * tracks, whose genres are counted; the most common first.
      */
-    private fun fetchMusicBrainzTags(name: String): List<String> {
-        val url = "https://musicbrainz.org/ws/2/artist/?query=" + Uri.encode("artist:\"" + name.replace("\"", "") + "\"") +
-            "&limit=3&fmt=json"
-        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
-        val body = Http.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return emptyList()
-            response.body?.string()
-        } ?: return emptyList()
-        return runCatching {
-            val hit = Json.parseToJsonElement(body).jsonObject["artists"]?.jsonArray
-                ?.map { it.jsonObject }
-                ?.firstOrNull { it["name"]?.jsonPrimitive?.content.equals(name, ignoreCase = true) }
-            hit?.get("tags")?.jsonArray
-                ?.map { it.jsonObject }
-                ?.sortedByDescending { it["count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0 }
-                ?.mapNotNull { it["name"]?.jsonPrimitive?.content }
-        }.getOrNull().orEmpty()
+    private fun fetchDeezerGenres(name: String): List<String> {
+        fun get(url: String): kotlinx.serialization.json.JsonObject? {
+            val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Language", "en").build()
+            val body = Http.client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null } ?: return null
+            return runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
+        }
+        fun fold(text: String) = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+        val artist = get("https://api.deezer.com/search/artist?limit=5&q=" + Uri.encode(name))
+            ?.get("data")?.jsonArray?.map { it.jsonObject }
+            ?.firstOrNull { fold(it["name"]?.jsonPrimitive?.content.orEmpty()) == fold(name) }
+            ?: return emptyList()
+        val id = artist["id"]?.jsonPrimitive?.content ?: return emptyList()
+        val albums = get("https://api.deezer.com/artist/$id/top?limit=4")?.get("data")?.jsonArray
+            ?.mapNotNull { it.jsonObject["album"]?.jsonObject?.get("id")?.jsonPrimitive?.content }
+            ?.distinct().orEmpty()
+        val votes = HashMap<String, Int>()
+        for (album in albums) {
+            get("https://api.deezer.com/album/$album")?.get("genres")?.jsonObject?.get("data")?.jsonArray
+                ?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content }
+                ?.forEach { g -> deezerGenre(g)?.let { votes.merge(it, 1, Int::plus) } }
+        }
+        return votes.entries.sortedByDescending { it.value }.map { it.key }
+    }
+
+    /**
+     * The artists Deezer's chart puts first in [genre] (as [deezerGenre] writes it): a catalogue of who plays it,
+     * for when the listener's own record has too little of it. A network call: off the main thread.
+     */
+    fun chartArtistsIn(genre: String, limit: Int = 15): List<String> = runCatching {
+        fun get(url: String): kotlinx.serialization.json.JsonObject? {
+            val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Language", "en").build()
+            val body = Http.client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null } ?: return null
+            return runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
+        }
+        val id = get("https://api.deezer.com/genre")?.get("data")?.jsonArray?.map { it.jsonObject }
+            ?.firstOrNull { deezerGenre(it["name"]?.jsonPrimitive?.content.orEmpty()) == genre }
+            ?.get("id")?.jsonPrimitive?.content ?: return emptyList()
+        get("https://api.deezer.com/chart/$id/artists?limit=$limit")?.get("data")?.jsonArray
+            ?.mapNotNull { it.jsonObject["name"]?.jsonPrimitive?.content }.orEmpty()
+    }.getOrDefault(emptyList())
+
+    /** Deezer's name for a genre as this app writes it: lowercase, one word for each, none for "Films/Games"-like shelves. */
+    private fun deezerGenre(raw: String): String? = when (val g = raw.trim().lowercase(Locale.ROOT)) {
+        "rap/hip hop" -> "hip hop"
+        "latin music" -> "latin"
+        "films/games", "kids", "comedy", "spoken", "religion", "audiobooks", "podcasts", "all", "" -> null
+        else -> g
     }
 
     private fun fetchGenres(name: String) {
         if (BuildConfig.LASTFM_API_KEY.isBlank()) {
-            val genres = fetchMusicBrainzTags(name).asSequence().mapNotNull { canonical(it) }.distinct()
-                .take(MAX_GENRES_PER_ARTIST).toList()
+            val genres = fetchDeezerGenres(name).take(MAX_GENRES_PER_ARTIST)
             val entry = known[key(name)] ?: StoredArtist(key = key(name))
             known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis())
             dirty = true
