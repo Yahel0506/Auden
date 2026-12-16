@@ -122,6 +122,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -798,6 +799,81 @@ private fun SlidingPlayerDeck(
     }
 }
 
+/** Eats every pointer event on the way down, so nothing underneath ever sees a touch. */
+private fun Modifier.blockAllInput(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
+}
+
+/**
+ * The parts of the phone player an editor can point at, as reported through
+ * [NowPlayingScreen]'s `onZoneBounds`.
+ *
+ * - [TOP_BAR]: the strip above the cover that holds the drag handle and the song-status caption.
+ * - [COVER]: the cover's slot (where it sits, whether drawn as a card or as a full-bleed banner;
+ *   the header thumbnail while lyrics or the queue are up).
+ * - [MINI_LYRICS]: the one-line lyric strip above the scrubber.
+ * - [VOLUME]: the volume row between the transport and the buttons.
+ * - [LYRICS_PANEL]: the full lyrics list, only while the lyrics screen is up.
+ */
+enum class PlayerZone { TOP_BAR, COVER, MINI_LYRICS, VOLUME, LYRICS_PANEL }
+
+/**
+ * Turns layout positions into [PlayerZone] rectangles relative to the player's own root, and
+ * reports each only when it changes. A zone that leaves composition is reported as null.
+ */
+private class ZoneTracker(private val sink: ((PlayerZone, Rect?) -> Unit)?) {
+    val enabled: Boolean get() = sink != null
+    private var root: LayoutCoordinates? = null
+    private val coords = HashMap<PlayerZone, LayoutCoordinates>()
+    private val shapes = HashMap<PlayerZone, (Rect) -> Rect?>()
+    private val last = HashMap<PlayerZone, Rect?>()
+
+    fun setRoot(c: LayoutCoordinates) {
+        root = c
+        for (zone in coords.keys.toList()) emit(zone)
+    }
+
+    fun place(zone: PlayerZone, c: LayoutCoordinates, shape: (Rect) -> Rect?) {
+        coords[zone] = c
+        shapes[zone] = shape
+        emit(zone)
+    }
+
+    fun forget(zone: PlayerZone) {
+        coords.remove(zone)
+        shapes.remove(zone)
+        report(zone, null)
+    }
+
+    private fun emit(zone: PlayerZone) {
+        val r = root ?: return
+        val c = coords[zone] ?: return
+        if (!r.isAttached || !c.isAttached) return
+        report(zone, shapes[zone]?.invoke(r.localBoundingBoxOf(c, clipBounds = false)))
+    }
+
+    private fun report(zone: PlayerZone, rect: Rect?) {
+        if (last.containsKey(zone) && last[zone] == rect) return
+        last[zone] = rect
+        sink?.invoke(zone, rect)
+    }
+}
+
+/**
+ * Tags a spot in the layout as [zone]. [shape] may reshape or drop (null) the measured rectangle.
+ * Inert when nobody listens.
+ */
+@Composable
+private fun ZoneTracker.zone(zone: PlayerZone, shape: (Rect) -> Rect? = { it }): Modifier {
+    if (!enabled) return Modifier
+    DisposableEffect(zone) { onDispose { forget(zone) } }
+    return Modifier.onGloballyPositioned { place(zone, it, shape) }
+}
+
 /**
  * Apple Music's Now Playing, closely: artwork that shrinks when paused, a
  * hairline scrubber with elapsed / remaining either side, oversized transport
@@ -934,10 +1010,45 @@ fun NowPlayingScreen(
      * rather than a still of it.
      */
     onLiveCanvasChanged: (Boolean) -> Unit = {},
+    /**
+     * Renders this screen as a live, non-interactive preview inside another screen (the player
+     * editor), without touching anything outside its own bounds. Off by default; every other
+     * caller is unchanged. On, it does not: change the status bar or its icons, keep the screen
+     * awake, register any back handler, write the remembered player screen, report a live canvas
+     * ([onLiveCanvasChanged] is never called), play haptics, hide the lyric controls after a
+     * while, hide the Spotify Canvas controls, record frost for the host's menu, skip songs by
+     * swiping, or react to touch at all (every pointer event is consumed before the content
+     * sees it). It still reads the settings, so a draft that is applied to them shows at once.
+     *
+     * To show the CURRENT song, a host passes what its own player gets: song, isPlaying, position,
+     * durationMs, queue/queueIndex, lyrics, lyricsSource, lyricsProviderStates, lyricsUnavailable
+     * (the phone app builds these in MainActivity at its NowPlayingScreen call), with no-op
+     * callbacks, `lyricsOffsetOpen = false`, `menuOpen = { false }` and a virtual phone window
+     * (e.g. windowWidth 390.dp, windowHeight 844.dp) so the portrait phone layout is chosen.
+     */
+    previewMode: Boolean = false,
+    /**
+     * When non-null, which screen of the player is up — [LastPlayerScreen.MAIN], [LyricsOpen][LastPlayerScreen.LYRICS]
+     * or [QUEUE][LastPlayerScreen.QUEUE] — instead of the remembered one. It follows changes with
+     * the same animation as the real buttons.
+     */
+    forcedScreen: LastPlayerScreen? = null,
+    /**
+     * Called with the bounds of each [PlayerZone] in this screen's own coordinates (relative to its
+     * root), whenever they change; null when the zone is not on screen. Portrait phone layout
+     * only. In [previewMode] the zones a setting hides still report where their slot would be
+     * ([PlayerZone.MINI_LYRICS], [PlayerZone.VOLUME]); [PlayerZone.TOP_BAR] is always there, handle
+     * or no handle.
+     */
+    onZoneBounds: ((PlayerZone, Rect?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val haptics = rememberHaptics()
+    val zoneSink by rememberUpdatedState(onZoneBounds)
+    val zones = remember(onZoneBounds != null) {
+        ZoneTracker(if (onZoneBounds != null) { z, r -> zoneSink?.invoke(z, r) } else null)
+    }
 
     // Remote tracks whose art lives inside the file resolve it here, once —
     // every surface below reads the same value rather than each triggering
@@ -952,11 +1063,11 @@ fun NowPlayingScreen(
     // Media-player convention: the player always owns light status icons. The
     // top treatment below, rather than a window-flag flip per cover, provides
     // their contrast and stays visually stable through artwork transitions.
-    StatusBarIcons(dark = false)
+    if (!previewMode) StatusBarIcons(dark = false)
     // Composed only while the player is, so closing it brings the bar back.
     // The layout below reads [stableStatusBarInsets] and keeps its place.
     val hideStatusBar by PlayerSettings.hideStatusBar.collectAsStateWithLifecycle()
-    HideStatusBar(hideStatusBar)
+    if (!previewMode) HideStatusBar(hideStatusBar)
 
     // Kept local to the player: a modal player is not in the page's Haze
     // source tree, so it needs its own source for the same frosted material as
@@ -1106,7 +1217,7 @@ fun NowPlayingScreen(
     // written below, so reopening the player (and a process restart) returns to
     // the same surface on phones and tablets without making this UI state a
     // continuously collected setting.
-    val restoredPlayerScreen = remember { PlayerSettings.lastPlayerScreen.value }
+    val restoredPlayerScreen = remember { forcedScreen ?: PlayerSettings.lastPlayerScreen.value }
     val djMode = onOpenDj != null
     var queueOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.QUEUE && !djMode)
@@ -1172,7 +1283,7 @@ fun NowPlayingScreen(
         derivedStateOf { playerDeckReveal.value >= 0.999f }
     }
     LaunchedEffect(lyricsOpen, queueOpen) {
-        PlayerSettings.setLastPlayerScreen(
+        if (!previewMode) PlayerSettings.setLastPlayerScreen(
             when {
                 lyricsOpen -> LastPlayerScreen.LYRICS
                 queueOpen -> LastPlayerScreen.QUEUE
@@ -1209,6 +1320,19 @@ fun NowPlayingScreen(
         if (opening) queueControlsOpen = true
         queueOpen = opening
         if (opening) closeLyrics()
+    }
+    // An editor holding the player on a given screen: the same moves as the buttons, so a change
+    // of [forcedScreen] animates like a tap. The first value is already in the initial state.
+    LaunchedEffect(forcedScreen) {
+        when (forcedScreen) {
+            LastPlayerScreen.LYRICS -> if (!lyricsOpen) openLyrics()
+            LastPlayerScreen.QUEUE -> if (!queueOpen && !djMode) toggleQueue()
+            LastPlayerScreen.MAIN -> {
+                if (lyricsOpen) closeLyrics()
+                queueOpen = false
+            }
+            null -> Unit
+        }
     }
     val lyricsLoadingLines = stringArrayResource(Res.array.lyrics_loading_lines)
     val lyricsLoadingText = remember(song.videoId) { lyricsLoadingLines.random() }
@@ -1294,55 +1418,57 @@ fun NowPlayingScreen(
     // recomposition: this is a piece of state on the window, not a per-frame
     // value, and the panel now outlives a track change (see above), so there is
     // no longer a whole-player recomposition standing behind it as a backstop.
-    KeepScreenOn(enabled = lyricsOpen)
+    if (!previewMode) {
+        KeepScreenOn(enabled = lyricsOpen)
 
-    // Back out of full screen to the player, as its corner button does, rather
-    // than past it to the mini player: with the phone lying flat no sensor
-    // turns the screen back, so Home would be left sideways. First in this list
-    // so anything opened over the video, such as its quality sheet, closes first.
-    PlayerBackHandler(enabled = sideways && (videoMode || fullscreenRequested), onBack = exitFullscreen)
+        // Back out of full screen to the player, as its corner button does, rather
+        // than past it to the mini player: with the phone lying flat no sensor
+        // turns the screen back, so Home would be left sideways. First in this list
+        // so anything opened over the video, such as its quality sheet, closes first.
+        PlayerBackHandler(enabled = sideways && (videoMode || fullscreenRequested), onBack = exitFullscreen)
 
-    // Back out of the lyrics panel to the player, and only from the player
-    // itself out to the mini player.
-    //
-    // See [PlayerBackHandler] for why this needs more than a BackHandler.
-    // Controls being visible must not insert an extra navigation level. Back
-    // always leaves lyrics in one step, whether it starts over the lyrics list
-    // or over the half-player at the bottom.
-    PlayerBackHandler(enabled = lyricsOpen, onBack = closeLyrics)
+        // Back out of the lyrics panel to the player, and only from the player
+        // itself out to the mini player.
+        //
+        // See [PlayerBackHandler] for why this needs more than a BackHandler.
+        // Controls being visible must not insert an extra navigation level. Back
+        // always leaves lyrics in one step, whether it starts over the lyrics list
+        // or over the half-player at the bottom.
+        PlayerBackHandler(enabled = lyricsOpen, onBack = closeLyrics)
 
-    // Back out of the queue to the player.
-    PlayerBackHandler(enabled = queueOpen) { queueOpen = false }
+        // Back out of the queue to the player.
+        PlayerBackHandler(enabled = queueOpen) { queueOpen = false }
 
-    // Registered ahead of the pipeline dialog's own handler below: the
-    // pipeline is now only ever opened from the row at the bottom of this
-    // drawer, so it is always the topmost of the two when both are up, and
-    // back has to close it first rather than taking the drawer out from
-    // under it.
-    PlayerBackHandler(enabled = showAudioOutput) { showAudioOutput = false }
+        // Registered ahead of the pipeline dialog's own handler below: the
+        // pipeline is now only ever opened from the row at the bottom of this
+        // drawer, so it is always the topmost of the two when both are up, and
+        // back has to close it first rather than taking the drawer out from
+        // under it.
+        PlayerBackHandler(enabled = showAudioOutput) { showAudioOutput = false }
 
-    PlayerBackHandler(enabled = showVideoQuality) { showVideoQuality = false }
+        PlayerBackHandler(enabled = showVideoQuality) { showVideoQuality = false }
 
-    PlayerBackHandler(enabled = showLyricsProviders) { showLyricsProviders = false }
+        PlayerBackHandler(enabled = showLyricsProviders) { showLyricsProviders = false }
 
-    PlayerBackHandler(enabled = showListenTogetherMembers) { showListenTogetherMembers = false }
+        PlayerBackHandler(enabled = showListenTogetherMembers) { showListenTogetherMembers = false }
 
-    PlayerBackHandler(enabled = showAudioPipeline) { showAudioPipeline = false }
+        PlayerBackHandler(enabled = showAudioPipeline) { showAudioPipeline = false }
 
-    PlayerBackHandler(enabled = showCast) { showCast = false }
+        PlayerBackHandler(enabled = showCast) { showCast = false }
 
-    PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
+        PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
 
-    // Both of these sit ahead of [lyricsOpen]'s own handler — see the note on
-    // the queue above — because both are drawn *over* the panel rather than
-    // instead of it: back should take away whichever of them is up and leave the
-    // lyrics underneath exactly where the reader left them.
-    PlayerBackHandler(enabled = lyricsShare != null) { lyricsShare = null }
+        // Both of these sit ahead of [lyricsOpen]'s own handler — see the note on
+        // the queue above — because both are drawn *over* the panel rather than
+        // instead of it: back should take away whichever of them is up and leave the
+        // lyrics underneath exactly where the reader left them.
+        PlayerBackHandler(enabled = lyricsShare != null) { lyricsShare = null }
 
-    // Backing out of a pick drops the pick, not the panel: somebody who changed
-    // their mind lands on the same verses they started from rather than having
-    // to open the whole panel again.
-    PlayerBackHandler(enabled = lyricPicker.picking) { lyricPicker.cancel() }
+        // Backing out of a pick drops the pick, not the panel: somebody who changed
+        // their mind lands on the same verses they started from rather than having
+        // to open the whole panel again.
+        PlayerBackHandler(enabled = lyricPicker.picking) { lyricPicker.cancel() }
+    }
 
     // 0 = full sleeve, 1 = queue. Everything that moves reads off this.
     //
@@ -1431,7 +1557,7 @@ fun NowPlayingScreen(
     // two controls that are *being used* while nothing else on screen moves,
     // and timing out underneath them would take the thing away mid-gesture.
     LaunchedEffect(lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging) {
-        if (lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
+        if (!previewMode && lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
             delay(LYRICS_CONTROLS_IDLE_MS)
             lyricsControlsOpen = false
         }
@@ -1613,7 +1739,7 @@ fun NowPlayingScreen(
         queueOpen,
         mixing,
     ) {
-        if (!spotifyCanvasPresentation || !spotifyCanvasControlsOpen ||
+        if (previewMode || !spotifyCanvasPresentation || !spotifyCanvasControlsOpen ||
             !spotifyCanvasAutoHide || !isPlaying || scrub.scrubbing || volume.dragging ||
             lyricsOpen || queueOpen || mixing
         ) return@LaunchedEffect
@@ -1735,7 +1861,7 @@ fun NowPlayingScreen(
     val canGoPrevious by rememberUpdatedState(hasPrevious && !controlsLocked)
     val canGoNext by rememberUpdatedState(hasNext && !controlsLocked)
     val swipeCoverToSkip by PlayerSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
-    val skipSwipeGesture = if (!swipeCoverToSkip) Modifier else Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
+    val skipSwipeGesture = if (previewMode || !swipeCoverToSkip) Modifier else Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
         if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
         var total = 0f
         val velocity = VelocityTracker()
@@ -1784,7 +1910,7 @@ fun NowPlayingScreen(
         // On release only. Ticking the whole way along the bar turns a scrub
         // into a rattle, and the beat that matters is the one that says where
         // the playhead landed.
-        haptics.play(Haptic.Select)
+        if (!previewMode) haptics.play(Haptic.Select)
         scrub.release(onSeekFraction)
     }
     val onVolumeChange: (Float) -> Unit = volume::drag
@@ -2100,12 +2226,14 @@ fun NowPlayingScreen(
     // beside it. None under "reduce dynamic blur": the panels go opaque, and a
     // recording nothing reads is the cost that setting exists to remove.
     val reportLiveCanvas by rememberUpdatedState(onLiveCanvasChanged)
-    LaunchedEffect(spotifyCanvasPresentation) { reportLiveCanvas(spotifyCanvasPresentation) }
-    DisposableEffect(Unit) { onDispose { reportLiveCanvas(false) } }
+    LaunchedEffect(spotifyCanvasPresentation) { if (!previewMode) reportLiveCanvas(spotifyCanvasPresentation) }
+    DisposableEffect(Unit) { onDispose { if (!previewMode) reportLiveCanvas(false) } }
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val frost = if (frostOff) null else PlayerPlatform.host.rememberPlayerFrost()
+    val frost = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerFrost()
     FrostedPlayerFrame(
-        modifier = modifier,
+        modifier = modifier
+            .then(if (zones.enabled) Modifier.onGloballyPositioned { zones.setRoot(it) } else Modifier)
+            .then(if (previewMode) Modifier.blockAllInput() else Modifier),
         // Off where a music video is the backdrop: it can go bright under the
         // controls. On over a Canvas: the controls only show with its dim and
         // glass deck up, so the glyphs blend into the blurred, darkened clip.
@@ -2842,6 +2970,7 @@ fun NowPlayingScreen(
                             .zIndex(1f)
                             .fillMaxWidth()
                             .height(topStrip)
+                            .then(zones.zone(PlayerZone.TOP_BAR))
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid
                                 // out from the canvas origin, not from the rect's.
@@ -2965,7 +3094,7 @@ fun NowPlayingScreen(
                                                 onHold = { queueDragging = it },
                                                 onSettle = { open ->
                                                     if (open != queueOpen) {
-                                                        haptics.play(
+                                                        if (!previewMode) haptics.play(
                                                             if (open) Haptic.Expand else Haptic.Tap,
                                                         )
                                                         if (open) queueControlsOpen = true
@@ -3682,6 +3811,7 @@ fun NowPlayingScreen(
                                 // a band that breathed with the shrink would hand it
                                 // back and forth on every play and pause.
                                 .onGloballyPositioned { dismissBandTop = it.boundsInRoot().top }
+                                .then(zones.zone(PlayerZone.COVER))
                                 .graphicsLayer {
                                     // The paused shrink and the swipe nudge only make
                                     // sense on the full sleeve.
@@ -3995,6 +4125,9 @@ fun NowPlayingScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(top = HEADER_HEIGHT)
+                                        // Only while it is the screen: the prepared copy parked
+                                        // off to the side is not a place anyone can point at.
+                                        .then(if (lyricsPanelVisible) zones.zone(PlayerZone.LYRICS_PANEL) else Modifier)
                                         // Keep the prepared list measured but completely
                                         // outside hit-testing/drawing until it is needed.
                                         .offset {
@@ -4218,7 +4351,22 @@ fun NowPlayingScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(lyricSlotHeight * (1f - lyricSlotGone) + lyricSlotShare),
+                            .height(lyricSlotHeight * (1f - lyricSlotGone) + lyricSlotShare)
+                            .then(
+                                zones.zone(PlayerZone.MINI_LYRICS) { r ->
+                                    when {
+                                        lyricsOpen -> null
+                                        !lyricStripGone -> r
+                                        // Hidden by its setting: an editor still wants to show
+                                        // where the line would go, and the slot's top does not move.
+                                        previewMode -> Rect(
+                                            r.left, r.top, r.right,
+                                            r.top + with(density) { lyricSlotHeight.toPx() },
+                                        )
+                                        else -> null
+                                    }
+                                },
+                            ),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                     if (!lyricsOpen && syncedLyricsEnabled && !hideMiniLyrics) {
@@ -4306,11 +4454,13 @@ fun NowPlayingScreen(
                         Spacer(Modifier.height(TRANSPORT_GAP_ABOVE + controlSpread / 2 + gapShare))
                         transport()
                         Spacer(Modifier.height(TRANSPORT_GAP_BELOW + controlSpread / 2 + gapShare))
-                        VolumeRow(
-                            value = { volume.level.value },
-                            onValueChange = onVolumeChange,
-                            onValueChangeFinished = onVolumeChangeFinished,
-                        )
+                        Box(Modifier.fillMaxWidth().then(zones.zone(PlayerZone.VOLUME))) {
+                            VolumeRow(
+                                value = { volume.level.value },
+                                onValueChange = onVolumeChange,
+                                onValueChangeFinished = onVolumeChangeFinished,
+                            )
+                        }
                         // The volume slider already has 13dp below its drawn track.
                         // Balance that invisible inset with the caption gap below the icons.
                         Spacer(Modifier.height(12.dp + gapShare))
@@ -4321,7 +4471,25 @@ fun NowPlayingScreen(
                         // moves for the setting.
                         Spacer(Modifier.height(TRANSPORT_GAP_ABOVE + controlSpread / 2 + gapShare))
                         transport()
-                        Spacer(Modifier.height(TRANSPORT_GAP_BELOW + controlSpread / 2 + 6.dp + gapShare))
+                        // Where the bar would sit, for an editor: it ends above the buttons by what
+                        // the bar's own trailing gap would be (12dp plus its share of the freed height
+                        // as if it were shown), and is [VOLUME_ROW_HEIGHT] tall.
+                        val shownGapShare = lyricSlotHeight * lyricSlotGone /
+                            ((if (lyricStripGone) 1 else 2) + 1 + 2)
+                        Spacer(
+                            Modifier.height(TRANSPORT_GAP_BELOW + controlSpread / 2 + 6.dp + gapShare)
+                                .then(
+                                    if (previewMode) {
+                                        zones.zone(PlayerZone.VOLUME) { r ->
+                                            val bottom = r.bottom - with(density) { (12.dp + shownGapShare).toPx() }
+                                            val h = with(density) { VOLUME_ROW_HEIGHT.toPx() }
+                                            Rect(r.left, bottom - h, r.right, bottom)
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        )
                     }
 
                     playerActions()
