@@ -39,4 +39,42 @@ class CollectionTracklistTest {
         val merged = CollectionTracklist.merge(listOf(file("bonus"), file("a")), listOf(track("a"), track("b")))
         assertEquals(listOf("a", "b", "bonus"), merged.map { it.videoId })
     }
+
+    /** The straightforward version this replaced, kept to hold the indexed one to the same answers. */
+    private fun reference(downloaded: List<Song>, tracks: List<SavedTrack>): List<Song> {
+        if (tracks.isEmpty()) return downloaded
+        fun fold(text: String) = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        val used = HashSet<Song>()
+        val byId = downloaded.associateBy { it.videoId }
+        val merged = tracks.map { track ->
+            val file = byId[track.videoId]?.takeIf { it !in used }
+                ?: downloaded.firstOrNull { it !in used && fold(it.title) == fold(track.title) }
+            if (file != null) {
+                used += file
+                file
+            } else {
+                Song(videoId = track.videoId, title = track.title, artist = track.artist, thumbnailUrl = track.thumbnailUrl,
+                    durationText = track.durationText, artistId = track.artistId, albumId = track.albumId, albumName = track.albumName)
+            }
+        }
+        return merged + downloaded.filter { it !in used }
+    }
+
+    @Test
+    fun theIndexedMergeAnswersLikeTheOneItReplacedOnFiveHundredTracks() {
+        val random = java.util.Random(7)
+        val titles = listOf("Café", "cafe", "Sérénade", "serenade", "Intro", "Outro", "Naïve", "naive", "X")
+        val tracks = (0 until 500).map { track("t$it", "${titles[random.nextInt(titles.size)]} ${random.nextInt(60)}") }
+        val files = (0 until 450).map {
+            // Some files carry the track's id, some only its title under another id, and a few are bonus tracks.
+            when (random.nextInt(3)) {
+                0 -> file(tracks[random.nextInt(500)].videoId, "any ${random.nextInt(9)}")
+                1 -> file("alt$it", tracks[random.nextInt(500)].title.uppercase())
+                else -> file("bonus$it", "Bonus ${random.nextInt(40)}")
+            }
+        }.distinct()
+        assertEquals(reference(files, tracks), CollectionTracklist.mergeOrdered(files, tracks))
+        assertEquals(reference(files.reversed(), tracks.reversed()), CollectionTracklist.mergeOrdered(files.reversed(), tracks.reversed()))
+    }
 }

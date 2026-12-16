@@ -3382,7 +3382,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             // A downloaded album opened with a connection learns its whole track list, for the times it
                             // is opened without one.
                             if (resolved == BrowseType.ALBUM) {
-                                Downloads.collectionIdFor(browseId)?.let { Downloads.rememberTracklist(it, page.songs) }
+                                Downloads.collectionIdFor(browseId)?.let { id ->
+                                    // Re-encodes every collection record: not for the main thread.
+                                    withContext(Dispatchers.Default) { Downloads.rememberTracklist(id, page.songs) }
+                                }
                             }
                             if (page.songs.isEmpty()) {
                                 UiState.Error(text(R.string.no_tracks_here))

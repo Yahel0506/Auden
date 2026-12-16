@@ -17,11 +17,26 @@ internal object CollectionTracklist {
      */
     fun merge(downloaded: List<Song>, tracks: List<SavedTrack>): List<Song> {
         if (tracks.isEmpty()) return downloaded
+        android.os.Trace.beginSection("CollectionTracklist.merge")
+        try {
+            return mergeOrdered(downloaded, tracks)
+        } finally {
+            android.os.Trace.endSection()
+        }
+    }
+
+    internal fun mergeOrdered(downloaded: List<Song>, tracks: List<SavedTrack>): List<Song> {
+        if (tracks.isEmpty()) return downloaded
         val used = HashSet<Song>()
         val byId = downloaded.associateBy { it.videoId }
+        // Files by folded title, in their own order, each folded once; a track takes the first of its title still unused.
+        val byTitle = HashMap<String, ArrayDeque<Song>>()
+        for (file in downloaded) byTitle.getOrPut(fold(file.title)) { ArrayDeque() }.addLast(file)
         val merged = tracks.map { track ->
-            val file = byId[track.videoId]?.takeIf { it !in used }
-                ?: downloaded.firstOrNull { it !in used && fold(it.title) == fold(track.title) }
+            val file = byId[track.videoId]?.takeIf { it !in used } ?: byTitle[fold(track.title)]?.let { queue ->
+                while (queue.isNotEmpty() && queue.first() in used) queue.removeFirst()
+                queue.firstOrNull()
+            }
             if (file != null) {
                 used += file
                 file
@@ -41,6 +56,8 @@ internal object CollectionTracklist {
         return merged + downloaded.filter { it !in used }
     }
 
+    private val MARKS = Regex("\\p{M}+")
+
     private fun fold(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+        Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT).trim()
 }
