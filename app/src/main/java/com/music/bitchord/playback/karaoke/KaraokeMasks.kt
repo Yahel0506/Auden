@@ -37,7 +37,7 @@ class KaraokeMasks(context: Context) {
         // On a Galaxy S25 one thread ran a segment at 1.8x real time, two at 3x, and four were no faster than two; a
         // Galaxy S24 needed more than two, so the count follows the phone's big and mid cores.
         threads = KaraokeDevice.separationThreads(),
-        xnnpack = java.io.File(context.applicationContext.filesDir, "karaoke-xnnpack").exists(),
+        xnnpack = { java.io.File(context.applicationContext.filesDir, "karaoke-xnnpack").exists() },
     )
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
@@ -113,6 +113,7 @@ class KaraokeMasks(context: Context) {
         if (!copy.complete && left.size < wanted * 0.98) return Result.NotYet
         val samples = minOf(left.size, StemSeparator.SEGMENT_SAMPLES)
         if (samples == 0) return if (index > 0) Result.PastEnd else Result.Failed
+        val separatingAt = System.currentTimeMillis()
         val wasWarm = warm
         val result = separator.separate(left.copyOf(samples), right.copyOf(samples))
             ?: return Result.Failed.also { Log.w(TAG, "No stems for ${item.id} window $index") }
@@ -121,8 +122,13 @@ class KaraokeMasks(context: Context) {
         // takes the playhead TrackMasks.STEP_SECONDS further, and costs its decode as well as
         // the model. One that can't loses the model, and the service turns Karaoke off.
         // The first run of an opened model also pays its one-time setup, so only a warm window is timed.
-        if (wasWarm && samples >= StemSeparator.SEGMENT_SAMPLES * 0.9 &&
-            KaraokeDevice.record(TrackMasks.STEP_SECONDS, System.currentTimeMillis() - began) ==
+        // And only a whole copy: a stream still being fetched makes the decode wait on the network, which says nothing
+        // of the phone. The line says where the window's time went.
+        val finishedAt = System.currentTimeMillis()
+        val detail = "(decode ${decodedAt - began} ms, resample+copy ${separatingAt - decodedAt} ms, " +
+            "stems ${result.millis} ms in ${finishedAt - separatingAt} ms, ${pcm.sampleRate} Hz, complete ${copy.complete})"
+        if (wasWarm && copy.complete && samples >= StemSeparator.SEGMENT_SAMPLES * 0.9 &&
+            KaraokeDevice.record(TrackMasks.STEP_SECONDS, finishedAt - began, detail) ==
             KaraokeDevice.Verdict.TooSlow
         ) {
             // The model stays: a retry (the listener tapping the greyed button) times it again without a download.

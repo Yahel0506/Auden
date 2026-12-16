@@ -31,7 +31,7 @@ class StemSeparator(
     private val modelPath: () -> String,
     private val threads: Int,
     /** Try the XNNPACK execution provider (falls back to the CPU one); off unless measured faster. */
-    private val xnnpack: Boolean = false,
+    private val xnnpack: () -> Boolean = { false },
 ) {
     /**
      * Each stem's share of every bin, 0 none of it to 255 all of it, `[stem][channel][bin][frame]`
@@ -69,7 +69,7 @@ class StemSeparator(
     private fun open(path: String, level: OrtSession.SessionOptions.OptLevel): OrtSession {
         val options = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(threads)
-            val provider = if (xnnpack) {
+            val provider = if (xnnpack()) {
                 runCatching { addXnnpack(mapOf("intra_op_num_threads" to threads.toString())) }
                     .fold({ "XNNPACK" }, { AnalysisLog.warn("XNNPACK unavailable; using the CPU provider", it); "CPU" })
             } else "CPU"

@@ -72,11 +72,11 @@ object KaraokeDevice {
      * The first full window's timing: [audioSeconds] of song prepared in [millis]. Settles
      * the verdict the first time; returns it.
      */
-    fun record(audioSeconds: Double, millis: Long): Verdict {
+    fun record(audioSeconds: Double, millis: Long, detail: String = ""): Verdict {
         if (_verdict.value != Verdict.Unknown) return _verdict.value
         val speed = audioSeconds * 1000.0 / millis.coerceAtLeast(1)
         val verdict = if (speed >= MIN_SPEED) Verdict.Capable else Verdict.TooSlow
-        Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms (${"%.2f".format(speed)}x): $verdict")
+        Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms (${"%.2f".format(speed)}x): $verdict $detail")
         _verdict.value = verdict
         _unsupported.value = verdict == Verdict.TooSlow
         prefs?.edit()
@@ -124,7 +124,7 @@ object KaraokeDevice {
     private const val KEY_RULE = "rule"
 
     /** Bumped whenever how a phone is timed or what is timed (the separation code) changes, so a verdict from the old way is not kept. 2: a warm window only. */
-    private const val RULE = 4
+    private const val RULE = 5
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L
