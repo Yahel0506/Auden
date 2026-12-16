@@ -1216,13 +1216,17 @@ private fun BitChordApp(
             },
         )
     }
+    // What the listener wrote about a playlist of their own shows as its description. Applied to every page that is
+    // drawn, not only the top one: the page itself is read off the stack, which does not hold the note.
+    val withNote: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { page ->
+        playlistNotes[page.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")]
+            ?.takeIf { page.browseId.startsWith("local:playlist:") || OfflinePlaylists.isOfflinePlaylist(page.browseId) }
+            ?.let { page.copy(description = it) } ?: page
+    }
     val topDetail = detailStack.lastOrNull()?.let { page ->
         val extra = playlistLocalFiles[page.browseId]
         val songs = page.songs
-        // What the listener wrote about a playlist of their own shows as its description.
-        val noted = playlistNotes[page.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")]
-            ?.takeIf { page.browseId.startsWith("local:playlist:") || OfflinePlaylists.isOfflinePlaylist(page.browseId) }
-            ?.let { page.copy(description = it) } ?: page
+        val noted = withNote(page)
         val shown = if (extra.isNullOrEmpty() || songs !is UiState.Success) noted
         else {
             val have = songs.data.mapTo(HashSet()) { it.localUri }
@@ -3828,7 +3832,7 @@ private fun BitChordApp(
                     // Per slot, since each is remembered against its own key.
                     val held = remember(key) { mutableStateOf(live) }
                     if (live != null) held.value = live
-                    val page = held.value?.let(onlyHereSongs)
+                    val page = held.value?.let(withNote)?.let(onlyHereSongs)
                     // This state belongs to this AnimatedContent slot, not to
                     // whichever detail happens to be at the top of the stack
                     // while the slot is fading out.
