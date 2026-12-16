@@ -1734,7 +1734,8 @@ fun NowPlayingScreen(
     // on the thumbnail the sleeve shrinks to above the lyrics or the queue.
     val canGoPrevious by rememberUpdatedState(hasPrevious && !controlsLocked)
     val canGoNext by rememberUpdatedState(hasNext && !controlsLocked)
-    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
+    val swipeCoverToSkip by PlayerSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
+    val skipSwipeGesture = if (!swipeCoverToSkip) Modifier else Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
         if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
         var total = 0f
         val velocity = VelocityTracker()

@@ -223,6 +223,8 @@
     <string name="clear_image_cache">Bild-Cache leeren</string>
     <string name="clear_image_cache_subtitle">Gibt den von Albumcovern belegten Speicher frei</string>
     <string name="play_next_on_swipe">Beim Wischen als Nächstes wiedergeben</string>
+    <string name="swipe_cover_to_skip">Cover wischen, um den Song zu wechseln</string>
+    <string name="swipe_cover_to_skip_subtitle">Wische im Player auf dem Cover nach links oder rechts, um vor- oder zurückzuspringen</string>
     <string name="dont_repeat_songs">Songs in aktueller Sitzung nicht wiederholen</string>
     <string name="stop_music_on_close">Musik beim Schließen aus den letzten Apps stoppen</string>
     <string name="stop_music_on_close_subtitle">Stoppt die Wiedergabe, wenn die App aus den letzten Apps entfernt wird</string>

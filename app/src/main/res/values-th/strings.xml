@@ -246,6 +246,8 @@
     <string name="clear_image_cache">ล้างแคชรูปภาพ</string>
     <string name="clear_image_cache_subtitle">คืนพื้นที่ที่ใช้โดยปกอัลบั้ม</string>
     <string name="play_next_on_swipe">ปัดเพื่อเล่นต่อไป</string>
+    <string name="swipe_cover_to_skip">ปัดปกเพื่อเปลี่ยนเพลง</string>
+    <string name="swipe_cover_to_skip_subtitle">ปัดซ้ายหรือขวาที่ปกในเครื่องเล่นเพื่อข้ามหรือย้อนกลับเพลง</string>
     <string name="dont_repeat_songs">ไม่เล่นเพลงซ้ำในเซสชันปัจจุบัน</string>
     <string name="stop_music_on_close">หยุดเพลงเมื่อปิดจากหน้าแอปล่าสุด</string>
     <string name="stop_music_on_close_subtitle">หยุดการเล่นเมื่อปัดแอปออกจากหน้าแอปล่าสุด</string>

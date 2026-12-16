@@ -260,6 +260,8 @@
     <string name="clear_image_cache">Xóa bộ nhớ đệm hình ảnh</string>
     <string name="clear_image_cache_subtitle">Giải phóng dung lượng do ảnh bìa album sử dụng</string>
     <string name="play_next_on_swipe">Phát tiếp khi vuốt</string>
+    <string name="swipe_cover_to_skip">Vuốt ảnh bìa để đổi bài hát</string>
+    <string name="swipe_cover_to_skip_subtitle">Vuốt sang trái hoặc phải trên ảnh bìa trong trình phát để chuyển bài hoặc quay lại</string>
     <string name="dont_repeat_songs">Không lặp lại bài hát trong phiên hiện tại</string>
     <string name="stop_music_on_close">Dừng nhạc khi đóng khỏi ứng dụng gần đây</string>
     <string name="stop_music_on_close_subtitle">Dừng phát nhạc khi vuốt đóng khỏi danh sách ứng dụng gần đây</string>

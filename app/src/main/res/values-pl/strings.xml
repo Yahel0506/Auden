@@ -229,6 +229,8 @@
     <string name="clear_image_cache">Wyczyść pamięć podręczną obrazów</string>
     <string name="clear_image_cache_subtitle">Zwalnia miejsce zajmowane przez okładki albumów</string>
     <string name="play_next_on_swipe">Graj następny po przesunięciu</string>
+    <string name="swipe_cover_to_skip">Przesuń okładkę, aby zmienić utwór</string>
+    <string name="swipe_cover_to_skip_subtitle">Przesuń okładkę w odtwarzaczu w lewo lub w prawo, aby przejść do następnego lub poprzedniego utworu</string>
     <string name="dont_repeat_songs">Nie powtarzaj utworów w bieżącej sesji</string>
     <string name="stop_music_on_close">Zatrzymaj muzykę po wyjściu z ostatnich</string>
     <string name="stop_music_on_close_subtitle">Zatrzymuje odtwarzanie po usunięciu z listy ostatnich aplikacji</string>

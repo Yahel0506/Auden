@@ -344,6 +344,8 @@
     <string name="clear_image_cache">Rensa bildcache</string>
     <string name="clear_image_cache_subtitle">Frigör utrymme som används av albumomslag</string>
     <string name="play_next_on_swipe">Spela nästa vid svep</string>
+    <string name="swipe_cover_to_skip">Svep över omslaget för att byta låt</string>
+    <string name="swipe_cover_to_skip_subtitle">Svep åt vänster eller höger på omslaget i spelaren för att hoppa framåt eller bakåt</string>
     <string name="dont_repeat_songs">Upprepa inte låtar i aktuell session</string>
     <string name="stop_music_on_close">Stoppa musik vid stängning från senaste appar</string>
     <string name="stop_music_on_close_subtitle">Stoppar uppspelning när appen svepts bort från senaste appar</string>

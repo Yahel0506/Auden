@@ -223,6 +223,8 @@
     <string name="clear_image_cache">清除圖片快取</string>
     <string name="clear_image_cache_subtitle">釋放專輯封面佔用的空間</string>
     <string name="play_next_on_swipe">滑動時下一首播放</string>
+    <string name="swipe_cover_to_skip">滑動封面切換歌曲</string>
+    <string name="swipe_cover_to_skip_subtitle">在播放器中左右滑動封面，即可切換到下一首或上一首</string>
     <string name="dont_repeat_songs">本次會話中不重複播放歌曲</string>
     <string name="stop_music_on_close">從最近任務中關閉時停止音樂</string>
     <string name="stop_music_on_close_subtitle">從最近任務中划走應用時停止播放</string>

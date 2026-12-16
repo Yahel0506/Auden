@@ -246,6 +246,8 @@
     <string name="clear_image_cache">Resim önbelleğini temizle</string>
     <string name="clear_image_cache_subtitle">Albüm kapaklarının kullandığı alanı boşaltır</string>
     <string name="play_next_on_swipe">Kaydırmada sonra çal</string>
+    <string name="swipe_cover_to_skip">Şarkıyı değiştirmek için kapağı kaydır</string>
+    <string name="swipe_cover_to_skip_subtitle">Oynatıcıda kapağı sola veya sağa kaydırarak sonraki veya önceki şarkıya geç</string>
     <string name="dont_repeat_songs">Mevcut oturumda şarkıları tekrar etme</string>
     <string name="stop_music_on_close">Son kullanılanlardan kapatınca müziği durdur</string>
     <string name="stop_music_on_close_subtitle">Uygulama son kullanılanlardan kaydırılarak kapatıldığında çalmayı durdurur</string>

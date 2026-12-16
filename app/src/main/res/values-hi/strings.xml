@@ -223,6 +223,8 @@
     <string name="clear_image_cache">इमेज कैश साफ़ करें</string>
     <string name="clear_image_cache_subtitle">एल्बम आर्ट द्वारा इस्तेमाल की गई जगह खाली करता है</string>
     <string name="play_next_on_swipe">स्वाइप करने पर आगे चलाएं</string>
+    <string name="swipe_cover_to_skip">गाना बदलने के लिए कवर स्वाइप करें</string>
+    <string name="swipe_cover_to_skip_subtitle">प्लेयर में कवर पर बाएँ या दाएँ स्वाइप करके अगले या पिछले गाने पर जाएँ</string>
     <string name="dont_repeat_songs">मौजूदा सेशन में गाने न दोहराएं</string>
     <string name="stop_music_on_close">हाल के ऐप्स से बंद करने पर संगीत रोकें</string>
     <string name="stop_music_on_close_subtitle">ऐप को हाल के ऐप्स से हटाने पर प्लेबैक रोक देता है</string>

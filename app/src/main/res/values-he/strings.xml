@@ -224,6 +224,8 @@
     <string name="clear_image_cache">ניקוי מטמון תמונות</string>
     <string name="clear_image_cache_subtitle">משחרר שטח שתפוס על ידי עטיפות אלבומים</string>
     <string name="play_next_on_swipe">נגן הבא בהחלקה</string>
+    <string name="swipe_cover_to_skip">החלקת העטיפה להחלפת שיר</string>
+    <string name="swipe_cover_to_skip_subtitle">החליקו שמאלה או ימינה על העטיפה בנגן כדי לדלג או לחזור</string>
     <string name="dont_repeat_songs">מניעת חזרה על שירים באותה הפעלה</string>
     <string name="stop_music_on_close">עצירת מוזיקה בסגירה מהאפליקציות האחרונות</string>
     <string name="stop_music_on_close_subtitle">עוצר את ההשמעה כשמחליקים את האפליקציה החוצה ממסך האפליקציות האחרונות</string>

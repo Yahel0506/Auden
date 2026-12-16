@@ -289,6 +289,9 @@ interface PlayerSettingsSource {
     val hideMiniLyrics: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
+
+    /** Swiping the main player's cover skips to the next or previous song. */
+    val swipeCoverToSkip: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>

@@ -233,6 +233,8 @@
     <string name="clear_image_cache">Очистить кэш изображений</string>
     <string name="clear_image_cache_subtitle">Освобождает место, занятое обложками альбомов</string>
     <string name="play_next_on_swipe">Играть следующим при свайпе</string>
+    <string name="swipe_cover_to_skip">Смахивать обложку для смены трека</string>
+    <string name="swipe_cover_to_skip_subtitle">Смахните обложку в плеере влево или вправо, чтобы перейти к следующему или предыдущему треку</string>
     <string name="dont_repeat_songs">Не повторять песни в текущей сессии</string>
     <string name="stop_music_on_close">Останавливать музыку при закрытии из недавних</string>
     <string name="stop_music_on_close_subtitle">Останавливает воспроизведение при удалении приложения из недавних</string>

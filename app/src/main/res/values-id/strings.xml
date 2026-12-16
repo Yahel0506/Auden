@@ -223,6 +223,8 @@
     <string name="clear_image_cache">Bersihkan cache gambar</string>
     <string name="clear_image_cache_subtitle">Membebaskan ruang yang digunakan oleh sampul album</string>
     <string name="play_next_on_swipe">Putar berikutnya saat digeser</string>
+    <string name="swipe_cover_to_skip">Geser sampul untuk ganti lagu</string>
+    <string name="swipe_cover_to_skip_subtitle">Geser ke kiri atau kanan pada sampul di pemutar untuk melewati atau kembali ke lagu sebelumnya</string>
     <string name="dont_repeat_songs">Jangan ulangi lagu dalam sesi ini</string>
     <string name="stop_music_on_close">Hentikan musik saat ditutup dari aplikasi terbaru</string>
     <string name="stop_music_on_close_subtitle">Menghentikan pemutaran saat aplikasi digeser keluar dari aplikasi terbaru</string>

@@ -223,6 +223,8 @@
     <string name="clear_image_cache">画像のキャッシュを削除</string>
     <string name="clear_image_cache_subtitle">アルバムアートが使用している容量を解放します</string>
     <string name="play_next_on_swipe">スワイプで次に再生</string>
+    <string name="swipe_cover_to_skip">カバーをスワイプして曲を切り替え</string>
+    <string name="swipe_cover_to_skip_subtitle">プレーヤーのカバーを左右にスワイプして、次の曲へ進んだり前の曲に戻ったりします</string>
     <string name="dont_repeat_songs">今回のセッションでは曲を繰り返さない</string>
     <string name="stop_music_on_close">最近のアプリから終了したら音楽を停止</string>
     <string name="stop_music_on_close_subtitle">アプリを最近のアプリから消すと再生を停止します</string>

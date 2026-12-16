@@ -379,6 +379,7 @@ fun SettingsScreen(
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
+    val swipeCoverToSkip by AppSettings.swipeCoverToSkip.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
     val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
@@ -1911,6 +1912,20 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideMiniLyrics(!hideMiniLyrics) },
+                )
+            }
+            val swipeCoverTitle = stringResource(R.string.swipe_cover_to_skip)
+            row(swipeCoverTitle, "swipe", "cover", "artwork", "skip", "player") {
+                SettingsRow(
+                    title = swipeCoverTitle,
+                    subtitle = stringResource(R.string.swipe_cover_to_skip_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = swipeCoverToSkip,
+                            onCheckedChange = AppSettings::setSwipeCoverToSkip,
+                        )
+                    },
+                    onClick = { AppSettings.setSwipeCoverToSkip(!swipeCoverToSkip) },
                 )
             }
             val hideStatusBarTitle = stringResource(R.string.hide_status_bar_in_player)

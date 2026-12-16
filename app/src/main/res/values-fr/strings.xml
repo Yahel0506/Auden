@@ -224,6 +224,8 @@
     <string name="clear_image_cache">Vider le cache des images</string>
     <string name="clear_image_cache_subtitle">Libère l\'espace utilisé par les pochettes d\'album</string>
     <string name="play_next_on_swipe">Lire ensuite en glissant</string>
+    <string name="swipe_cover_to_skip">Glisser la pochette pour changer de titre</string>
+    <string name="swipe_cover_to_skip_subtitle">Glissez vers la gauche ou la droite sur la pochette du lecteur pour passer au titre suivant ou revenir au précédent</string>
     <string name="dont_repeat_songs">Ne pas répéter les chansons dans la session actuelle</string>
     <string name="stop_music_on_close">Arrêter la musique en fermant depuis les récents</string>
     <string name="stop_music_on_close_subtitle">Arrête la lecture lorsque l\'application est retirée des récents</string>

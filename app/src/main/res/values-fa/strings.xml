@@ -344,6 +344,8 @@
     <string name="clear_image_cache">پاک کردن حافظهٔ نهان تصویر</string>
     <string name="clear_image_cache_subtitle">فضای اشغال‌شده توسط تصاویر جلد آلبوم‌ها را آزاد می‌کند</string>
     <string name="play_next_on_swipe">پخش بعدی با کشیدن</string>
+    <string name="swipe_cover_to_skip">کشیدن جلد برای تغییر آهنگ</string>
+    <string name="swipe_cover_to_skip_subtitle">در پخش‌کننده، جلد را به چپ یا راست بکشید تا به آهنگ بعدی یا قبلی بروید</string>
     <string name="dont_repeat_songs">تکرار نکردن آهنگ‌ها در نشست فعلی</string>
     <string name="stop_music_on_close">توقف موسیقی هنگام بستن از برنامه‌های اخیر</string>
     <string name="stop_music_on_close_subtitle">با کنار زدن برنامه از صفحهٔ برنامه‌های اخیر، پخش متوقف می‌شود</string>
