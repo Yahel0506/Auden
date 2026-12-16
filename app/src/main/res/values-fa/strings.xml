@@ -2640,4 +2640,6 @@
     <string name="source_proxy_test">آزمایش پراکسی این منبع</string>
     <string name="auto_party_leave_confirm">برای خروج دوباره ضربه بزنید</string>
     <string name="auto_party_ended">مهمانی تمام شد</string>
+    <string name="karaoke_download_title">دانلود کارائوکه</string>
+    <string name="karaoke_download_body">کارائوکه صدای خواننده را کم می‌کند تا شما همراهی کنید. مدل آن دانلودی جداست و روی گوشی شما می‌ماند. کارائوکه پس از پایان روشن می‌شود.</string>
 </resources>

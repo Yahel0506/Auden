@@ -2804,4 +2804,6 @@
     <string name="source_proxy_summary_direct">Kết nối trực tiếp</string>
     <string name="source_proxy_summary_inherit">Đang dùng proxy của ứng dụng</string>
     <string name="source_proxy_test">Kiểm tra proxy của nguồn này</string>
+    <string name="karaoke_download_title">Tải Karaoke</string>
+    <string name="karaoke_download_body">Karaoke giảm giọng ca sĩ để bạn hát theo. Mô hình là bản tải riêng và nằm trên điện thoại của bạn. Karaoke bật khi tải xong.</string>
 </resources>

@@ -345,4 +345,10 @@
     <string name="queue_add_all_to_playlist">全部新增到播放列表</string>
     <string name="mixes_yours">你的混音</string>
     <string name="mixes_none">暫無混音。繼續收聽，YouTube Music 會為你生成混音。</string>
+    <string name="karaoke_start">跟唱：調低人聲</string>
+    <string name="karaoke_stop">停止跟唱</string>
+    <string name="karaoke_vocal_level">人聲音量</string>
+    <string name="karaoke_preparing">正在準備人聲</string>
+    <string name="karaoke_downloading">正在下載卡拉OK %1$s</string>
+    <string name="karaoke_failed_retry">卡拉OK失敗。點按重試</string>
 </resources>

@@ -343,4 +343,10 @@
     <string name="queue_download">다운로드</string>
     <string name="queue_selection_remove">제거</string>
     <string name="queue_add_all_to_playlist">모두 재생목록에 추가</string>
+    <string name="karaoke_start">따라 부르기: 보컬 낮추기</string>
+    <string name="karaoke_stop">따라 부르기 중지</string>
+    <string name="karaoke_vocal_level">보컬 레벨</string>
+    <string name="karaoke_preparing">보컬 준비 중</string>
+    <string name="karaoke_downloading">노래방 다운로드 중 %1$s</string>
+    <string name="karaoke_failed_retry">노래방에 실패했습니다. 탭하여 다시 시도</string>
 </resources>

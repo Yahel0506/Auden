@@ -2814,4 +2814,6 @@
     <string name="source_proxy_summary_direct">Connessione diretta</string>
     <string name="source_proxy_summary_inherit">Uso del proxy dell\'app</string>
     <string name="source_proxy_test">Verifica il proxy di questa fonte</string>
+    <string name="karaoke_download_title">Scarica Karaoke</string>
+    <string name="karaoke_download_body">Karaoke abbassa la voce del cantante così puoi cantare tu. Il suo modello è un download separato che resta sul telefono. Karaoke si attiva al termine.</string>
 </resources>

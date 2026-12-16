@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">Tümünü çalma listesine ekle</string>
     <string name="mixes_yours">Mikslerin</string>
     <string name="mixes_none">Henüz miks yok. Dinlemeye devam et, YouTube Music senin için miksler oluşturacak.</string>
+    <string name="karaoke_start">Eşlik et: vokali kıs</string>
+    <string name="karaoke_stop">Eşlik etmeyi bitir</string>
+    <string name="karaoke_vocal_level">Vokal seviyesi</string>
+    <string name="karaoke_preparing">Vokaller hazırlanıyor</string>
+    <string name="karaoke_downloading">Karaoke indiriliyor: %1$s</string>
+    <string name="karaoke_failed_retry">Karaoke başarısız oldu. Tekrar denemek için dokun</string>
 </resources>

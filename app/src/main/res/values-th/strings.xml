@@ -2870,4 +2870,6 @@
     <string name="source_proxy_summary_direct">การเชื่อมต่อโดยตรง</string>
     <string name="source_proxy_summary_inherit">กำลังใช้พร็อกซีของแอป</string>
     <string name="source_proxy_test">ทดสอบพร็อกซีของแหล่งนี้</string>
+    <string name="karaoke_download_title">ดาวน์โหลดคาราโอเกะ</string>
+    <string name="karaoke_download_body">คาราโอเกะลดเสียงนักร้องเพื่อให้คุณร้องตามได้ โมเดลเป็นการดาวน์โหลดแยกที่อยู่ในโทรศัพท์ของคุณ คาราโอเกะจะเปิดเมื่อดาวน์โหลดเสร็จ</string>
 </resources>

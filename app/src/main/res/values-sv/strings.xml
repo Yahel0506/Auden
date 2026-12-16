@@ -2640,4 +2640,6 @@
     <string name="source_proxy_test">Testa proxyn för den här källan</string>
     <string name="auto_party_leave_confirm">Tryck igen för att lämna</string>
     <string name="auto_party_ended">Festen är slut</string>
+    <string name="karaoke_download_title">Ladda ner karaoke</string>
+    <string name="karaoke_download_body">Karaoke sänker sångarens röst så att du kan sjunga med. Modellen är en separat nedladdning som ligger kvar på telefonen. Karaoke slås på när den är klar.</string>
 </resources>

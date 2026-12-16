@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">Alle zur Playlist hinzufügen</string>
     <string name="mixes_yours">Deine Mixe</string>
     <string name="mixes_none">Noch keine Mixe. Hör weiter Musik, dann erstellt YouTube Music welche für dich.</string>
+    <string name="karaoke_start">Mitsingen: Gesang leiser</string>
+    <string name="karaoke_stop">Mitsingen beenden</string>
+    <string name="karaoke_vocal_level">Gesangslautstärke</string>
+    <string name="karaoke_preparing">Gesang wird vorbereitet</string>
+    <string name="karaoke_downloading">Karaoke wird geladen: %1$s</string>
+    <string name="karaoke_failed_retry">Karaoke ist fehlgeschlagen. Zum Wiederholen tippen</string>
 </resources>

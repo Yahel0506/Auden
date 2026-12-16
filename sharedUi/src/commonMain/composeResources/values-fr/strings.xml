@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">Tout ajouter à la playlist</string>
     <string name="mixes_yours">Vos mix</string>
     <string name="mixes_none">Pas encore de mix. Continuez à écouter et YouTube Music en créera pour vous.</string>
+    <string name="karaoke_start">Chanter : baisser les voix</string>
+    <string name="karaoke_stop">Arrêter de chanter</string>
+    <string name="karaoke_vocal_level">Niveau de la voix</string>
+    <string name="karaoke_preparing">Préparation des voix</string>
+    <string name="karaoke_downloading">Téléchargement de Karaoké %1$s</string>
+    <string name="karaoke_failed_retry">Karaoké a échoué. Touchez pour réessayer</string>
 </resources>

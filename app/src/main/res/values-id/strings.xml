@@ -2864,4 +2864,6 @@
     <string name="source_proxy_summary_direct">Koneksi langsung</string>
     <string name="source_proxy_summary_inherit">Menggunakan proksi aplikasi</string>
     <string name="source_proxy_test">Uji proksi sumber ini</string>
+    <string name="karaoke_download_title">Unduh Karaoke</string>
+    <string name="karaoke_download_body">Karaoke mengecilkan suara penyanyi agar kamu bisa bernyanyi. Modelnya adalah unduhan terpisah yang tetap ada di ponselmu. Karaoke menyala setelah selesai.</string>
 </resources>

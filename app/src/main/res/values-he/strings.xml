@@ -2880,4 +2880,6 @@
     <string name="source_proxy_summary_direct">חיבור ישיר</string>
     <string name="source_proxy_summary_inherit">משתמש בפרוקסי של האפליקציה</string>
     <string name="source_proxy_test">בדוק את הפרוקסי של מקור זה</string>
+    <string name="karaoke_download_title">הורדת קריוקי</string>
+    <string name="karaoke_download_body">קריוקי מנמיך את קול הזמר כדי שתוכל לשיר. המודל מורד בנפרד ונשאר בטלפון שלך. הקריוקי יופעל בסיום.</string>
 </resources>

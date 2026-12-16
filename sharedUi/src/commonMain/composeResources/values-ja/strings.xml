@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">すべてプレイリストに追加</string>
     <string name="mixes_yours">あなたのミックス</string>
     <string name="mixes_none">まだミックスはありません。聴き続けると、YouTube Music があなた向けのミックスを作成します。</string>
+    <string name="karaoke_start">一緒に歌う: ボーカルを下げる</string>
+    <string name="karaoke_stop">一緒に歌うのをやめる</string>
+    <string name="karaoke_vocal_level">ボーカルのレベル</string>
+    <string name="karaoke_preparing">ボーカルを準備中</string>
+    <string name="karaoke_downloading">カラオケをダウンロード中 %1$s</string>
+    <string name="karaoke_failed_retry">カラオケに失敗しました。タップして再試行</string>
 </resources>

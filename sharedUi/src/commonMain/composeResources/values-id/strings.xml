@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">Tambahkan semua ke playlist</string>
     <string name="mixes_yours">Mix Anda</string>
     <string name="mixes_none">Belum ada mix. Terus dengarkan dan YouTube Music akan membuatkannya untuk Anda.</string>
+    <string name="karaoke_start">Bernyanyi: kecilkan vokal</string>
+    <string name="karaoke_stop">Berhenti bernyanyi</string>
+    <string name="karaoke_vocal_level">Level vokal</string>
+    <string name="karaoke_preparing">Menyiapkan vokal</string>
+    <string name="karaoke_downloading">Mengunduh Karaoke %1$s</string>
+    <string name="karaoke_failed_retry">Karaoke gagal. Ketuk untuk coba lagi</string>
 </resources>

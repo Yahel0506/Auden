@@ -7623,6 +7623,9 @@ private fun BitChordApp(
                 )
             }
 
+            // Karaoke's model is a download too: its button in the lyrics view asks first.
+            com.music.bitchord.ui.components.KaraokeDownloadAlertHost(hazeState)
+
             BackHandler(enabled = LibraryEditing.mode != LibraryEditMode.NONE) { LibraryEditing.mode = LibraryEditMode.NONE }
 
             if (showAppLanguage) {

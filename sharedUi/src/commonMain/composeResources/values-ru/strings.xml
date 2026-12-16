@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">Добавить все в плейлист</string>
     <string name="mixes_yours">Ваши миксы</string>
     <string name="mixes_none">Миксов пока нет. Продолжайте слушать, и YouTube Music создаст их для вас.</string>
+    <string name="karaoke_start">Подпевайте: приглушить вокал</string>
+    <string name="karaoke_stop">Закончить пение</string>
+    <string name="karaoke_vocal_level">Уровень вокала</string>
+    <string name="karaoke_preparing">Подготовка вокала</string>
+    <string name="karaoke_downloading">Загрузка караоке: %1$s</string>
+    <string name="karaoke_failed_retry">Караоке не удалось. Нажмите, чтобы повторить</string>
 </resources>

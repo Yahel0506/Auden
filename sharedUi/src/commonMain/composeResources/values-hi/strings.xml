@@ -342,4 +342,10 @@
     <string name="queue_add_all_to_playlist">सभी को प्लेलिस्ट में जोड़ें</string>
     <string name="mixes_yours">आपके मिक्स</string>
     <string name="mixes_none">अभी कोई मिक्स नहीं है। सुनते रहें, YouTube Music आपके लिए मिक्स बनाएगा।</string>
+    <string name="karaoke_start">साथ गाएँ: वोकल कम करें</string>
+    <string name="karaoke_stop">साथ गाना बंद करें</string>
+    <string name="karaoke_vocal_level">वोकल स्तर</string>
+    <string name="karaoke_preparing">वोकल तैयार हो रहे हैं</string>
+    <string name="karaoke_downloading">करोकी डाउनलोड हो रहा है %1$s</string>
+    <string name="karaoke_failed_retry">करोकी विफल रहा। दोबारा कोशिश के लिए टैप करें</string>
 </resources>
