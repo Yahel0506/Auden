@@ -65,6 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -543,6 +544,21 @@ internal fun InlineQueue(
                                 val bottom = if (rawGapTop() > maxGapTop() + 0.5f) maxGapTop() else size.height
                                 if (top > 0f || bottom < size.height) {
                                     clipRect(top = top, bottom = bottom) { this@drawWithContent.drawContent() }
+                                    // The rows come out of the controls once those are fixed at the top, as the history
+                                    // goes out from the song: faded in over the first stretch below them.
+                                    if (top > 0f) {
+                                        val fade = 28.dp.toPx()
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(Color.Transparent, Color.Black),
+                                                startY = top,
+                                                endY = top + fade,
+                                            ),
+                                            topLeft = Offset(0f, top),
+                                            size = Size(size.width, fade),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    }
                                 } else {
                                     drawContent()
                                 }
