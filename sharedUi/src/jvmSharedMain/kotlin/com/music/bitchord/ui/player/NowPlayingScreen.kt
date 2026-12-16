@@ -1661,6 +1661,15 @@ fun NowPlayingScreen(
             )
         }
     }
+    // The hand-over between the lyrics and the queue: whichever panel arrives fades in and rises into place, rather
+    // than replacing the other in one frame. Not run when a panel opens from the main screen, which has its own travel.
+    val panelSwap = remember { Animatable(1f) }
+    LaunchedEffect(lyricsOpen, queueOpen) {
+        if (!(lyricsOpen || queueOpen)) return@LaunchedEffect
+        if (!Snapshot.withoutReadObservation { collapseDone }) return@LaunchedEffect
+        panelSwap.snapTo(0f)
+        panelSwap.animateTo(1f, tween(durationMillis = 300, easing = FastOutSlowInEasing))
+    }
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     // Full-bleed is a phone idiom. What the width has to rule out is a player
     // running a foot wider than the column of controls under it — edge to edge
@@ -4197,7 +4206,10 @@ fun NowPlayingScreen(
                                         // still mid-collapse doubled the same movement in
                                         // two places on screen at once, and composing them
                                         // there was what made the collapse stutter.
-                                        .graphicsLayer { alpha = if (lyricsPanelVisible) panelFade.value else 0f },
+                                        .graphicsLayer {
+                                            alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.value else 0f
+                                            translationY = if (lyricsPanelVisible) (1f - panelSwap.value) * 22.dp.toPx() else 0f
+                                        },
                                 ) { particleProgress ->
                                     LyricsPanel(
                                         lines = lyrics.orEmpty(),
@@ -4313,10 +4325,10 @@ fun NowPlayingScreen(
                                         } else if (queueDragging) {
                                             ((queueSlide.floatValue - 0.45f) / 0.55f).coerceIn(0f, 1f)
                                         } else {
-                                            panelFade.value
+                                            panelFade.value * panelSwap.value
                                         }
                                         translationY = if (queuePanelVisible) {
-                                            (1f - queueSlide.floatValue) * 26.dp.toPx()
+                                            (1f - queueSlide.floatValue) * 26.dp.toPx() + (1f - panelSwap.value) * 22.dp.toPx()
                                         } else {
                                             0f
                                         }
