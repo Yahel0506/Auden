@@ -305,7 +305,8 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
             .build()
         val result = SingletonImageLoader.get(context).execute(request)
         val bitmap = (result as? SuccessResult)?.image?.toImageBitmap() ?: return@LaunchedEffect
-        palette = MeshPalette(paletteOf(bitmap))
+        // Quantising is pixel work: off the main thread, like the canvas-frame path below.
+        palette = MeshPalette(withContext(Dispatchers.Default) { paletteOf(bitmap) })
     }
 
     LaunchedEffect(canvasFrame) {
