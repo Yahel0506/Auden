@@ -38,6 +38,14 @@ class CarArtworkTest {
     }
 
     @Test
+    fun `repeat QR requests reuse the encoded invite and a new invite gets its own bytes`() = runBlocking {
+        val invite = "bitchord://party/CACHED"
+        assertEquals(1, CarArtwork.qrBytes(invite) { byteArrayOf(1) }!!.single().toInt())
+        assertEquals(1, CarArtwork.qrBytes(invite) { error("QR is already encoded") }!!.single().toInt())
+        assertEquals(2, CarArtwork.qrBytes("bitchord://party/NEW") { byteArrayOf(2) }!!.single().toInt())
+    }
+
+    @Test
     fun `artwork the car can already open passes through`() {
         assertNull(CarArtwork.register("android.resource://com.music.bitchord/2131230900"))
         assertNull(CarArtwork.register("content://com.music.bitchord.carart/abc"))

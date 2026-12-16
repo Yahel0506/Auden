@@ -102,6 +102,9 @@ object CarArtwork {
         }
     }
 
+    internal suspend fun qrBytes(invite: String, encode: () -> ByteArray): ByteArray? =
+        encodedBytes(QR_PREFIX + invite, NOTIFICATION_ART_PX) { encode() }
+
     // Coil caches decoded images. Keep a bounded cache of the encoded covers as well.
     private val encoded = object : LruCache<String, ByteArray>(ENCODED_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ByteArray) = value.size
@@ -199,17 +202,23 @@ class CarArtworkProvider : ContentProvider() {
         val context = context ?: throw FileNotFoundException(uri.toString())
         val key = uri.lastPathSegment
         val url = key?.let(CarArtwork::lookup) ?: throw FileNotFoundException(uri.toString())
-        if (url.startsWith(CarArtwork.QR_PREFIX)) {
-            // PNG, not JPEG: compression artefacts on module edges cost scans.
-            return writeOnce(context, qrBitmap(url.removePrefix(CarArtwork.QR_PREFIX), NOTIFICATION_ART_PX).encoded(Bitmap.CompressFormat.PNG))
-        }
         // A pipe, handed back at once and filled when the cover is ready: the head unit asks for
         // each cover about 15 times at once, and waiting out a slow fetch here held a binder
         // thread per request, enough to hold back the car's play and skip behind them.
         val (read, write) = ParcelFileDescriptor.createReliablePipe()
         loads.launch {
             try {
-                val bytes = withTimeoutOrNull(5_000) { CarArtwork.coverBytes(context, url) }
+                val bytes = withTimeoutOrNull(5_000) {
+                    if (url.startsWith(CarArtwork.QR_PREFIX)) {
+                        val invite = url.removePrefix(CarArtwork.QR_PREFIX)
+                        CarArtwork.qrBytes(invite) {
+                            // PNG keeps QR module edges sharp enough to scan.
+                            qrBitmap(invite, NOTIFICATION_ART_PX).encoded(Bitmap.CompressFormat.PNG)
+                        }
+                    } else {
+                        CarArtwork.coverBytes(context, url)
+                    }
+                }
                 if (bytes == null) write.closeWithError("no cover for $key")
                 else ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(bytes) }
             } catch (e: Exception) {
@@ -222,17 +231,6 @@ class CarArtworkProvider : ContentProvider() {
 
     private fun Bitmap.encoded(format: Bitmap.CompressFormat): ByteArray =
         ByteArrayOutputStream().also { compress(format, 90, it) }.toByteArray()
-
-    /** Unlinked once opened: the descriptor stays readable and nothing piles up on disk. */
-    private fun writeOnce(context: android.content.Context, bytes: ByteArray): ParcelFileDescriptor {
-        val file = File.createTempFile("carart", null, context.cacheDir)
-        try {
-            file.writeBytes(bytes)
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-        } finally {
-            file.delete()
-        }
-    }
 
     /** Black modules on white with a two-module quiet zone, scaled to whole pixels per module. */
     private fun qrBitmap(text: String, sizePx: Int): Bitmap {
