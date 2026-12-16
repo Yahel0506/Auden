@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.data.model.toSong
@@ -834,7 +835,7 @@ private fun LazyListScope.recentSearches(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(SquirclePillShape())
                     .clickable(onClick = onClear)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
@@ -882,7 +883,7 @@ private fun LazyListScope.recentAddonSearches(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(SquirclePillShape())
                     .clickable(onClick = onClear)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )

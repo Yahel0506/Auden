@@ -254,18 +254,18 @@ fun DacVolumeHud(hazeState: HazeState) {
                     }
                     .width(width)
                     .fillMaxHeight()
-                    .shadow(10.dp, RoundedCornerShape(percent = 50), clip = false)
-                    .clip(RoundedCornerShape(percent = 50))
+                    .shadow(10.dp, SquirclePillShape(), clip = false)
+                    .clip(SquirclePillShape())
                     .then(
                         if (reduceBlur) {
                             Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
                         } else {
                             // A light frost, as iOS draws it: the page shows
                             // through, blurred and only slightly darkened.
-                            Modifier.alertGlass(RoundedCornerShape(percent = 50))
+                            Modifier.alertGlass(SquirclePillShape())
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), SquirclePillShape())
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f

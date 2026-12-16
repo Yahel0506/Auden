@@ -385,7 +385,7 @@ private fun DestinationPicker(
                 Box(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(percent = 50))
+                        .clip(SquirclePillShape())
                         .background(if (on) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
                         .clickable { onPrivacy(option) }
                         .padding(vertical = 8.dp),

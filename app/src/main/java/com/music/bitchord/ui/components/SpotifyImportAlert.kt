@@ -222,7 +222,7 @@ fun SpotifyImportAlert(
                         val selected = lang == selectedLanguage
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
+                                .clip(SquirclePillShape())
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant,
@@ -270,7 +270,7 @@ fun SpotifyImportAlert(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(percent = 50))
+                                    .clip(SquirclePillShape())
                                     .background(
                                         if (selected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.surfaceVariant,

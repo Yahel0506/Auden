@@ -189,7 +189,7 @@ fun FloatingBottomBar(
     /** Called when the user taps the currently active tab (scroll-to-top). */
     onActiveTabTap: () -> Unit = {},
 ) {
-    val pillShape = RoundedCornerShape(percent = 50)
+    val pillShape = SquirclePillShape()
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = isGlassSupported()
@@ -402,7 +402,7 @@ private fun BottomBarItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(SquirclePillShape())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

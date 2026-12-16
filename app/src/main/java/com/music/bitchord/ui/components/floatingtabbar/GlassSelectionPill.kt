@@ -11,6 +11,7 @@
  */
 package com.music.bitchord.ui.components.floatingtabbar
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -622,7 +623,7 @@ internal fun FlatSelectionPill(
     color: Color,
     modifier: Modifier,
 ) {
-    val shape = remember { RoundedCornerShape(percent = 50) }
+    val shape = remember { SquirclePillShape() }
     Box(modifier.background(color, shape))
 }
 
@@ -648,7 +649,7 @@ internal fun GlassSelectionPill(
     modifier: Modifier,
 ) {
     val page = LocalAppBackdrop.current
-    val shape = remember { RoundedCornerShape(percent = 50) }
+    val shape = remember { SquirclePillShape() }
     val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
     val backdrop = remember(page, barGlass, tabRow, fillColor, accent) {
         SelectionPillBackdrop(page, barGlass, tabRow, accent, lift = { motion.glassPresence }) {

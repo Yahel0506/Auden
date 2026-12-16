@@ -318,7 +318,7 @@ private fun PillRow(
     routeKey: Any = Unit,
 ) {
     val colors = iosMenuColors()
-    val shape = RoundedCornerShape(50)
+    val shape = SquirclePillShape()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
 

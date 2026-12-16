@@ -97,7 +97,7 @@ internal fun ManageDownloadPage(
                 Text(
                     stringResource(R.string.unlink_undo),
                     style = MaterialTheme.typography.titleMedium, color = palette.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple {
+                    modifier = Modifier.clip(SquirclePillShape()).clickableNoRipple {
                         undo = null
                         scope.launch { dev.auden.library.links.LocalLinks.relink(context, pending) }
                     }.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -221,13 +221,13 @@ private fun DownloadCopyCard(
                         text = stringResource(R.string.unlink_confirm_action),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(onConfirmUnlink).padding(vertical = 4.dp),
+                        modifier = Modifier.clip(SquirclePillShape()).clickableNoRipple(onConfirmUnlink).padding(vertical = 4.dp),
                     )
                     Text(
                         text = stringResource(R.string.cancel),
                         style = MaterialTheme.typography.titleMedium,
                         color = palette.onBackgroundVariant,
-                        modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(onCancelUnlink).padding(vertical = 4.dp),
+                        modifier = Modifier.clip(SquirclePillShape()).clickableNoRipple(onCancelUnlink).padding(vertical = 4.dp),
                     )
                 }
             } else {
@@ -235,7 +235,7 @@ private fun DownloadCopyCard(
                     text = stringResource(R.string.unlink_streaming),
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickableNoRipple(start).padding(vertical = 4.dp),
+                    modifier = Modifier.clip(SquirclePillShape()).clickableNoRipple(start).padding(vertical = 4.dp),
                 )
             }
         }
@@ -246,7 +246,7 @@ private fun DownloadCopyCard(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(SquirclePillShape())
                     .clickableNoRipple(it)
                     .padding(vertical = 4.dp),
             )

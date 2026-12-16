@@ -155,7 +155,7 @@ fun GlassNavBar(
     // Held for the same reason [tabs] is. The glass factory below closes over
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
     // lambda, which the tab bar sees as a changed argument and recomposes on.
-    val pillShape = remember { RoundedCornerShape(percent = 50) }
+    val pillShape = remember { SquirclePillShape() }
     val contentColor = glassContentColor()
     val selectedColor = contentColor
     val navAccent = navAccentColor()
@@ -606,7 +606,7 @@ private fun GlassNowPlaying(
                 onBlocked = onBlockedControl,
             )
             // Swells and lights while touched, and stays so through a long press, like every glass button.
-            .glassPress(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50), grow = 1.06f)
+            .glassPress(SquirclePillShape(), grow = 1.06f)
             .then(modifier)
             .playerDockContainer(dock)
             .onGloballyPositioned { barBounds = it.boundsInWindow() }

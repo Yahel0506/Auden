@@ -773,7 +773,7 @@ private fun PrivacyPill(
     }
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(SquirclePillShape())
             .background(
                 if (selected) {
                     MaterialTheme.colorScheme.primary

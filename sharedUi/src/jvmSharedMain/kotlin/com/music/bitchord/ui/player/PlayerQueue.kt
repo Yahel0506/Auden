@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.sharedui.resources.*
@@ -697,7 +698,7 @@ private fun QueueModePill(
     Box(
         modifier = modifier
             .height(34.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(SquirclePillShape())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -742,7 +743,7 @@ private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> U
         style = style,
         color = Color.White.copy(alpha = if (locked) 0.25f else 0.75f),
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(SquirclePillShape())
             .clickable(enabled = !locked, onClick = onClear)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )

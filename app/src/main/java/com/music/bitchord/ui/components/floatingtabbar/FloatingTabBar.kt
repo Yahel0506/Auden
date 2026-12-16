@@ -39,6 +39,7 @@
 
 package com.music.bitchord.ui.components.floatingtabbar
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -1568,10 +1569,10 @@ object FloatingTabBarDefaults {
      */
     @Composable
     fun shapes(
-        tabBarShape: Shape = RoundedCornerShape(100),
-        tabShape: Shape = RoundedCornerShape(100),
+        tabBarShape: Shape = SquirclePillShape(),
+        tabShape: Shape = SquirclePillShape(),
         standaloneTabShape: Shape = CircleShape,
-        accessoryShape: Shape = RoundedCornerShape(100),
+        accessoryShape: Shape = SquirclePillShape(),
     ): FloatingTabBarShapes = FloatingTabBarShapes(
         tabBarShape = tabBarShape,
         tabShape = tabShape,

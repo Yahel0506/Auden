@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.onboarding
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -695,7 +696,7 @@ private fun QuietButton(text: String, p: WelcomePalette, onClick: () -> Unit) {
         color = p.fg.copy(alpha = 0.7f),
         fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.clip(SquirclePillShape()).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }
 

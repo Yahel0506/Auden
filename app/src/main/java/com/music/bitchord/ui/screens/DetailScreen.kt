@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.foundation.text.appendInlineContent
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.spotify_logo
@@ -2108,15 +2109,15 @@ private fun ActionPill(
     Row(
         modifier = modifier
             .height(size)
-            .clip(CircleShape)
+            .clip(SquirclePillShape())
             .then(
                 if (filled) {
                     Modifier.background(Color.White)
                 } else {
                     Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                        .liquidGlassRim(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), SquirclePillShape())
+                        .liquidGlassRim(SquirclePillShape())
+                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), SquirclePillShape())
                 },
             )
             .clickable {
@@ -2378,7 +2379,7 @@ private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .lightweightLiquidGlass(
-                shape = CircleShape,
+                shape = SquirclePillShape(),
                 fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),

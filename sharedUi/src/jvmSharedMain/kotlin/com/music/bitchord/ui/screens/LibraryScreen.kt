@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -1017,7 +1018,7 @@ private fun RecentsHeader(
     )
     val options = LibraryRecentsMode.entries.map { it to it.label() }
     var bounds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = SquirclePillShape()
     val fallback = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val glass = LibraryRecentsMenu.pillGlass
     val pillInset = 14.dp * grow

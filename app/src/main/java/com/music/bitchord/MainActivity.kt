@@ -2,6 +2,7 @@
 
 package com.music.bitchord
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -5222,7 +5223,7 @@ private fun BitChordApp(
                                 // List | grid, the list on the left and the one a section opens on; one choice for every section.
                                 val sectionView by AppSettings.librarySectionViewType.collectAsStateWithLifecycle()
                                 Row(
-                                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)),
+                                    Modifier.clip(SquirclePillShape()).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     listOf(
@@ -5232,7 +5233,7 @@ private fun BitChordApp(
                                         val selected = type == sectionView
                                         IconButton(
                                             onClick = { AppSettings.setLibrarySectionViewType(type) },
-                                            modifier = Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(
+                                            modifier = Modifier.size(36.dp).clip(SquirclePillShape()).background(
                                                 if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = .14f) else Color.Transparent,
                                             ),
                                         ) {

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -227,7 +228,7 @@ internal fun PartyLanding(
         Button(
             onClick = onCreate,
             enabled = enabled,
-            shape = RoundedCornerShape(percent = 50),
+            shape = SquirclePillShape(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
@@ -359,7 +360,7 @@ internal fun CreatePartySheet(
         Button(
             onClick = onCreate,
             enabled = enabled && !busy,
-            shape = RoundedCornerShape(percent = 50),
+            shape = SquirclePillShape(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
@@ -466,7 +467,7 @@ internal fun JoinPartySheet(
         Button(
             onClick = onSubmit,
             enabled = enabled && !busy && code.length == ListenTogether.CODE_LENGTH,
-            shape = RoundedCornerShape(percent = 50),
+            shape = SquirclePillShape(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
@@ -612,7 +613,7 @@ internal fun JoinConfirmSheet(
         Button(
             onClick = onJoin,
             enabled = !busy && !preview.isFull,
-            shape = RoundedCornerShape(percent = 50),
+            shape = SquirclePillShape(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
@@ -673,7 +674,7 @@ internal fun InviteSheet(
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = onShareLink,
-            shape = RoundedCornerShape(percent = 50),
+            shape = SquirclePillShape(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(20.dp))
