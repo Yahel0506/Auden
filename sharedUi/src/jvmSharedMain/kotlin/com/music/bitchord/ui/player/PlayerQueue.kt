@@ -386,12 +386,13 @@ internal fun InlineQueue(
     // With the song's row up in the header, the list's own rest is the gap it leaves: the history, and the
     // heading over it, are above the fold unless there is none to hide.
     val restIndex = if (spaced) {
-        if (historyOn) 1 + tracks.history.size else 0
+        // The heading, which sits between the history above and the song's gap below.
+        tracks.history.size
     } else {
         if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
     }
     LaunchedEffect(currentIndex, nowPlaying?.key, historyOn, tracks.history.size) {
-        val target = if (spaced && tracks.history.isEmpty()) 0 else restIndex
+        val target = restIndex
         val scrolledAway = listState.firstVisibleItemIndex != target || listState.firstVisibleItemScrollOffset != 0
         if (drag.held == null && nowPlaying != null && scrolledAway) {
             if (hasScrolledOnce) {
@@ -406,8 +407,9 @@ internal fun InlineQueue(
     // Back on the queue, it is always where it began: the song, not wherever it was left scrolled to.
     LaunchedEffect(shown) {
         if (!shown) {
-            val target = if (spaced && tracks.history.isEmpty()) 0 else restIndex
-            listState.scrollToItem(target)
+            // Animated, so the song's row travels back to its place as the screen changes, rather than
+            // being found there.
+            if (spaced) listState.animateScrollToItem(restIndex) else listState.scrollToItem(restIndex)
         }
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -416,7 +418,7 @@ internal fun InlineQueue(
     val pillsTopPinned = with(density) { QUEUE_PILLS_PINNED_TOP.toPx() }
     // Where the gap's top is, in the list's own pixels: past the top once it has scrolled away, and below the
     // bottom while the history is on show above it.
-    val gapIndex = if (historyOn) 1 + tracks.history.size else 0
+    val gapIndex = tracks.history.size + 1
     val pillsHeightPx = with(density) { QUEUE_PILLS_HEIGHT.toPx() }
     val belowPillsPx = with(density) { 6.dp.toPx() }
     // The song's row and the pills under it, as one block.
@@ -457,12 +459,13 @@ internal fun InlineQueue(
             modifier = Modifier
                 .fillMaxWidth()
                 .bleedHorizontally(PLAYER_GUTTER)
-                .fadingEdges(top = !spaced),
+                .then(if (spaced) Modifier else Modifier.fadingEdges()),
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (spaced) Modifier.fadingEdges(top = false) else Modifier)
                     // Without this the sheet treats the list's leftover scroll as a
                     // drag on itself and slides the whole player away.
                     .nestedScroll(keepScroll)
@@ -491,23 +494,6 @@ internal fun InlineQueue(
                 contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
             ) {
                 if (spaced) {
-                    if (historyOn) {
-                        item(key = "header-history") {
-                            QueueHeading(
-                                title = stringResource(Res.string.queue_history),
-                                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-                            ) {
-                                QueueClearButton(
-                                    MaterialTheme.typography.labelLarge,
-                                    controlsLocked || tracks.history.isEmpty(),
-                                ) {
-                                    // From the last row back, so the indices still to go do not move.
-                                    tracks.history.sortedByDescending { it.timelineIndex }
-                                        .forEach { onRemove(it.timelineIndex) }
-                                }
-                            }
-                        }
-                    }
                     items(tracks.history, key = { it.key }) { track ->
                         SwipeableQueueRow(
                             track = track,
@@ -520,6 +506,22 @@ internal fun InlineQueue(
                             commitSwipe = commitSwipe,
                             modifier = queueMotion(),
                         )
+                    }
+                    // The title between the history above and the song under it, with its clear.
+                    item(key = "header-history") {
+                        QueueHeading(
+                            title = stringResource(Res.string.queue_history),
+                            modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+                        ) {
+                            QueueClearButton(
+                                MaterialTheme.typography.labelLarge,
+                                controlsLocked || tracks.history.isEmpty(),
+                            ) {
+                                // From the last row back, so the indices still to go do not move.
+                                tracks.history.sortedByDescending { it.timelineIndex }
+                                    .forEach { onRemove(it.timelineIndex) }
+                            }
+                        }
                     }
                     // Where the song's row is, with the mode pills under it: the header and the pills are drawn
                     // over this, which only holds the room.
