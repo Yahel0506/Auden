@@ -676,7 +676,7 @@ private fun QueueModePill(
     val fill by animateColorAsState(
         when {
             // A lit pill is given some plain white under its tint, so it reads lighter, not more coloured.
-            chrome -> if (lit) Color.White.copy(alpha = 0.20f) else Color.Transparent
+            chrome -> if (lit) Color.White.copy(alpha = 0.10f) else Color.Transparent
             lit -> Color.White.copy(alpha = 0.55f)
             else -> Color.White.copy(alpha = 0.12f)
         },
