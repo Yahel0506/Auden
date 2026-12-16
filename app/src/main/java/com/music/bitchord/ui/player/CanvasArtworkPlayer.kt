@@ -365,6 +365,27 @@ internal fun AndroidCanvasArtworkPlayer(
         }
         player.playWhenReady = play
     }
+    // Coming back to the app with the clip paused. Its TextureView can come back holding nothing — the buffer is
+    // lost to the stop without the surface being destroyed, so nothing above marks the clip unrendered — and a paused
+    // decoder pushes no frame to fill it. The clip then stands on screen as an empty layer over the sleeve, which has
+    // handed over to it, and only playing brings the picture back. So the clip is declared unrendered, which puts the
+    // still back under it, and asked to paint the frame it is on: the frame arriving is what shows it again.
+    val currentIsPlaying by rememberUpdatedState(isPlaying)
+    var wasAway by remember { mutableStateOf(false) }
+    LaunchedEffect(foreground) {
+        if (!foreground) {
+            wasAway = true
+            return@LaunchedEffect
+        }
+        if (!wasAway) return@LaunchedEffect
+        wasAway = false
+        // Playing, the next frame is only a moment off and repaints it.
+        if (currentIsPlaying) return@LaunchedEffect
+        rendered = false
+        if (player.playbackState != Player.STATE_IDLE) {
+            player.seekTo(player.currentPosition)
+        }
+    }
     val currentOffer by rememberUpdatedState(offerPosition)
     DisposableEffect(player) {
         currentOffer { player.currentPosition }
