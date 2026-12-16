@@ -14,12 +14,16 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -47,9 +51,6 @@ object MusicOnlyPlayback {
 
     /** How long a row waits for its audio version before playing the video's own audio. */
     const val ANSWER_TIMEOUT_MS = 15_000L
-
-    /** How long an addon that is still searching gets after YouTube answers. */
-    const val ADDON_PREFERENCE_WINDOW_MS = 400L
 
     /** The hold's own limit, past [ANSWER_TIMEOUT_MS]: nothing may wait on the service forever. */
     private const val HOLD_LIMIT_MS = ANSWER_TIMEOUT_MS + 5_000L
@@ -107,6 +108,40 @@ object MusicOnlyPlayback {
         kept.value = emptySet()
         settled.value = emptySet()
     }
+
+    /** Returns the first usable audio row and cancels the slower catalogue lookup. */
+    internal suspend fun resolveFastestAudio(
+        videoId: String,
+        addon: suspend () -> Song?,
+        youtube: suspend () -> Song?,
+    ): Song? = coroutineScope {
+        val addonRequest = async { runCandidate(addon) }
+        val youtubeRequest = async { runCandidate(youtube) }
+        val first = select<Pair<Boolean, Song?>> {
+            addonRequest.onAwait { true to it }
+            youtubeRequest.onAwait { false to it }
+        }
+
+        val firstSong = first.second
+        if (firstSong.isUsableAudioFor(videoId)) {
+            if (first.first) youtubeRequest.cancel() else addonRequest.cancel()
+            return@coroutineScope firstSong
+        }
+
+        val otherSong = if (first.first) youtubeRequest.await() else addonRequest.await()
+        otherSong.takeIf { it.isUsableAudioFor(videoId) }
+    }
+
+    private suspend fun runCandidate(candidate: suspend () -> Song?): Song? = try {
+        candidate()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun Song?.isUsableAudioFor(videoId: String): Boolean =
+        this != null && this.videoId != videoId && !isVideo
 
     private suspend fun awaitAnswer(videoId: String) {
         withTimeoutOrNull(HOLD_LIMIT_MS) {

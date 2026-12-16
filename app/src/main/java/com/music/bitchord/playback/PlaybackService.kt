@@ -98,6 +98,7 @@ import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectRoutingSink
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import com.music.bitchord.playback.audio.bitperfect.usb.UsbDirectDevices
+import com.music.bitchord.wear.WearProtocol
 import com.music.bitchord.playback.audio.bluetooth.BluetoothAudioTracker
 import com.music.bitchord.playback.audio.bluetooth.BluetoothTelemetry
 import com.music.bitchord.MainActivity
@@ -262,6 +263,8 @@ const val ACTION_PARTY_LEAVE = "com.music.bitchord.action.PARTY_LEAVE"
 
 internal fun carPartyInviteUrl(code: String, activeServer: String?, defaultServer: String): String =
     JamInviteLink.url(code, activeServer?.takeUnless { it.equals(defaultServer, ignoreCase = true) })
+
+internal class ManifestSourceRequired(val mime: String, val resolvedUrl: String) : java.io.IOException()
 
 /**
  * App-side gate for explicit quality retries.
@@ -2147,15 +2150,21 @@ class PlaybackService : MediaLibraryService() {
                 val resolvedUrl = resolved.uri.toString()
                 mediaIdIn(dataSpec.uri)?.let { mediaId ->
                     StreamContainer.served(mediaId, resolvedUrl)
-                    if (reopenManifests && DirectSourceGate.isActive() &&
-                        dataSpec.uri.scheme == "bitchord" && dataSpec.uri.authority == "watch" &&
-                        QualityUpgrade.cacheTag(dataSpec.uri) == null &&
+                    val manifestMime = StreamContainer.manifestMimeOf(resolvedUrl)
+                    val wearableRead = dataSpec.uri.getQueryParameter(AudioCache.WATCH_READ_PARAM) == "1"
+                    val directWatchRead = DirectSourceGate.isActive() &&
+                        dataSpec.uri.scheme == "bitchord" && dataSpec.uri.authority == "watch"
+                    val typedWearableWatchRead = WearProtocol.isTypedStreamRequest(dataSpec.uri.toString()) &&
+                        dataSpec.uri.scheme == "bitchord" && dataSpec.uri.authority == "watch"
+                    val wearableStreamRead = wearableRead || typedWearableWatchRead
+                    if (reopenManifests && (directWatchRead || wearableStreamRead) &&
+                        (wearableStreamRead || QualityUpgrade.cacheTag(dataSpec.uri) == null) &&
                         !StreamContainer.hasManifestReopenMarker(dataSpec.uri.toString()) &&
-                        StreamContainer.isManifest(resolvedUrl)
+                        manifestMime != null
                     ) {
                         // Media3 has selected its source already. Rebuild with
                         // the manifest MIME before opening the manifest bytes.
-                        throw ManifestSourceRequired()
+                        throw ManifestSourceRequired(manifestMime, resolvedUrl)
                     }
                 }
                 // The same seam tells the cache whose file it is writing, which
@@ -2183,7 +2192,7 @@ class PlaybackService : MediaLibraryService() {
         )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
         // The watch, when it is the speaker, reads tracks through this same chain.
-        WearBridge.attachStreams(AudioCache.playbackFactory(defaultDataSourceFactory))
+        WearBridge.attachStreams(AudioCache.playbackFactory(playbackDataSourceFactory))
 
         configuredFloatOutput = shouldEnableFloatOutput()
         val exoPlayer = buildPlayer(
@@ -4774,8 +4783,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The progressive source was already chosen when a manifest URL was resolved. */
-    private class ManifestSourceRequired : java.io.IOException()
-
     /** Counts every byte a player reads, cache or network, progressive or DASH. */
     private class CountingBandwidthMeter(private val delegate: BandwidthMeter) : BandwidthMeter by delegate {
         val bytes = AtomicLong()
@@ -7445,36 +7452,20 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun resolveMusicOnly(video: Song): Song? {
         val hasAddons = SourceRegistry.activeForPlayback().any { it.kind == SourceKind.ADDON }
         if (!hasAddons) return runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
-        return coroutineScope {
-            val target = TrackMatcher.targetOf(video)
-            val addon = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
-                runCatching { SourceResolver.addonAudioFor(target) }.getOrNull()
-            }
-            val youtube = async(Dispatchers.IO + TrackLog.about(video.videoId)) {
-                runCatching { YtMusicRepository.resolveAudio(video) }.getOrNull()
-            }
-            val addonFirst = select<Boolean> {
-                addon.onAwait { true }
-                youtube.onAwait { false }
-            }
-            if (addonFirst) {
-                val found = addon.await()
-                if (found != null) {
-                    youtube.cancel()
-                    return@coroutineScope found
+        val target = TrackMatcher.targetOf(video)
+        return MusicOnlyPlayback.resolveFastestAudio(
+            videoId = video.videoId,
+            addon = {
+                withContext(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                    SourceResolver.addonAudioFor(target)
                 }
-                return@coroutineScope youtube.await()
-            }
-            val fromYouTube = youtube.await()
-            if (fromYouTube == null || fromYouTube.videoId == video.videoId || fromYouTube.isVideo) {
-                return@coroutineScope addon.await()
-            }
-            val preferredAddon = withTimeoutOrNull(MusicOnlyPlayback.ADDON_PREFERENCE_WINDOW_MS) {
-                addon.await()
-            }
-            if (preferredAddon == null) addon.cancel()
-            preferredAddon ?: fromYouTube
-        }
+            },
+            youtube = {
+                withContext(Dispatchers.IO + TrackLog.about(video.videoId)) {
+                    YtMusicRepository.resolveAudio(video)
+                }
+            },
+        )
     }
 
     private fun applyMusicOnly(exoPlayer: ExoPlayer, index: Int, item: MediaItem, video: Song, audio: Song) {

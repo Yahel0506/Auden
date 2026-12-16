@@ -2,12 +2,14 @@ package com.music.bitchord.wear.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -182,11 +184,39 @@ object Speaker {
     // ---- Telling the phone ----
 
     private val listener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            val p = player ?: return
+            val item = p.currentMediaItem ?: return
+            val originalUri = item.localConfiguration?.uri?.toString() ?: return
+            if (P.hasManifestReopenMarker(originalUri)) return
+            val mime = error.findWearManifestMime() ?: return
+            val index = p.currentMediaItemIndex
+            val position = p.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = p.playWhenReady
+            val reopened = item.buildUpon()
+                .setUri(Uri.parse(P.markedForManifestReopen(originalUri, mime)))
+                .setMimeType(mime)
+                .build()
+            p.replaceMediaItem(index, reopened)
+            p.prepare()
+            p.seekTo(index, position)
+            p.playWhenReady = wasPlaying
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             // Coalesced: one transition is several events in a row.
             main.removeCallbacks(reportNow)
             main.postDelayed(reportNow, REPORT_COALESCE_MS)
         }
+    }
+
+    private fun Throwable.findWearManifestMime(): String? {
+        var cause: Throwable? = this
+        while (cause != null) {
+            if (cause is PhoneStreamDataSource.WearManifestRequired) return cause.mime
+            cause = cause.cause
+        }
+        return null
     }
 
     private val reportNow = Runnable { report() }

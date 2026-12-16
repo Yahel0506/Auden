@@ -22,6 +22,39 @@ package com.music.bitchord.wear
  */
 object WearProtocol {
 
+    /** Adds the typed-stream handshake while keeping old phone apps on their original reply format. */
+    fun streamRequestUri(uri: String): String {
+        if (!uri.startsWith("bitchord://")) return uri
+        val fragmentAt = uri.indexOf('#')
+        val base = uri.substring(0, fragmentAt.takeIf { it >= 0 } ?: uri.length)
+        val fragment = if (fragmentAt >= 0) uri.substring(fragmentAt) else ""
+        val separator = if ('?' in base) '&' else '?'
+        return "$base$separator$STREAM_V2_PARAMETER=1$fragment"
+    }
+
+    fun isTypedStreamRequest(uri: String): Boolean = uri.startsWith("bitchord://") &&
+        uri.substringBefore('#').substringAfter('?', "").split('&')
+            .any { it == "$STREAM_V2_PARAMETER=1" }
+
+    fun markedForManifestReopen(uri: String, mime: String): String {
+        val transport = when (mime) {
+            MIME_DASH -> "dash"
+            MIME_HLS -> "hls"
+            else -> return uri
+        }
+        if (hasManifestReopenMarker(uri)) return uri
+        val fragmentAt = uri.indexOf('#')
+        val base = uri.substring(0, fragmentAt.takeIf { it >= 0 } ?: uri.length)
+        val fragment = if (fragmentAt >= 0) uri.substring(fragmentAt) else ""
+        val separator = if ('?' in base) '&' else '?'
+        return "$base$separator$MANIFEST_REOPEN_PARAMETER=$transport$fragment"
+    }
+
+    fun hasManifestReopenMarker(uri: String): Boolean =
+        uri.substringBefore('#').substringAfter('?', "").split('&').any {
+            it == "$MANIFEST_REOPEN_PARAMETER=dash" || it == "$MANIFEST_REOPEN_PARAMETER=hls"
+        }
+
     /** Advertised by the phone app (res/values/wear.xml) so the watch can find it. */
     const val CAPABILITY_PHONE = "bitchord_phone"
 
@@ -71,6 +104,11 @@ object WearProtocol {
      * reads from.
      */
     const val PATH_STREAM = "/bitchord/stream"
+
+    private const val STREAM_V2_PARAMETER = "wear_stream_v2"
+    private const val MANIFEST_REOPEN_PARAMETER = "manifest_reopen"
+    private const val MIME_DASH = "application/dash+xml"
+    private const val MIME_HLS = "application/x-mpegURL"
     /**
      * Phone → watch message: say what is installed. Answered with a
      * [PATH_WATCH_INFO] DataItem ([KEY_VERSION_CODE], [KEY_VERSION_NAME],
@@ -92,6 +130,9 @@ object WearProtocol {
 
     const val STREAM_OK: Int = 0
     const val STREAM_FAILED: Int = 1
+    /** Typed manifest required; carries only the MIME. The resolved base is sent on the manifest retry. */
+    const val STREAM_MANIFEST: Int = 2
+    const val STREAM_V2_OK: Int = 3
 
     // ---- Commands (last path segment under PATH_COMMAND) ----
 
