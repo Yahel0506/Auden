@@ -24,9 +24,10 @@ fun interface KaraokeMaskSource {
  *
  * While cutting, the output is the input [latencyUs] later, masks or none, so a mask arriving (or the slider
  * moving) never shifts the audio; the sink takes the same amount off the position it reports, which keeps the
- * lyrics on what is heard. Turning it on or off crossfades, over [FADE_MS], between the input as it comes and the
+ * lyrics on what is heard. Turning it on or off crossfades, over [fadeFrames] (at least the latency), between the input as it comes and the
  * cut's output: the cut's first [StemCut.LATENCY] samples are the delayed input from before it was on, never
- * silence, and a stage turned off keeps running until the fade is done, so nothing is cut off or zeroed. The two
+ * silence, and a stage turned off keeps running while the fade drains what the cut still holds, so that is played out
+ * rather than cut off or zeroed. The two
  * differ in time by [latencyUs], so the audio moves by that much once, as a smooth splice. Stereo only: a mono
  * stream has no centre to find.
  *
@@ -120,7 +121,7 @@ class KaraokeProcessor {
             val sample = centre + offset
             source != null && sample >= 0 && source.sharesAt(sample, sampleRate, channel, into)
         }
-        val step = 1f / (FADE_MS * sampleRate / 1000)
+        val step = 1f / fadeFrames(sampleRate)
         val latency = StemCut.LATENCY
         for (j in 0 until frames) {
             mix = if (mix < target) minOf(target, mix + step) else maxOf(target, mix - step)
@@ -185,8 +186,14 @@ class KaraokeProcessor {
     }
 
     companion object {
-        /** The crossfade between the input and the cut when Karaoke goes on or off. */
+        /** The least the crossfade between the input and the cut lasts when Karaoke goes on or off. */
         const val FADE_MS = 30
+
+        /**
+         * How long the crossfade lasts at [sampleRate]: never less than the cut's latency, so on turning off the
+         * audio it still holds is all played out (as the input takes over) rather than lost.
+         */
+        fun fadeFrames(sampleRate: Int): Int = maxOf(FADE_MS * sampleRate / 1000, StemCut.LATENCY)
 
         /** The time a level takes to cover most of the way to a new setting. */
         private const val LEVEL_GLIDE_MS = 40f

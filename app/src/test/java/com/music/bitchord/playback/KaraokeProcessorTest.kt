@@ -34,7 +34,7 @@ class KaraokeProcessorTest {
         return out
     }
 
-    private val fadeFrames = KaraokeProcessor.FADE_MS * rate / 1000
+    private val fadeFrames = KaraokeProcessor.fadeFrames(rate)
 
     /** The largest step between neighbouring samples of one channel, which a splice or a silence would blow up. */
     private fun maxStep(out: FloatArray, from: Int = 0, to: Int = out.size): Float {
@@ -132,9 +132,11 @@ class KaraokeProcessorTest {
         karaoke.enabled = false
         val fading = karaoke.feed(1, firstFrame = 20_000)
         assertTrue(maxStep(fading) < 0.05f)
-        assertTrue(karaoke.latencyUs > 0)
-        karaoke.feed(2, firstFrame = 21_000)
-        val block = block(1_000, 23_000)
+        // Still draining: the fade outlasts what the cut holds, so none of it is lost.
+        karaoke.feed(3, firstFrame = 21_000)
+        assertTrue(4_000 < fadeFrames && karaoke.latencyUs > 0)
+        karaoke.feed(2, firstFrame = 24_000)
+        val block = block(1_000, 26_000)
         val copy = block.samples.copyOf()
         karaoke.blockTrackUs = C.TIME_UNSET
         karaoke.process(block)
