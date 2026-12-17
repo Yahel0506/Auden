@@ -5015,7 +5015,9 @@ private fun BitChordApp(
                 // title would stay on show beneath the back button until the tab is finally let go.
                 val onTabPage = (route == null || route == AppRoute.Dj) && detail == null && selectedMoodGenre == null
                 val pinnedAlpha by animateFloatAsState(
-                    targetValue = if (onTabPage) 1f else 0f,
+                    // A tab that hands over no title (Search) must not keep showing the last one: the host is
+                    // emptied when the page that set it goes, and what is remembered below is only for the fade.
+                    targetValue = if (onTabPage && com.music.bitchord.ui.components.AppPinnedTitleHost.content != null) 1f else 0f,
                     animationSpec = tween(if (onTabPage) 200 else 220, easing = FastOutSlowInEasing),
                     label = "pinnedTitleAlpha",
                 )
