@@ -21,7 +21,7 @@ internal object DownloadTestRoute {
     private const val CHUNK_BYTES = 8 * 1024
 
     fun routeFor(context: Context, song: com.music.bitchord.data.model.Song): Downloads.Route? {
-        if (!BuildConfig.DEBUG) return null
+        if (!(BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) return null
         val configFile = File(context.filesDir, FIXTURE)
         if (!configFile.isFile) return null
         val config = runCatching {

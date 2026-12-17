@@ -57,7 +57,7 @@ class DspChain(
     override fun process(block: AudioBlock) {
         if (block.frameCount == 0) return
 
-        if (BuildConfig.DEBUG) {
+        if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
             processCounter++
             if (processCounter == 1L || processCounter % 500L == 0L) {
                 try {

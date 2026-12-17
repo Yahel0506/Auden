@@ -25,7 +25,7 @@ object AndroidStreamHooks {
         MonotonicClock.nowMs = SystemClock::elapsedRealtime
         // logcat on debug builds only; a release build keeps the lines for Copy
         // Log and writes them nowhere else.
-        if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "benchmark") {
+        if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "benchmark" || BuildConfig.BUILD_TYPE == "debug") {
             TrackLog.echo = { level, tag, message, error ->
                 when (level) {
                     'D' -> Log.d(tag, message, error)
@@ -47,7 +47,7 @@ object AndroidStreamHooks {
         }
         StreamResolver.maxKbps = { AppSettings.effectiveAudioQuality.maxKbps }
         StreamResolver.premiumAudio = { AppSettings.youtubePremiumAudio.value }
-        InnerTubeXResolver.debugLogging = BuildConfig.DEBUG
+        InnerTubeXResolver.debugLogging = (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")
     }
 
     /** What `InnerTubeXResolver.init(context)` did when it lived in the app. */
