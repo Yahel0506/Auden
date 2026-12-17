@@ -1,10 +1,22 @@
 package com.music.bitchord.ui.splash
 
-import android.view.TextureView
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.View
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -46,10 +58,11 @@ val SplashLightBackground = Color(0xFFF4F5F8)
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
+fun LaunchSplash(dark: Boolean, appReady: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val finished = rememberUpdatedState(onDone)
     val staticReached = rememberUpdatedState(onStatic)
+    val appIsReady = rememberUpdatedState(appReady)
     val fade = remember { Animatable(1f) }
     val ended = remember { androidx.compose.runtime.mutableStateOf(false) }
     val renderedFirst = remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -58,7 +71,15 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
     // decoder and a display make of the file is not quite the number in it, and a page colour chosen from the number
     // showed as a faint frame round the video. Until that frame is in, the colour the file measures.
     var floor by remember { androidx.compose.runtime.mutableStateOf(if (dark) Color.Black else SplashLightBackground) }
-    val textureView = remember { androidx.compose.runtime.mutableStateOf<TextureView?>(null) }
+    // The video is drawn on a SurfaceView, not a TextureView: a TextureView takes each new frame only when the main
+    // thread draws, so while the app composes underneath (which holds that thread for long stretches) the video stood
+    // still and then jumped. A SurfaceView's frames go straight from the decoder to the screen, whatever the main
+    // thread is doing.
+    val surfaceView = remember { mutableStateOf<SurfaceView?>(null) }
+    // The last frame, taken off the surface once the video has ended: the dissolve below fades a picture, since a
+    // surface behind the window does not fade with the views over it.
+    var lastFrame by remember { mutableStateOf<ImageBitmap?>(null) }
+    var surfaceShown by remember { mutableStateOf(true) }
 
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -119,12 +140,32 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
         if (!renderedFirst.value) return@LaunchedEffect
         delay(60)
         // Scaled down to a few pixels, so a corner is the average of the floor round it, not one grain of it.
-        val sample = textureView.value?.getBitmap(8, 8) ?: return@LaunchedEffect
-        floor = Color(sample.getPixel(0, 0))
+        val view = surfaceView.value ?: return@LaunchedEffect
+        val sample = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        if (copySurface(view, sample)) floor = Color(sample.getPixel(0, 0))
         sample.recycle()
     }
     LaunchedEffect(ended.value) {
         if (!ended.value) return@LaunchedEffect
+        // The app is built in steps under the video (see BitChordApp): the picture stands on the logo until the last
+        // step is in, so the dissolve runs over a finished app, and never longer than [APP_WAIT_MAX_MS] for it.
+        var waited = 0L
+        while (!appIsReady.value && waited < APP_WAIT_MAX_MS) {
+            delay(30)
+            waited += 30
+        }
+        val view = surfaceView.value
+        if (view != null && renderedFirst.value && view.width > 0 && view.height > 0) {
+            val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            if (copySurface(view, frame)) {
+                lastFrame = frame.asImageBitmap()
+                // Two frames for the picture to be on screen before the surface under it goes.
+                repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                surfaceShown = false
+            } else {
+                frame.recycle()
+            }
+        }
         // The app composes underneath from [STATIC_AT_MS] and that can hold a frame for a while: let it finish, so the
         // dissolve below runs on frames that are free instead of being eaten by it.
         repeat(4) { androidx.compose.runtime.withFrameNanos { } }
@@ -152,9 +193,8 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
     ) {
         // The video is square: as wide as the screen allows, never taller than it.
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
-        AndroidView(
-            factory = { ctx -> TextureView(ctx).also { player.setVideoTextureView(it); textureView.value = it } },
-            modifier = Modifier
+        Box(
+            Modifier
                 .align(Alignment.Center)
                 .size(side)
                 // The video's floor is a hair off a flat colour (it is a compressed picture), and its square would
@@ -171,11 +211,32 @@ fun LaunchSplash(dark: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
                         drawRect(Brush.linearGradient(listOf(floor, Color.Transparent), start = from, end = to))
                     }
                 },
-        )
+        ) {
+            AndroidView(
+                factory = { ctx -> SurfaceView(ctx).also { player.setVideoSurfaceView(it); surfaceView.value = it } },
+                modifier = Modifier.fillMaxSize(),
+                update = { it.visibility = if (surfaceShown) View.VISIBLE else View.INVISIBLE },
+            )
+            lastFrame?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        }
     }
 }
 
+/** Copies what a [SurfaceView] shows now into [into] (scaled to its size); false if the surface is not there. */
+private suspend fun copySurface(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { c ->
+    if (!view.holder.surface.isValid) {
+        c.resume(false)
+        return@suspendCancellableCoroutine
+    }
+    runCatching {
+        PixelCopy.request(view, into, { result -> if (c.isActive) c.resume(result == PixelCopy.SUCCESS) }, Handler(Looper.getMainLooper()))
+    }.onFailure { if (c.isActive) c.resume(false) }
+}
+
 const val SPLASH_EXIT_MS = 320
+
+/** The longest the picture stands on the logo, after the video, for the app under it to finish building. */
+private const val APP_WAIT_MAX_MS = 3_000L
 private const val MAX_MS = 6_000L
 
 /** Where the logo has landed and the picture stops moving. */

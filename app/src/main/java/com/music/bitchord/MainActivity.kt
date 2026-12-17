@@ -594,6 +594,8 @@ class MainActivity : AppCompatActivity() {
                 // Once per launch: saved with the instance, so a rotation does not play it again. The app is composed
                 // under it from just after the video's first frame (see LaunchSplash), so it is ready when the splash goes.
                 var splashing by rememberSaveable { mutableStateOf(true) }
+                // The app's first composition is built in steps under the splash: set when the last one is in and drawn.
+                var appSettled by remember { mutableStateOf(false) }
                 var appStarted by rememberSaveable { mutableStateOf(false) }
                 // Once, on the first launch after the update that brought it; never on a fresh install.
                 var welcoming by rememberSaveable { mutableStateOf(AppSettings.shouldShowWelcome(this@MainActivity)) }
@@ -659,6 +661,8 @@ class MainActivity : AppCompatActivity() {
                             ) {
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     BitChordApp(
+                                        stagedStart = splashing,
+                                        onStartSettled = { appSettled = true },
                                         darkTheme = darkTheme,
                                         windowWidth = maxWidth,
                                         windowHeight = maxHeight,
@@ -713,6 +717,7 @@ class MainActivity : AppCompatActivity() {
                     if (splashing) {
                         com.music.bitchord.ui.splash.LaunchSplash(
                             dark = darkTheme,
+                            appReady = appSettled,
                             onStatic = { appStarted = true },
                             onDone = { splashing = false },
                         )
@@ -787,9 +792,18 @@ private fun BitChordApp(
      */
     windowHeight: Dp,
     appBackdrop: LayerBackdrop,
+    /**
+     * Whether the app opens under the launch splash. Its first composition is too much for one frame, and it lands
+     * while the splash's video is still moving: so it is cut into steps, the page, then the top bar, then the bottom
+     * bars, each on frames of its own (see [startStage]). False on every composition after the first launch's.
+     */
+    stagedStart: Boolean = false,
+    /** Called once the steps above are all in and drawn: what the splash waits for before it dissolves. */
+    onStartSettled: () -> Unit = {},
     viewModel: MainViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val startStage = com.music.bitchord.ui.rememberStartStage(stagedStart, onStartSettled)
     val clipboard = LocalClipboardManager.current
     val hazeState = remember { HazeState() }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
@@ -4409,7 +4423,7 @@ private fun BitChordApp(
                                 },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
-                            TAB_HOME -> HomeScreen(
+                            TAB_HOME -> if (startStage >= com.music.bitchord.ui.START_STAGE_PAGE) HomeScreen(
                                 state = visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
@@ -5029,7 +5043,7 @@ private fun BitChordApp(
                         Box(Modifier.align(Alignment.TopStart).fillMaxWidth().graphicsLayer { alpha = pinnedAlpha }) { title() }
                     }
                 }
-                FrostedTopBar(
+                if (startStage >= com.music.bitchord.ui.START_STAGE_TOP_BAR) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
@@ -5600,7 +5614,7 @@ private fun BitChordApp(
                     }
                 }
 
-                if (!hideNavbar) if (glassActive) Column(
+                if (!hideNavbar && startStage >= com.music.bitchord.ui.START_STAGE_BOTTOM_BARS) if (glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
