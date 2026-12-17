@@ -935,10 +935,24 @@ class CrossfadeController(
             ?: queuedDurationMs(item).takeIf { it > 0L }
             ?: (analysisFor(item).duration * 1000).roundToLong().takeIf { it > 0L }
             ?: return
+        // The plan is a pure function of these, so while none has moved the answer
+        // is the one already published: re-planning it every second is what made a
+        // paused app tick for nothing. Still redone every [PAUSED_REPLAN_MS] in case
+        // something outside this list (the cache, a setting) changed the answer.
+        val fingerprint = listOf(
+            item.mediaId, player.nextMediaItemIndex, duration, player.currentPosition,
+            configuredFadeMs(), AppSettings.smartAnalysis.value, AppSettings.mixViewOpen.value,
+            player.getMediaItemCount(),
+        )
+        if (fingerprint == pausedMarkerFingerprint && now - pausedMarkerPlannedAt < PAUSED_REPLAN_MS) return
+        pausedMarkerFingerprint = fingerprint
+        pausedMarkerPlannedAt = now
         considerSmartTransition(duration, markerOnly = true)
     }
 
     private var pausedMarkerAt = 0L
+    private var pausedMarkerPlannedAt = 0L
+    private var pausedMarkerFingerprint: List<Any?>? = null
 
     /**
      * Where the next transition out of a track starts, in media ms, as the
@@ -3968,6 +3982,7 @@ class CrossfadeController(
 
         /** How often a paused track's seek-bar marker is re-planned. */
         const val PAUSED_MARKER_STEP_MS = 1_000L
+        const val PAUSED_REPLAN_MS = 5_000L
 
         /** Extra decoded either side of the popup's own window, for a plan that shifts before it arms. */
         const val MIX_PREFETCH_PAD_SECONDS = 3.0
