@@ -192,7 +192,7 @@ class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onJsInitializationError(error: String) {
-        if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
+        if (BuildConfig.DEBUG) {
             TrackLog.e(TAG, "PO-token JavaScript initialization failed")
         }
         onInitializationErrorCloseAndCancel(buildExceptionForJsError(error))
@@ -316,7 +316,7 @@ class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onObtainPoTokenError(requestKey: String, error: String) {
-        if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
+        if (BuildConfig.DEBUG) {
             TrackLog.e(TAG, "PO-token JavaScript callback failed")
         }
         // Always transient here: the minter was already created successfully, so even a

@@ -382,7 +382,7 @@ class PrecisionAudioSink(
             )
             if (decodedFrames <= 0) break
 
-            if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
+            if (BuildConfig.DEBUG) {
                 processCounter++
                 if (processCounter == 1L || processCounter % 500L == 0L) {
                     try {
@@ -920,7 +920,7 @@ class PrecisionAudioSink(
         enableFloatOutput: Boolean,
         delegateEncoding: Int,
     ) {
-        if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
+        if (BuildConfig.DEBUG) {
             try {
                 Log.d(
                     TAG,

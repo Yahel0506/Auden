@@ -1267,7 +1267,7 @@ private fun BitChordApp(
 
     // Debug builds only: open the player editor straight away, for looking at it. `--ez auden.openPlayerEditor true`,
     // with `--es auden.playerEditorScreen lyrics` for the lyrics screen and `--es auden.playerEditorZone cover` for a panel.
-    if ((BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) {
+    if (BuildConfig.DEBUG) {
         val debugIntent = (context as? android.app.Activity)?.intent
         LaunchedEffect(Unit) {
             if (debugIntent?.getBooleanExtra("auden.openPlayerEditor", false) == true) {

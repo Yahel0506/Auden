@@ -57,7 +57,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // SLF4J (through Ktor) has no provider here and says so on System.err, which
         // R8's Log stripping cannot reach. Only errors from its own setup in a release
         // build. In the constructor, ahead of the content providers that can reach it first.
-        if (!(BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "debug")) System.setProperty("slf4j.internal.verbosity", "ERROR")
+        if (!BuildConfig.DEBUG) System.setProperty("slf4j.internal.verbosity", "ERROR")
     }
 
     /** Asked for on first use rather than at launch; see [PlaylistSync.init]. */
@@ -98,7 +98,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.ui.screens.installMixCoverVideos(com.music.bitchord.ui.components.AppMixCoverVideos)
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.
-        if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "benchmark" || BuildConfig.BUILD_TYPE == "debug") {
+        if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "benchmark") {
             DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
                 when (level) {
                     'D' -> android.util.Log.d(tag, message, error)
