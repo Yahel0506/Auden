@@ -234,12 +234,6 @@ android {
 
     buildTypes {
         debug {
-            // A debuggable app is never compiled ahead of time and runs in ART's interpreter with the JIT warming up:
-            // measured on a Galaxy S24, 45% of the main thread went to the interpreter and tab switches dropped one
-            // frame in four. The dev build is therefore not debuggable by default, so it can be fully compiled (see
-            // verifyDevInstall) and feel like the release. `-Pauden.debuggable=true` brings the debugger back (and
-            // adb run-as); BuildConfig.DEBUG follows it.
-            isDebuggable = providers.gradleProperty("auden.debuggable").orNull == "true"
             if (betaSuffix.isNotEmpty()) versionNameSuffix = "-$betaSuffix"
         }
         release {
@@ -585,7 +579,6 @@ dependencies {
  * button deploys on its own and never reaches this task, so from there run
  * `./gradlew verifyDevInstall` after installing.
  */
-val debuggableDev = providers.gradleProperty("auden.debuggable").orNull == "true"
 val verifyDevInstall = tasks.register("verifyDevInstall") {
     group = "install"
     description = "Pre-verifies the installed dev build on every connected device."
@@ -600,7 +593,7 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             logger.lifecycle("verifyDevInstall: compiling com.dev.bitchord on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", if (debuggableDev) "verify" else "speed", "-f", "dev.auden.app.dev",
+                "-m", "verify", "-f", "dev.auden.app.dev",
             ).inheritIO().start().waitFor()
         }
     }
