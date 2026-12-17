@@ -1107,6 +1107,48 @@ private fun SharedTransitionScope.ExpandedTabs(
                             }
                         }
                         .pointerInput(Unit) {
+                            // A tap that lands on the bar but on no tab (between two of them, or on the margin): the
+                            // drop has already gone to the nearest tab (see above), and the tab it is on is the one
+                            // that must be open, so it is gone to here. A tap on a tab never gets this far: the tab
+                            // takes the press, and what is taken is not looked at. A drag is the drag's own.
+                            awaitEachGesture {
+                                // Looked at last (the final pass), once the tabs have had their say: a press that is
+                                // still unconsumed by then is on no tab, however long it is held.
+                                val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Final)
+                                var up: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                                while (true) {
+                                    val e = awaitPointerEvent(PointerEventPass.Final)
+                                    val c = e.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                                    // Dragged, or taken by whatever was dragging: not a tap.
+                                    if (c.isConsumed && c.pressed) return@awaitEachGesture
+                                    if (kotlin.math.abs(c.position.x - down.position.x) > viewConfiguration.touchSlop ||
+                                        kotlin.math.abs(c.position.y - down.position.y) > viewConfiguration.touchSlop
+                                    ) return@awaitEachGesture
+                                    if (!c.pressed) {
+                                        if (c.isConsumed) return@awaitEachGesture
+                                        up = c
+                                        break
+                                    }
+                                }
+                                val step = currentTabStepPx
+                                if (step <= 0f || currentSelectedTabIndex < 0) return@awaitEachGesture
+                                val raw = (down.position.x / step).toInt()
+                                val at = (if (currentIsRtl) cells.lastIndex - raw else raw).coerceIn(0, cells.lastIndex)
+                                if (cells[at].action || at == currentSelectedTabIndex) return@awaitEachGesture
+                                up?.consume()
+                                if (!currentReduceAnimation) {
+                                    coroutineScope.launch {
+                                        tapGlowIndex = at
+                                        tapGlow.snapTo(0f)
+                                        tapGlow.animateTo(1f, tween(220))
+                                        tapGlow.animateTo(0f, tween(520))
+                                        tapGlowIndex = -1
+                                    }
+                                }
+                                cells[at].onClick()
+                            }
+                        }
+                        .pointerInput(Unit) {
                             var totalDrag = 0f
                             var dragStartIndex = currentSelectedTabIndex
                             var direction = 1f

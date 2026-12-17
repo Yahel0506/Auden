@@ -6427,33 +6427,45 @@ private fun BitChordApp(
             var lastEditor by remember { mutableStateOf(editorRoute) }
             if (editorRoute != null) lastEditor = editorRoute
             val editorMotion = if (AppSettings.reduceAnimation.value) snap<Float>() else spring<Float>(dampingRatio = 1f, stiffness = 300f)
-            androidx.compose.animation.AnimatedVisibility(
-                visible = editorRoute != null,
-                enter = androidx.compose.animation.fadeIn(editorMotion) + androidx.compose.animation.scaleIn(editorMotion, initialScale = 0.9f),
-                exit = androidx.compose.animation.fadeOut(editorMotion) + androidx.compose.animation.scaleOut(editorMotion, targetScale = 0.94f),
-            ) {
+            // The same spring drives the way in and the way out. It is held here, apart from the route, so the editor
+            // stays composed until it has finished leaving: the route is gone the moment it is closed.
+            val editorShown = editorRoute != null
+            val editorProgress = remember { androidx.compose.animation.core.Animatable(if (editorShown) 1f else 0f) }
+            LaunchedEffect(editorShown) { editorProgress.animateTo(if (editorShown) 1f else 0f, editorMotion) }
+            if (editorShown || editorProgress.value > 0.001f) {
                 lastEditor?.let { open ->
-                    PlayerEditorScreen(
-                        data = rememberPlayerPreviewData(
-                            song = player.song,
-                            isPlaying = player.isPlaying,
-                            position = player.position,
-                            durationMs = player.durationMs,
-                            queue = player.queue,
-                            queueIndex = player.queueIndex,
-                            lyrics = lyrics,
-                            lyricsSource = lyricsSource,
-                            lyricsProviderStates = lyricsProviderStates,
-                            lyricsChecked = lyricsChecked,
-                        ),
-                        windowWidth = windowWidth,
-                        initialZone = open.zone,
-                        initialOption = open.option,
-                        onClose = { navigator.pop() },
-                        onLyricsSources = { showLyricsSources = true },
-                        onTranslationLanguage = { showTranslationLanguage = true },
-                        onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
-                    )
+                    Box(
+                        Modifier.graphicsLayer {
+                            val p = editorProgress.value.coerceIn(0f, 1f)
+                            alpha = p
+                            // In from 0.9, out to 0.94: as before, a screen being opened and let go.
+                            val scale = if (editorShown) 0.9f + 0.1f * p else 0.94f + 0.06f * p
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                    ) {
+                        PlayerEditorScreen(
+                            data = rememberPlayerPreviewData(
+                                song = player.song,
+                                isPlaying = player.isPlaying,
+                                position = player.position,
+                                durationMs = player.durationMs,
+                                queue = player.queue,
+                                queueIndex = player.queueIndex,
+                                lyrics = lyrics,
+                                lyricsSource = lyricsSource,
+                                lyricsProviderStates = lyricsProviderStates,
+                                lyricsChecked = lyricsChecked,
+                            ),
+                            windowWidth = windowWidth,
+                            initialZone = open.zone,
+                            initialOption = open.option,
+                            onClose = { navigator.pop() },
+                            onLyricsSources = { showLyricsSources = true },
+                            onTranslationLanguage = { showTranslationLanguage = true },
+                            onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                        )
+                    }
                 }
             }
         }
