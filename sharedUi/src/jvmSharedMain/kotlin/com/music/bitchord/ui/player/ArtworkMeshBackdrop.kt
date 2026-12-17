@@ -17,7 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.VertexMode
+import androidx.compose.ui.graphics.Vertices
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -516,36 +521,65 @@ private fun DrawScope.drawFlowing(image: ImageBitmap, seamY: Float, below: Float
     val amplitude = width * FLOW_REACH * flow.strength()
     val phase = flow.phase()
     val ramp = (below * FLOW_RAMP).coerceAtLeast(1f)
-    val bands = (below / FLOW_BAND_PX).roundToInt().coerceIn(24, 240)
-    val bandHeight = below / bands
-    val dstSize = IntSize(width.roundToInt(), below.roundToInt())
-    for (band in 0 until bands) {
-        val top = seamY + band * bandHeight
-        val mid = (band + 0.5f) * bandHeight
-        val grow = smoothstep((mid / ramp).coerceIn(0f, 1f))
-        if (grow <= 0.001f) {
-            // Not yet moving: still the plain texture. Only the first few bands, kept apart to stay exact.
-            clipRect(left = 0f, top = top, right = width, bottom = top + bandHeight + 1f) {
-                drawImage(image = image, srcOffset = IntOffset.Zero, srcSize = IntSize(image.width, image.height),
-                    dstOffset = IntOffset(0, seamY.roundToInt()), dstSize = dstSize, alpha = alpha, filterQuality = FilterQuality.Low)
-            }
-            continue
-        }
-        val along = mid / FLOW_WAVELENGTH_PX
+    // One mesh and one draw, not a clipped, moved and scaled draw per band: each row boundary of the mesh carries
+    // the wave's carry at that height (the texture's coordinates there, found by undoing the carry), and the sampler
+    // does the rest between them. The same picture as the bands, for a few hundred times fewer drawing commands.
+    val rows = (below / FLOW_ROW_PX).roundToInt().coerceIn(FLOW_MIN_ROWS, FLOW_MAX_ROWS)
+    val rowHeight = below / rows
+    val dstTop = seamY.roundToInt().toFloat()
+    val imgW = image.width.toFloat()
+    val imgH = image.height.toFloat()
+    val cx = width / 2f
+    val dstBelow = below.roundToInt().coerceAtLeast(1).toFloat()
+    val positions = ArrayList<Offset>((rows + 1) * 2)
+    val coords = ArrayList<Offset>((rows + 1) * 2)
+    for (row in 0..rows) {
+        val y = seamY + row * rowHeight
+        val local = row * rowHeight
+        val grow = smoothstep((local / ramp).coerceIn(0f, 1f))
+        val along = local / FLOW_WAVELENGTH_PX
         val dx = amplitude * grow * sin(phase + along * FLOW_TWO_PI)
         val dy = amplitude * FLOW_VERTICAL * grow * cos(phase * 0.7f + along * FLOW_TWO_PI * 1.3f)
         val reachX = 1f + 2f * abs(amplitude * grow) / width
         val reachY = 1f + 2f * abs(amplitude * FLOW_VERTICAL * grow) / below
-        clipRect(left = 0f, top = top, right = width, bottom = top + bandHeight + 1f) {
-            translate(left = dx, top = dy) {
-                scale(scaleX = reachX, scaleY = reachY, pivot = Offset(width / 2f, seamY)) {
-                    drawImage(image = image, srcOffset = IntOffset.Zero, srcSize = IntSize(image.width, image.height),
-                        dstOffset = IntOffset(0, seamY.roundToInt()), dstSize = dstSize, alpha = alpha, filterQuality = FilterQuality.Low)
-                }
-            }
+        // The screen point (x, y) is where the texture's point p lands after scaling about the seam's middle and
+        // carrying by (dx, dy): p = pivot + (screen - carry - pivot) / reach.
+        val py = seamY + (y - dy - seamY) / reachY
+        val v = ((py - dstTop) / dstBelow) * imgH
+        for (x in floatArrayOf(0f, width)) {
+            val px = cx + (x - dx - cx) / reachX
+            positions += Offset(x, y)
+            coords += Offset((px / width) * imgW, v)
         }
     }
+    val indices = ArrayList<Int>(rows * 6)
+    for (row in 0 until rows) {
+        val a = row * 2
+        indices += listOf(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+    }
+    val white = Color.White
+    val vertices = Vertices(
+        vertexMode = VertexMode.Triangles,
+        positions = positions,
+        textureCoordinates = coords,
+        colors = List(positions.size) { white },
+        indices = indices,
+    )
+    val paint = flowPaint.also {
+        if (flowShaderImage !== image) {
+            flowShaderImage = image
+            flowShader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)
+        }
+        it.shader = flowShader
+        it.alpha = alpha
+        it.filterQuality = FilterQuality.Low
+    }
+    drawIntoCanvas { canvas -> canvas.drawVertices(vertices, BlendMode.Modulate, paint) }
 }
+
+private val flowPaint = androidx.compose.ui.graphics.Paint()
+private var flowShaderImage: ImageBitmap? = null
+private var flowShader: androidx.compose.ui.graphics.Shader? = null
 
 /** What moves the backdrop this frame: where its wave is, how far it reaches, and whether it is moving at all. */
 @Stable
@@ -605,7 +639,9 @@ private const val MESH_PANEL_SHADE = 0.32f
 
 private const val FLOW_REACH = 0.05f
 private const val FLOW_RAMP = 0.34f
-private const val FLOW_BAND_PX = 5f
+private const val FLOW_ROW_PX = 24f
+private const val FLOW_MIN_ROWS = 16
+private const val FLOW_MAX_ROWS = 96
 private const val FLOW_WAVELENGTH_PX = 1500f
 private const val FLOW_VERTICAL = 0.55f
 private const val FLOW_TWO_PI = 6.2831855f
