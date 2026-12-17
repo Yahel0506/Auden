@@ -144,6 +144,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -596,6 +597,15 @@ class MainActivity : AppCompatActivity() {
                 var splashing by rememberSaveable { mutableStateOf(true) }
                 // The app's first composition is built in steps under the splash: set when the last one is in and drawn.
                 var appSettled by remember { mutableStateOf(false) }
+                // The splash's way out comes up to the app: 0 when it starts, 1 when the app stands as it is. Resting at 1.
+                val splashReveal = remember { androidx.compose.animation.core.Animatable(1f) }
+                // From the first frame of the way out until the splash is gone, not only while the reveal runs: at its end the app
+                // would drop under the splash for a frame, and the last frame of the video would flash.
+                var wayOutStarted by remember { mutableStateOf(false) }
+                // (Read through a derived state: only its flips recompose this, not every frame of the reveal.)
+                val revealMoving by remember { androidx.compose.runtime.derivedStateOf { splashReveal.value < 1f } }
+                if (revealMoving) wayOutStarted = true
+                val appOverSplash = splashing && wayOutStarted
                 var appStarted by rememberSaveable { mutableStateOf(false) }
                 // Once, on the first launch after the update that brought it; never on a fresh install.
                 var welcoming by rememberSaveable { mutableStateOf(AppSettings.shouldShowWelcome(this@MainActivity)) }
@@ -632,6 +642,25 @@ class MainActivity : AppCompatActivity() {
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                // While it comes up the app is drawn over the splash (the video's surface is behind the
+                                // window and cannot fade), and under it the rest of the time.
+                                .zIndex(if (appOverSplash) 1f else 0f)
+                                // As the splash goes the app comes up to it from further in: a little larger and out of
+                                // focus, settling to its size. Nothing at all once it has (and while the splash is still up).
+                                .graphicsLayer {
+                                    val p = splashReveal.value
+                                    if (p < 1f) {
+                                        alpha = p
+                                        val k = com.music.bitchord.ui.splash.APP_SCALE_FROM
+                                        val scale = k - (k - 1f) * p
+                                        scaleX = scale
+                                        scaleY = scale
+                                        val r = com.music.bitchord.ui.splash.APP_BLUR_FROM_DP * (1f - p) * density
+                                        if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) {
+                                            renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp)
+                                        }
+                                    }
+                                }
                                 .then(if (splashing) Modifier.clearAndSetSemantics { } else Modifier),
                         ) {
                             // Behind the app, reaching down past its rounded corners: they are cut out of the banner's colour.
@@ -718,6 +747,7 @@ class MainActivity : AppCompatActivity() {
                         com.music.bitchord.ui.splash.LaunchSplash(
                             dark = darkTheme,
                             appReady = appSettled,
+                            reveal = splashReveal,
                             onStatic = { appStarted = true },
                             onDone = { splashing = false },
                         )

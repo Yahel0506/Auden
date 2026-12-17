@@ -8,7 +8,6 @@ import android.view.SurfaceView
 import android.view.View
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -43,7 +42,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.RawResourceDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.R
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The colour the light video's floor measures, for the moment before its first frame is in. */
 val SplashLightBackground = Color(0xFFF4F5F8)
@@ -58,12 +59,15 @@ val SplashLightBackground = Color(0xFFF4F5F8)
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun LaunchSplash(dark: Boolean, appReady: Boolean, onStatic: () -> Unit, onDone: () -> Unit) {
+fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, onStatic: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val finished = rememberUpdatedState(onDone)
     val staticReached = rememberUpdatedState(onStatic)
     val appIsReady = rememberUpdatedState(appReady)
-    val fade = remember { Animatable(1f) }
+    // The way out is the video going on playing while the whole picture draws away from the viewer: the logo's scale
+    // ([logoScale]), and the picture's opacity, which is [reveal] seen from the other side (0 to 1, owned by the caller
+    // since it also moves the app: its scale, blur and opacity); the page the video stands on clears with it.
+    val logoScale = remember { Animatable(1f) }
     val ended = remember { androidx.compose.runtime.mutableStateOf(false) }
     val renderedFirst = remember { androidx.compose.runtime.mutableStateOf(false) }
 
@@ -76,25 +80,15 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, onStatic: () -> Unit, onDone:
     // still and then jumped. A SurfaceView's frames go straight from the decoder to the screen, whatever the main
     // thread is doing.
     val surfaceView = remember { mutableStateOf<SurfaceView?>(null) }
-    // The last frame, taken off the surface once the video has ended: the dissolve below fades a picture, since a
-    // surface behind the window does not fade with the views over it.
-    var lastFrame by remember { mutableStateOf<ImageBitmap?>(null) }
-    var surfaceShown by remember { mutableStateOf(true) }
-
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             volume = 0f
             repeatMode = Player.REPEAT_MODE_OFF
             setMediaItem(
                 MediaItem.Builder()
-                    .setUri(RawResourceDataSource.buildRawResourceUri(if (dark) R.raw.splash_dark else R.raw.splash_light))
-                    // The file stands still for its first 120 ms and after 1.3 s: play only the motion between.
-                    .setClippingConfiguration(
-                        MediaItem.ClippingConfiguration.Builder()
-                            .setStartPositionMs(CLIP_START_MS)
-                            .setEndPositionMs(CLIP_END_MS)
-                            .build(),
-                    )
+                    // The logo's animation with its time already redistributed (see docs/SPLASH_TIMING.md): the sphere and
+                    // the geometry at their own pace, the reflections over the glass icon fast, the glass gone by 580 ms.
+                    .setUri(RawResourceDataSource.buildRawResourceUri(if (dark) R.raw.splash_dark_fast else R.raw.splash_light_fast))
                     .build(),
             )
             addListener(object : Player.Listener {
@@ -145,45 +139,30 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, onStatic: () -> Unit, onDone:
         if (copySurface(view, sample)) floor = Color(sample.getPixel(0, 0))
         sample.recycle()
     }
-    LaunchedEffect(ended.value) {
-        if (!ended.value) return@LaunchedEffect
-        // The app is built in steps under the video (see BitChordApp): the picture stands on the logo until the last
-        // step is in, so the dissolve runs over a finished app, and never longer than [APP_WAIT_MAX_MS] for it.
+    LaunchedEffect(player) {
+        // The way out starts a little before the video is over, while the picture is still just settling, so the one
+        // movement runs into the other: the video goes on playing under it.
+        while (!ended.value && player.currentPosition < AWAY_AT_MS) delay(8)
+        // The app is built in steps under the video (see BitChordApp). If it is not in yet the picture stands on its
+        // page and the way out waits for it: never longer than [APP_WAIT_MAX_MS].
         var waited = 0L
         while (!appIsReady.value && waited < APP_WAIT_MAX_MS) {
-            delay(30)
-            waited += 30
+            delay(16)
+            waited += 16
         }
-        val view = surfaceView.value
-        if (view != null && renderedFirst.value && view.width > 0 && view.height > 0) {
-            val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            if (copySurface(view, frame)) {
-                lastFrame = frame.asImageBitmap()
-                // Two frames for the picture to be on screen before the surface under it goes.
-                repeat(2) { androidx.compose.runtime.withFrameNanos { } }
-                surfaceShown = false
-            } else {
-                frame.recycle()
-            }
+        reveal.snapTo(0f)
+        coroutineScope {
+            launch { logoScale.animateTo(AWAY_TO, tween(AWAY_MS, easing = AwayEasing)) }
+            // The app comes up over the picture (it is drawn above the splash while this runs), so the picture, a surface
+            // behind the window that cannot fade, is covered by it as it shrinks.
+            reveal.animateTo(1f, tween(REVEAL_MS, easing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)))
         }
-        // The app composes underneath from [STATIC_AT_MS] and that can hold a frame for a while: let it finish, so the
-        // dissolve below runs on frames that are free instead of being eaten by it.
-        repeat(4) { androidx.compose.runtime.withFrameNanos { } }
-        fade.animateTo(0f, tween(SPLASH_EXIT_MS, easing = androidx.compose.animation.core.CubicBezierEasing(0.5f, 0f, 1f, 0.6f)))
         finished.value()
     }
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                alpha = fade.value
-                // Zooming in on the logo: it rushes at the viewer while the screen clears behind it.
-                val k = 1f + 5f * (1f - fade.value)
-                scaleX = k
-                scaleY = k
-            }
-            .background(floor)
             // Everything is swallowed, drags included: the app is composed underneath, and nothing of it may be touched.
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -191,38 +170,67 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, onStatic: () -> Unit, onDone:
                 }
             },
     ) {
+        // The page the logo stands on: the app, coming up over it, is what clears it.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 1f }
+                .background(floor),
+        )
         // The video is square: as wide as the screen allows, never taller than it.
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
+        // Only the scale is on this layer: an ancestor's alpha would turn the surface's hole in the window into an
+        // offscreen one, and the video would go.
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(side)
-                // The video's floor is a hair off a flat colour (it is a compressed picture), and its square would
-                // show as a faint frame on a tall screen: its four edges fade into the page colour instead.
-                .drawWithContent {
-                    drawContent()
-                    val edge = size.minDimension * FEATHER
-                    for ((from, to) in listOf(
-                        Offset.Zero to Offset(0f, edge),
-                        Offset(0f, size.height) to Offset(0f, size.height - edge),
-                        Offset.Zero to Offset(edge, 0f),
-                        Offset(size.width, 0f) to Offset(size.width - edge, 0f),
-                    )) {
-                        drawRect(Brush.linearGradient(listOf(floor, Color.Transparent), start = from, end = to))
-                    }
+                .graphicsLayer {
+                    scaleX = logoScale.value
+                    scaleY = logoScale.value
                 },
         ) {
             AndroidView(
-                factory = { ctx -> SurfaceView(ctx).also { player.setVideoSurfaceView(it); surfaceView.value = it } },
-                modifier = Modifier.fillMaxSize(),
-                update = { it.visibility = if (surfaceShown) View.VISIBLE else View.INVISIBLE },
+                factory = { ctx ->
+                    SurfaceView(ctx).also {
+                        player.setVideoSurfaceView(it)
+                        surfaceView.value = it
+                    }
+                },
+                modifier = Modifier.fillMaxSize().feathered({ floor }) { true },
             )
-            lastFrame?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
         }
     }
 }
 
-/** Copies what a [SurfaceView] shows now into [into] (scaled to its size); false if the surface is not there. */
+/**
+ * The video's floor is a hair off a flat colour (it is a compressed picture), and its square would show as a faint frame
+ * on a tall screen: its four edges fade into the page colour instead, while [on] says there is a picture to fade.
+ */
+private fun Modifier.feathered(floor: () -> Color, on: () -> Boolean): Modifier = drawWithContent {
+    drawContent()
+    if (!on()) return@drawWithContent
+    val colour = floor()
+    val edge = size.minDimension * FEATHER
+    for ((from, to) in listOf(
+        Offset.Zero to Offset(0f, edge),
+        Offset(0f, size.height) to Offset(0f, size.height - edge),
+        Offset.Zero to Offset(edge, 0f),
+        Offset(size.width, 0f) to Offset(size.width - edge, 0f),
+    )) {
+        drawRect(Brush.linearGradient(listOf(colour, Color.Transparent), start = from, end = to))
+    }
+}
+
+/**
+ * The picture is all but still when the way out starts (the glass has left it), so it eases in: a little speed at the
+ * start ([AWAY_START_SPEED] of the whole way over the time) and a quadratic after it, never a pause or a turn back.
+ */
+private val AwayEasing = androidx.compose.animation.core.Easing { f ->
+    AWAY_START_SPEED * f + (1f - AWAY_START_SPEED) * f * f
+}
+
+/** Copies the surface's current picture into [into] (scaled to its size); false if the surface is not there to copy. */
 private suspend fun copySurface(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { c ->
     if (!view.holder.surface.isValid) {
         c.resume(false)
@@ -233,16 +241,27 @@ private suspend fun copySurface(view: SurfaceView, into: Bitmap): Boolean = susp
     }.onFailure { if (c.isActive) c.resume(false) }
 }
 
-const val SPLASH_EXIT_MS = 320
-
-/** The longest the picture stands on the logo, after the video, for the app under it to finish building. */
-private const val APP_WAIT_MAX_MS = 3_000L
+/** The longest the splash may hold the app if the video never ends. */
 private const val MAX_MS = 6_000L
 
-/** Where the logo has landed and the picture stops moving. */
-private const val CLIP_START_MS = 120L
-private const val CLIP_END_MS = 1_320L
-private const val STATIC_AT_MS = 1_100L
+/** Where the picture stops moving: the retimed video is 580 ms long. */
+private const val STATIC_AT_MS = 480L
+
+/** The longest the picture stands on its page, after the video, for the app under it to finish building. */
+private const val APP_WAIT_MAX_MS = 3_000L
+
+/**
+ * The way out. It starts at [AWAY_AT_MS] of the video, a little before its end (580 ms), with the video still playing:
+ * the picture shrinks to [AWAY_TO] of its size in [AWAY_MS], fading as the page clears, while the app comes up from
+ * [APP_SCALE_FROM] and [APP_BLUR_FROM_DP] in [REVEAL_MS]. The whole of it comes to about 880 ms.
+ */
+private const val AWAY_AT_MS = 440L
+private const val AWAY_TO = 0.59f
+private const val AWAY_MS = 440
+private const val AWAY_START_SPEED = 0.2f
+private const val REVEAL_MS = 440
+const val APP_SCALE_FROM = 1.08f
+const val APP_BLUR_FROM_DP = 8f
 
 /** Quick opt-out: false composes the app only once the picture has stopped moving, as before. */
 private const val COMPOSE_UNDER_SPLASH = true
