@@ -555,6 +555,11 @@ private fun GlassNowPlaying(
         letterSpacing = ACCESSORY_ARTIST_TRACKING,
     )
     val glyphSlot = if (isInline) 32.dp else 40.dp
+    val morphGlassTransparent by remember(dock) {
+        derivedStateOf {
+            dock != null && dock.openFraction() >= MORPH_GLASS_SPAN && dock.morphCard() != null
+        }
+    }
     // The transport fades as the bar opens into the player, and comes back as it closes into the bar.
     // It rides the card's top edge meanwhile, as the mini row stays at the top of the card in Apple's.
     val transport = Modifier.graphicsLayer {
@@ -625,7 +630,7 @@ private fun GlassNowPlaying(
         Box(
             Modifier
                 .matchParentSize()
-                .morphStretch(dock)
+                .morphStretch(dock, morphGlassTransparent)
                 .graphicsLayer {
                     alpha = if (dock != null && dock.morphCard() != null) {
                         1f - smooth((dock.openFraction() / MORPH_GLASS_SPAN).coerceIn(0f, 1f))
@@ -1005,7 +1010,6 @@ private val ACCESSORY_GAP = 8.dp
 fun PlayerMorphGlass(
     dock: PlayerDock,
     song: Song?,
-    glass: Boolean,
     fraction: () -> Float?,
     playerRect: () -> Rect?,
     modifier: Modifier = Modifier,
@@ -1043,8 +1047,6 @@ fun PlayerMorphGlass(
             // here, of 35% alpha times the morph, was what the page went darker under as the player was let go.)
             .onPlaced { origin[0] = it; screenHeight = it.size.height },
     ) {
-        // The glass bar stretches its own pill (see [GlassNowPlaying]); this card is for the plain mini player.
-        if (glass) return@Box
         Box(
             Modifier
                 .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
@@ -1052,13 +1054,8 @@ fun PlayerMorphGlass(
                 // Only at about the bar's size: the glass is the bar the card starts from and ends as, never a
                 // big grey card of its own (which read as a flash at the end of a close).
                 .graphicsLayer { alpha = 1f - smooth((k / GLASS_SPAN).coerceIn(0f, 1f)) }
-                .then(
-                    if (glass && isGlassSupported()) {
-                        Modifier.navGlass(shape)
-                    } else {
-                        Modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
-                    },
-                ),
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surface),
         )
         // The mini player's lines, riding the card's top edge and fading as the player comes through (Apple
         // Music's mini row at the top of the card), and back in at the end of a close.
@@ -1109,18 +1106,22 @@ private fun morphRise(dock: PlayerDock): Float {
 }
 
 /** Sized and placed to the morph's card while there is one; as laid out otherwise. */
-private fun Modifier.morphStretch(dock: PlayerDock?): Modifier = if (dock == null) this else layout { measurable, constraints ->
-    val card = dock.morphCard()
-    val bar = dock.miniContainerOnScreen()
-    if (card == null || bar == null) {
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+private fun Modifier.morphStretch(dock: PlayerDock?, transparent: Boolean): Modifier = if (dock == null) this else layout { measurable, constraints ->
+    if (transparent) {
+        layout(constraints.maxWidth, constraints.maxHeight) {}
     } else {
-        val placeable = measurable.measure(
-            Constraints.fixed(card.width.roundToInt().coerceAtLeast(1), card.height.roundToInt().coerceAtLeast(1)),
-        )
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            placeable.place((card.left - bar.left).roundToInt(), (card.top - bar.top).roundToInt())
+        val card = dock.morphCard()
+        val bar = dock.miniContainerOnScreen()
+        if (card == null || bar == null) {
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        } else {
+            val placeable = measurable.measure(
+                Constraints.fixed(card.width.roundToInt().coerceAtLeast(1), card.height.roundToInt().coerceAtLeast(1)),
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeable.place((card.left - bar.left).roundToInt(), (card.top - bar.top).roundToInt())
+            }
         }
     }
 }

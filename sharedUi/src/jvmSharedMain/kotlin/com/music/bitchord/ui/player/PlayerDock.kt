@@ -146,9 +146,11 @@ class PlayerDock {
 
     /** The sheet's offset this frame, or null with no sheet laid out. */
     internal fun offset(): Float? {
-        val raw = sheetOffset?.invoke()?.takeUnless { it.isNaN() } ?: return null
-        return placementOverride?.invoke() ?: raw
+        return rawSheetOffset()?.let { raw -> placementOverride?.invoke() ?: raw }
     }
+
+    private fun rawSheetOffset(): Float? =
+        sheetOffset?.invoke()?.takeUnless { it.isNaN() }
 
     /**
      * 1 with the player fully open, 0 down on the mini player. 0 too while
@@ -156,8 +158,9 @@ class PlayerDock {
      */
     fun openFraction(): Float {
         val travel = sheetTravel
-        val offset = offset() ?: return 0f
+        val rawOffset = rawSheetOffset() ?: return 0f
         fractionOverride?.invoke()?.let { return it.coerceIn(0f, 1f) }
+        val offset = placementOverride?.invoke() ?: rawOffset
         if (travel <= 0f) return 0f
         return (1f - offset / travel).coerceIn(0f, 1f)
     }

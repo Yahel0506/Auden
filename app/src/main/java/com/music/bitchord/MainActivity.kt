@@ -5502,13 +5502,12 @@ private fun BitChordApp(
                 )
 
                 // Under the bars: the glass grows behind them, and their buttons stay on top of it.
-                // The mini player's glass growing into the player and back — see [PlayerMorphGlass].
-                if (!reducePlayerMotion) {
+                // The plain mini player's surface grows into the player and back — see [PlayerMorphGlass].
+                if (!reducePlayerMotion && !glassActive) {
                     Isolated {
                         PlayerMorphGlass(
                             dock = playerDock,
                             song = player.song,
-                            glass = glassActive,
                             fraction = {
                                 if (showNowPlaying && playerSheetMotion.holding && playerDock.attached) playerSheetMotion.rawMorphFraction() else null
                             },
