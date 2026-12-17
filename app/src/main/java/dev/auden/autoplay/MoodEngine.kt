@@ -46,7 +46,9 @@ object MoodEngine {
         if (!force && now - builtAt < interval && AutoplayMood.chips.value.isNotEmpty()) return
         val pool = withContext(Dispatchers.IO) { DjPool.load(context) }
         loaded = pool
-        val taste = profileOf(pool)
+        // Off the main thread: it reads the whole listening record and files every artist's genres, and the
+        // learning below asks for it again after each batch.
+        val taste = withContext(Dispatchers.Default) { profileOf(pool) }
         profile = taste
         builtAt = now
         val chips = ArrayList<MoodChip>()
