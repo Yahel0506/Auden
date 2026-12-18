@@ -85,6 +85,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -892,6 +893,8 @@ private fun SharedTransitionScope.ExpandedTabs(
     val currentReduceAnimation by rememberUpdatedState(reduceAnimation)
     // The tab a finger first came down on, for the drag that may follow.
     val touchCell = remember { intArrayOf(-1) }
+    // The check that the screen is the tab the selector came to rest on, after a touch (see the bar's first handler).
+    val settleJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
 
     // The pill rests in its tab's cell and lifts to stand [PILL_GROW_HEIGHT]
     // taller than the whole bar, keeping the cell's proportions as it grows.
@@ -1079,6 +1082,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 touchCell[0] = -1
+                                settleJob[0]?.cancel()
                                 val step = currentTabStepPx
                                 if (step <= 0f || currentReduceAnimation || currentSelectedTabIndex < 0) return@awaitEachGesture
                                 val raw = (down.position.x / step).toInt()
@@ -1103,6 +1107,24 @@ private fun SharedTransitionScope.ExpandedTabs(
                                     }
                                 } finally {
                                     if (taken) pill.cancelTouch(currentSelectedTabIndex) else pill.touchUp()
+                                }
+                                if (taken) return@awaitEachGesture
+                                // The screen is the tab the selector stands on, whatever the gesture was: once the finger is
+                                // up and the selector has come to rest, if the screen is not that tab, it is gone to. A tap
+                                // on a tab, a tap between two, a drag all open their tab on their own and are over by now;
+                                // this is for the touches that moved the selector and ended in none of them (a press that
+                                // was taken from the tab, a hold that slid off it, a cancelled one).
+                                settleJob[0] = coroutineScope.launch {
+                                    delay(150)
+                                    var waited = 0L
+                                    while (pill.held && waited < 900L) {
+                                        delay(16)
+                                        waited += 16
+                                    }
+                                    val at = pill.index
+                                    if (!pill.held && currentSelectedTabIndex >= 0 && at in cells.indices &&
+                                        at != currentSelectedTabIndex && !cells[at].action
+                                    ) cells[at].onClick()
                                 }
                             }
                         }
