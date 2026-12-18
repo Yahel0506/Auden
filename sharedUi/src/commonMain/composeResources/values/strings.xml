@@ -353,4 +353,9 @@
     <string name="queue_history">History</string>
     <string name="keep_playing">Continue playing</string>
     <string name="keep_playing_from">From %1$s</string>
+    <string name="search_type_song">Song</string>
+    <string name="search_type_artist">Artist</string>
+    <string name="search_type_album">Album</string>
+    <string name="search_type_playlist">Playlist</string>
+    <string name="search_type_other">Profile</string>
 </resources>

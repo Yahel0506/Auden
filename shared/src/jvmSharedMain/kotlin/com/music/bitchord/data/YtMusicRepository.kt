@@ -377,7 +377,12 @@ object YtMusicRepository {
                 Innertube.search(query, filter.params, anonymous),
                 includeVideos = filter == SearchFilter.VIDEOS,
             ).let { page ->
-                SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+                val rows = page.rows.distinctBy { it.identityKey() }
+                // The unfiltered page comes as one block per kind of result; it is shown as one list by relevance.
+                SearchPage(
+                    if (filter == SearchFilter.ALL) com.music.bitchord.data.search.SearchMix.mixPage(query, rows) else rows,
+                    page.continuation,
+                )
             }
         }
 

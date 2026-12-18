@@ -2790,11 +2790,86 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // A search that has been superseded shouldn't land on screen,
                 // whether it succeeded or failed.
                 if (request.requestId != newestRequestId.get()) return@collectLatest
-                _results.value = result.fold(
+                val answer = result.fold(
                     onSuccess = { page -> published(page, key, request.requestId) },
                     onFailure = { failure -> UiState.Error(failure.friendly()) },
                 )
+                _results.value = answer
+                // The device's own music and the addons answer the same search, mixed into the list as they arrive.
+                if (request.filter == SearchFilter.ALL && answer is UiState.Success) mixInExtras(request, key)
             }
+    }
+
+    private var extrasJob: Job? = null
+
+    /**
+     * Adds what the device and the enabled addons have for the query to the answer on screen, among its rows by relevance
+     * (see [SearchMix]): the search is one list over everything, not a source to pick. The device answers at once, the
+     * addons when they do (a slow one is left out); each lands only if this search is still the one on screen.
+     */
+    private fun mixInExtras(request: SearchRequest, key: String) {
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch {
+            val context = getApplication<Application>()
+            val device = runCatching { dev.auden.offline.OfflineSearch.forMixing(context, request.query) }
+                .getOrDefault(emptyList())
+            addExtras(request, key, device)
+            val ceiling = AppSettings.ceilingFor(
+                wifi = AppSettings.audioQualityWifi.value,
+                cellular = AppSettings.audioQualityCellular.value,
+                metered = AppSettings.meteredConnection.value,
+                override = AppSettings.streamCeilingOverride.value,
+            )
+            val addons = SourceRegistry.active().filterIsInstance<AddonSource>()
+            if (addons.isEmpty()) return@launch
+            val found = coroutineScope {
+                addons.map { addon ->
+                    async {
+                        withTimeoutOrNull(EXTRAS_ADDON_TIMEOUT_MS) {
+                            runCatching { addon.search(request.query, limit = EXTRAS_PER_SOURCE) }.getOrDefault(emptyList())
+                        } ?: emptyList()
+                    }
+                }.awaitAll()
+            }
+            // Round-robin, so no one catalogue buries the others; only what this connection would let play.
+            val rows = buildList {
+                val longest = found.maxOfOrNull { it.size } ?: 0
+                for (i in 0 until longest) found.forEach { songs -> songs.getOrNull(i)?.let(::add) }
+            }.filter { SourceRegistry.permitsForPlayback(SourceRegistry.parseTrackKey(it.videoId)?.first, ceiling) }
+                .map { SearchResult.Track(it) }
+            addExtras(request, key, rows)
+        }
+    }
+
+    private fun addExtras(request: SearchRequest, key: String, extras: List<SearchResult>) {
+        val current = (_results.value as? UiState.Success)?.data ?: return
+        if (extras.isEmpty() || request.requestId != newestRequestId.get() || _filter.value != SearchFilter.ALL) return
+        fun song(s: Song) = s.title.trim().lowercase() + "|" + s.artist.trim().lowercase()
+        val seenSongs = current.mapNotNullTo(HashSet()) {
+            when (it) {
+                is SearchResult.Track -> song(it.song)
+                is SearchResult.TopTrack -> song(it.song)
+                is SearchResult.Browse -> null
+            }
+        }
+        val seenBrowse = current.mapNotNullTo(HashSet()) {
+            (it as? SearchResult.Browse)?.let { b -> b.item.type to b.item.title.trim().lowercase() }
+        }
+        val fresh = extras.filter {
+            when (it) {
+                is SearchResult.Track -> seenSongs.add(song(it.song))
+                is SearchResult.TopTrack -> seenSongs.add(song(it.song))
+                is SearchResult.Browse -> seenBrowse.add(it.item.type to it.item.title.trim().lowercase())
+            }
+        }.take(EXTRAS_MAX)
+        if (fresh.isEmpty()) return
+        val merged = com.music.bitchord.data.search.SearchMix.interleave(
+            request.query,
+            pinned = current.take(1),
+            groups = listOf(current.drop(1), fresh),
+        )
+        _results.value = UiState.Success(merged)
+        searchCache.get(key)?.let { searchCache.put(key, it.copy(rows = merged)) }
     }
 
     /**
@@ -2850,11 +2925,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fun stillWanted(input: String) = _query.value == input && !searchSubmitted
 
         suggestRequests
-            .debounce(SUGGEST_DEBOUNCE_MS)
+            .debounce { if (dev.auden.offline.OfflineMode.isOffline) OFFLINE_PREVIEW_DEBOUNCE_MS else SUGGEST_DEBOUNCE_MS }
             .collectLatest { input ->
                 if (!stillWanted(input)) return@collectLatest
-                // Completions come from YouTube Music: with no connection the typed text stands alone.
-                if (dev.auden.offline.OfflineMode.isOffline) return@collectLatest
+                // Completions come from YouTube Music: with no connection the typed text stands alone, as the one row
+                // the live results of the phone's own music (see the pipeline below) hang under.
+                if (dev.auden.offline.OfflineMode.isOffline) {
+                    _suggestions.value = listOf(input)
+                    return@collectLatest
+                }
                 val fetched = YtMusicRepository.searchSuggestions(input).getOrNull()
                     ?: return@collectLatest
                 // Asked again on the way back; the field is live throughout.
@@ -2872,7 +2951,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @OptIn(FlowPreview::class)
     private fun startTypeaheadMediaPipeline() = viewModelScope.launch {
         suggestRequests
-            .debounce(TYPEAHEAD_MEDIA_DEBOUNCE_MS)
+            .debounce { if (dev.auden.offline.OfflineMode.isOffline) OFFLINE_PREVIEW_DEBOUNCE_MS else TYPEAHEAD_MEDIA_DEBOUNCE_MS }
             .collectLatest { input ->
                 if (input.isBlank()) {
                     _typeaheadResults.value = emptyList()
@@ -3050,6 +3129,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L
         private const val ADDON_SEARCH_LIMIT = 20
 
+        /** What the device and the addons add to the one search: how long an addon is waited for, and how much each gives. */
+        private const val EXTRAS_ADDON_TIMEOUT_MS = 6_000L
+        private const val EXTRAS_PER_SOURCE = 6
+        private const val EXTRAS_MAX = 4
+
         /** How many Spotify tracks are looked up on YouTube Music at once. */
         private const val SPOTIFY_MATCH_PARALLELISM = 6
 
@@ -3071,6 +3155,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          * needs a few results to fill the dropdown.
          */
         const val TYPEAHEAD_MEDIA_DEBOUNCE_MS = 350L
+
+        /** The phone answers in a few milliseconds and the network is not spent, so the offline preview follows the keys closely. */
+        const val OFFLINE_PREVIEW_DEBOUNCE_MS = 60L
 
         /**
          * Maximum number of live media results shown in the typeahead dropdown.

@@ -365,6 +365,8 @@ fun SongRow(
     hideFormat: Boolean = false,
     /** Drawn left of the title: where the file the row plays came from. */
     originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    /** What kind of result this is ("Song"), put before the artist on lists that mix kinds, as search does. */
+    typeLabel: String? = null,
 ) {
     // While a selection is being made the row is a tick box: a tap picks it,
     // and the hold, the swipe and the ⋮ wait until the selection is closed.
@@ -394,6 +396,7 @@ fun SongRow(
             trailing = trailing.takeUnless { selecting },
             hideFormat = hideFormat,
             originIcon = originIcon,
+            typeLabel = typeLabel,
         )
     }
 }
@@ -547,6 +550,8 @@ private fun SongRowContent(
     trailing: (@Composable () -> Unit)? = null,
     hideFormat: Boolean = false,
     originIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    /** What kind of result this is ("Song"), put before the artist on lists that mix kinds, as search does. */
+    typeLabel: String? = null,
 ) {
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
@@ -641,6 +646,7 @@ private fun SongRowContent(
             }
             Spacer(Modifier.height(2.dp))
             val subtitle = listOfNotNull(
+                typeLabel,
                 song.artist.takeIf { it.isNotBlank() },
                 song.downloadFormat.takeUnless { hideFormat },
             ).joinToString(" · ")

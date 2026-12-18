@@ -18,6 +18,7 @@ import com.music.bitchord.download.Downloads
 import com.music.bitchord.playback.AudioCache
 import dev.auden.library.LocalPlaylists
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
 import java.util.Locale
@@ -61,8 +62,26 @@ object OfflineSearch {
     /** What is on the device to be found, kept for a few seconds so typing does not read it all again on each letter. */
     private suspend fun entries(context: Context): List<Entry> = pool(context).entries
 
+    @Volatile private var refreshing = false
+    private val refresher = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
     private suspend fun pool(context: Context): Pool {
-        pool?.takeIf { System.currentTimeMillis() - it.at < POOL_TTL_MS }?.let { return it }
+        val held = pool
+        if (held != null) {
+            if (System.currentTimeMillis() - held.at < POOL_TTL_MS) return held
+            // Stale: answer from it now and read the device again behind it, so a letter typed is never the one that waits
+            // for every folder to be read.
+            if (!refreshing) {
+                refreshing = true
+                val app = context.applicationContext
+                refresher.launch { try { read(app) } finally { refreshing = false } }
+            }
+            return held
+        }
+        return read(context)
+    }
+
+    private suspend fun read(context: Context): Pool {
         val ids = HashSet<String>()
         val read = withContext(Dispatchers.IO) {
             val downloads = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
@@ -198,7 +217,7 @@ object OfflineSearch {
                 SearchFilter.ALL -> everything(all, tokens, context)
                 SearchFilter.SONGS, SearchFilter.LIBRARY -> songs(all, tokens).map { SearchResult.Track(it.song) }
                 SearchFilter.VIDEOS -> songs(all, tokens).filter { it.song.isVideo }.map { SearchResult.Track(it.song) }
-                SearchFilter.ALBUMS -> albums(all, tokens).map { SearchResult.Browse(it) }
+                SearchFilter.ALBUMS -> albumsFound(all, tokens).first.map { SearchResult.Browse(it) }
                 SearchFilter.ARTISTS -> artists(all, tokens).map { SearchResult.Browse(it) }
                 SearchFilter.PLAYLISTS -> playlists(tokens).map { SearchResult.Browse(it) }
             }
@@ -272,14 +291,46 @@ object OfflineSearch {
 
     private fun everything(all: List<Entry>, tokens: List<String>, context: Context): List<SearchResult> {
         val songs = songs(all, tokens)
-        return buildList {
-            songs.firstOrNull()?.let { add(SearchResult.TopTrack(it.song)) }
-            songs.drop(1).take(ALL_SONGS).forEach { add(SearchResult.Track(it.song)) }
-            artists(all, tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
-            albums(all, tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
-            playlists(tokens).take(ALL_BROWSE).forEach { add(SearchResult.Browse(it)) }
+        val phrase = tokens.joinToString(" ")
+        val artists = artists(all, tokens).take(ALL_BROWSE)
+        val (albumsFull, listsOnly) = albumsFound(all, tokens)
+        val albums = albumsFull.take(ALL_BROWSE)
+        val playlists = listsOnly.take(ALL_BROWSE)
+        // What is called what was typed is the top result, before any song: the artist "nsqk" for "nsqk", not one of his
+        // songs. Only with nothing of the kind is the best song the card on top.
+        val named = (artists + albums + playlists).firstOrNull { fold(it.title) == phrase }
+        if (named != null) {
+            return com.music.bitchord.data.search.SearchMix.interleave(
+                phrase,
+                pinned = listOf(SearchResult.Browse(named)),
+                groups = listOf(
+                    songs.take(ALL_SONGS).map { SearchResult.Track(it.song) },
+                    artists.filter { it !== named }.map { SearchResult.Browse(it) },
+                    albums.filter { it !== named }.map { SearchResult.Browse(it) },
+                    playlists.filter { it !== named }.map { SearchResult.Browse(it) },
+                ),
+            )
         }
+        val top = songs.firstOrNull()?.let { SearchResult.TopTrack(it.song) }
+        // One list by relevance, the kinds spread through it rather than a block of each (see [SearchMix]).
+        return com.music.bitchord.data.search.SearchMix.interleave(
+            phrase,
+            pinned = listOfNotNull(top),
+            groups = listOf(
+                songs.drop(1).take(ALL_SONGS).map { SearchResult.Track(it.song) },
+                artists.map { SearchResult.Browse(it) },
+                albums.map { SearchResult.Browse(it) },
+                playlists.map { SearchResult.Browse(it) },
+            ),
+        )
     }
+
+    /**
+     * What on the device answers [query], for mixing into an online search: a few songs and cards, by the same words as the
+     * offline search. Empty when nothing matches.
+     */
+    suspend fun forMixing(context: Context, query: String): List<SearchResult> =
+        search(context, query, SearchFilter.ALL).map { if (it is SearchResult.TopTrack) SearchResult.Track(it.song) else it }
 
     /** Songs whose title, artist or album holds every word, best match first. */
     private fun songs(all: List<Entry>, tokens: List<String>): List<Entry> =
@@ -304,6 +355,23 @@ object OfflineSearch {
             tokens.all { it in entry.artist } -> 4
             else -> 5
         }
+    }
+
+    /**
+     * The albums that answer, and the lists that do. An album held whole (saved to the library, or downloaded as a release)
+     * and the same album grouped from the songs of it that are on the phone are one result, the whole one: the grouping
+     * would list only the tracks that happen to be here beside it.
+     */
+    private fun albumsFound(all: List<Entry>, tokens: List<String>): Pair<List<BrowseItem>, List<BrowseItem>> {
+        val lists = playlists(tokens)
+        val whole = lists.filter { it.type == BrowseType.ALBUM }
+        val grouped = albums(all, tokens).filter { g ->
+            whole.none { w ->
+                fold(w.title) == fold(g.title) &&
+                    (w.subtitle.isBlank() || g.subtitle.isBlank() || fold(w.subtitle).let { ws -> fold(g.subtitle).let { gs -> ws in gs || gs in ws } })
+            }
+        }
+        return (whole + grouped) to lists.filter { it.type != BrowseType.ALBUM }
     }
 
     private fun albums(all: List<Entry>, tokens: List<String>): List<BrowseItem> =

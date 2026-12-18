@@ -377,6 +377,7 @@ fun SearchScreen(
                                 is SearchResult.TopTrack -> Unit
                                 is SearchResult.Track -> SongRow(
                                     song = row.song,
+                                    typeLabel = if (filter == SearchFilter.ALL) stringResource(Res.string.search_type_song) else null,
                                     onClick = {
                                         onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                     },
@@ -390,6 +391,7 @@ fun SearchScreen(
                                     item = row.item,
                                     onClick = { onBrowseClick(row.item) },
                                     onLongPress = onBrowseLongPress?.let { { it(row.item) } },
+                                    labelled = filter == SearchFilter.ALL,
                                 )
                             }
                             if (index < section.rows.lastIndex) {
@@ -418,14 +420,9 @@ private data class SearchSection(val title: String?, val rows: List<SearchResult
 
 /** The unfiltered page is useful only when its mixed result types are readable at a glance. */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
-    if (filter != SearchFilter.ALL) return listOf(SearchSection(null, rows))
-    return listOf(
-        SearchSection("Songs", rows.filterIsInstance<SearchResult.Track>()),
-        SearchSection("Artists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }),
-        SearchSection("Albums", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }),
-        SearchSection("Playlists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
-        SearchSection("More", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
-    ).filter { it.rows.isNotEmpty() }
+    // One list in the order it came in, by relevance, whatever the kinds: only a filter brings the kinds together. The
+    // promoted song is the card above the list, not a row of it.
+    return listOf(SearchSection(null, rows.filterNot { it is SearchResult.TopTrack && filter == SearchFilter.ALL }))
 }
 
 /**
@@ -550,7 +547,7 @@ private fun TopResultCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = song.artist,
+                    text = listOf(stringResource(Res.string.search_type_song), song.artist).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -718,6 +715,7 @@ private fun LazyListScope.searchTypeaheadDropdown(
         when (result) {
             is SearchResult.Track -> TypeaheadSongRow(
                 song = result.song,
+                typeLabel = stringResource(Res.string.search_type_song),
                 onClick = { onSongClick(result.song) },
                 onLongPress = onSongLongPress?.let { { it(result.song) } },
                 onSwipeToQueue = { onSongSwipe(result.song) },
@@ -727,9 +725,11 @@ private fun LazyListScope.searchTypeaheadDropdown(
             is SearchResult.Browse -> BrowseRow(
                 item = result.item,
                 onClick = { onBrowseClick(result.item) },
+                labelled = true,
             )
             is SearchResult.TopTrack -> TypeaheadSongRow(
                 song = result.song,
+                typeLabel = stringResource(Res.string.search_type_song),
                 onClick = { onSongClick(result.song) },
                 onLongPress = onSongLongPress?.let { { it(result.song) } },
                 onSwipeToQueue = { onSongSwipe(result.song) },
@@ -747,6 +747,7 @@ private fun LazyListScope.searchTypeaheadDropdown(
 @Composable
 private fun TypeaheadSongRow(
     song: Song,
+    typeLabel: String? = null,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     onSwipeToQueue: () -> Unit,
@@ -791,7 +792,7 @@ private fun TypeaheadSongRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = listOfNotNull(song.artist).joinToString(" · "),
+                    text = listOfNotNull(typeLabel, song.artist).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1015,7 +1016,7 @@ private fun RecentSearchEntityRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)? = null) {
+private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)? = null, labelled: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1053,7 +1054,21 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.subtitle.ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
+                text = if (labelled) {
+                    // What it is, then what YouTube says of it: its own "Album • nsqk • 2024" names the kind first, which the
+                    // label already did.
+                    val label = when (item.type) {
+                        BrowseType.ARTIST -> stringResource(Res.string.search_type_artist)
+                        BrowseType.ALBUM -> stringResource(Res.string.search_type_album)
+                        BrowseType.PLAYLIST -> stringResource(Res.string.search_type_playlist)
+                        else -> stringResource(Res.string.search_type_other)
+                    }
+                    val parts = item.subtitle.split('•', '·').map { it.trim() }.filter { it.isNotEmpty() }
+                    val rest = if (parts.firstOrNull()?.lowercase(Locale.ROOT) in KIND_WORDS) parts.drop(1) else parts
+                    (listOf(label) + rest).joinToString(" · ")
+                } else {
+                    item.subtitle.ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } }
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1062,6 +1077,12 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
         }
     }
 }
+
+/** The word YouTube puts first in a result's second line to say what it is, in the languages it answers in most. */
+private val KIND_WORDS = setOf(
+    "album", "single", "ep", "playlist", "artist", "profile", "song", "video",
+    "álbum", "sencillo", "lista", "artista", "perfil", "canción", "vídeo",
+)
 
 /** How far an addon row the quality setting won't play is dimmed; Material's disabled level. */
 private const val BLOCKED_ROW_ALPHA = 0.38f
