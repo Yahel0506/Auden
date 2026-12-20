@@ -319,6 +319,15 @@ fun List<Song>.sortedForLibrary(order: LocalMusicSort): List<Song> = when (order
         compareByDescending<Song> { it.localDateModifiedSeconds ?: Long.MIN_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
     )
+    // Oldest first: a song with no date goes last, as it does in the newest-first order.
+    LocalMusicSort.DATE_ADDED_OLDEST -> sortedWith(
+        compareBy<Song> { it.localDateAddedSeconds ?: Long.MAX_VALUE }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+    )
+    LocalMusicSort.DATE_MODIFIED_OLDEST -> sortedWith(
+        compareBy<Song> { it.localDateModifiedSeconds ?: Long.MAX_VALUE }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+    )
 }
 
 private fun List<Song>.sortedByTitle(): List<Song> =

@@ -629,6 +629,9 @@
     <string name="sort_title_descending">Alfabético (Z a A)</string>
     <string name="sort_date_added">Fecha de adición (más reciente primero)</string>
     <string name="sort_date_modified">Fecha de modificación (más reciente primero)</string>
+    <string name="sort_date_modified_oldest">Fecha de modificación (más antigua primero)</string>
+    <string name="sort_title_toggle">Título</string>
+    <string name="sort_date_modified_toggle">Fecha de modificación</string>
     <string name="use_all_audio_folders">Usar todas las carpetas de audio</string>
     <string name="use_all_audio_folders_subtitle">Quita el límite de carpeta y busca música en todo el dispositivo</string>
     <string name="album">álbum</string>

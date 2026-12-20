@@ -162,6 +162,8 @@ enum class LocalMusicSort {
     TITLE_DESC,
     DATE_ADDED,
     DATE_MODIFIED,
+    DATE_ADDED_OLDEST,
+    DATE_MODIFIED_OLDEST,
 }
 
 /**

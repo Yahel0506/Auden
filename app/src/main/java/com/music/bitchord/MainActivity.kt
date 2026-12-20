@@ -7697,6 +7697,8 @@ private fun BitChordApp(
                         detail?.browseId?.let { AppSettings.setDetailSongSort(it, option) }
                         songSortMenuOpen = false
                     },
+                    // A direction row sets its sort and leaves the menu up, so the arrow is seen to turn.
+                    onSetSort = { option -> detail?.browseId?.let { AppSettings.setDetailSongSort(it, option) } },
                     // Flipping the date direction deliberately leaves the menu up:
                     // closing it here would cut the arrow's rotation animation off
                     // before it played, and the open menu lets the direction flip
@@ -7728,7 +7730,6 @@ private fun BitChordApp(
                     onSort = { option ->
                         if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
                         else AppSettings.setLocalMusicSort(option)
-                        folderMenuOpen = false
                     },
                     onToggleViewType = {
                         val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
@@ -8305,55 +8306,87 @@ private fun FrostedSortMenu(
     selected: SongSort,
     offerTrackNumber: Boolean,
     onSelect: (SongSort) -> Unit,
+    onSetSort: (SongSort) -> Unit,
     onFlipDateDirection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
-        // Date added is one row: the arrow on it shows the direction the
-        // list runs — down for newest first (a descending date), up for
-        // oldest first — and tapping flips it, the rotation animating the
-        // flip. Newest first is where a fresh activation lands. It was the
-        // other way round, and three reports took the newest song sitting
-        // at the top under an up arrow for the sort not working.
-        val dateActive = selected == SongSort.DATE_ADDED_ASC ||
-            selected == SongSort.DATE_ADDED_DESC
-        val arrowRotation by animateFloatAsState(
-            targetValue = if (selected == SongSort.DATE_ADDED_DESC) 180f else 0f,
-            animationSpec = tween(durationMillis = 200),
-            label = "dateAddedArrow",
+        // Title and Date added each take one row with a direction arrow, always shown: bright on the order in
+        // use, faint on the others. Up is ascending (A to Z, oldest first) and down descending (Z to A, newest
+        // first); a row that is not in use starts newest first or A to Z, and tapping the one in use flips it,
+        // the arrow turning with the flip. A direction is only ever the one the arrow shows.
+        FrostedMenuRow(
+            label = SongSort.DEFAULT.localizedLabel(),
+            checked = selected == SongSort.DEFAULT,
+            onClick = { onSelect(SongSort.DEFAULT) },
         )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button) { onFlipDateDirection() }
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.sort_date_added_toggle),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
+        if (offerTrackNumber) {
+            FrostedMenuRow(
+                label = SongSort.TRACK_NUMBER.localizedLabel(),
+                checked = selected == SongSort.TRACK_NUMBER,
+                onClick = { onSelect(SongSort.TRACK_NUMBER) },
             )
-            if (dateActive) {
+        }
+        FrostedDirectionRow(
+            label = stringResource(R.string.sort_title_toggle),
+            active = selected == SongSort.TITLE_ASC || selected == SongSort.TITLE_DESC,
+            descending = selected == SongSort.TITLE_DESC,
+            onClick = {
+                onSetSort(if (selected == SongSort.TITLE_ASC) SongSort.TITLE_DESC else SongSort.TITLE_ASC)
+            },
+        )
+        FrostedDirectionRow(
+            label = stringResource(R.string.sort_date_added_toggle),
+            active = selected == SongSort.DATE_ADDED_ASC || selected == SongSort.DATE_ADDED_DESC,
+            descending = selected != SongSort.DATE_ADDED_ASC,
+            onClick = onFlipDateDirection,
+        )
+    }
+}
+
+/**
+ * One sort with a direction: the tick column, the label, and an arrow that always shows which way it runs (up
+ * ascending, down descending), lit while this sort is the one in use and faint while it is not.
+ */
+@Composable
+private fun FrostedDirectionRow(
+    label: String,
+    active: Boolean,
+    descending: Boolean,
+    onClick: () -> Unit,
+) {
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (descending) 180f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "sortDirectionArrow",
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (active) {
                 Icon(
-                    Icons.Rounded.ArrowUpward,
+                    Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.rotate(arrowRotation),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
-        SongSort.entries
-            .filter { it != SongSort.DATE_ADDED_ASC && it != SongSort.DATE_ADDED_DESC }
-            .filter { offerTrackNumber || it != SongSort.TRACK_NUMBER }
-            .forEach { option ->
-                FrostedMenuRow(
-                    label = option.localizedLabel(),
-                    checked = option == selected,
-                    onClick = { onSelect(option) },
-                )
-            }
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Rounded.ArrowUpward,
+            contentDescription = null,
+            tint = if (active) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+            modifier = Modifier.rotate(arrowRotation),
+        )
     }
 }
 
@@ -8396,13 +8429,32 @@ private fun FrostedFolderMenu(
         } else {
             FrostedMenuHeader(stringResource(R.string.sort_section))
         }
-        LocalMusicSort.entries.forEach { option ->
-            FrostedMenuRow(
-                label = option.localizedLabel(),
-                checked = option == sort,
-                onClick = { onSort(option) },
-            )
-        }
+        // Each kind of order is one row with its direction arrow: up ascending (A to Z, oldest first), down
+        // descending. A row not in use starts at A to Z or newest first; tapping the one in use flips it.
+        FrostedDirectionRow(
+            label = stringResource(R.string.sort_title_toggle),
+            active = sort == LocalMusicSort.TITLE_ASC || sort == LocalMusicSort.TITLE_DESC,
+            descending = sort == LocalMusicSort.TITLE_DESC,
+            onClick = {
+                onSort(if (sort == LocalMusicSort.TITLE_ASC) LocalMusicSort.TITLE_DESC else LocalMusicSort.TITLE_ASC)
+            },
+        )
+        FrostedDirectionRow(
+            label = stringResource(R.string.sort_date_added_toggle),
+            active = sort == LocalMusicSort.DATE_ADDED || sort == LocalMusicSort.DATE_ADDED_OLDEST,
+            descending = sort != LocalMusicSort.DATE_ADDED_OLDEST,
+            onClick = {
+                onSort(if (sort == LocalMusicSort.DATE_ADDED) LocalMusicSort.DATE_ADDED_OLDEST else LocalMusicSort.DATE_ADDED)
+            },
+        )
+        FrostedDirectionRow(
+            label = stringResource(R.string.sort_date_modified_toggle),
+            active = sort == LocalMusicSort.DATE_MODIFIED || sort == LocalMusicSort.DATE_MODIFIED_OLDEST,
+            descending = sort != LocalMusicSort.DATE_MODIFIED_OLDEST,
+            onClick = {
+                onSort(if (sort == LocalMusicSort.DATE_MODIFIED) LocalMusicSort.DATE_MODIFIED_OLDEST else LocalMusicSort.DATE_MODIFIED)
+            },
+        )
     }
 }
 

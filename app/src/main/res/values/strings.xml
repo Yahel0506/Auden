@@ -874,6 +874,9 @@
     <string name="sort_date_added_oldest">Date added (oldest first)</string>
     <string name="sort_date_added_toggle">Date added</string>
     <string name="sort_date_modified">Date modified (newest first)</string>
+    <string name="sort_date_modified_oldest">Date modified (oldest first)</string>
+    <string name="sort_title_toggle">Title</string>
+    <string name="sort_date_modified_toggle">Date modified</string>
     <string name="sort_default">Default order</string>
     <string name="sort_library">Sort</string>
     <string name="sort_songs">Sort songs</string>
