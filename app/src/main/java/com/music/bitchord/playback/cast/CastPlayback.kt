@@ -420,7 +420,15 @@ class CastPlayback(
             val mediaId = status.getQueueItemById(itemId)?.mediaId()
             val player = localPlayer()
             if (mediaId != null && player != null && player.currentMediaItem?.mediaId != mediaId) {
-                indexOfMediaId(player, mediaId)?.let { player.seekTo(it, 0L) }
+                val at = indexOfMediaId(player, mediaId)
+                if (at != null) {
+                    player.seekTo(at, 0L)
+                } else if (!loading && player.hasNextMediaItem()) {
+                    // The receiver went on by itself to a track the phone's queue no longer holds (it was
+                    // removed after the receiver had queued it). The phone owns the queue: it goes to the
+                    // track that really follows, and the receiver is sent there.
+                    player.seekToNextMediaItem()
+                }
             }
             scheduleReconcile()
         }
@@ -526,6 +534,7 @@ class CastPlayback(
             return
         }
         reconcileJob = scope.launch {
+            var passes = 0
             do {
                 reconcileAgain = false
                 // Let the receiver's own status catch up with whatever just
@@ -533,7 +542,9 @@ class CastPlayback(
                 delay(RECONCILE_DELAY_MS)
                 if (active && !loading) {
                     try {
-                        reconcileOnce()
+                        // A pass that changed the receiver's queue is read back once more, so an edit the
+                        // receiver refused or answered late is made again instead of being left stale.
+                        if (reconcileOnce() && ++passes < MAX_RECONCILE_PASSES) reconcileAgain = true
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (t: Throwable) {
@@ -550,17 +561,17 @@ class CastPlayback(
      * prefix is kept (it may already be buffering); the first track that
      * differs and everything after it is replaced.
      */
-    private suspend fun reconcileOnce() {
-        val remote = client ?: return
-        val player = localPlayer() ?: return
-        val status = remote.mediaStatus ?: return
+    private suspend fun reconcileOnce(): Boolean {
+        val remote = client ?: return false
+        val player = localPlayer() ?: return false
+        val status = remote.mediaStatus ?: return false
         val queue = status.queueItems
         val here = queue.indexOfFirst { it.itemId == status.currentItemId }
-        if (here < 0) return
+        if (here < 0) return false
         val remoteAhead = queue.drop(here + 1)
 
         val current = player.currentMediaItemIndex
-        if (current == C.INDEX_UNSET) return
+        if (current == C.INDEX_UNSET) return false
         val wanted = ((current + 1)..minOf(current + AHEAD, player.mediaItemCount - 1))
             .map { player.getMediaItemAt(it) }
 
@@ -568,16 +579,17 @@ class CastPlayback(
         while (kept < remoteAhead.size && kept < wanted.size && remoteAhead[kept].mediaId() == wanted[kept].mediaId) {
             kept++
         }
-        if (kept == remoteAhead.size && kept == wanted.size) return
+        if (kept == remoteAhead.size && kept == wanted.size) return false
 
         if (kept < remoteAhead.size) {
             remote.queueRemoveItems(remoteAhead.drop(kept).map { it.itemId }.toIntArray(), null).awaitResult()
         }
         for (next in wanted.drop(kept)) {
             val queueItem = buildQueueItem(next, autoplay = true) ?: break
-            if (!active) return
+            if (!active) return false
             remote.queueInsertItems(arrayOf(queueItem), MediaQueueItem.INVALID_ITEM_ID, null).awaitResult()
         }
+        return true
     }
 
     private suspend fun buildQueueItem(item: MediaItem, autoplay: Boolean): MediaQueueItem? {
@@ -654,6 +666,9 @@ class CastPlayback(
         /** Tracks kept queued on the receiver after the playing one. */
         private const val AHEAD = 3
         private const val RECONCILE_DELAY_MS = 300L
+
+        /** Passes that change the receiver's queue before it is taken as settled. */
+        private const val MAX_RECONCILE_PASSES = 3
         private const val SEEK_GRACE_MS = 1_500L
 
         /**
