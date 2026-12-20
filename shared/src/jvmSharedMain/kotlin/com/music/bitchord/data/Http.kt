@@ -13,6 +13,7 @@ import okio.buffer
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -111,6 +112,11 @@ object Http {
     private const val USAGE_LOGGING_ENABLED = false
     private const val USAGE_TAG = "BCDataUsage"
     private val usageTotals = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Closing an idle TLS socket can perform network I/O, so never do it on the caller's thread. */
+    private val connectionEvictor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "Auden-connection-evictor").apply { isDaemon = true }
+    }
 
     private class CountingSource(source: Source, private val onClose: (Long) -> Unit) :
         ForwardingSource(source) {
@@ -244,6 +250,6 @@ object Http {
 
     /** Drops pooled connections after a proxy route changes. */
     fun evictConnections() {
-        baseClient.connectionPool.evictAll()
+        connectionEvictor.execute { baseClient.connectionPool.evictAll() }
     }
 }
