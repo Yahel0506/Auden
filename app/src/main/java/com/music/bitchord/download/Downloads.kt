@@ -1087,6 +1087,9 @@ object Downloads {
         result
     }
 
+    /** When [song] was downloaded, in seconds; null when it is not a download (or its record has no date yet). */
+    fun dateAddedSeconds(song: Song): Long? = _savedMetadata.value[song.videoId]?.dateAddedSeconds
+
     fun savedLyricsUri(videoId: String): String? = _savedMetadata.value[videoId]?.lyricsUri
 
     fun savedLyricsSource(videoId: String): String? = _savedMetadata.value[videoId]?.lyricsSource

@@ -31,6 +31,8 @@ data class OfflinePlaylist(
     val title: String,
     /** In the order they were added; the newest like first for [LIKED_ID]. */
     val songs: List<Song>,
+    /** When each song went in, in ms, by its uri; missing when unknown (added before this was kept). Not for [LIKED_ID]. */
+    val songsAddedAt: Map<String, Long> = emptyMap(),
 ) {
     val browseId: String get() = OfflinePlaylists.PREFIX + id
     val isLiked: Boolean get() = id == OfflinePlaylists.LIKED_ID
@@ -208,10 +210,13 @@ object OfflinePlaylists {
 
     /** A new, empty playlist — or one holding [songs], when it was made to take them. */
     fun create(title: String, songs: List<Song> = emptyList()): OfflinePlaylist {
+        val now = System.currentTimeMillis()
+        val kept = songs.filter { it.localUri != null }.distinctBy { it.localUri }.map { it.stored() }
         val playlist = OfflinePlaylist(
-            id = "p" + System.currentTimeMillis().toString(36),
+            id = "p" + now.toString(36),
             title = title.trim(),
-            songs = songs.filter { it.localUri != null }.distinctBy { it.localUri }.map { it.stored() },
+            songs = kept,
+            songsAddedAt = kept.associate { it.localUri!! to now },
         )
         mutate { it + playlist }
         return playlist
@@ -227,6 +232,7 @@ object OfflinePlaylists {
         val incoming = songs.filter { it.localUri != null }.distinctBy { it.localUri }
         var added = 0
         var alreadyThere = 0
+        val now = System.currentTimeMillis()
         mutate { list ->
             list.map { playlist ->
                 if (playlist.id !in ids) return@map playlist
@@ -238,7 +244,11 @@ object OfflinePlaylists {
                 }
                 added++
                 // Liked keeps its newest first, as a like from the menu does.
-                playlist.copy(songs = if (playlist.isLiked) fresh + playlist.songs else playlist.songs + fresh)
+                if (playlist.isLiked) playlist.copy(songs = fresh + playlist.songs)
+                else playlist.copy(
+                    songs = playlist.songs + fresh,
+                    songsAddedAt = playlist.songsAddedAt + fresh.associate { it.localUri!! to now },
+                )
             }
         }
         return AddResult(added, alreadyThere)
@@ -248,7 +258,10 @@ object OfflinePlaylists {
         val id = browseId.removePrefix(PREFIX)
         val key = song.localUri ?: return
         mutate { list ->
-            list.map { if (it.id == id) it.copy(songs = it.songs.filterNot { s -> s.localUri == key }) else it }
+            list.map {
+                if (it.id == id) it.copy(songs = it.songs.filterNot { s -> s.localUri == key }, songsAddedAt = it.songsAddedAt - key)
+                else it
+            }
         }
     }
 
@@ -342,10 +355,12 @@ object OfflinePlaylists {
             (0 until array.length()).map { i ->
                 val obj = array.getJSONObject(i)
                 val songs = obj.getJSONArray("songs")
+                val dates = obj.optJSONObject("addedAt")
                 OfflinePlaylist(
                     id = obj.getString("id"),
                     title = obj.optString("title"),
                     songs = (0 until songs.length()).mapNotNull { songFrom(songs.getJSONObject(it)) },
+                    songsAddedAt = dates?.keys()?.asSequence()?.associateWith { dates.getLong(it) }.orEmpty(),
                 )
             }
         }.getOrElse {
@@ -376,7 +391,8 @@ object OfflinePlaylists {
                 JSONObject()
                     .put("id", playlist.id)
                     .put("title", playlist.title)
-                    .put("songs", songs),
+                    .put("songs", songs)
+                    .put("addedAt", JSONObject(playlist.songsAddedAt)),
             )
         }
         return array.toString()

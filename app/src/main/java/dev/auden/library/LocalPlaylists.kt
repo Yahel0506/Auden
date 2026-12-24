@@ -348,4 +348,5 @@ internal fun TrackEntity.toSong() = Song(
     localGenre = genre,
     trackNumber = trackNumber,
     spotifyId = spotifyId,
+    localDateModifiedSeconds = modifiedAt,
 )

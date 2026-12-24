@@ -1558,17 +1558,19 @@ private fun DetailSearchField(
  * A playlist's "Date added" is when a song was added *to it*, not when its file was: a song downloaded months
  * ago and added today belongs on top. Sorting by the file's date put it among the oldest (issues #30-#32).
  *
- *  - A device playlist ([OfflinePlaylists]) cannot be reordered, so its order is the order songs went in:
- *    appended, except Liked, which keeps its newest first.
- *  - A library playlist ([dev.auden.library.LocalPlaylists]) can, so it records when each song went in; a song
- *    added before that was kept reads 0 and falls back to its place, ahead of every dated one.
+ *  - Liked keeps its newest first, so its order is the date.
+ *  - Any other device playlist ([OfflinePlaylists]) and a library playlist ([dev.auden.library.LocalPlaylists])
+ *    record when each song went in; a song added before that was kept reads 0, ahead of every dated one.
+ *
+ * Songs with the same key are told apart by [dev.auden.library.PlaylistAddedOrder].
  */
 internal fun playlistAddedKey(browseId: String?): ((position: Int, song: Song) -> Long)? {
     if (com.music.bitchord.data.OfflinePlaylists.isOfflinePlaylist(browseId)) {
         return if (com.music.bitchord.data.OfflinePlaylists.isLikedPage(browseId)) {
             { position, _ -> -position.toLong() }
         } else {
-            { position, _ -> position.toLong() }
+            val dates = com.music.bitchord.data.OfflinePlaylists.get(browseId)?.songsAddedAt.orEmpty();
+            { _, song -> song.localUri?.let(dates::get) ?: 0L }
         }
     }
     if (browseId?.startsWith("local:playlist:") != true) return null
@@ -1577,20 +1579,24 @@ internal fun playlistAddedKey(browseId: String?): ((position: Int, song: Song) -
 }
 
 internal fun List<Song>.sortedForDetail(sort: SongSort, browseId: String? = null): List<Song> =
-    sortedForDetail(sort, playlistAddedKey(browseId))
+    sortedForDetail(sort, playlistAddedKey(browseId)) { song ->
+        com.music.bitchord.download.Downloads.dateAddedSeconds(song)
+            ?: song.localDateAddedSeconds ?: song.localDateModifiedSeconds
+    }
 
-/** [addedKey]: see [playlistAddedKey]; when given, "Date added" reads it rather than the rows' file dates. */
+/**
+ * [addedKey]: see [playlistAddedKey]; when given, "Date added" reads it rather than the rows' file dates.
+ * [ownDate]: the song's file date, which only orders songs that key leaves tied.
+ */
 internal fun List<Song>.sortedForDetail(
     sort: SongSort,
     addedKey: ((position: Int, song: Song) -> Long)?,
+    ownDate: (Song) -> Long? = { it.localDateAddedSeconds ?: it.localDateModifiedSeconds },
 ): List<Song> {
     val byDate = sort == SongSort.DATE_ADDED_ASC || sort == SongSort.DATE_ADDED_DESC
     if (!byDate || addedKey == null) return sortedByRows(sort)
-    val oldestFirst = compareBy<IndexedValue<Song>> { (position, song) -> addedKey(position, song) }
-        .thenBy { (position, _) -> position }
-    return withIndex()
-        .sortedWith(if (sort == SongSort.DATE_ADDED_DESC) oldestFirst.reversed() else oldestFirst)
-        .map { it.value }
+    val oldestFirst = dev.auden.library.PlaylistAddedOrder.oldestFirst(this, addedKey, ownDate)
+    return if (sort == SongSort.DATE_ADDED_DESC) oldestFirst.reversed() else oldestFirst
 }
 
 /** Any page's sort, a playlist's "Date added" aside — see [playlistAddedKey]. */
