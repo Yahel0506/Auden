@@ -80,6 +80,7 @@ import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.guava.await
 import com.music.bitchord.playback.audio.DspChain
 import com.music.bitchord.playback.cast.CastController
+import com.music.bitchord.playback.cast.CastLocalFiles
 import com.music.bitchord.playback.cast.CastPlayback
 import com.music.bitchord.playback.cast.CastQueueSync
 import com.music.bitchord.playback.cast.CastSink
@@ -977,10 +978,14 @@ class PlaybackService : MediaLibraryService() {
      * player keeps the queue and is held paused; this is what the session
      * player answers with in the meantime. See [CastPlayback].
      */
+    private val castFiles by lazy { CastLocalFiles(applicationContext) }
+
     private val castPlayback = CastPlayback(
         scope = scope,
         localPlayer = { player },
         resolve = ::resolveForCast,
+        onReleased = { castFiles.stop() },
+        serveImage = { uri -> withContext(Dispatchers.IO) { castFiles.publishImage(uri) } },
         say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
     )
 
@@ -2352,8 +2357,12 @@ class PlaybackService : MediaLibraryService() {
         if (resolved.scheme == "http" || resolved.scheme == "https") {
             CastStream(resolved.toString(), CastPlayback.mimeTypeOf(resolved))
         } else {
-            // The item plays from a file here: a download (#1085), or a file of the library that was matched to
-            // a song. The receiver gets the online copy, over the path every other track takes.
+            // The item plays from a file here, which the receiver is handed over the local network.
+            if (resolved.scheme == "content" || resolved.scheme == "file") {
+                castFiles.publish(resolved)?.let { return@withContext it }
+            }
+            // A file that cannot be served (no Wi-Fi address, a format the receiver does not play) may still be a
+            // download (#1085) or a library file matched to a song: the receiver then gets the online copy.
             val fallback = CastQueueSync.onlineCopyOf(item.mediaId) ?: return@withContext null
             runCatching {
                 DirectSourceGate.ungated { resolver.resolveDataSpec(DataSpec(fallback.toUri())) }.uri

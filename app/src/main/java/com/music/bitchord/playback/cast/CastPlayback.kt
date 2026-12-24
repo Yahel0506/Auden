@@ -80,6 +80,10 @@ class CastPlayback(
     private val localPlayer: () -> ExoPlayer?,
     private val resolve: suspend (MediaItem) -> CastStream?,
     private val say: (Int) -> Unit,
+    /** The address the receiver can fetch a cover kept on the phone at, or null. */
+    private val serveImage: suspend (Uri) -> Uri? = { null },
+    /** The receiver is let go of: whatever was held for it can be too. */
+    private val onReleased: () -> Unit = {},
 ) : RemoteSpeaker {
     override var sink: CastSink? = null
 
@@ -338,6 +342,7 @@ class CastPlayback(
         queuedMediaIds.clear()
         queueStale = false
         uncastable = 0
+        onReleased()
     }
 
     // ---- the phone's player moved -------------------------------------------
@@ -520,11 +525,15 @@ class CastPlayback(
             val queueItem = item?.let { buildQueueItem(it, play) }
             if (generation != loadGeneration || !active) return@run
             if (queueItem == null) {
-                // Nothing to play, so nothing to wait for. The receiver is left
-                // as it was; only the phone's idea of it is corrected.
+                // Nothing to play, so nothing to wait for. What the receiver was
+                // playing is stopped: the phone has moved on from it, and would
+                // otherwise show one song while another was heard.
                 loading = false
                 wantsPlay = false
-                if (item != null) say(R.string.cast_track_unsupported)
+                if (item != null) {
+                    remote.stop()
+                    say(R.string.cast_track_unsupported)
+                }
                 sink?.onRemotePlaybackChanged()
                 // Playback goes on with what follows, a few tracks at most so that a queue none of which can be
                 // sent is not run through to its end.
@@ -553,6 +562,8 @@ class CastPlayback(
                 Log.w(TAG, "load failed: ${result.status.statusCode}")
                 loading = false
                 wantsPlay = false
+                // As above: the song the phone left must not be heard under the new one's name.
+                remote.stop()
                 say(R.string.cast_track_unsupported)
                 sink?.onRemotePlaybackChanged()
                 return@run
@@ -699,8 +710,9 @@ class CastPlayback(
             metadata.title?.let { putString(MediaMetadata.KEY_TITLE, it.toString()) }
             metadata.artist?.let { putString(MediaMetadata.KEY_ARTIST, it.toString()) }
             metadata.albumTitle?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it.toString()) }
-            metadata.artworkUri?.takeIf { it.scheme == "http" || it.scheme == "https" }
-                ?.let { addImage(WebImage(it)) }
+            metadata.artworkUri?.let { art ->
+                if (art.scheme == "http" || art.scheme == "https") art else serveImage(art)
+            }?.let { addImage(WebImage(it)) }
         }
         val info = MediaInfo.Builder(stream.url)
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
