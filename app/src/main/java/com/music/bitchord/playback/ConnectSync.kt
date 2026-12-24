@@ -103,6 +103,7 @@ class ConnectSync(
                 reconcile()
             }
         }
+        if (phone) jobs += scope.launch { AppSettings.connectPlayback.collect { reconcile() } }
         jobs += if (phone) {
             // Linking and unlinking move the room, and say so.
             scope.launch { LinkManager.playbackRoom.collect { reconcile() } }
@@ -163,13 +164,13 @@ class ConnectSync(
     }
 
     /**
-     * Joins, leaves or moves between rooms to match the setting and, on a phone, its links; on a TV, the signed-in
-     * account.
+     * Joins, leaves or moves between rooms to match the settings and, on a phone, its links; on a TV, the signed-in
+     * account. A phone with [AppSettings.connectPlayback] off is in no room, though its links still sync.
      */
     private fun reconcile() {
         val room = when {
             !AppSettings.connectEnabled.value -> null
-            phone -> LinkManager.playbackRoom.value
+            phone -> LinkManager.playbackRoom.value.takeIf { AppSettings.connectPlayback.value }
             else -> currentRoom()
         }
         if (room == joinedRoom) return

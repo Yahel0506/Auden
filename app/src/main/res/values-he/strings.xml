@@ -1621,7 +1621,6 @@
     <string name="new_playlist_on_device">במכשיר הזה</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">השמעה במכשירים האחרים שלי</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">סקירת AutoMix</string>
     <string name="player_theme_default">המשך</string>
     <string name="player_theme_legacy">צבעים</string>
@@ -1979,18 +1978,6 @@
     <string name="settings_general">כללי</string>
     <string name="storage_overall">סך הכול</string>
     <string name="voice_search">חיפוש קולי</string>
-    <string name="settings_recommended">מומלץ</string>
-    <string name="settings_crumb">הגדרות › %1$s</string>
-    <string name="rec_data">הפחתת האיכות בשימוש בנתונים סלולריים</string>
-    <string name="rec_wifi_downloads">הורדה דרך Wi-Fi בלבד</string>
-    <string name="rec_automix">מעברים חלקים בין שירים</string>
-    <string name="rec_loudness">איזון עוצמת הקול של כל השירים</string>
-    <string name="rec_spatial">שמע מרחבי לאוזניות</string>
-    <string name="rec_canvas">עטיפות מונפשות</string>
-    <string name="rec_lyrics">מילים מסונכרנות</string>
-    <string name="rec_dj">התקליטן של Auden בסרגל הניווט</string>
-    <string name="rec_performance">הנפשות חלקות יותר</string>
-    <string name="rec_backup">גיבוי הנתונים שלכם</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">כל השאר</string>
     <string name="storage_free">%1$s פנויים</string>
@@ -2021,7 +2008,6 @@
     <string name="settings_block_transitions">מעברים</string>
     <string name="settings_block_queue">תור והפעלה אוטומטית</string>
     <string name="settings_block_versions">גרסאות שירים</string>
-    <string name="settings_block_devices">מכשירים</string>
     <string name="settings_block_dj_app">באפליקציה</string>
     <string name="settings_block_dj_voice">קול ותגובות</string>
     <string name="settings_block_dj_sets">סטים</string>

@@ -1633,7 +1633,6 @@
     <string name="import_playlist_file">匯入檔案</string>
 
     <string name="connect_enabled">在我的其他裝置上播放</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="account_channel_listen_as">以該身份收聽</string>
     <string name="source_quality_lossless">無損</string>
     <string name="metadata_repair_gap_artist">藝人</string>
@@ -1649,8 +1648,6 @@
     <string name="cover_font">字型</string>
     <string name="cover_font_mono">單聲道</string>
     <string name="cover_custom">自訂</string>
-    <string name="rec_canvas">動態封面</string>
-    <string name="rec_lyrics">同步歌詞</string>
     <string name="storage_measuring">正在測量…</string>
     <string name="manage_downloads_done">完成</string>
     <string name="manage_downloads_confirm_action">移除</string>
@@ -1909,11 +1906,6 @@
     <string name="settings_general">常規</string>
     <string name="storage_overall">總計</string>
     <string name="voice_search">語音搜尋</string>
-    <string name="settings_recommended">推薦</string>
-    <string name="settings_crumb">設定 › %1$s</string>
-    <string name="rec_data">使用移動資料時降低音質</string>
-    <string name="rec_wifi_downloads">僅透過 Wi-Fi 下載</string>
-    <string name="rec_automix">在歌曲之間平滑過渡</string>
     <string name="manage_downloads_search">搜尋下載內容</string>
     <string name="manage_downloads_summary">%1$d 首歌曲 · %2$s</string>
     <string name="manage_downloads_largest">最大</string>
@@ -1926,7 +1918,6 @@
     <string name="settings_block_transitions">轉場</string>
     <string name="settings_block_queue">佇列與自動播放</string>
     <string name="settings_block_versions">歌曲版本</string>
-    <string name="settings_block_devices">裝置</string>
     <string name="settings_block_dj_app">應用內</string>
     <string name="settings_block_dj_voice">語音與評論</string>
     <string name="settings_block_dj_sets">歌單</string>
@@ -2143,11 +2134,6 @@
     <string name="cover_add_text">新增文字</string>
     <string name="cover_add_text_hint">新增文字，並使用顏色、樣式和效果進行自定義。</string>
     <string name="cover_type_here">在此輸入…</string>
-    <string name="rec_loudness">均衡每首歌曲的音量</string>
-    <string name="rec_spatial">為耳機啟用空間音訊</string>
-    <string name="rec_dj">在導航欄中顯示 Auden DJ</string>
-    <string name="rec_performance">更流暢的動畫</string>
-    <string name="rec_backup">備份你的資料</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">其他所有內容</string>
     <string name="storage_free">剩餘 %1$s</string>

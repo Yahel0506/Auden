@@ -1617,7 +1617,6 @@
     <string name="new_playlist_on_device">このデバイス</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">他のデバイスで再生</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">オートミックスの概要</string>
     <string name="player_theme_default">続き</string>
     <string name="player_theme_legacy">色</string>
@@ -2328,18 +2327,6 @@
     <string name="settings_block_sound">サウンド</string>
     <string name="settings_block_sound_effects">イコライザーとエフェクト</string>
     <string name="storage_overall">全般</string>
-    <string name="settings_recommended">おすすめ</string>
-    <string name="settings_crumb">設定 › %1$s</string>
-    <string name="rec_data">モバイルデータ通信時は音質を下げる</string>
-    <string name="rec_wifi_downloads">Wi-Fi接続時のみダウンロード</string>
-    <string name="rec_automix">曲間を滑らかにつなぐ</string>
-    <string name="rec_loudness">曲ごとの音量を均一にする</string>
-    <string name="rec_spatial">ヘッドフォン用空間オーディオ</string>
-    <string name="rec_canvas">動くカバー画像</string>
-    <string name="rec_lyrics">同期歌詞</string>
-    <string name="rec_dj">ナビゲーションバーにAuden DJを表示</string>
-    <string name="rec_performance">アニメーションを滑らかにする</string>
-    <string name="rec_backup">データをバックアップ</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">その他すべて</string>
     <string name="storage_free">空き容量%1$s</string>
@@ -2368,7 +2355,6 @@
     <string name="settings_block_transitions">トランジション</string>
     <string name="settings_block_queue">再生キューと自動再生</string>
     <string name="settings_block_versions">曲のバージョン</string>
-    <string name="settings_block_devices">デバイス</string>
     <string name="settings_block_dl_quality">音質とネットワーク</string>
     <string name="settings_block_dl_files">保存場所と保存方法</string>
     <string name="settings_block_dl_lyrics">曲と一緒に保存</string>

@@ -1657,7 +1657,6 @@
     <string name="dj_now_playing_short">الان: %1$s</string>
     <string name="dj_speech_error">DJ نتوانست صحبت کند: %1$s</string>
     <string name="connect_enabled">پخش روی دستگاه‌های دیگرم</string>
-    <string name="connect_enabled_subtitle">دستگاه‌های دیگر Auden این حساب را در منوی خروجی صدا فهرست می‌کند تا پخش بین آن‌ها جابه‌جا شود و از هرکدام کنترل شود. با حساب Spotify از طریق آن پیدا می‌شوند؛ بدون حساب، با همان نام مهمانی در همان شبکه.</string>
     <string name="diwali_title">BitChord جشن دیوالی را به شما تبریک می‌گوید</string>
     <string name="diwali_subtitle">امیدواریم این جشن چراغ‌ها خانه‌تان را پر از شادی و روزهایتان را پر از موسیقی کند.</string>
     <string name="diwali_cta">جشن بگیرید</string>
@@ -1923,18 +1922,6 @@
     <string name="settings_general">عمومی</string>
     <string name="storage_overall">کل</string>
     <string name="voice_search">جستجوی صوتی</string>
-    <string name="settings_recommended">پیشنهادی</string>
-    <string name="settings_crumb">تنظیمات › %1$s</string>
-    <string name="rec_data">کاهش کیفیت در داده‌های موبایل</string>
-    <string name="rec_wifi_downloads">دانلود فقط از طریق Wi-Fi</string>
-    <string name="rec_automix">انتقال‌های نرم بین آهنگ‌ها</string>
-    <string name="rec_loudness">یکنواخت کردن بلندی صدای هر آهنگ</string>
-    <string name="rec_spatial">صدای فضایی برای هدفون</string>
-    <string name="rec_canvas">کاور متحرک</string>
-    <string name="rec_lyrics">متن ترانه همگام</string>
-    <string name="rec_dj">DJ در نوار ناوبری</string>
-    <string name="rec_performance">انیمیشن‌های روان‌تر</string>
-    <string name="rec_backup">پشتیبان‌گیری از داده‌ها</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">بقیه</string>
     <string name="storage_free">%1$s آزاد</string>
@@ -1965,7 +1952,6 @@
     <string name="settings_block_transitions">انتقال‌ها</string>
     <string name="settings_block_queue">صف و پخش خودکار</string>
     <string name="settings_block_versions">نسخه‌های آهنگ</string>
-    <string name="settings_block_devices">دستگاه‌ها</string>
     <string name="settings_block_dj_app">در برنامه</string>
     <string name="settings_block_dj_voice">صدا و نظرات</string>
     <string name="settings_block_dj_sets">مجموعه‌ها</string>

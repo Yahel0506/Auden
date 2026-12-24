@@ -1616,7 +1616,6 @@
     <string name="new_playlist_on_device">Di perangkat ini</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Putar di perangkat saya yang lain</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Ringkasan Automix</string>
     <string name="player_theme_default">Lanjutan</string>
     <string name="player_theme_legacy">Warna</string>
@@ -1974,18 +1973,6 @@
     <string name="settings_general">Umum</string>
     <string name="storage_overall">Keseluruhan</string>
     <string name="voice_search">Penelusuran suara</string>
-    <string name="settings_recommended">Disarankan</string>
-    <string name="settings_crumb">Setelan › %1$s</string>
-    <string name="rec_data">Turunkan kualitas saat memakai data seluler</string>
-    <string name="rec_wifi_downloads">Unduh hanya melalui Wi-Fi</string>
-    <string name="rec_automix">Transisi mulus antar lagu</string>
-    <string name="rec_loudness">Samakan volume setiap lagu</string>
-    <string name="rec_spatial">Audio spasial untuk headphone</string>
-    <string name="rec_canvas">Sampul album animasi</string>
-    <string name="rec_lyrics">Lirik tersinkron</string>
-    <string name="rec_dj">Auden DJ di bilah navigasi</string>
-    <string name="rec_performance">Animasi lebih mulus</string>
-    <string name="rec_backup">Cadangkan data Anda</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Lainnya</string>
     <string name="storage_free">%1$s tersedia</string>
@@ -2016,7 +2003,6 @@
     <string name="settings_block_transitions">Transisi</string>
     <string name="settings_block_queue">Antrean dan putar otomatis</string>
     <string name="settings_block_versions">Versi lagu</string>
-    <string name="settings_block_devices">Perangkat</string>
     <string name="settings_block_dj_app">Di aplikasi</string>
     <string name="settings_block_dj_voice">Suara dan komentar</string>
     <string name="settings_block_dj_sets">Set</string>

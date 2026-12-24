@@ -106,6 +106,7 @@ import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
@@ -331,6 +332,7 @@ fun SettingsScreen(
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val connectEnabled by AppSettings.connectEnabled.collectAsStateWithLifecycle()
+    val connectPlayback by AppSettings.connectPlayback.collectAsStateWithLifecycle()
     // Linking is the phone's; a TV still finds its devices by account.
     val linksComputers = BuildConfig.CONNECT_PLATFORM == "android"
     remember { linksComputers.also { if (it) LinkManager.init(context.applicationContext) } }
@@ -598,7 +600,13 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
-            if (!searching) RecommendedSettings(onOpen = onOpenSection)
+            if (!searching && linksComputers) {
+                ConnectSettingsCard(
+                    linkedComputers,
+                    onOpenOptions = { onOpenSection(SettingsCategory.CONNECT) },
+                    onOpenDevices = { onOpenSection(SettingsCategory.CONNECT_DEVICES) },
+                )
+            }
 
             SearchableSettingsGroup(search) {
             }
@@ -1148,60 +1156,94 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_block_devices),
-            dividerStart = ROW_INSET,
-        ) {
-            val connectTitle = stringResource(R.string.connect_enabled)
-            row(connectTitle, "connect", "devices", "other devices", "transfer", "handoff", "remote", "player") {
-                SettingsRow(
-                    title = connectTitle,
-                    subtitle = stringResource(
-                        if (linksComputers) R.string.connect_enabled_links_subtitle else R.string.connect_enabled_subtitle,
-                    ),
-                    trailing = {
-                        IosSwitch(
-                            checked = connectEnabled,
-                            onCheckedChange = AppSettings::setConnectEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setConnectEnabled(!connectEnabled) },
-                )
-            }
-            if (linksComputers) {
-                linkedComputers.forEach { computer ->
-                    row(computer.name, "computer", "desktop", "pc", "link", "unlink", "vincular", "desvincular", "equipo") {
-                        SettingsRow(
-                            title = computer.name,
-                            subtitle = stringResource(if (computer.online) R.string.connected else R.string.link_not_connected),
-                            onClick = { LinkFlow.askUnlink(computer) },
-                        )
-                    }
-                }
-                if (linkedComputers.isNotEmpty()) {
-                    val syncTitle = stringResource(R.string.link_sync_library)
-                    row(syncTitle, "sync", "library", "playlists", "computer", "desktop", "pc", "sincronizar", "biblioteca") {
-                        SettingsRow(
-                            title = syncTitle,
-                            subtitle = stringResource(R.string.link_sync_library_subtitle),
-                            trailing = {
-                                IosSwitch(checked = librarySync, onCheckedChange = LinkManager::setSyncEnabled)
-                            },
-                            onClick = { LinkManager.setSyncEnabled(!librarySync) },
-                        )
-                    }
-                }
-                val linkTitle = stringResource(R.string.link_computer)
-                row(linkTitle, "link", "computer", "desktop", "pc", "qr", "code", "scan", "vincular", "equipo", "computadora") {
-                    val full = linkedComputers.size >= LinkManager.MAX_COMPUTERS
+        if (shows(SettingsCategory.CONNECT) && linksComputers) {
+            SearchableSettingsGroup(search, dividerStart = ROW_INSET) {
+                val masterTitle = stringResource(R.string.auden_connect)
+                row(masterTitle, "auden connect", "connect", "devices", "computer", "desktop", "pc", "equipo") {
                     SettingsRow(
-                        title = linkTitle,
-                        subtitle = if (full) stringResource(R.string.link_limit, LinkManager.MAX_COMPUTERS) else null,
-                        enabled = !full,
-                        onClick = { LinkFlow.open(context) },
+                        title = masterTitle,
+                        subtitle = stringResource(R.string.connect_master_subtitle),
+                        trailing = {
+                            IosSwitch(checked = connectEnabled, onCheckedChange = AppSettings::setConnectEnabled)
+                        },
+                        onClick = { AppSettings.setConnectEnabled(!connectEnabled) },
                     )
                 }
+            }
+            // Locked with the switch above off, each still showing its own value.
+            SearchableSettingsGroup(search, dividerStart = ROW_INSET) {
+                val connectTitle = stringResource(R.string.connect_enabled)
+                row(connectTitle, "auden connect", "connect", "devices", "other devices", "transfer", "handoff", "remote", "player") {
+                    SettingsRow(
+                        title = connectTitle,
+                        subtitle = stringResource(R.string.connect_enabled_links_subtitle),
+                        enabled = connectEnabled,
+                        trailing = {
+                            IosSwitch(
+                                checked = connectPlayback,
+                                onCheckedChange = AppSettings::setConnectPlayback,
+                                enabled = connectEnabled,
+                                dimWhenDisabled = false,
+                            )
+                        },
+                        onClick = { AppSettings.setConnectPlayback(!connectPlayback) },
+                    )
+                }
+                val syncTitle = stringResource(R.string.link_sync_library)
+                row(syncTitle, "auden connect", "sync", "library", "playlists", "computer", "desktop", "pc", "sincronizar", "biblioteca") {
+                    SettingsRow(
+                        title = syncTitle,
+                        subtitle = stringResource(R.string.link_sync_library_subtitle),
+                        enabled = connectEnabled,
+                        trailing = {
+                            IosSwitch(
+                                checked = librarySync,
+                                onCheckedChange = LinkManager::setSyncEnabled,
+                                enabled = connectEnabled,
+                                dimWhenDisabled = false,
+                            )
+                        },
+                        onClick = { LinkManager.setSyncEnabled(!librarySync) },
+                    )
+                }
+            }
+        }
+
+        if (shows(SettingsCategory.CONNECT_DEVICES) && linksComputers) SearchableSettingsGroup(
+            search,
+            // Its own page is already titled so.
+            header = stringResource(R.string.link_devices_header).takeIf { searching },
+            dividerStart = ROW_INSET,
+        ) {
+            linkedComputers.forEach { computer ->
+                row(computer.name, "auden connect", "computer", "desktop", "pc", "link", "unlink", "vincular", "desvincular", "equipo") {
+                    SettingsRow(
+                        title = computer.name,
+                        subtitle = stringResource(if (computer.online) R.string.connected else R.string.link_not_connected),
+                        onClick = { LinkFlow.askUnlink(computer) },
+                    )
+                }
+            }
+            val linkTitle = stringResource(R.string.link_computer)
+            if (linkedComputers.isEmpty()) {
+                val none = stringResource(R.string.link_none)
+                row(none, linkTitle, "auden connect", "computer", "desktop", "pc", "vincular", "equipo") {
+                    Text(
+                        text = none,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp),
+                    )
+                }
+            }
+            row(linkTitle, "auden connect", "link", "computer", "desktop", "pc", "qr", "code", "scan", "vincular", "equipo", "computadora") {
+                val full = linkedComputers.size >= LinkManager.MAX_COMPUTERS
+                SettingsRow(
+                    title = linkTitle,
+                    subtitle = if (full) stringResource(R.string.link_limit, LinkManager.MAX_COMPUTERS) else null,
+                    enabled = !full,
+                    onClick = { LinkFlow.open(context) },
+                )
             }
         }
 
@@ -3477,6 +3519,12 @@ internal fun SegmentedControl(
 enum class SettingsCategory(@param:StringRes val title: Int) {
     /** The notes of the version running now. Opened from a row of its own at the top of the main page, not from the list. */
     WHATS_NEW(R.string.whats_new_update),
+
+    /** Auden Connect's switches. Opened from its own card at the top of the main page, not from the list. */
+    CONNECT(R.string.auden_connect),
+
+    /** Linked computers, from the same card. */
+    CONNECT_DEVICES(R.string.link_devices_header),
     PLAYBACK(R.string.playback),
     AUDIO_QUALITY(R.string.audio_quality),
     DJ(R.string.dj_title),
@@ -3495,6 +3543,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     val icon: ImageVector
         get() = when (this) {
             WHATS_NEW -> Icons.Rounded.AutoAwesome
+            CONNECT, CONNECT_DEVICES -> Icons.Rounded.Devices
             PLAYBACK -> Icons.Rounded.PlayArrow
             AUDIO_QUALITY -> Icons.Rounded.GraphicEq
             DJ -> BitChordIcons.DjRing

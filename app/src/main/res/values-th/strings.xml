@@ -1622,7 +1622,6 @@
     <string name="new_playlist_on_device">ในอุปกรณ์นี้</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">เล่นบนอุปกรณ์อื่นของฉัน</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">ภาพรวมการมิกซ์อัตโนมัติ</string>
     <string name="player_theme_default">ต่อเนื่อง</string>
     <string name="player_theme_legacy">สี</string>
@@ -1651,8 +1650,6 @@
     <string name="cover_font">ฟอนต์</string>
     <string name="cover_font_mono">โมโน</string>
     <string name="cover_custom">กำหนดเอง</string>
-    <string name="rec_canvas">ปกอัลบั้มเคลื่อนไหว</string>
-    <string name="rec_lyrics">เนื้อเพลงซิงค์</string>
     <string name="storage_measuring">กำลังวัด…</string>
     <string name="manage_downloads_done">เสร็จสิ้น</string>
     <string name="manage_downloads_confirm_action">นำออก</string>
@@ -2016,16 +2013,6 @@
     <string name="settings_block_sound_effects">อีควอไลเซอร์และเอฟเฟกต์</string>
     <string name="settings_general">ทั่วไป</string>
     <string name="storage_overall">โดยรวม</string>
-    <string name="settings_recommended">แนะนำ</string>
-    <string name="settings_crumb">การตั้งค่า › %1$s</string>
-    <string name="rec_data">ลดคุณภาพเมื่อใช้เน็ตมือถือ</string>
-    <string name="rec_wifi_downloads">ดาวน์โหลดผ่าน Wi-Fi เท่านั้น</string>
-    <string name="rec_automix">เปลี่ยนผ่านระหว่างเพลงอย่างราบรื่น</string>
-    <string name="rec_loudness">ปรับระดับเสียงทุกเพลงให้ใกล้เคียงกัน</string>
-    <string name="rec_spatial">เสียงรอบทิศทางสำหรับหูฟัง</string>
-    <string name="rec_dj">Auden DJ ในแถบนำทาง</string>
-    <string name="rec_performance">แอนิเมชันลื่นไหลขึ้น</string>
-    <string name="rec_backup">สำรองข้อมูลของคุณ</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">รายการอื่นทั้งหมด</string>
     <string name="storage_free">เหลือพื้นที่ %1$s</string>
@@ -2053,7 +2040,6 @@
     <string name="settings_block_transitions">การเปลี่ยนผ่าน</string>
     <string name="settings_block_queue">คิวและเล่นอัตโนมัติ</string>
     <string name="settings_block_versions">เวอร์ชันเพลง</string>
-    <string name="settings_block_devices">อุปกรณ์</string>
     <string name="settings_block_dj_app">ในแอป</string>
     <string name="settings_block_dj_voice">เสียงพูดและความคิดเห็น</string>
     <string name="settings_block_dj_sets">เซ็ตเพลง</string>

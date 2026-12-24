@@ -215,7 +215,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             manager.status,
             manager.devices,
             manager.activeDeviceId,
-            AppSettings.connectEnabled,
+            // A TV has no playback switch of its own.
+            combine(AppSettings.connectEnabled, AppSettings.connectPlayback) { on, playback -> on && (playback || !phone) },
             LinkManager.computers,
         ) { status, devices, active, enabled, computers ->
             toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active)

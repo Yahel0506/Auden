@@ -488,8 +488,11 @@ object AppSettings {
     /** Put the playing track's codec, bitrate and sample rate on the player. */
     val showNerdStats = MutableStateFlow(false)
 
-    /** Auden Connect: join the account's device list and let its other devices play on, or control, this one. */
+    /** Auden Connect as a whole: on a phone, talking to its linked computers; on a TV, joining the account's devices. */
     val connectEnabled = MutableStateFlow(true)
+
+    /** Phone only, under [connectEnabled]: let playback move to, and be controlled from, the linked computers. */
+    val connectPlayback = MutableStateFlow(true)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -1268,6 +1271,7 @@ object AppSettings {
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         connectEnabled.value = prefs.getBoolean(KEY_CONNECT_ENABLED, true)
+        connectPlayback.value = prefs.getBoolean(KEY_CONNECT_PLAYBACK, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         // The old reactive switch answers until a motion has been picked: off was drifting, on was following.
         backdropMotion.value = runCatching {
@@ -1754,6 +1758,11 @@ object AppSettings {
     fun setConnectEnabled(value: Boolean) {
         connectEnabled.value = value
         prefs.edit().putBoolean(KEY_CONNECT_ENABLED, value).apply()
+    }
+
+    fun setConnectPlayback(value: Boolean) {
+        connectPlayback.value = value
+        prefs.edit().putBoolean(KEY_CONNECT_PLAYBACK, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -2946,6 +2955,7 @@ object AppSettings {
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_CONNECT_ENABLED = "connect_enabled"
+    private const val KEY_CONNECT_PLAYBACK = "connect_playback"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_BACKDROP_MOTION = "backdrop_motion"
     // Read only, to carry the old switch's answer over.

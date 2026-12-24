@@ -1668,7 +1668,6 @@
     <string name="new_playlist_on_device">Na tym urządzeniu</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Odtwarzaj na moich pozostałych urządzeniach</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Przegląd Automix</string>
     <string name="player_theme_default">Kontynuacja</string>
     <string name="player_theme_legacy">Kolory</string>
@@ -1946,12 +1945,9 @@
     <string name="settings_block_sound">Dźwięk</string>
     <string name="settings_block_sound_effects">Korektor i efekty</string>
     <string name="settings_general">Ogólne</string>
-    <string name="settings_recommended">Zalecane</string>
-    <string name="settings_crumb">Ustawienia › %1$s</string>
     <string name="settings_block_transitions">Przejścia</string>
     <string name="settings_block_queue">Kolejka i autoodtwarzanie</string>
     <string name="settings_block_versions">Wersje utworów</string>
-    <string name="settings_block_devices">Urządzenia</string>
     <string name="settings_block_dj_app">W aplikacji</string>
     <string name="settings_block_dj_voice">Głos i komentarze</string>
     <string name="settings_block_dj_sets">Zestawy</string>
@@ -2143,16 +2139,6 @@
     <string name="export_yt_failed">Nie udało się przygotować eksportu.</string>
     <string name="refresh_error_generic">Nie udało się zaktualizować playlisty. Spróbuj ponownie później.</string>
     <string name="refresh_mark_synced">Oznacz jako aktualne</string>
-    <string name="rec_data">Obniż jakość przy transmisji danych komórkowych</string>
-    <string name="rec_wifi_downloads">Pobieraj tylko przez Wi-Fi</string>
-    <string name="rec_automix">Płynne przejścia między utworami</string>
-    <string name="rec_loudness">Wyrównaj głośność wszystkich utworów</string>
-    <string name="rec_spatial">Dźwięk przestrzenny w słuchawkach</string>
-    <string name="rec_canvas">Animowane okładki</string>
-    <string name="rec_lyrics">Teksty zsynchronizowane z muzyką</string>
-    <string name="rec_dj">Auden DJ na pasku nawigacji</string>
-    <string name="rec_performance">Płynniejsze animacje</string>
-    <string name="rec_backup">Utwórz kopię zapasową danych</string>
     <string name="manage_downloads">Zarządzaj pobranymi plikami</string>
     <string name="manage_downloads_search">Szukaj pobranych utworów</string>
     <string name="manage_downloads_summary">Piosenki: %1$d · %2$s</string>

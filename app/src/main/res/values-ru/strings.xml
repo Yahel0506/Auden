@@ -1662,7 +1662,6 @@
     <string name="new_playlist_on_device">На этом устройстве</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Воспроизвести на моих других устройствах</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Обзор автомикса</string>
     <string name="player_theme_default">Продолжение</string>
     <string name="player_theme_legacy">Цвета</string>
@@ -1694,8 +1693,6 @@
     <string name="cover_font">Шрифт</string>
     <string name="cover_font_mono">Моно</string>
     <string name="cover_custom">Свой</string>
-    <string name="rec_canvas">Анимированная обложка</string>
-    <string name="rec_lyrics">Синхронизированный текст</string>
     <string name="storage_measuring">Измерение…</string>
     <string name="manage_downloads_done">Готово</string>
     <string name="manage_downloads_confirm_action">Удалить</string>
@@ -2200,12 +2197,9 @@
     <string name="settings_block_sound">Звук</string>
     <string name="settings_block_sound_effects">Эквалайзер и эффекты</string>
     <string name="settings_general">Общие</string>
-    <string name="settings_recommended">Рекомендуемые</string>
-    <string name="settings_crumb">Настройки › %1$s</string>
     <string name="settings_block_transitions">Переходы</string>
     <string name="settings_block_queue">Очередь и автовоспроизведение</string>
     <string name="settings_block_versions">Версии песен</string>
-    <string name="settings_block_devices">Устройства</string>
     <string name="settings_block_dj_app">В приложении</string>
     <string name="settings_block_dj_voice">Голос и комментарии</string>
     <string name="settings_block_dj_sets">Подборки</string>
@@ -2503,14 +2497,6 @@
     <string name="playlist_description_hint">Для чего он, для кого…</string>
     <string name="about_playlist">О плейлисте</string>
     <string name="storage_overall">Всего</string>
-    <string name="rec_data">Снижать качество при мобильном интернете</string>
-    <string name="rec_wifi_downloads">Загружать только по Wi-Fi</string>
-    <string name="rec_automix">Плавные переходы между песнями</string>
-    <string name="rec_loudness">Выравнивать громкость песен</string>
-    <string name="rec_spatial">Пространственный звук в наушниках</string>
-    <string name="rec_dj">Диджей Auden на панели навигации</string>
-    <string name="rec_performance">Более плавные анимации</string>
-    <string name="rec_backup">Создавать резервную копию данных</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Всё остальное</string>
     <string name="storage_free">Свободно: %1$s</string>

@@ -1616,7 +1616,6 @@
     <string name="new_playlist_on_device">इस डिवाइस पर</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">मेरे दूसरे डिवाइस पर चलाएँ</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="diwali_title">BitChord की ओर से दीपावली की शुभकामनाएँ</string>
     <string name="diwali_subtitle">रोशनी का यह त्योहार आपके घर को खुशियों से और आपके दिनों को संगीत से भर दे।</string>
     <string name="diwali_cta">चलो जश्न मनाएँ</string>
@@ -1958,18 +1957,6 @@
     <string name="settings_general">सामान्य</string>
     <string name="storage_overall">कुल</string>
     <string name="voice_search">आवाज़ से खोजें</string>
-    <string name="settings_recommended">अनुशंसित</string>
-    <string name="settings_crumb">सेटिंग › %1$s</string>
-    <string name="rec_data">मोबाइल डेटा पर गुणवत्ता कम करें</string>
-    <string name="rec_wifi_downloads">केवल Wi-Fi पर डाउनलोड करें</string>
-    <string name="rec_automix">गानों के बीच सहज बदलाव</string>
-    <string name="rec_loudness">हर गाने की आवाज़ का स्तर समान करें</string>
-    <string name="rec_spatial">हेडफ़ोन के लिए स्थानिक ऑडियो</string>
-    <string name="rec_canvas">एनिमेटेड कवर आर्ट</string>
-    <string name="rec_lyrics">सिंक किए गए बोल</string>
-    <string name="rec_dj">नेविगेशन बार में Auden DJ</string>
-    <string name="rec_performance">और सहज एनिमेशन</string>
-    <string name="rec_backup">अपने डेटा का बैकअप लें</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">बाकी सब</string>
     <string name="storage_free">%1$s खाली</string>
@@ -2000,7 +1987,6 @@
     <string name="settings_block_transitions">बदलाव</string>
     <string name="settings_block_queue">कतार और अपने-आप चलाएँ</string>
     <string name="settings_block_versions">गाने के संस्करण</string>
-    <string name="settings_block_devices">डिवाइस</string>
     <string name="settings_block_dj_app">ऐप में</string>
     <string name="settings_block_dj_voice">आवाज़ और टिप्पणियाँ</string>
     <string name="settings_block_dj_sets">सेट</string>

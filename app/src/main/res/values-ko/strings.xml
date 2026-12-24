@@ -1302,7 +1302,6 @@
     <string name="bit_perfect_status_waiting">지원되는 출력에서 무손실 트랙을 기다리는 중</string>
     <string name="bit_perfect_status_unavailable">이 트랙에서 사용할 수 없음(%1$s)</string>
     <string name="connect_enabled">다른 기기에서 재생</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">자동 믹스 개요</string>
     <string name="diwali_title">BitChord가 행복한 디왈리를 기원합니다</string>
     <string name="diwali_subtitle">빛의 축제가 가정에 기쁨을, 일상에 음악을 가득 채워 주길 바랍니다.</string>
@@ -1504,8 +1503,6 @@
     <string name="cover_font_mono">모노</string>
     <string name="cover_custom">맞춤</string>
     <string name="settings_block_output">오디오 출력</string>
-    <string name="rec_canvas">움직이는 커버 아트</string>
-    <string name="rec_lyrics">싱크 가사</string>
     <string name="storage_measuring">측정 중…</string>
     <string name="manage_downloads_done">완료</string>
     <string name="manage_downloads_confirm_action">제거</string>
@@ -2066,16 +2063,6 @@
     <string name="settings_general">일반</string>
     <string name="storage_overall">전체</string>
     <string name="voice_search">음성 검색</string>
-    <string name="settings_recommended">추천</string>
-    <string name="settings_crumb">설정 › %1$s</string>
-    <string name="rec_data">모바일 데이터에서 음질 낮추기</string>
-    <string name="rec_wifi_downloads">Wi-Fi에서만 다운로드</string>
-    <string name="rec_automix">곡 사이를 부드럽게 전환</string>
-    <string name="rec_loudness">모든 곡의 음량 균일화</string>
-    <string name="rec_spatial">헤드폰 공간 음향</string>
-    <string name="rec_dj">탐색 바에 Auden DJ 표시</string>
-    <string name="rec_performance">더 부드러운 애니메이션</string>
-    <string name="rec_backup">데이터 백업</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">기타 항목</string>
     <string name="storage_free">%1$s 사용 가능</string>
@@ -2103,7 +2090,6 @@
     <string name="settings_block_transitions">전환</string>
     <string name="settings_block_queue">대기열 및 자동 재생</string>
     <string name="settings_block_versions">곡 버전</string>
-    <string name="settings_block_devices">기기</string>
     <string name="settings_block_dj_app">앱 내 DJ</string>
     <string name="settings_block_dj_voice">음성 및 설명</string>
     <string name="settings_block_dj_sets">세트</string>

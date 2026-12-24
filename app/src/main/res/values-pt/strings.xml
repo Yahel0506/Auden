@@ -1621,7 +1621,6 @@
     <string name="new_playlist_on_device">Neste dispositivo</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Tocar nos meus outros dispositivos</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Visão geral do Automix</string>
     <string name="player_theme_default">Continuação</string>
     <string name="player_theme_legacy">Cores</string>
@@ -1660,8 +1659,6 @@
     <string name="flow_dest_device">Este dispositivo</string>
     <string name="settings_block_output">Saída de áudio</string>
     <string name="voice_search">Pesquisa por voz</string>
-    <string name="rec_canvas">Capa animada</string>
-    <string name="rec_lyrics">Letras sincronizadas</string>
     <string name="storage_measuring">Medindo…</string>
     <string name="manage_downloads_done">Concluído</string>
     <string name="manage_downloads_confirm_action">Remover</string>
@@ -2045,16 +2042,6 @@
     <string name="settings_block_sound_effects">Equalizador e efeitos</string>
     <string name="settings_general">Geral</string>
     <string name="storage_overall">Total</string>
-    <string name="settings_recommended">Recomendado</string>
-    <string name="settings_crumb">Configurações › %1$s</string>
-    <string name="rec_data">Reduzir a qualidade na rede móvel</string>
-    <string name="rec_wifi_downloads">Baixar somente por Wi-Fi</string>
-    <string name="rec_automix">Transições suaves entre músicas</string>
-    <string name="rec_loudness">Uniformizar o volume das músicas</string>
-    <string name="rec_spatial">Áudio espacial para fones de ouvido</string>
-    <string name="rec_dj">DJ do Auden na barra de navegação</string>
-    <string name="rec_performance">Animações mais fluidas</string>
-    <string name="rec_backup">Fazer backup dos seus dados</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Todo o restante</string>
     <string name="storage_free">%1$s livres</string>
@@ -2082,7 +2069,6 @@
     <string name="settings_block_transitions">Transições</string>
     <string name="settings_block_queue">Fila e reprodução automática</string>
     <string name="settings_block_versions">Versões das músicas</string>
-    <string name="settings_block_devices">Dispositivos</string>
     <string name="settings_block_dj_app">No app</string>
     <string name="settings_block_dj_voice">Voz e comentários</string>
     <string name="settings_block_dj_sets">Seleções</string>

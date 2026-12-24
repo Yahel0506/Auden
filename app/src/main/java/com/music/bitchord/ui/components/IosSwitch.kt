@@ -68,6 +68,8 @@ fun IosSwitch(
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
     /** The track while off, where the theme's grey does not read (on a dark stage). */
     offTrack: Color? = null,
+    /** False where the row around it already dims a disabled switch. */
+    dimWhenDisabled: Boolean = true,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
@@ -103,7 +105,7 @@ fun IosSwitch(
 
     Box(
         modifier = modifier
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .graphicsLayer { alpha = if (enabled || !dimWhenDisabled) 1f else 0.45f }
             .then(
                 if (onCheckedChange != null) {
                     Modifier.minimumInteractiveComponentSize().toggleable(

@@ -1573,7 +1573,6 @@
     <string name="new_playlist_on_device">Bu cihazda</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Diğer cihazlarımda çal</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Otomatik geçiş özeti</string>
     <string name="player_theme_default">Devam</string>
     <string name="player_theme_legacy">Renkler</string>
@@ -1605,8 +1604,6 @@
     <string name="dj_typed_title">, çoğunlukla %1$s civarında.</string>
     <string name="cover_font">Yazı tipi</string>
     <string name="cover_custom">Özel</string>
-    <string name="rec_canvas">Hareketli kapak resmi</string>
-    <string name="rec_lyrics">Senkronize sözler</string>
     <string name="storage_measuring">Ölçülüyor…</string>
     <string name="manage_downloads_done">Tamam</string>
     <string name="manage_downloads_confirm_action">Kaldır</string>
@@ -1976,16 +1973,6 @@
     <string name="settings_general">Genel</string>
     <string name="storage_overall">Genel</string>
     <string name="voice_search">Sesli arama</string>
-    <string name="settings_recommended">Önerilen</string>
-    <string name="settings_crumb">Ayarlar › %1$s</string>
-    <string name="rec_data">Mobil veride kaliteyi düşür</string>
-    <string name="rec_wifi_downloads">Yalnızca Wi-Fi üzerinden indir</string>
-    <string name="rec_automix">Şarkılar arasında yumuşak geçişler</string>
-    <string name="rec_loudness">Tüm şarkıların ses düzeyini dengele</string>
-    <string name="rec_spatial">Kulaklıklar için uzamsal ses</string>
-    <string name="rec_dj">Gezinme çubuğunda Auden DJ</string>
-    <string name="rec_performance">Daha akıcı animasyonlar</string>
-    <string name="rec_backup">Verilerini yedekle</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Diğer her şey</string>
     <string name="storage_free">%1$s boş</string>
@@ -2013,7 +2000,6 @@
     <string name="settings_block_transitions">Geçişler</string>
     <string name="settings_block_queue">Kuyruk ve otomatik oynatma</string>
     <string name="settings_block_versions">Şarkı sürümleri</string>
-    <string name="settings_block_devices">Cihazlar</string>
     <string name="settings_block_dj_app">Uygulamada</string>
     <string name="settings_block_dj_voice">Ses ve yorumlar</string>
     <string name="settings_block_dj_sets">Seçkiler</string>

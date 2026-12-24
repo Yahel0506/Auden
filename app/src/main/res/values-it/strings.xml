@@ -1555,7 +1555,6 @@
     <string name="new_playlist_on_device">Su questo dispositivo</string>
     <string name="new_playlist_on_youtube_music">YouTube Music</string>
     <string name="connect_enabled">Riproduci sugli altri miei dispositivi</string>
-    <string name="connect_enabled_subtitle">Lists the other Auden devices of this account in the audio output menu, so playback can move between them and be controlled from any of them</string>
     <string name="automix_overview">Riepilogo Automix</string>
     <string name="player_theme_default">Continuazione</string>
     <string name="player_theme_legacy">Colori</string>
@@ -1911,18 +1910,6 @@
     <string name="settings_general">Generali</string>
     <string name="storage_overall">Totale</string>
     <string name="voice_search">Ricerca vocale</string>
-    <string name="settings_recommended">Consigliate</string>
-    <string name="settings_crumb">Impostazioni › %1$s</string>
-    <string name="rec_data">Riduci la qualità con i dati mobili</string>
-    <string name="rec_wifi_downloads">Scarica solo tramite Wi-Fi</string>
-    <string name="rec_automix">Transizioni fluide tra i brani</string>
-    <string name="rec_loudness">Uniforma il volume dei brani</string>
-    <string name="rec_spatial">Audio spaziale per cuffie</string>
-    <string name="rec_canvas">Copertine animate</string>
-    <string name="rec_lyrics">Testi sincronizzati</string>
-    <string name="rec_dj">Auden DJ nella barra di navigazione</string>
-    <string name="rec_performance">Animazioni più fluide</string>
-    <string name="rec_backup">Esegui il backup dei dati</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Tutto il resto</string>
     <string name="storage_free">%1$s liberi</string>
@@ -1953,7 +1940,6 @@
     <string name="settings_block_transitions">Transizioni</string>
     <string name="settings_block_queue">Coda e riproduzione automatica</string>
     <string name="settings_block_versions">Versioni dei brani</string>
-    <string name="settings_block_devices">Dispositivi</string>
     <string name="settings_block_dj_app">Nell\'app</string>
     <string name="settings_block_dj_voice">Voce e commenti</string>
     <string name="settings_block_dj_sets">Selezioni</string>

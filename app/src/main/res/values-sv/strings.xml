@@ -1657,7 +1657,6 @@
     <string name="dj_now_playing_short">Nu: %1$s</string>
     <string name="dj_speech_error">DJ:n kunde inte tala: %1$s</string>
     <string name="connect_enabled">Spela på mina andra enheter</string>
-    <string name="connect_enabled_subtitle">Visar de andra Auden-enheterna på kontot i menyn för ljudutgång, så att uppspelningen kan flyttas mellan dem och styras från vilken som helst. Med ett Spotify-konto hittas de via det; utan konto via samma festnamn på samma nätverk</string>
     <string name="diwali_title">BitChord önskar dig en god Diwali</string>
     <string name="diwali_subtitle">Må denna ljusens högtid fylla ditt hem med glädje och dina dagar med musik.</string>
     <string name="diwali_cta">Låt oss fira</string>
@@ -1923,18 +1922,6 @@
     <string name="settings_general">Allmänt</string>
     <string name="storage_overall">Totalt</string>
     <string name="voice_search">Röstsökning</string>
-    <string name="settings_recommended">Rekommenderas</string>
-    <string name="settings_crumb">Inställningar › %1$s</string>
-    <string name="rec_data">Sänk kvaliteten på mobildata</string>
-    <string name="rec_wifi_downloads">Ladda ner endast via Wi-Fi</string>
-    <string name="rec_automix">Mjuka övergångar mellan låtar</string>
-    <string name="rec_loudness">Jämna ut volymen för varje låt</string>
-    <string name="rec_spatial">Rumsligt ljud för hörlurar</string>
-    <string name="rec_canvas">Animerade omslagsbilder</string>
-    <string name="rec_lyrics">Synkad sångtext</string>
-    <string name="rec_dj">Auden DJ i navigeringsfältet</string>
-    <string name="rec_performance">Jämnare animationer</string>
-    <string name="rec_backup">Säkerhetskopiera dina data</string>
     <string name="storage_legend_auden">Auden</string>
     <string name="storage_legend_other">Allt annat</string>
     <string name="storage_free">%1$s ledigt</string>
@@ -1965,7 +1952,6 @@
     <string name="settings_block_transitions">Övergångar</string>
     <string name="settings_block_queue">Kö och automatisk uppspelning</string>
     <string name="settings_block_versions">Versioner av låtar</string>
-    <string name="settings_block_devices">Enheter</string>
     <string name="settings_block_dj_app">I appen</string>
     <string name="settings_block_dj_voice">Röst och kommentarer</string>
     <string name="settings_block_dj_sets">Set</string>
