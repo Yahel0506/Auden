@@ -1621,11 +1621,6 @@
     <string name="show_listen_together_button">Mostrar botón de Escuchar juntos</string>
     <string name="show_listen_together_button_subtitle">Si está desactivado, el reproductor solo muestra el botón de salida de audio entre la letra y la cola</string>
     <string name="font">Fuente</string>
-    <string name="font_default">Predeterminada</string>
-    <string name="font_legacy">Clásica</string>
-    <string name="font_default_subtitle">Inter · Pesos de Apple Music</string>
-    <string name="font_legacy_subtitle">Inter · Pesos gruesos originales</string>
-    <string name="font_footer">Clásica recupera la tipografía más gruesa y compacta que usaba la app antes de adaptarla a Apple Music.</string>
     <string name="bit_perfect_output">Salida bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">La salida bit-perfect está lista, por lo que se omiten los ajustes atenuados y no se solicitan versiones Dolby Atmos. Vuelven a funcionar al desconectar el DAC o desactivar el modo.</string>
     <string name="bit_perfect_sheet_warning">Envía la pista al DAC sin cambios. Se omiten el ecualizador, la normalización de volumen, el fundido cruzado, la mezcla automática, la velocidad de reproducción y el volumen de Auden.</string>
@@ -2892,4 +2887,14 @@
     <string name="autoplay_mood_popular">Popular</string>
     <string name="autoplay_mood_discover">Canciones por descubrir</string>
     <string name="autoplay_mood_obscure">Canciones poco conocidas</string>
+    <string name="font_system">Sistema</string>
+    <string name="font_bold">Activar negritas</string>
+    <string name="font_bold_subtitle">Usa los pesos gruesos originales</string>
+    <string name="font_add">Añadir</string>
+    <string name="font_custom">Personalizada</string>
+    <string name="font_delete_title">¿Eliminar %1$s?</string>
+    <string name="font_delete_message">La fuente importada se quita de Auden.</string>
+    <string name="font_import_failed">Ese archivo no es una fuente que Auden pueda leer</string>
+    <string name="font_sample_title">Tu música, tu letra</string>
+    <string name="font_sample_subtitle">Así se verán tus canciones, tus listas y las letras que cantas en todas las pantallas de Auden.</string>
 </resources>

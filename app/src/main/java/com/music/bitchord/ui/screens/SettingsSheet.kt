@@ -238,7 +238,6 @@ import com.music.bitchord.data.sources.DeviceCodecs
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.ThemeMode
-import com.music.bitchord.data.settings.AppFont
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
@@ -1570,11 +1569,10 @@ fun SettingsScreen(
                 )
             }
             val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "inter", "legacy") {
+            row(fontTitle, "typeface", "inter", "bold") {
                 SettingsRow(
                     title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
+                    value = appFontName(context, appFont),
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
@@ -2709,22 +2707,6 @@ private fun PlayerTheme.description(): String = stringResource(
     },
 )
 
-@Composable
-private fun AppFont.localizedLabel(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
-    },
-)
-
-/** The typeface each [AppFont] sets, named under its label. */
-@Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
-    },
-)
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
@@ -3574,13 +3556,18 @@ fun SettingsChoicePage(
     onChosen: () -> Unit,
     /** Asks before a bit-perfect mode is turned on — see [SettingsScreen]. */
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
+    /** Asks before an imported font is deleted. */
+    onConfirmDelete: (com.music.bitchord.ui.components.DeleteRequest) -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    // A page that fits does not move: its pull and bounce would take the drags meant for a row that scrolls sideways.
+    val scroll = rememberScrollState()
+    val overflows by remember { androidx.compose.runtime.derivedStateOf { scroll.maxValue in 1 until Int.MAX_VALUE } }
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll, enabled = overflows)
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(choice.title))
@@ -3661,19 +3648,7 @@ fun SettingsChoicePage(
                 }
             }
 
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
-                }
-            }
+            SettingsChoiceKind.FONT -> FontSettings(onConfirmDelete)
         }
         Spacer(Modifier.height(32.dp))
     }

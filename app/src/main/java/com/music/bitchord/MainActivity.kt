@@ -538,6 +538,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
+            val appFontBold by AppSettings.appFontBold.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
@@ -551,7 +552,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.DARK -> true
             }
             com.music.bitchord.ui.components.VoiceDictationHost {
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            BitChordTheme(darkTheme = darkTheme, font = appFont, boldFont = appFontBold) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -4063,6 +4064,7 @@ private fun BitChordApp(
                                 choice = pageRoute.choice,
                                 onChosen = { navigator.pop() },
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
+                                onConfirmDelete = { deleteRequest = it },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute is AppRoute.PlayerEditor) {

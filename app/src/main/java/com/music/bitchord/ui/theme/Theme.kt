@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,12 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
-import com.music.bitchord.data.settings.AppFont
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -47,30 +47,6 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFFE5E5EA),
 )
 
-/**
- * Inter, in its Display cut, drawn one weight lighter than it is asked for.
- *
- * Measured against Apple Music's own screens, every weight here came out a
- * cut heavier than the same text there: its titles are Semibold where these
- * asked for Bold, its metadata Medium where these asked for Semibold. The
- * shift is made once, in the family, so it reaches the type scale and every
- * weight set in place alike and keeps the steps between them: Heavy draws
- * Bold, Bold draws Semibold, Semibold draws Medium, Medium draws Regular.
- * Regular stays Regular — no lighter cut is bundled, and Apple's body text is
- * Regular too. A FontWeight in this app therefore names the step it sits at in
- * the scale, not the cut it draws.
- *
- * Compose synthesises nothing, so a weight outside these falls back to the
- * nearest one listed.
- */
-val InterFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.W400),
-    Font(R.font.inter_regular, FontWeight.W500),
-    Font(R.font.inter_medium, FontWeight.W600),
-    Font(R.font.inter_semibold, FontWeight.W700),
-    Font(R.font.inter_bold, FontWeight.W800),
-)
-
 /*
  * Letter spacing measured off Apple Music's own screens: the spacing the
  * bundled Display cut needs, at the weight it draws, to set a line to the
@@ -90,22 +66,9 @@ private val BitChordTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(InterFamily)
-
-/**
- * Inter as the app first shipped it, before [InterFamily] moved every
- * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
- * [AppFont.LEGACY].
- */
-val InterLegacyFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.W400),
-    Font(R.font.inter_medium, FontWeight.W500),
-    Font(R.font.inter_semibold, FontWeight.W600),
-    Font(R.font.inter_bold, FontWeight.W700),
-    Font(R.font.inter_extrabold, FontWeight.W800),
 )
 
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
+// Tighter letter spacing, set for the original heavy weights: the scale the bold switch brings back.
 private val LegacyTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
@@ -116,7 +79,7 @@ private val LegacyTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(InterLegacyFamily)
+)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
@@ -140,16 +103,45 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    font: AppFont = AppFont.DEFAULT,
+    font: String = BuiltInFont.INTER.id,
+    boldFont: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    val typography = remember(font, boldFont) {
+        appTypography(appFontFamily(context, font, boldFont), font, boldFont)
+    }
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
+        typography = typography,
         content = content,
+    )
+}
+
+/** The type scale in [family]. Its letter spacing was measured for Inter; another face keeps its own. */
+internal fun appTypography(family: FontFamily, id: String, bold: Boolean): Typography {
+    val scale = (if (bold) LegacyTypography else BitChordTypography).withFamily(family)
+    return if (id == BuiltInFont.INTER.id) scale else scale.withoutTracking()
+}
+
+private fun Typography.withoutTracking(): Typography {
+    fun TextStyle.plain() = copy(letterSpacing = 0.sp)
+    return Typography(
+        displayLarge = displayLarge.plain(),
+        displayMedium = displayMedium.plain(),
+        displaySmall = displaySmall.plain(),
+        headlineLarge = headlineLarge.plain(),
+        headlineMedium = headlineMedium.plain(),
+        headlineSmall = headlineSmall.plain(),
+        titleLarge = titleLarge.plain(),
+        titleMedium = titleMedium.plain(),
+        titleSmall = titleSmall.plain(),
+        bodyLarge = bodyLarge.plain(),
+        bodyMedium = bodyMedium.plain(),
+        bodySmall = bodySmall.plain(),
+        labelLarge = labelLarge.plain(),
+        labelMedium = labelMedium.plain(),
+        labelSmall = labelSmall.plain(),
     )
 }
 

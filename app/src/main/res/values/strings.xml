@@ -380,11 +380,6 @@
     <string name="app_icon_pixel_glass_clear_dark">Pixel Glass Clear Dark</string>
     <string name="theme">Theme</string>
     <string name="font">Font</string>
-    <string name="font_default">Default</string>
-    <string name="font_legacy">Legacy</string>
-    <string name="font_default_subtitle">Inter · Apple Music weights</string>
-    <string name="font_legacy_subtitle">Inter · Original heavy weights</string>
-    <string name="font_footer">Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
     <string name="reduce_animation">Reduce animation</string>
     <string name="backdrop_motion">Background motion</string>
     <string name="backdrop_motion_static">Static</string>
@@ -2761,4 +2756,14 @@
     <string name="autoplay_mood_popular">Popular</string>
     <string name="autoplay_mood_discover">Songs to discover</string>
     <string name="autoplay_mood_obscure">Lesser-known songs</string>
+    <string name="font_system">System</string>
+    <string name="font_bold">Bold weights</string>
+    <string name="font_bold_subtitle">Use the original, heavier weights</string>
+    <string name="font_add">Add</string>
+    <string name="font_custom">Custom</string>
+    <string name="font_delete_title">Delete %1$s?</string>
+    <string name="font_delete_message">The imported font is removed from Auden.</string>
+    <string name="font_import_failed">That file isn’t a font Auden can read</string>
+    <string name="font_sample_title">Your music, your type</string>
+    <string name="font_sample_subtitle">This is how your songs, your playlists and the lyrics you sing along to will look all over Auden.</string>
 </resources>

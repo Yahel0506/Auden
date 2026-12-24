@@ -313,11 +313,6 @@
     <string name="app_icon_default">Standard</string>
     <string name="theme">Tema</string>
     <string name="font">Typsnitt</string>
-    <string name="font_default">Standard</string>
-    <string name="font_legacy">Äldre</string>
-    <string name="font_default_subtitle">Inter · Apple Music-vikter</string>
-    <string name="font_legacy_subtitle">Inter · Originala tunga vikter</string>
-    <string name="font_footer">Äldre tar tillbaka den tyngre, tätare typen appen använde innan den matchades mot Apple Music.</string>
     <string name="reduce_animation">Minska animering</string>
     <string name="reduce_animation_subtitle">Fryser huvudspelarens gradient istället för att driva</string>
     <string name="disable_blend_effects">Inaktivera blandningseffekter</string>

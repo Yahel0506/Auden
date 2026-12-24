@@ -1,5 +1,6 @@
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.ui.theme.BuiltInFont
 import com.music.bitchord.data.webdav.update
 import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.haptics.HapticsSettings
@@ -133,13 +134,6 @@ enum class DownloadQuality(
 enum class ThemeMode(val label: String) {
     SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
-
-/**
- * How the app's Inter is set. [DEFAULT] draws each weight one cut
- * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
- * app shipped with before that, every weight its own and spaced tight.
- */
-enum class AppFont { DEFAULT, LEGACY }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -476,7 +470,10 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
-    val appFont = MutableStateFlow(AppFont.DEFAULT)
+    /** The face the app is set in: a [com.music.bitchord.ui.theme.BuiltInFont] id, or an imported one's. */
+    val appFont = MutableStateFlow(BuiltInFont.INTER.id)
+    /** Draws the original heavy weights. */
+    val appFontBold = MutableStateFlow(false)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1261,9 +1258,10 @@ object AppSettings {
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
-        appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
-        }.getOrDefault(AppFont.DEFAULT)
+        // Before there were faces to choose, the setting held DEFAULT or LEGACY, the latter being the heavy weights.
+        val savedFont = prefs.getString(KEY_APP_FONT, null)
+        appFont.value = savedFont?.takeUnless { it == "DEFAULT" || it == "LEGACY" } ?: BuiltInFont.INTER.id
+        appFontBold.value = prefs.getBoolean(KEY_APP_FONT_BOLD, savedFont == "LEGACY")
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
@@ -1762,9 +1760,15 @@ object AppSettings {
         prefs.edit().putString(KEY_THEME, value.name).apply()
     }
 
-    fun setAppFont(value: AppFont) {
-        appFont.value = value
-        prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    fun setAppFontBold(value: Boolean) {
+        appFontBold.value = value
+        prefs.edit().putBoolean(KEY_APP_FONT_BOLD, value).apply()
+    }
+
+    fun setAppFont(id: String) {
+        appFont.value = id
+        // Written with it, so that a saved LEGACY is not read as "bold" again once the face has been changed.
+        prefs.edit().putString(KEY_APP_FONT, id).putBoolean(KEY_APP_FONT_BOLD, appFontBold.value).apply()
     }
 
     fun setBackdropMotion(value: BackdropMotion) {
@@ -2921,6 +2925,7 @@ object AppSettings {
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
+    private const val KEY_APP_FONT_BOLD = "app_font_bold"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
