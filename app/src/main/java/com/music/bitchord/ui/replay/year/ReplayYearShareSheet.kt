@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
@@ -28,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,17 +34,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -55,8 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.replay.ShareAction
-import com.music.bitchord.ui.replay.LocalReplayImageReadiness
-import com.music.bitchord.ui.replay.ReplayImageReadiness
 import com.music.bitchord.ui.replay.cacheForSharing
 import com.music.bitchord.ui.replay.saveToGallery
 import com.music.bitchord.ui.replay.sendIntent
@@ -65,59 +54,40 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 
 /**
- * Sharing a card of the year story: the card itself, as it stood when it had
- * finished playing, not one of the ordinary Replay's posters.
- *
- * The card is laid out at full story size and drawn into a layer that the
- * preview shows scaled down, and once its artwork has had a moment to arrive
- * that layer is read back as the picture. So what is sent is what was seen,
- * at the phone's own resolution, with nothing drawn twice by hand.
+ * Sharing a card of the year story: that card, over its own liquid, drawn as a
+ * picture ([renderYearPoster]) and not as one of the ordinary Replay's posters.
  */
 @Composable
-fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Unit) {
+fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val layer = rememberGraphicsLayer()
     var picture by remember(year, slide) { mutableStateOf<Bitmap?>(null) }
     var saved by remember(year, slide) { mutableStateOf(false) }
     var busy by remember(year, slide) { mutableStateOf(false) }
-    var captureError by remember(year, slide) { mutableStateOf(false) }
-    var captureAttempt by remember(year, slide) { mutableStateOf(0) }
+    var failed by remember(year, slide) { mutableStateOf(false) }
+    var attempt by remember(year, slide) { mutableStateOf(0) }
     // The same film the story plays over: the card's backdrop is its still.
     val film = remember(year) { ReplayBackdropFilms.forYear(context, year) }
     val index = remember(year, slide) { year.slides.indexOf(slide) }
-    val imageReadiness = remember(year, slide, captureAttempt) { ReplayImageReadiness() }
 
-    LaunchedEffect(year, slide, captureAttempt) {
+    LaunchedEffect(year, slide, holder, attempt) {
         picture = null
-        captureError = false
-        val backdropReady = withTimeoutOrNull(CAPTURE_WAIT_MS) {
+        failed = false
+        val filmed = withTimeoutOrNull(BACKDROP_WAIT_MS) {
             snapshotFlow { film.stills[index] != null || film.done }.first { it }
         }
-        if (backdropReady == null) {
-            captureError = true
+        if (filmed == null) {
+            failed = true
             return@LaunchedEffect
         }
-        val drew = withTimeoutOrNull(CAPTURE_WAIT_MS) { imageReadiness.firstDraw.await() }
-        if (drew == null) {
-            captureError = true
-            return@LaunchedEffect
-        }
-        withTimeoutOrNull(CAPTURE_WAIT_MS) {
-            snapshotFlow { imageReadiness.images.all { it.value } }.first { it }
-        }
-        withFrameNanos { }
-        withFrameNanos { }
         picture = try {
-            layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-                ?: error("Could not copy the replay image")
+            renderYearPoster(context, year, slide, holder, film.stills[index]?.asAndroidBitmap())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            captureError = true
+            failed = true
             null
         }
-        if (picture == null) captureError = true
     }
 
     Column(
@@ -141,59 +111,35 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
         )
         Spacer(Modifier.height(16.dp))
 
-        BoxWithConstraints(
+        Box(
             Modifier
                 .fillMaxWidth(0.42f)
                 .align(Alignment.CenterHorizontally)
-                .aspectRatio(CARD_WIDTH / CARD_HEIGHT)
+                .aspectRatio(9f / 16f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
-            val captured = picture
-            if (captured != null) {
+            val drawn = picture
+            if (drawn != null) {
                 Image(
-                    bitmap = captured.asImageBitmap(),
+                    bitmap = drawn.asImageBitmap(),
                     contentDescription = stringResource(R.string.your_replay),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else {
-                // The card at full size, shrunk to the preview; the layer it is
-                // recorded into sits inside the shrinking, so it keeps every pixel.
-                val scale = maxWidth / CARD_WIDTH.dp
-                CompositionLocalProvider(LocalReplayImageReadiness provides imageReadiness) {
-                    YearCardStill(
-                        year = year,
-                        slide = slide,
-                        film = film,
-                        modifier = Modifier
-                            .requiredSize(CARD_WIDTH.dp, CARD_HEIGHT.dp)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .drawWithContent {
-                                layer.record {
-                                    this@drawWithContent.drawContent()
-                                    imageReadiness.firstDraw.complete(Unit)
-                                }
-                                drawLayer(layer)
-                            }
-                            .clipToBounds(),
-                    )
-                }
-                if (!captureError) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            } else if (!failed) {
+                CircularProgressIndicator()
             }
         }
 
         Spacer(Modifier.height(22.dp))
 
-        if (captureError) {
+        if (failed) {
             Text(
                 text = stringResource(R.string.something_went_wrong) + " · " + stringResource(R.string.retry),
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clickable { captureAttempt++ },
+                modifier = Modifier.align(Alignment.CenterHorizontally).clickable { attempt++ },
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -260,8 +206,4 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
     }
 }
 
-/** The card's size as the picture is drawn, in dp: a phone's width, at the story's 9:16. */
-private const val CARD_WIDTH = 405f
-private const val CARD_HEIGHT = 720f
-
-private const val CAPTURE_WAIT_MS = 6_000L
+private const val BACKDROP_WAIT_MS = 6_000L

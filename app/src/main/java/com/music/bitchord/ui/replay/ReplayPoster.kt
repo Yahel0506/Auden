@@ -10,8 +10,13 @@ import com.music.bitchord.data.stats.ReplaySummary
 import com.music.bitchord.ui.share.INK
 import com.music.bitchord.ui.share.INK_FAINT
 import com.music.bitchord.ui.share.INK_SOFT
+import com.music.bitchord.ui.share.SHARE_BOTTOM
+import com.music.bitchord.ui.share.SHARE_CENTER
+import com.music.bitchord.ui.share.SHARE_CONTENT_W
 import com.music.bitchord.ui.share.SHARE_H
 import com.music.bitchord.ui.share.SHARE_MARGIN
+import com.music.bitchord.ui.share.SHARE_RIGHT
+import com.music.bitchord.ui.share.SHARE_TOP
 import com.music.bitchord.ui.share.SHARE_W
 import com.music.bitchord.ui.share.ShareType
 import com.music.bitchord.ui.share.drawLiquidBackdrop
@@ -56,7 +61,7 @@ internal fun drawReplayPoster(
     covers: Map<String, Bitmap?>,
 ): Bitmap {
     val bitmap = Bitmap.createBitmap(SHARE_W, SHARE_H, Bitmap.Config.ARGB_8888)
-    val poster = Poster(context, Canvas(bitmap), ShareType(context), summary, holder, covers)
+    val poster = ReplayPoster(context, Canvas(bitmap), ShareType(context), summary, holder, covers)
     val lit = page?.let { summary.storyArtwork(it) }?.let(covers::get)
         ?: summary.songs.firstNotNullOfOrNull { covers[it.song.thumbnailUrl] }
     drawLiquidBackdrop(poster.canvas, lit)
@@ -74,7 +79,8 @@ internal fun drawReplayPoster(
     return bitmap
 }
 
-private class Poster(
+/** The Replay cards' pieces, and the cards themselves; the year's are built from the same ones. */
+internal open class ReplayPoster(
     val context: Context,
     val canvas: Canvas,
     val type: ShareType,
@@ -82,21 +88,21 @@ private class Poster(
     val holder: String,
     val covers: Map<String, Bitmap?>,
 ) {
-    private fun string(id: Int) = context.getString(id)
+    protected fun string(id: Int) = context.getString(id)
 
-    private fun art(row: ReplayRow) = row.artworkUrl?.let(covers::get)
+    protected fun art(row: ReplayRow) = row.artworkUrl?.let(covers::get)
 
     /** What the picture is of, and of when; whose it is, on the other side. */
-    private fun header(title: String) {
+    protected fun header(title: String) {
         val replay = string(R.string.replay)
         val period = summary.localizedLabel(context)
         val under = if (title == replay) period else "$replay · $period"
         val name = type.text(38f, INK_SOFT)
-        val nameW = if (holder.isBlank()) 0f else name.measureText(holder).coerceAtMost(CONTENT_W * 0.36f)
-        if (nameW > 0f) canvas.line(holder, name, RIGHT, HEADER, nameW + 1f, Paint.Align.RIGHT)
-        val room = CONTENT_W - if (nameW > 0f) nameW + 40f else 0f
+        val nameW = if (holder.isBlank()) 0f else name.measureText(holder).coerceAtMost(SHARE_CONTENT_W * 0.36f)
+        if (nameW > 0f) canvas.line(holder, name, SHARE_RIGHT, HEADER, nameW + 1f, Paint.Align.RIGHT)
+        val room = SHARE_CONTENT_W - if (nameW > 0f) nameW + 40f else 0f
         canvas.line(title, fitted(title, type.display(64f), room, 46f), SHARE_MARGIN, HEADER, room)
-        canvas.line(under, type.text(38f, INK_SOFT), SHARE_MARGIN, HEADER + 58f, CONTENT_W)
+        canvas.line(under, type.text(38f, INK_SOFT), SHARE_MARGIN, HEADER + 58f, SHARE_CONTENT_W)
     }
 
     // ── The whole of it ─────────────────────────────────────────────────────
@@ -104,8 +110,8 @@ private class Poster(
     fun everything() {
         header(string(R.string.replay))
         val minutes = formatMinutes(summary.totalMs)
-        canvas.line(minutes, fitted(minutes, type.display(212f), CONTENT_W), SHARE_MARGIN - 8f, 480f, CONTENT_W + 16f)
-        canvas.line(string(R.string.minutes_listened), type.title(46f), SHARE_MARGIN, 570f, CONTENT_W)
+        canvas.line(minutes, fitted(minutes, type.display(212f), SHARE_CONTENT_W), SHARE_MARGIN - 8f, 480f, SHARE_CONTENT_W + 16f)
+        canvas.line(string(R.string.minutes_listened), type.title(46f), SHARE_MARGIN, 570f, SHARE_CONTENT_W)
 
         val charts = listOfNotNull(
             Triple(R.string.top_songs, summary.songRows(ROWS), false).takeIf { summary.songs.isNotEmpty() },
@@ -153,21 +159,21 @@ private class Poster(
         val listH = if (rest.isEmpty()) 0f else rest.size * ROW
         val under = if (lead.subtitle == null) 172f else 232f
         val used = hero + under + if (rest.isEmpty()) 0f else 56f + listH
-        var y = TOP + (BOTTOM - TOP - used) / 2f
+        var y = SHARE_TOP + (SHARE_BOTTOM - SHARE_TOP - used) / 2f
 
         val left = (SHARE_W - hero) / 2f
         val radius = if (circular) hero / 2f else 44f
         canvas.sleeve(context, art(lead), RectF(left, y, left + hero, y + hero), radius, lift = true)
         y += hero + 106f
-        val name = fitted(lead.title, type.display(76f), CONTENT_W, 56f)
-        canvas.line(lead.title, name, CENTER, y, CONTENT_W, Paint.Align.CENTER)
+        val name = fitted(lead.title, type.display(76f), SHARE_CONTENT_W, 56f)
+        canvas.line(lead.title, name, SHARE_CENTER, y, SHARE_CONTENT_W, Paint.Align.CENTER)
         lead.subtitle?.let {
             y += 60f
-            canvas.line(it, type.text(44f), CENTER, y, CONTENT_W, Paint.Align.CENTER)
+            canvas.line(it, type.text(44f), SHARE_CENTER, y, SHARE_CONTENT_W, Paint.Align.CENTER)
         }
         y += 60f
         val told = "${formatListening(context, lead.ms)} · ${context.replayCount(lead.plays, R.plurals.replay_play_count)}"
-        canvas.line(told, type.text(36f, INK_FAINT), CENTER, y, CONTENT_W, Paint.Align.CENTER)
+        canvas.line(told, type.text(36f, INK_FAINT), SHARE_CENTER, y, SHARE_CONTENT_W, Paint.Align.CENTER)
         if (rest.isEmpty()) return
 
         y += 56f
@@ -187,8 +193,8 @@ private class Poster(
         val time = formatListening(context, row.ms)
         val stat = type.text(32f, INK_SOFT)
         val x = artX + size + 26f
-        val room = RIGHT - stat.measureText(time) - 28f - x
-        canvas.line(time, stat, RIGHT, middle + 12f, CONTENT_W, Paint.Align.RIGHT)
+        val room = SHARE_RIGHT - stat.measureText(time) - 28f - x
+        canvas.line(time, stat, SHARE_RIGHT, middle + 12f, SHARE_CONTENT_W, Paint.Align.RIGHT)
         val subtitle = row.subtitle
         if (subtitle == null) {
             canvas.line(row.title, type.title(40f), x, middle + 14f, room)
@@ -204,10 +210,10 @@ private class Poster(
         val said = summary.storyHeadline(context, ReplayStoryPage.INTRO).joinToString("") { it.text }
             .replace(Regex("\\s+"), " ").trim()
         val paint = type.display(108f)
-        val lines = balanced(said, paint, CONTENT_W)
+        val lines = balanced(said, paint, SHARE_CONTENT_W)
         var y = 1240f
         lines.take(3).forEach {
-            canvas.line(it, paint, CENTER, y, CONTENT_W, Paint.Align.CENTER)
+            canvas.line(it, paint, SHARE_CENTER, y, SHARE_CONTENT_W, Paint.Align.CENTER)
             y += 122f
         }
         counts(y - 20f)
@@ -217,9 +223,9 @@ private class Poster(
         header(string(R.string.replay))
         fan(380f)
         val minutes = formatMinutes(summary.totalMs)
-        val figure = fitted(minutes, type.display(272f), CONTENT_W)
-        canvas.line(minutes, figure, CENTER, 1300f, CONTENT_W + 20f, Paint.Align.CENTER)
-        canvas.line(string(R.string.minutes_listened), type.title(52f), CENTER, 1412f, CONTENT_W, Paint.Align.CENTER)
+        val figure = fitted(minutes, type.display(272f), SHARE_CONTENT_W)
+        canvas.line(minutes, figure, SHARE_CENTER, 1300f, SHARE_CONTENT_W + 20f, Paint.Align.CENTER)
+        canvas.line(string(R.string.minutes_listened), type.title(52f), SHARE_CENTER, 1412f, SHARE_CONTENT_W, Paint.Align.CENTER)
         counts(1496f)
     }
 
@@ -228,20 +234,20 @@ private class Poster(
         val said = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count) + " · " +
             context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count)
         val paint = type.title(38f)
-        val width = (paint.measureText(said) + 88f).coerceAtMost(CONTENT_W)
-        canvas.glass(RectF(CENTER - width / 2f, top, CENTER + width / 2f, top + 96f), 48f)
-        canvas.line(said, paint, CENTER, top + 61f, width - 60f, Paint.Align.CENTER)
+        val width = (paint.measureText(said) + 88f).coerceAtMost(SHARE_CONTENT_W)
+        canvas.glass(RectF(SHARE_CENTER - width / 2f, top, SHARE_CENTER + width / 2f, top + 96f), 48f)
+        canvas.line(said, paint, SHARE_CENTER, top + 61f, width - 60f, Paint.Align.CENTER)
     }
 
     /** Three sleeves held like cards. */
-    private fun fan(top: Float) {
+    protected fun fan(top: Float) {
         val held = (summary.songs.map { it.song.thumbnailUrl } + summary.albums.map { it.artworkUrl })
             .filterNotNull().distinct().mapNotNull(covers::get).take(3)
         val size = 540f
         val y = top + 40f
         fun card(cover: Bitmap?, scale: Float, dx: Float, turn: Float) {
             val s = size * scale
-            val cx = CENTER + dx
+            val cx = SHARE_CENTER + dx
             val cy = y + size / 2f + abs(dx) * 0.1f
             val save = canvas.save()
             canvas.rotate(turn, cx, cy)
@@ -253,28 +259,28 @@ private class Poster(
         card(held.firstOrNull(), 1f, 0f, 0f)
     }
 
-    fun genres() {
-        header(string(R.string.top_genres))
+    fun genres(title: Int = R.string.top_genres) {
+        header(string(title))
         val lead = summary.genreRows(1).firstOrNull() ?: return
         val rows = summary.genreRows(ROWS).drop(1)
         val used = 400f + rows.size * GENRE_ROW
-        var y = TOP + (BOTTOM - TOP - used) / 2f + 210f
-        canvas.line(lead.title, fitted(lead.title, type.display(190f), CONTENT_W, 84f), SHARE_MARGIN - 4f, y, CONTENT_W + 8f)
+        var y = SHARE_TOP + (SHARE_BOTTOM - SHARE_TOP - used) / 2f + 210f
+        canvas.line(lead.title, fitted(lead.title, type.display(190f), SHARE_CONTENT_W, 84f), SHARE_MARGIN - 4f, y, SHARE_CONTENT_W + 8f)
         y += 104f
         val told = "${formatListening(context, lead.ms)} · ${context.replayCount(lead.plays, R.plurals.replay_play_count)}"
-        canvas.line(told, type.text(44f), SHARE_MARGIN, y, CONTENT_W)
+        canvas.line(told, type.text(44f), SHARE_MARGIN, y, SHARE_CONTENT_W)
         y += 88f
         val most = lead.ms.coerceAtLeast(1L)
         rows.forEach { row ->
             val time = formatListening(context, row.ms)
             val stat = type.text(36f)
-            canvas.line(time, stat, RIGHT, y + 48f, CONTENT_W, Paint.Align.RIGHT)
-            canvas.line(row.title, type.title(48f), SHARE_MARGIN, y + 48f, CONTENT_W - stat.measureText(time) - 32f)
+            canvas.line(time, stat, SHARE_RIGHT, y + 48f, SHARE_CONTENT_W, Paint.Align.RIGHT)
+            canvas.line(row.title, type.title(48f), SHARE_MARGIN, y + 48f, SHARE_CONTENT_W - stat.measureText(time) - 32f)
             // Against the first genre, which is the whole width.
             val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2EFFFFFF }
-            canvas.drawRoundRect(RectF(SHARE_MARGIN, y + 78f, RIGHT, y + 90f), 6f, 6f, bar)
+            canvas.drawRoundRect(RectF(SHARE_MARGIN, y + 78f, SHARE_RIGHT, y + 90f), 6f, 6f, bar)
             bar.color = INK
-            val length = (CONTENT_W * row.ms / most).coerceAtLeast(12f)
+            val length = (SHARE_CONTENT_W * row.ms / most).coerceAtLeast(12f)
             canvas.drawRoundRect(RectF(SHARE_MARGIN, y + 78f, SHARE_MARGIN + length, y + 90f), 6f, 6f, bar)
             y += GENRE_ROW
         }
@@ -285,10 +291,10 @@ private class Poster(
         var y = 550f
         summary.peakHour?.let { hour ->
             val said = formatHour(context, hour)
-            canvas.line(said, fitted(said, type.display(190f), CONTENT_W, 84f), SHARE_MARGIN - 4f, y, CONTENT_W + 8f)
+            canvas.line(said, fitted(said, type.display(190f), SHARE_CONTENT_W, 84f), SHARE_MARGIN - 4f, y, SHARE_CONTENT_W + 8f)
         }
         y += 80f
-        day(RectF(SHARE_MARGIN, y, RIGHT, y + 640f))
+        day(RectF(SHARE_MARGIN, y, SHARE_RIGHT, y + 640f))
         y += 640f + 150f
 
         listOfNotNull(
@@ -309,7 +315,7 @@ private class Poster(
     }
 
     /** The day in twenty-four bars, the busiest hour lit. */
-    private fun day(box: RectF) {
+    protected fun day(box: RectF) {
         val hours = summary.hourOfDay
         if (hours.isEmpty()) return
         val most = hours.max().coerceAtLeast(1L)
@@ -328,7 +334,7 @@ private class Poster(
     }
 
     /** [wrapped] with its lines about as long as each other, so no word is left alone at the end. */
-    private fun balanced(text: String, paint: Paint, width: Float): List<String> {
+    protected fun balanced(text: String, paint: Paint, width: Float): List<String> {
         val wanted = wrapped(text, paint, width).size
         var room = width
         while (room > width * 0.4f && wrapped(text, paint, room - 20f).let { it.size == wanted && it.all { l -> paint.measureText(l) <= width } }) room -= 20f
@@ -356,16 +362,10 @@ private class Poster(
 
 private const val ROWS = 5
 
-private const val CENTER = SHARE_W / 2f
-private const val RIGHT = SHARE_W - SHARE_MARGIN
-private const val CONTENT_W = SHARE_W - SHARE_MARGIN * 2
 private const val GAP = 40f
-private const val HALF_W = (CONTENT_W - GAP) / 2f
+private const val HALF_W = (SHARE_CONTENT_W - GAP) / 2f
 private const val ROW = 128f
 private const val GENRE_ROW = 176f
 
 private const val HEADER = 180f
 
-/** What a card has between its header and the signature. */
-private const val TOP = 300f
-private const val BOTTOM = 1720f

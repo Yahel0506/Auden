@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -549,54 +546,6 @@ internal fun pictureOf(year: ReplayYear, slide: YearSlide): String? = year.pictu
 @Composable
 private fun paletteFor(year: ReplayYear, slide: YearSlide): com.music.bitchord.ui.player.MeshPalette =
     rememberArtworkColors(pictureOf(year, slide))
-
-/**
- * The card as a still, with only the Auden logo above its story content.
- */
-@Composable
-internal fun YearCardStill(year: ReplayYear, slide: YearSlide, film: ReplayBackdropFilm?, modifier: Modifier = Modifier) {
-    val palette = paletteFor(year, slide)
-    val clock = remember { SlideClock({ PAGE_MS }, reduceMotion = false) }
-    val still = film?.stills?.get(year.slides.indexOf(slide))
-    Box(
-        modifier
-            .background(Color(0xFF08080B))
-            // The card is drawn the size of the picture, not the phone's screen: whatever bars the window has are not
-            // part of it, so the card's own insets are nothing.
-            .consumeWindowInsets(WindowInsets.systemBars),
-    ) {
-        if (still != null) {
-            androidx.compose.foundation.Image(
-                bitmap = still,
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
-            YearSlideContent(slide, year, palette)
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 34.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(width = 28.dp, height = 32.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "Auden",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.W800,
-                color = Color.White,
-            )
-        }
-    }
-}
 
 private fun prefs(context: Context) = context.getSharedPreferences("replay_year", Context.MODE_PRIVATE)
 

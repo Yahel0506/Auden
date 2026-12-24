@@ -40,6 +40,13 @@ import kotlin.random.Random
 internal const val SHARE_W = 1080
 internal const val SHARE_H = 1920
 internal const val SHARE_MARGIN = 72f
+internal const val SHARE_CENTER = SHARE_W / 2f
+internal const val SHARE_RIGHT = SHARE_W - SHARE_MARGIN
+internal const val SHARE_CONTENT_W = SHARE_W - SHARE_MARGIN * 2
+
+/** What a full-height picture has between its header and its signature. */
+internal const val SHARE_TOP = 300f
+internal const val SHARE_BOTTOM = 1720f
 
 /** Where the signature sits on a full-height picture. */
 internal const val SIGNATURE_BASELINE = 1806f
@@ -51,7 +58,11 @@ internal const val INK_FAINT = 0x85FFFFFF.toInt()
 // ── Type ────────────────────────────────────────────────────────────────────
 
 /** Inter, on a canvas. A face that can't be loaded is a plainer picture, not a crash on the share button. */
-internal class ShareType(context: Context) {
+internal class ShareType(
+    context: Context,
+    /** Over a backdrop with white lights in it: a soft dark under every letter, and the quieter inks less quiet. */
+    private val shaded: Boolean = false,
+) {
     private val bold = font(context, R.font.inter_bold) ?: Typeface.DEFAULT_BOLD
     private val semibold = font(context, R.font.inter_semibold) ?: Typeface.DEFAULT_BOLD
     private val medium = font(context, R.font.inter_medium) ?: Typeface.DEFAULT
@@ -71,6 +82,11 @@ internal class ShareType(context: Context) {
             textSize = size
             letterSpacing = tracking
             this.color = color
+            if (shaded) {
+                if (color == INK_SOFT) this.color = 0xE0FFFFFF.toInt()
+                if (color == INK_FAINT) this.color = 0xC2FFFFFF.toInt()
+                setShadowLayer(26f, 0f, 2f, 0xD9000000.toInt())
+            }
         }
 
     private fun font(context: Context, id: Int): Typeface? =
@@ -347,9 +363,9 @@ internal fun Canvas.signature(context: Context, type: ShareType, centerX: Float,
 private const val BRAND = "Auden"
 private const val MARK_RATIO = 1261f / 1435f
 
-internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCatching {
+internal suspend fun loadBitmap(context: Context, url: String, px: Int = CARD_ART_PX): Bitmap? = runCatching {
     val request = ImageRequest.Builder(context)
-        .data(url.artworkAt(CARD_ART_PX))
+        .data(url.artworkAt(px))
         // A hardware bitmap can't be read, nor drawn into a software canvas.
         .allowHardware(false)
         .build()

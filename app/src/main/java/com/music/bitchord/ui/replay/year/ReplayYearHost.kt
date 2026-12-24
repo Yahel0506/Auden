@@ -80,7 +80,13 @@ fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.background,
         ) {
-            ReplayYearShareSheet(year = year, slide = slide, onDismiss = { sharing = null })
+            val profile = dev.auden.profile.rememberProfileDisplay()
+            ReplayYearShareSheet(
+                year = year,
+                slide = slide,
+                holder = profile.name.takeIf { !profile.isPlaceholder }?.trim().orEmpty(),
+                onDismiss = { sharing = null },
+            )
         }
     }
 }
