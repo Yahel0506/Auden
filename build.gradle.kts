@@ -49,7 +49,8 @@ extra["bitchordVersionName"] = "2.4.2"
  * "beta3", ...) and blank it out before cutting the real release. Marks the
  * versionName above as a pre-release: AppUpdateChecker.isNewer() treats any
  * "-suffix" as older than a clean release of the same number, so testers
- * still get the update prompt once the matching tag is actually published.
+ * still get the update prompt once the matching tag is actually published,
+ * and compares the suffixes' numbers, so beta1 hears about beta2.
  *
  * Applied to release builds as well as debug ones, and that is the whole
  * point of it. A sideloaded beta is a *release* build — signed with the real

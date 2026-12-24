@@ -86,7 +86,7 @@ object AppUpdateChecker {
     private const val LATEST_RELEASE_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
     /** Newest first, pre-releases included — what a beta build follows, since "latest" skips them. */
-    private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=10"
+    private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
 
     private const val RAW_BASE = "https://raw.githubusercontent.com/$REPO"
 
@@ -155,9 +155,10 @@ object AppUpdateChecker {
             val parsed = json.parseToJsonElement(body)
             val release = (
                 if (followsBetas) {
-                    (parsed as? JsonArray)?.firstOrNull {
-                        (it as? JsonObject)?.get("draft")?.jsonPrimitive?.booleanOrNull != true
-                    }
+                    val published = (parsed as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+                        .filter { it["draft"]?.jsonPrimitive?.booleanOrNull != true }
+                    val byTag = published.associateBy { it["tag_name"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+                    byTag[highestVersionTag(byTag.keys.toList())]
                 } else parsed
             ) as? JsonObject ?: return@runCatching
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
@@ -508,31 +509,56 @@ object AppUpdateChecker {
     internal fun isExpectedPackage(archivePackage: String?, ownPackage: String): Boolean =
         archivePackage != null && archivePackage == ownPackage
 
-    /** A version split into its numeric dotted parts and whether it carries a "-suffix" (e.g. "-beta2"). */
-    private data class ParsedVersion(val parts: List<Int>, val isPreRelease: Boolean)
+    /** A version split into its numeric dotted parts and its "-suffix" (e.g. "beta2"), empty for a release. */
+    private data class ParsedVersion(val parts: List<Int>, val suffix: String)
 
     private fun parseVersion(raw: String): ParsedVersion {
         val dash = raw.indexOf('-')
         val base = if (dash >= 0) raw.substring(0, dash) else raw
-        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, dash >= 0)
+        return ParsedVersion(base.split(".").map { it.toIntOrNull() ?: 0 }, if (dash >= 0) raw.substring(dash + 1) else "")
     }
 
     /**
-     * Numeric, dot-separated comparison — "1.10" outranks "1.9" — with one
-     * extra rule: a "-betaN" build (see the debug build type's
-     * `versionNameSuffix` in app/build.gradle.kts) is treated as older than a
-     * plain release of the same numbers, since the beta by definition predates
-     * the tag it was testing toward. Without this, a beta and the release it
-     * matches compare equal and testers never get nudged onto the real build.
+     * Numeric, dot-separated comparison — "1.10" outranks "1.9". Of the same numbers, a plain release outranks
+     * every "-betaN" build, since a beta by definition predates the tag it was testing toward, and between two
+     * betas the later one wins: "beta2" over "beta1", "beta10" over "beta9".
      */
-    private fun isNewer(latest: String, current: String): Boolean {
-        val l = parseVersion(latest)
-        val c = parseVersion(current)
-        for (i in 0 until maxOf(l.parts.size, c.parts.size)) {
-            val a = l.parts.getOrElse(i) { 0 }
-            val b = c.parts.getOrElse(i) { 0 }
-            if (a != b) return a > b
+    internal fun isNewer(latest: String, current: String): Boolean = compareVersions(latest, current) > 0
+
+    private fun compareVersions(first: String, second: String): Int {
+        val a = parseVersion(first)
+        val b = parseVersion(second)
+        for (i in 0 until maxOf(a.parts.size, b.parts.size)) {
+            val order = a.parts.getOrElse(i) { 0 }.compareTo(b.parts.getOrElse(i) { 0 })
+            if (order != 0) return order
         }
-        return c.isPreRelease && !l.isPreRelease
+        if (a.suffix.isEmpty() || b.suffix.isEmpty()) return b.suffix.length.coerceAtMost(1) - a.suffix.length.coerceAtMost(1)
+        return compareSuffixes(a.suffix, b.suffix)
     }
+
+    /** Suffixes compared as runs of text and of digits, so that the digits count as numbers. */
+    private fun compareSuffixes(first: String, second: String): Int {
+        val a = SUFFIX_RUNS.findAll(first.lowercase(Locale.ROOT)).map { it.value }.toList()
+        val b = SUFFIX_RUNS.findAll(second.lowercase(Locale.ROOT)).map { it.value }.toList()
+        for (i in 0 until minOf(a.size, b.size)) {
+            val x = a[i].toLongOrNull()
+            val y = b[i].toLongOrNull()
+            val order = if (x != null && y != null) x.compareTo(y) else a[i].compareTo(b[i])
+            if (order != 0) return order
+        }
+        return a.size.compareTo(b.size)
+    }
+
+    private val SUFFIX_RUNS = Regex("\\d+|[a-z]+")
+
+    /** An app release is tagged by its version; the repo also publishes other things, the Automix engine among them. */
+    private val VERSION_TAG = Regex("v?\\d+(\\.\\d+)*(-.+)?")
+
+    /**
+     * Of the tags listed, the highest app version — not the one published last, which may be an engine build or a
+     * fix to an older line.
+     */
+    internal fun highestVersionTag(tags: List<String>): String? =
+        tags.filter(VERSION_TAG::matches)
+            .maxWithOrNull { x, y -> compareVersions(x.removePrefix("v"), y.removePrefix("v")) }
 }
