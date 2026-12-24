@@ -48,8 +48,7 @@ private val LightColors = lightColorScheme(
 )
 
 /**
- * SF Pro Display, the face Apple Music itself is set in, drawn one weight
- * lighter than it is asked for.
+ * Inter, in its Display cut, drawn one weight lighter than it is asked for.
  *
  * Measured against Apple Music's own screens, every weight here came out a
  * cut heavier than the same text there: its titles are Semibold where these
@@ -64,18 +63,18 @@ private val LightColors = lightColorScheme(
  * Compose synthesises nothing, so a weight outside these falls back to the
  * nearest one listed.
  */
-val SFProDisplay = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_regular, FontWeight.W500),
-    Font(R.font.sf_pro_display_medium, FontWeight.W600),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
-    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.W400),
+    Font(R.font.inter_regular, FontWeight.W500),
+    Font(R.font.inter_medium, FontWeight.W600),
+    Font(R.font.inter_semibold, FontWeight.W700),
+    Font(R.font.inter_bold, FontWeight.W800),
 )
 
 /*
  * Letter spacing measured off Apple Music's own screens: the spacing the
  * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
+ * width Apple sets it. Apple sets text under 20pt in a text cut, which is
  * spaced looser than Display, so the small sizes open up — about +0.25 to
  * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
  * nothing for semibold titles at 18 to 24. The large titles had nothing to
@@ -91,19 +90,19 @@ private val BitChordTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+).withFamily(InterFamily)
 
 /**
- * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
+ * Inter as the app first shipped it, before [InterFamily] moved every
  * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
  * [AppFont.LEGACY].
  */
-val SFProDisplayLegacy = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_medium, FontWeight.W500),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
-    Font(R.font.sf_pro_display_bold, FontWeight.W700),
-    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
+val InterLegacyFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.W400),
+    Font(R.font.inter_medium, FontWeight.W500),
+    Font(R.font.inter_semibold, FontWeight.W600),
+    Font(R.font.inter_bold, FontWeight.W700),
+    Font(R.font.inter_extrabold, FontWeight.W800),
 )
 
 // Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
@@ -117,7 +116,7 @@ private val LegacyTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
+).withFamily(InterLegacyFamily)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(

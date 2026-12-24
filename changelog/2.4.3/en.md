@@ -1,6 +1,6 @@
-## Chromecast
+## Player
 
-- **Your reordered queue is followed.** Moving a song up to play next no longer skips the ones after it.
+- **Chromecast follows your reordered queue.** Moving a song up to play next no longer skips the ones after it.
 - **Songs on your phone can be cast now**, with their covers. The phone hands them to the Chromecast over your Wi-Fi, so both need to be on the same network.
 - **You hear what you see.** When a song can't be sent, the Chromecast no longer keeps playing the one before it, and play works again.
 

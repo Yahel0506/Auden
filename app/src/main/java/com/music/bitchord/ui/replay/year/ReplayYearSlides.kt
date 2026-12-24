@@ -173,10 +173,10 @@ private fun together(row: ReplayRow): String =
 // ── Type ────────────────────────────────────────────────────────────────────
 
 /**
- * SF Pro's Heavy cut, for everything large on a card. The app's own family stops at Bold (its W900 falls back to
+ * Inter's ExtraBold cut, for everything large on a card. The app's own family stops at Bold (its W900 falls back to
  * that), which is too light for a card's one big word.
  */
-private val YearDigits = FontFamily(Font(R.font.sf_pro_display_heavy, FontWeight.W900))
+private val YearDigits = FontFamily(Font(R.font.inter_extrabold, FontWeight.W900))
 
 private fun display(size: TextUnit) = TextStyle(
     fontFamily = YearDigits,

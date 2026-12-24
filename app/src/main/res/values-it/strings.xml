@@ -1528,8 +1528,8 @@
     <string name="font">Carattere</string>
     <string name="font_default">Predefinito</string>
     <string name="font_legacy">Classico</string>
-    <string name="font_default_subtitle">SF Pro Display · Pesi di Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Pesi marcati originali</string>
+    <string name="font_default_subtitle">Inter · Pesi di Apple Music</string>
+    <string name="font_legacy_subtitle">Inter · Pesi marcati originali</string>
     <string name="font_footer">Classico riporta il carattere più marcato e compatto che l\'app usava prima di essere allineata ad Apple Music.</string>
     <string name="bit_perfect_output">Uscita bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">L\'uscita bit-perfect è pronta, quindi le impostazioni in grigio vengono ignorate e le versioni Dolby Atmos non vengono richieste. Tornano a funzionare quando il DAC viene scollegato o la modalità è disattivata.</string>
@@ -1858,7 +1858,7 @@
     <string name="cover_fx_halftone">Mezzitoni</string>
     <string name="cover_fx_vignette">Vignetta</string>
     <string name="cover_font">Carattere</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Senza grazie</string>
     <string name="cover_font_condensed">Stretto</string>
     <string name="cover_font_serif">Con grazie</string>

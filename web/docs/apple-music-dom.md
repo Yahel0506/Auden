@@ -11,7 +11,7 @@ Apple's CSS is not copied into this repo. This file records measurements, which 
 
 We replicate the live site.
 
-**Font.** Decided for BitChord: **DM Sans from Google Fonts** (weights 400/500/600/700/800 plus italics, `display=swap`) is used everywhere, in place of the SF Pro / Inter stack from §2.2. Apple's type *scale* (sizes, weights, line heights) is kept. DM Sans is a little wider than SF Pro Text, so single-line labels that are truncated (lockup titles, LCD title) keep `text-overflow: ellipsis`.
+**Font.** Decided for BitChord: **DM Sans from Google Fonts** (weights 400/500/600/700/800 plus italics, `display=swap`) is used everywhere, in place of the font stack from §2.2. Apple's type *scale* (sizes, weights, line heights) is kept. DM Sans is a little wider than SF Pro Text, so single-line labels that are truncated (lockup titles, LCD title) keep `text-overflow: ellipsis`.
 
 ---
 

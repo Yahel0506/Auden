@@ -1589,8 +1589,8 @@
     <string name="font">Schriftart</string>
     <string name="font_default">Standard</string>
     <string name="font_legacy">Klassisch</string>
-    <string name="font_default_subtitle">SF Pro Display · Schriftschnitte wie bei Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Ursprüngliche kräftige Schriftschnitte</string>
+    <string name="font_default_subtitle">Inter · Schriftschnitte wie bei Apple Music</string>
+    <string name="font_legacy_subtitle">Inter · Ursprüngliche kräftige Schriftschnitte</string>
     <string name="font_footer">„Klassisch“ bringt die kräftigere, engere Schrift zurück, die die App verwendete, bevor sie an Apple Music angepasst wurde.</string>
     <string name="bit_perfect_output">Bit-perfekte Ausgabe</string>
     <string name="bit_perfect_bypassed_footer">Die bit-perfekte Ausgabe ist bereit, daher werden die ausgegrauten Einstellungen umgangen und keine Dolby-Atmos-Versionen angefordert. Sie funktionieren wieder, wenn der DAC getrennt oder der Modus ausgeschaltet wird.</string>
@@ -1919,7 +1919,7 @@
     <string name="cover_fx_halftone">Rasterpunkte</string>
     <string name="cover_fx_vignette">Vignette</string>
     <string name="cover_font">Schriftart</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Serifenlos</string>
     <string name="cover_font_condensed">Schmal</string>
     <string name="cover_font_serif">Serifenschrift</string>

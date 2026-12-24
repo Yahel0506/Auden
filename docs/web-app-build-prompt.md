@@ -106,7 +106,7 @@ Build the design tokens in `web/app/src/styles/tokens.css` from this document.
 ### 2.2 What not to copy
 
 - Apple's logos, wordmark, app icon and editorial artwork.
-- The SF Pro font files. **Use DM Sans from Google Fonts on every platform** (decided 2026-10-15; replaces the earlier SF/Inter stack). Keep Apple's type scale; only the family changes.
+- The Inter font files. **Use DM Sans from Google Fonts on every platform** (decided 2026-10-15; replaces the earlier SF/Inter stack). Keep Apple's type scale; only the family changes.
 - SF Symbols, which are licensed for Apple platforms only. Use an open icon set that's visually close (Lucide or Phosphor at matching stroke weights). Redraw any glyph that doesn't match well enough.
 - Layout, spacing, motion and interaction patterns should match exactly. Branding is BitChord's own.
 

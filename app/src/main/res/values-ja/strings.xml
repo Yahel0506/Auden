@@ -1590,8 +1590,8 @@
     <string name="font">フォント</string>
     <string name="font_default">デフォルト</string>
     <string name="font_legacy">従来</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music のウェイト</string>
-    <string name="font_legacy_subtitle">SF Pro Display · 元の太いウェイト</string>
+    <string name="font_default_subtitle">Inter · Apple Music のウェイト</string>
+    <string name="font_legacy_subtitle">Inter · 元の太いウェイト</string>
     <string name="font_footer">「従来」では、Apple Music に合わせる前にアプリで使われていた、太めで詰まった書体に戻します。</string>
     <string name="bit_perfect_output">ビットパーフェクト出力</string>
     <string name="bit_perfect_bypassed_footer">ビットパーフェクト出力の準備ができているため、淡色表示の設定はバイパスされ、Dolby Atmos 版はリクエストされません。DAC を取り外すかモードをオフにすると、再び機能します。</string>
@@ -2280,7 +2280,7 @@
     <string name="cover_fx_halftone">ハーフトーン</string>
     <string name="cover_fx_vignette">周辺減光</string>
     <string name="cover_font">フォント</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">サンセリフ</string>
     <string name="cover_font_condensed">細幅</string>
     <string name="cover_font_serif">セリフ</string>

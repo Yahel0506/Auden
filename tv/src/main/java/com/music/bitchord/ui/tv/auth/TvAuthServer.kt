@@ -370,7 +370,7 @@ object TvAuthServer {
 <title>{{remotePageTitle}}</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; padding: 18px; display: flex; flex-direction: column; align-items: center; }
+body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; min-height: 100vh; padding: 18px; display: flex; flex-direction: column; align-items: center; }
 .header { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 400px; padding: 10px 0 16px; }
 .logo-badge { width: 34px; height: 34px; border-radius: 50%; background: #FA2D48; display: flex; align-items: center; justify-content: center; font-size: 18px; }
 .header h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
@@ -530,7 +530,7 @@ updateStatus();
 <title>{{authPageTitle}}</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
+body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
 .card { width: 100%; max-width: 460px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 24px; margin-bottom: 20px; backdrop-filter: blur(24px); }
 .btn-google { width: 100%; height: 52px; background: #FFFFFF; color: #000; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; box-shadow: 0 4px 16px rgba(255,255,255,0.15); }
 .btn-primary { width: 100%; height: 50px; background: #FA2D48; color: #FFF; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; margin-top: 12px; }

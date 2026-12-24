@@ -1589,8 +1589,8 @@
     <string name="font">Fon</string>
     <string name="font_default">Bawaan</string>
     <string name="font_legacy">Lama</string>
-    <string name="font_default_subtitle">SF Pro Display · Ketebalan Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Ketebalan tebal asli</string>
+    <string name="font_default_subtitle">Inter · Ketebalan Apple Music</string>
+    <string name="font_legacy_subtitle">Inter · Ketebalan tebal asli</string>
     <string name="font_footer">Lama mengembalikan huruf yang lebih tebal dan rapat yang dipakai aplikasi sebelum disamakan dengan Apple Music.</string>
     <string name="bit_perfect_output">Output bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">Output bit-perfect sudah siap, jadi pengaturan yang redup dilewati dan versi Dolby Atmos tidak diminta. Semuanya berfungsi lagi saat DAC dilepas atau mode dimatikan.</string>
@@ -1919,7 +1919,7 @@
     <string name="cover_fx_halftone">Halftone</string>
     <string name="cover_fx_vignette">Vinyet</string>
     <string name="cover_font">Fon</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Sans serif</string>
     <string name="cover_font_condensed">Padat</string>
     <string name="cover_font_serif">Serif</string>

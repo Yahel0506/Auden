@@ -1589,8 +1589,8 @@
     <string name="font">字型</string>
     <string name="font_default">預設</string>
     <string name="font_legacy">舊版</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music 字重</string>
-    <string name="font_legacy_subtitle">SF Pro Display · 原始粗字重</string>
+    <string name="font_default_subtitle">Inter · Apple Music 字重</string>
+    <string name="font_legacy_subtitle">Inter · 原始粗字重</string>
     <string name="font_footer">舊版會恢復應用程式在配合 Apple Music 之前使用的較粗、較緊湊的字型。</string>
     <string name="bit_perfect_output">位元完美輸出</string>
     <string name="bit_perfect_bypassed_footer">位元完美輸出已就緒，因此變灰的設定會被略過，也不會要求 Dolby Atmos 版本。中斷 DAC 連線或關閉此模式後，它們會恢復運作。</string>
@@ -1854,7 +1854,7 @@
     <string name="cover_fx_pixelate">畫素化</string>
     <string name="cover_fx_halftone">半色調</string>
     <string name="cover_fx_vignette">暈影</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">無襯線</string>
     <string name="cover_font_condensed">窄體</string>
     <string name="cover_font_serif">襯線</string>

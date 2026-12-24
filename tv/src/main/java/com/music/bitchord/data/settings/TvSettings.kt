@@ -31,7 +31,7 @@ object TvSettings {
     val tvRefreshRate = MutableStateFlow("AUTO")
     val tvNickname = MutableStateFlow("Listener")
     val tvTheme = MutableStateFlow("dynamic_artwork")
-    val tvFontFamily = MutableStateFlow("sf_pro")
+    val tvFontFamily = MutableStateFlow("inter")
     val spatialAudioEnabled = MutableStateFlow(true)
     val soundCheckEnabled = MutableStateFlow(true)
     val addPlaylistSongsToLibrary = MutableStateFlow(true)
@@ -53,7 +53,7 @@ object TvSettings {
         tvRefreshRate.value = prefs.getString(KEY_TV_REFRESH_RATE, "AUTO") ?: "AUTO"
         tvNickname.value = prefs.getString(KEY_TV_NICKNAME, "Listener") ?: "Listener"
         tvTheme.value = prefs.getString(KEY_TV_THEME, "dynamic_artwork") ?: "dynamic_artwork"
-        tvFontFamily.value = prefs.getString(KEY_TV_FONT, "sf_pro") ?: "sf_pro"
+        tvFontFamily.value = prefs.getString(KEY_TV_FONT, "inter") ?: "inter"
         spatialAudioEnabled.value = prefs.getBoolean(KEY_TV_SPATIAL_AUDIO, true)
         soundCheckEnabled.value = prefs.getBoolean(KEY_SOUND_CHECK, true)
         addPlaylistSongsToLibrary.value = prefs.getBoolean(KEY_ADD_PLAYLIST_SONGS_TO_LIBRARY, true)

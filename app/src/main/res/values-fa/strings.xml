@@ -315,8 +315,8 @@
     <string name="font">فونت</string>
     <string name="font_default">پیش‌فرض</string>
     <string name="font_legacy">قدیمی</string>
-    <string name="font_default_subtitle">SF Pro Display · وزن‌های اپل موزیک</string>
-    <string name="font_legacy_subtitle">SF Pro Display · وزن‌های سنگین اولیه</string>
+    <string name="font_default_subtitle">Inter · وزن‌های اپل موزیک</string>
+    <string name="font_legacy_subtitle">Inter · وزن‌های سنگین اولیه</string>
     <string name="font_footer">حالت قدیمی حروف سنگین‌تر و فشرده‌تری را برمی‌گرداند که برنامه پیش از هماهنگ‌سازی با اپل موزیک استفاده می‌کرد.</string>
     <string name="reduce_animation">کاهش انیمیشن</string>
     <string name="reduce_animation_subtitle">گرادیان پخش‌کنندهٔ اصلی را به‌جای حرکت ثابت نگه می‌دارد</string>
@@ -1868,7 +1868,7 @@
     <string name="cover_fx_halftone">نیم‌تن</string>
     <string name="cover_fx_vignette">حاشیه تیره</string>
     <string name="cover_font">قلم</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Sans</string>
     <string name="cover_font_condensed">فشرده</string>
     <string name="cover_font_serif">Serif</string>

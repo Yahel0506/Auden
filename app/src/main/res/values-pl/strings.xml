@@ -1641,8 +1641,8 @@
     <string name="font">Czcionka</string>
     <string name="font_default">Domyślna</string>
     <string name="font_legacy">Klasyczna</string>
-    <string name="font_default_subtitle">SF Pro Display · Grubości z Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Oryginalne grube odmiany</string>
+    <string name="font_default_subtitle">Inter · Grubości z Apple Music</string>
+    <string name="font_legacy_subtitle">Inter · Oryginalne grube odmiany</string>
     <string name="font_footer">Klasyczna przywraca grubszą i ciaśniejszą czcionkę, której aplikacja używała przed dopasowaniem do Apple Music.</string>
     <string name="bit_perfect_output">Wyjście bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">Wyjście bit-perfect jest gotowe, więc wyszarzone ustawienia są pomijane, a wersje Dolby Atmos nie są pobierane. Zadziałają ponownie po odłączeniu DAC lub wyłączeniu trybu.</string>
@@ -1771,7 +1771,7 @@
     <string name="cover_fx_halftone">Półton</string>
     <string name="cover_fx_vignette">Winieta</string>
     <string name="cover_font">Krój pisma</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Bezszeryfowy</string>
     <string name="cover_font_condensed">Zwężony</string>
     <string name="cover_font_serif">Szeryfowy</string>

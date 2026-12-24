@@ -315,8 +315,8 @@
     <string name="font">Typsnitt</string>
     <string name="font_default">Standard</string>
     <string name="font_legacy">Äldre</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music-vikter</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Originala tunga vikter</string>
+    <string name="font_default_subtitle">Inter · Apple Music-vikter</string>
+    <string name="font_legacy_subtitle">Inter · Originala tunga vikter</string>
     <string name="font_footer">Äldre tar tillbaka den tyngre, tätare typen appen använde innan den matchades mot Apple Music.</string>
     <string name="reduce_animation">Minska animering</string>
     <string name="reduce_animation_subtitle">Fryser huvudspelarens gradient istället för att driva</string>
@@ -1868,7 +1868,7 @@
     <string name="cover_fx_halftone">Halvton</string>
     <string name="cover_fx_vignette">Vinjett</string>
     <string name="cover_font">Typsnitt</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_font_sans">Sans</string>
     <string name="cover_font_condensed">Smal</string>
     <string name="cover_font_serif">Serif</string>

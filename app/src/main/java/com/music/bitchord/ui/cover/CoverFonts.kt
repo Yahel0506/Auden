@@ -7,7 +7,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.music.bitchord.R
 
 /**
- * Where each [CoverFont] comes from: the app's own SF Pro Display in its five cuts, and the faces every Android
+ * Where each [CoverFont] comes from: the app's own Inter in its five weights, and the faces every Android
  * phone carries — Roboto and its condensed cut, Noto Serif, Droid Sans Mono, Cutive Mono, Dancing Script, Coming
  * Soon, Carrois Gothic SC — asked for by the family names the system knows them by.
  */
@@ -17,8 +17,8 @@ internal object CoverFonts {
     fun init(context: Context) {
         if (pro[0] != null) return
         val ids = intArrayOf(
-            R.font.sf_pro_display_regular, R.font.sf_pro_display_medium, R.font.sf_pro_display_semibold,
-            R.font.sf_pro_display_bold, R.font.sf_pro_display_heavy,
+            R.font.inter_regular, R.font.inter_medium, R.font.inter_semibold,
+            R.font.inter_bold, R.font.inter_extrabold,
         )
         pro = Array(5) { runCatching { ResourcesCompat.getFont(context, ids[it]) }.getOrNull() }
     }

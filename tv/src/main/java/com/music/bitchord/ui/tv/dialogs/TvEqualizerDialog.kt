@@ -75,7 +75,7 @@ import com.music.bitchord.ui.tv.theme.TvGlass
 import com.music.bitchord.ui.tv.theme.TvType
 import androidx.compose.foundation.layout.heightIn
 import com.music.bitchord.ui.tv.theme.AppleSpringPreset
-import com.music.bitchord.ui.tv.theme.TvSFProDisplay
+import com.music.bitchord.ui.tv.theme.TvInter
 import com.music.bitchord.ui.tv.theme.TvThemeColors
 import com.music.bitchord.ui.tv.theme.appleSpring
 import java.util.Locale
@@ -279,7 +279,7 @@ private fun TvBandFader(
             text = formattedGain,
             fontSize = 11.sp,
             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
-            fontFamily = TvSFProDisplay,
+            fontFamily = TvInter,
             color = if (isFocused) Color.White else if (abs(gainDb) >= 0.5f) Color.White else Color.White.copy(alpha = 0.5f),
             textAlign = TextAlign.Center,
         )
@@ -361,7 +361,7 @@ private fun TvBandFader(
             text = freqLabel,
             fontSize = 11.sp,
             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Normal,
-            fontFamily = TvSFProDisplay,
+            fontFamily = TvInter,
             color = if (isFocused) Color.White else Color.White.copy(alpha = 0.65f),
             textAlign = TextAlign.Center,
         )

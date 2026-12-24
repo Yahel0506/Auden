@@ -190,7 +190,7 @@ fun ExplicitBadge(color: Color, modifier: Modifier = Modifier) {
 
 /**
  * The badge's letter, and how much of the tile's height its capital takes —
- * 0.52, measured off Apple Music's — which with SF Pro's capital height, 0.705
+ * 0.52, measured off Apple Music's — which with Inter's capital height, 0.705
  * of the size, makes the tile about the 13dp it has always been.
  */
 private val BADGE_LETTER_SIZE = 9.5.sp

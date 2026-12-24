@@ -1595,8 +1595,8 @@
     <string name="font">ฟอนต์</string>
     <string name="font_default">ค่าเริ่มต้น</string>
     <string name="font_legacy">แบบเดิม</string>
-    <string name="font_default_subtitle">SF Pro Display · น้ำหนักแบบ Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · น้ำหนักหนาแบบดั้งเดิม</string>
+    <string name="font_default_subtitle">Inter · น้ำหนักแบบ Apple Music</string>
+    <string name="font_legacy_subtitle">Inter · น้ำหนักหนาแบบดั้งเดิม</string>
     <string name="font_footer">แบบเดิมจะนำตัวอักษรที่หนาและชิดกว่าซึ่งแอปเคยใช้ก่อนปรับให้เข้ากับ Apple Music กลับมา</string>
     <string name="bit_perfect_output">เอาต์พุต Bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">เอาต์พุต Bit-perfect พร้อมแล้ว การตั้งค่าที่จางจึงถูกข้ามและจะไม่ขอเวอร์ชัน Dolby Atmos การตั้งค่าเหล่านี้จะกลับมาทำงานเมื่อถอด DAC หรือปิดโหมดนี้</string>
@@ -2561,7 +2561,7 @@
     <string name="export_format_xspf">XSPF</string>
     <string name="export_format_auden">Auden</string>
     <string name="dj_nav_tab">DJ</string>
-    <string name="cover_font_pro">SF Pro</string>
+    <string name="cover_font_pro">Inter</string>
     <string name="cover_stickers_auden">Auden</string>
     <string name="cover_stickers_y2k">Y2K</string>
     <string name="tv_kushagra_singh">Kushagra Singh</string>
