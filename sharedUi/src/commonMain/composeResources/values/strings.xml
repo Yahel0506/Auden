@@ -300,6 +300,8 @@
     <string name="connect_devices">Auden devices</string>
     <string name="connect_playing">Playing</string>
     <string name="connect_this_device">This device</string>
+    <string name="connect_link_computer">Link a computer</string>
+    <string name="connect_computers_offline">Open Auden on the computer to see it here</string>
     <string name="connect_playing_on">Playing on %1$s</string>
     <string name="connect_previous">Previous</string>
     <string name="connect_next">Next</string>

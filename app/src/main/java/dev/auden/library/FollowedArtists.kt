@@ -1,6 +1,7 @@
 package dev.auden.library
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.music.bitchord.data.model.ShelfItem
 import dev.auden.library.db.AudenDb
 import dev.auden.library.db.FollowedArtistEntity
@@ -41,6 +42,21 @@ object FollowedArtists {
         // Whichever row stands for this artist: under its own id, or under the id a service knew it by.
         dao.artists().filter { it.id == id || it.originId == id }.forEach { dao.unfollow(it.id) }
     }
+
+    /** Every row, for a sync with linked devices. */
+    internal suspend fun all(context: Context): List<FollowedArtistEntity> = withContext(Dispatchers.IO) {
+        AudenDb.get(context.applicationContext).origins().artists()
+    }
+
+    /** A linked device's changes: [follow] replaces the rows of the same ids, [unfollow] takes out exactly those ids. */
+    internal suspend fun applySync(context: Context, follow: List<FollowedArtistEntity>, unfollow: List<String>) =
+        withContext(Dispatchers.IO) {
+            val database = AudenDb.get(context.applicationContext)
+            database.withTransaction {
+                if (follow.isNotEmpty()) database.origins().putArtists(follow)
+                unfollow.forEach { database.origins().unfollow(it) }
+            }
+        }
 
     internal fun card(artist: FollowedArtistEntity) = ShelfItem(
         title = artist.name,

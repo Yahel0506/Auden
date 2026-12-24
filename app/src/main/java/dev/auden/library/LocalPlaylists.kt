@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Playlists that live on this device, in [AudenDb].
@@ -44,6 +45,9 @@ object LocalPlaylists {
 
     /** Returns once the playlists have been read from the database the first time (see [init]). */
     suspend fun awaitLoaded() = firstLoad.await()
+
+    /** False until [init]: what [playlists] holds then is no library at all. */
+    val isInitialised: Boolean get() = db != null
 
     /**
      * Told, with the playlist's id, whenever songs are added to one that already existed: by hand, or
@@ -272,6 +276,83 @@ object LocalPlaylists {
         scope.launch { writeLock.withLock { database.playlists().delete(playlist.id) } }
     }
 
+    /**
+     * A linked device's changes, as one: [change] is handed the lists as they are at this moment and returns them
+     * with those changes, leaving every list it does not touch the same object. It may be called again if the
+     * lists change under it. Returns once what differs is on disk, and throws when it could not be written.
+     */
+    suspend fun applySync(change: (List<LocalPlaylist>) -> List<LocalPlaylist>) {
+        val database = checkNotNull(db) { "Library not opened yet" }
+        awaitLoaded()
+        var before = emptyList<LocalPlaylist>()
+        var after = emptyList<LocalPlaylist>()
+        // On the main thread, where the screens edit: none of their changes lands between the read and the write.
+        withContext(Dispatchers.Main.immediate) {
+            _playlists.update { list ->
+                before = list
+                val next = change(list)
+                // A list that is new goes where a reload would put it: newest first.
+                val ids = list.mapTo(HashSet()) { it.id }
+                after = if (next.any { it.id !in ids }) next.sortedByDescending { it.addedAt } else next
+                after
+            }
+        }
+        val old = before.associateBy { it.id }
+        val kept = after.mapTo(HashSet()) { it.id }
+        val removed = before.filter { it.id !in kept }
+        val touched = after.filter { old[it.id] !== it }
+        if (removed.isEmpty() && touched.isEmpty()) return
+        writeLock.withLock {
+            database.withTransaction {
+                removed.forEach { database.playlists().delete(it.id) }
+                for (list in touched) {
+                    // As it is now, should the listener have edited or deleted it since.
+                    val current = _playlists.value.firstOrNull { it.id == list.id } ?: continue
+                    write(database, current, songsChanged = current.songs != old[list.id]?.songs)
+                }
+            }
+        }
+        removed.forEach { CustomPlaylistCovers.delete(it.id) }
+        for (list in touched) {
+            val previous = old[list.id] ?: continue
+            if (previous.coverUrl != list.coverUrl && CustomPlaylistCovers.isCustom(previous.coverUrl)) {
+                CustomPlaylistCovers.delete(list.id)
+            }
+            val had = previous.songs.mapTo(HashSet()) { it.videoId }
+            if (list.songs.any { it.videoId !in had }) onSongsAdded?.invoke(list.id)
+        }
+    }
+
+    /** The whole row and, when they changed, the songs; a song already in the list keeps its library row. */
+    private suspend fun write(database: AudenDb, playlist: LocalPlaylist, songsChanged: Boolean) {
+        val row = database.playlists().byId(playlist.id)
+        database.playlists().upsert(
+            PlaylistEntity(
+                playlist.id, playlist.title, playlist.addedAt, playlist.updatedAt, pinned = row?.pinned ?: false,
+                sourceId = playlist.sourceId, coverUrl = playlist.coverUrl, kind = playlist.kind,
+            ),
+        )
+        if (!songsChanged && row != null) return
+        val rows = database.playlists().tracksOf(playlist.id)
+        val byUri = rows.filter { it.localUri != null }.associate { it.localUri!! to it.id }
+        val byVideoId = rows.filter { it.videoId != null }.associate { it.videoId!! to it.id }
+        val bySpotifyId = rows.filter { it.videoId == null && it.spotifyId != null }.associate { it.spotifyId!! to it.id }
+        database.playlistWrites().clearEntries(playlist.id)
+        database.playlists().insertEntries(
+            playlist.songs.mapIndexed { index, song ->
+                PlaylistEntryEntity(
+                    playlistId = playlist.id,
+                    trackId = byVideoId[song.videoId]
+                        ?: song.localUri?.let { byUri[it] }
+                        ?: song.spotifyId?.let { bySpotifyId[it] }
+                        ?: database.tracks().upsertByVideoId(song.toTrack()),
+                    position = index,
+                    addedAt = playlist.songsAddedAt[song.videoId] ?: 0L,
+                )
+            },
+        )
+    }
+
     private fun replace(updated: LocalPlaylist) {
         val before = _playlists.value.firstOrNull { it.id == updated.id }
         val stamped = updated.copy(updatedAt = System.currentTimeMillis()).datedAgainst(before)
@@ -289,7 +370,9 @@ object LocalPlaylists {
         return scope.launch {
             writeLock.withLock {
                 val now = System.currentTimeMillis()
-                if (insert) database.playlists().upsert(PlaylistEntity(playlist.id, playlist.title, now, now, sourceId = playlist.sourceId, coverUrl = playlist.coverUrl, kind = playlist.kind))
+                // The date the list carries, so that reading it back changes nothing about it.
+                val made = playlist.addedAt.takeIf { it > 0 } ?: now
+                if (insert) database.playlists().upsert(PlaylistEntity(playlist.id, playlist.title, made, now, sourceId = playlist.sourceId, coverUrl = playlist.coverUrl, kind = playlist.kind))
                 else database.playlists().byId(playlist.id)?.let { database.playlists().upsert(it.copy(updatedAt = now, coverUrl = playlist.coverUrl)) }
                 val originRow = origin?.let {
                     PlaylistOriginEntity(playlist.id, it.snapshot?.let(PlaylistSnapshot::encode), it.syncedAt, it.originTitle)

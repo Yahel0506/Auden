@@ -1,6 +1,9 @@
 package com.music.bitchord.data.connect
 
+import android.os.Build
+import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.DebugLog as Log
+import com.music.bitchord.data.listentogether.ListenTogether
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -21,6 +24,16 @@ import kotlin.random.Random
 
 enum class ConnectStatus { OFF, CONNECTING, ONLINE }
 
+/**
+ * This device as every room's `hello` says it, the playback room and the link channels alike: a computer
+ * knows its phone by this id.
+ */
+fun thisConnectDevice(): ConnectDevice = ConnectDevice(
+    deviceId = ListenTogether.installDeviceId().take(ConnectLimits.MAX_VIDEO_ID),
+    name = (Build.MODEL?.trim()?.takeIf { it.isNotEmpty() } ?: "Android").take(ConnectLimits.MAX_DEVICE_NAME),
+    platform = BuildConfig.CONNECT_PLATFORM,
+)
+
 /** The socket as the manager sees it, so a test can stand a fake in its place. */
 interface ConnectTransport {
     fun start()
@@ -31,6 +44,9 @@ interface ConnectTransport {
 
     /** The network came back or the app woke: skip the rest of the backoff. */
     fun nudge() = Unit
+
+    /** What [send] has taken and the socket has not written yet, so a long message can wait its turn. */
+    val queuedBytes: Long get() = 0L
 }
 
 interface ConnectTransportListener {
@@ -105,6 +121,8 @@ class ConnectClient(
     override fun nudge() {
         nudges.get()?.complete(Unit)
     }
+
+    override val queuedBytes: Long get() = socket?.queueSize() ?: 0L
 
     private suspend fun loop() {
         var attempt = 0
@@ -214,7 +232,7 @@ class ConnectClient(
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
                 .apply {
-                    if (com.music.bitchord.BuildConfig.FLAVOR != "dev") {
+                    if (BuildConfig.FLAVOR != "dev") {
                         // WebSocket redirects skip network interceptors. A TLS-only
                         // connection spec preserves the old HTTPS-only prod rule on
                         // every hop, including HTTPS-to-HTTP redirects.

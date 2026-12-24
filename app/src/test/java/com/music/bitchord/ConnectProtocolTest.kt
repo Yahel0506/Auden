@@ -54,6 +54,16 @@ class ConnectProtocolTest {
     }
 
     @Test
+    fun data_goesToOneDeviceAndComesFromOne_longAndEmptyAlike() {
+        assertEquals(tree("""{"type":"data","to":"pc1","data":""}"""), tree(ConnectCodec.encode(ClientMessage.Data("pc1", ""))))
+        val long = "a".repeat(65_600)
+        assertEquals(
+            ServerMessage.Data(5, "pc1", long),
+            ConnectCodec.parseServer("""{"type":"data","serverMs":5,"from":"pc1","data":"$long"}"""),
+        )
+    }
+
+    @Test
     fun transfer_and_ping() {
         assertEquals(tree("""{"type":"transfer","to":"web1","play":true}"""), tree(ConnectCodec.encode(ClientMessage.Transfer("web1", true))))
         assertEquals(tree("""{"type":"ping","clientMs":42}"""), tree(ConnectCodec.encode(ClientMessage.Ping(42))))

@@ -5,14 +5,12 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.Network
-import android.os.Build
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.connect.Command
 import com.music.bitchord.data.connect.CommandAction
-import com.music.bitchord.data.connect.ConnectDevice
 import com.music.bitchord.data.connect.ConnectLimits
 import com.music.bitchord.data.connect.ConnectLocal
 import com.music.bitchord.data.connect.ConnectManager
@@ -21,8 +19,10 @@ import com.music.bitchord.data.connect.ConnectTrack
 import com.music.bitchord.data.connect.PlaybackState
 import com.music.bitchord.data.connect.QueueEdit
 import com.music.bitchord.data.connect.RemoteSession
+import com.music.bitchord.data.connect.thisConnectDevice
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.wear.WearBridge
+import dev.auden.connect.link.LinkManager
 import dev.auden.dj.DjSession
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -78,6 +78,9 @@ class ConnectSync(
     val speaker: ConnectSpeaker = ConnectSpeaker(manager),
 ) : ConnectLocal {
 
+    /** A phone finds other devices through its links; only the TV still joins the account's rooms. */
+    private val phone = BuildConfig.CONNECT_PLATFORM == "android"
+
     private val audio = context.getSystemService(AudioManager::class.java)
     private var jobs = mutableListOf<Job>()
     private var joinedRoom: String? = null
@@ -93,14 +96,23 @@ class ConnectSync(
 
     fun start() {
         ConnectSongs.load(context)
+        if (phone) LinkManager.init(context)
         jobs += scope.launch {
-            AppSettings.connectEnabled.collect { reconcile() }
-        }
-        jobs += scope.launch {
-            // Signing in or out, or switching account, changes the room without any event to hear it.
-            while (true) {
-                delay(ACCOUNT_POLL_MS)
+            AppSettings.connectEnabled.collect { enabled ->
+                if (phone) LinkManager.setActive(enabled)
                 reconcile()
+            }
+        }
+        jobs += if (phone) {
+            // Linking and unlinking move the room, and say so.
+            scope.launch { LinkManager.playbackRoom.collect { reconcile() } }
+        } else {
+            scope.launch {
+                // Signing in or out, or switching account, changes the room without any event to hear it.
+                while (true) {
+                    delay(ACCOUNT_POLL_MS)
+                    reconcile()
+                }
             }
         }
         jobs += scope.launch { mirror() }
@@ -129,6 +141,7 @@ class ConnectSync(
         mirrorWas = false
         sessionWas = null
         unregisterNetwork()
+        if (phone) LinkManager.setActive(false)
         manager.stop()
         joinedRoom = null
     }
@@ -149,28 +162,27 @@ class ConnectSync(
         }
     }
 
-    /** Joins, leaves or moves between rooms to match the setting and the signed-in account. */
+    /**
+     * Joins, leaves or moves between rooms to match the setting and, on a phone, its links; on a TV, the signed-in
+     * account.
+     */
     private fun reconcile() {
-        val room = if (AppSettings.connectEnabled.value) currentRoom() else null
+        val room = when {
+            !AppSettings.connectEnabled.value -> null
+            phone -> LinkManager.playbackRoom.value
+            else -> currentRoom()
+        }
         if (room == joinedRoom) return
         joinedRoom = room
         if (room == null) {
             manager.stop()
             return
         }
-        manager.start(
-            room = room,
-            device = ConnectDevice(
-                deviceId = ListenTogether.installDeviceId().take(ConnectLimits.MAX_VIDEO_ID),
-                name = deviceName(),
-                platform = BuildConfig.CONNECT_PLATFORM,
-            ),
-            local = this,
-        )
+        manager.start(room = room, device = thisConnectDevice(), local = this)
     }
 
     /**
-     * The rooms this device belongs in, as one string (see [MultiRoomTransport]): its profile's Connect room (or its
+     * The rooms a TV belongs in (a phone only ever joins its own, see [LinkManager]), as one string (see [MultiRoomTransport]): its profile's Connect room (or its
      * Google account's, adopted into the profile) alone; else its
      * Spotify account's and the one for the name it uses in parties, which the server scopes to this network, both
      * at once; with no account at all, just the latter. A Spotify session
@@ -208,15 +220,15 @@ class ConnectSync(
     @Volatile private var spotifyLookup = false
     @Volatile private var spotifyLookupFailed = false
 
-    private fun deviceName(): String =
-        (Build.MODEL?.trim()?.takeIf { it.isNotEmpty() } ?: "Android").take(ConnectLimits.MAX_DEVICE_NAME)
-
     private fun registerNetwork() {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 // Do not wait out the backoff: the network that just came back is what the socket was waiting for.
-                scope.launch { manager.nudge() }
+                scope.launch {
+                    manager.nudge()
+                    if (phone) LinkManager.nudge()
+                }
             }
         }
         runCatching { cm.registerDefaultNetworkCallback(callback) }

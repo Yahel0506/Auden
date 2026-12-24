@@ -23,6 +23,7 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 
 
@@ -2744,6 +2745,20 @@ object AppSettings {
         pinnedPlaylists.value = updated
         prefs.edit().putString(KEY_PINNED_PLAYLISTS, updated.joinToString(",")).apply()
         return browseId in updated
+    }
+
+    /** False until [init]: the pins (and every other setting) are still their defaults. */
+    val isReady: Boolean get() = this::prefs.isInitialized
+
+    /**
+     * A linked device's pins: [change] is handed the pins as they are now and returns the new ones, which are on
+     * disk when this returns; false when they could not be written.
+     */
+    fun changePinnedPlaylists(change: (List<String>) -> List<String>): Boolean {
+        if (!isReady) return false
+        var updated = emptyList<String>()
+        pinnedPlaylists.update { change(it).also { next -> updated = next } }
+        return prefs.edit().putString(KEY_PINNED_PLAYLISTS, updated.joinToString(",")).commit()
     }
 
     private fun readDetailSongSorts(): Map<String, SongSort> =

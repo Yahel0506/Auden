@@ -40,25 +40,79 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Auden Connect inside the audio output drawer: this account's Auden devices, online right now. A tap on a
+ * Auden Connect inside the audio output drawer: this device and its linked computers, online right now. A tap on a
  * device plays there; while another one is playing, the player itself shows its session (the phone mirrors it).
  *
- * Drawn from [ConnectUi] so the drawer knows nothing of sockets; when Connect is off, signed out or has no
- * room yet, [ConnectUi.visible] is false and none of this is composed.
+ * Drawn from [ConnectUi] so the drawer knows nothing of sockets. With no computer linked it is one row offering to link
+ * one, where the platform can.
  */
 @Composable
-internal fun ConnectSection(connect: ConnectUi) {
-    if (!connect.visible || connect.devices.isEmpty()) return
+internal fun ConnectSection(connect: ConnectUi, onLinkComputer: () -> Unit) {
+    val devices = if (connect.visible) connect.devices else emptyList()
+    if (devices.isEmpty() && !connect.offerLink && !connect.computersOffline) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(Res.string.connect_devices),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.55f),
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-        )
-        connect.devices.forEach { device ->
+        if (devices.isNotEmpty() || connect.computersOffline) {
+            Text(
+                text = stringResource(Res.string.connect_devices),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            )
+        }
+        devices.forEach { device ->
             ConnectDeviceRow(device = device, onClick = { PlayerPlatform.host.connectSwitchTo(device.id) })
         }
+        if (connect.computersOffline) {
+            Text(
+                text = stringResource(Res.string.connect_computers_offline),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        if (connect.offerLink) LinkComputerRow(onClick = onLinkComputer)
+    }
+}
+
+@Composable
+private fun LinkComputerRow(onClick: () -> Unit) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(Color.White.copy(alpha = 0.05f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Computer,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Text(
+            text = stringResource(Res.string.connect_link_computer),
+            style = MaterialTheme.typography.bodyLarge,
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

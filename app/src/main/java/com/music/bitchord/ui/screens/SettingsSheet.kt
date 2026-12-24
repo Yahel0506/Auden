@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import dev.auden.connect.link.LinkManager
+import dev.auden.connect.ui.LinkFlow
+import com.music.bitchord.BuildConfig
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -328,6 +331,11 @@ fun SettingsScreen(
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val connectEnabled by AppSettings.connectEnabled.collectAsStateWithLifecycle()
+    // Linking is the phone's; a TV still finds its devices by account.
+    val linksComputers = BuildConfig.CONNECT_PLATFORM == "android"
+    remember { linksComputers.also { if (it) LinkManager.init(context.applicationContext) } }
+    val linkedComputers by LinkManager.computers.collectAsStateWithLifecycle()
+    val librarySync by LinkManager.syncEnabled.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showDjTab by AppSettings.showDjTab.collectAsStateWithLifecycle()
     val showLibraryStats by AppSettings.showLibraryStats.collectAsStateWithLifecycle()
@@ -1149,7 +1157,9 @@ fun SettingsScreen(
             row(connectTitle, "connect", "devices", "other devices", "transfer", "handoff", "remote", "player") {
                 SettingsRow(
                     title = connectTitle,
-                    subtitle = stringResource(R.string.connect_enabled_subtitle),
+                    subtitle = stringResource(
+                        if (linksComputers) R.string.connect_enabled_links_subtitle else R.string.connect_enabled_subtitle,
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = connectEnabled,
@@ -1158,6 +1168,40 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setConnectEnabled(!connectEnabled) },
                 )
+            }
+            if (linksComputers) {
+                linkedComputers.forEach { computer ->
+                    row(computer.name, "computer", "desktop", "pc", "link", "unlink", "vincular", "desvincular", "equipo") {
+                        SettingsRow(
+                            title = computer.name,
+                            subtitle = stringResource(if (computer.online) R.string.connected else R.string.link_not_connected),
+                            onClick = { LinkFlow.askUnlink(computer) },
+                        )
+                    }
+                }
+                if (linkedComputers.isNotEmpty()) {
+                    val syncTitle = stringResource(R.string.link_sync_library)
+                    row(syncTitle, "sync", "library", "playlists", "computer", "desktop", "pc", "sincronizar", "biblioteca") {
+                        SettingsRow(
+                            title = syncTitle,
+                            subtitle = stringResource(R.string.link_sync_library_subtitle),
+                            trailing = {
+                                IosSwitch(checked = librarySync, onCheckedChange = LinkManager::setSyncEnabled)
+                            },
+                            onClick = { LinkManager.setSyncEnabled(!librarySync) },
+                        )
+                    }
+                }
+                val linkTitle = stringResource(R.string.link_computer)
+                row(linkTitle, "link", "computer", "desktop", "pc", "qr", "code", "scan", "vincular", "equipo", "computadora") {
+                    val full = linkedComputers.size >= LinkManager.MAX_COMPUTERS
+                    SettingsRow(
+                        title = linkTitle,
+                        subtitle = if (full) stringResource(R.string.link_limit, LinkManager.MAX_COMPUTERS) else null,
+                        enabled = !full,
+                        onClick = { LinkFlow.open(context) },
+                    )
+                }
             }
         }
 

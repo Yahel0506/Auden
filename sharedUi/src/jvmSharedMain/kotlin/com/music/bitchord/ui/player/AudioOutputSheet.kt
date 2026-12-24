@@ -128,10 +128,16 @@ internal fun AudioOutputSheet(
             if (cast.supported) CastRow(cast = cast, onClick = onOpenCast)
         }
 
-        // Auden Connect: the account's other devices, and a remote for the one that is playing.
-        if (connect.visible && connect.devices.isNotEmpty()) {
+        // Auden Connect: the other devices, a remote for the one that is playing, and the way to link a computer.
+        if ((connect.visible && connect.devices.isNotEmpty()) || connect.offerLink || connect.computersOffline) {
             Spacer(Modifier.height(10.dp))
-            ConnectSection(connect)
+            ConnectSection(
+                connect = connect,
+                onLinkComputer = {
+                    onDismiss()
+                    PlayerPlatform.host.openLinkComputer()
+                },
+            )
         }
 
         Spacer(Modifier.height(10.dp))

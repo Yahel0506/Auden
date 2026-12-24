@@ -148,6 +148,10 @@ export function onMessage(room: RoomState, from: string, msg: ClientMessage, onl
       if (!room.devices[target] || !online.has(target)) return { room, out: [{ to: from, message: { type: 'error', code: 'unknown_device' } }] };
       return { room, out: [{ to: target, message: { type: 'command', serverMs: now, from, command: msg.command } }] };
     }
+    case 'data': {
+      const known = room.devices[msg.to] && online.has(msg.to);
+      return { room, out: [known ? { to: msg.to, message: { type: 'data', serverMs: now, from, data: msg.data } } : { to: from, message: { type: 'error', code: 'unknown_device' } }] };
+    }
   }
 }
 

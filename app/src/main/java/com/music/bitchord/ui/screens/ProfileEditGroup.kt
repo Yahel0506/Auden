@@ -53,7 +53,9 @@ internal fun ProfileEditGroup() {
     val current = profile
     val pickPhoto = dev.auden.profile.rememberProfilePhotoPicker()
     // Renaming moves the local room of someone with no Google account and nothing frozen: say so, only then.
-    val movesRoom = current != null && current.connectRoom == null
+    // Never on a phone, whose Connect room is its own (see dev.auden.connect.link).
+    val movesRoom = com.music.bitchord.BuildConfig.CONNECT_PLATFORM != "android" &&
+        current != null && current.connectRoom == null
     SettingsGroup(
         header = stringResource(R.string.profile_header),
         footer = stringResource(if (movesRoom) R.string.profile_name_footer_room else R.string.profile_name_footer),

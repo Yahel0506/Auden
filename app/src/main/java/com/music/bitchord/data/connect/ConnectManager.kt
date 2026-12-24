@@ -318,6 +318,8 @@ class ConnectManager(
                 if (isActive || _activeDeviceId.value == null) release(message.to)
 
             is ServerMessage.Pong -> Unit
+            // Sealed text belongs to the link channels; nothing is said that way in the playback room.
+            is ServerMessage.Data -> Unit
             is ServerMessage.Error -> Log.w(TAG, "connect error: ${message.code}")
         }
     }

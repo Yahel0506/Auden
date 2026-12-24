@@ -18,6 +18,7 @@ import dev.auden.library.db.SongLyricsPrefEntity
 import dev.auden.library.db.SpotifyMatchEntity
 import dev.auden.library.db.TrackEntity
 import dev.auden.profile.ProfileStore
+import dev.auden.sync.LibrarySyncs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -169,39 +170,44 @@ object Backup {
             "That backup was written by a newer version of Auden"
         }
 
-        // The library goes first and as one transaction: if it is refused nothing else has changed.
-        file.library?.let { lib ->
-            AudenDb.get(context).backup().replaceAll(
-                lib.tracks, lib.playlists, lib.entries, lib.lyricsVariants, lib.lyricsPrefs, lib.spotifyMatches,
-                lib.playlistOrigins, lib.followedArtists,
+        // With no sync looking at the library while it is half one and half the other; see [LibrarySync.replacing].
+        val summary = LibrarySyncs.get(context).replacing {
+            // The library goes first and as one transaction: if it is refused nothing else has changed.
+            file.library?.let { lib ->
+                AudenDb.get(context).backup().replaceAll(
+                    lib.tracks, lib.playlists, lib.entries, lib.lyricsVariants, lib.lyricsPrefs, lib.spotifyMatches,
+                    lib.playlistOrigins, lib.followedArtists,
+                )
+                LocalPlaylists.reload()
+            }
+            ListeningStats.importAll(file.listening)
+            // Read before the settings are replaced: a file that carries no profile (an older one, or one the
+            // web made) must leave this device's in place rather than reset who it is.
+            val profileBefore = ProfileStore.current()
+            AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
+            // Shares AppSettings' preference file, so it has already been
+            // overwritten by the line above — it just doesn't know yet.
+            SearchHistory.reload()
+            // Null in a file from before they were carried: those are then left as they are.
+            file.offlinePlaylists?.let { prefs -> OfflinePlaylists.importPrefs(prefs.mapValues { it.value.decoded() }) }
+            file.listenTogether?.let { ListenTogether.restoreNickname(it.nickname) }
+            // Also in AppSettings' file. The profile the backup carried is adopted as it is, with its party id
+            // and Connect room: that is how a second device becomes the same listener.
+            ProfileStore.reloadAfterRestore(
+                restored = file.settings[ProfileStore.KEY]?.decoded() as? String,
+                previous = profileBefore,
             )
-            LocalPlaylists.reload()
+            Summary(
+                months = file.listening.size,
+                settings = file.settings.size,
+                from = file.versionName,
+                at = file.exportedAt,
+                playlists = file.library?.playlists?.size ?: 0,
+                songs = file.library?.tracks?.size ?: 0,
+            )
         }
-        ListeningStats.importAll(file.listening)
-        // Read before the settings are replaced: a file that carries no profile (an older one, or one the
-        // web made) must leave this device's in place rather than reset who it is.
-        val profileBefore = ProfileStore.current()
-        AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
-        // Shares AppSettings' preference file, so it has already been
-        // overwritten by the line above — it just doesn't know yet.
-        SearchHistory.reload()
-        // Null in a file from before they were carried: those are then left as they are.
-        file.offlinePlaylists?.let { prefs -> OfflinePlaylists.importPrefs(prefs.mapValues { it.value.decoded() }) }
-        file.listenTogether?.let { ListenTogether.restoreNickname(it.nickname) }
-        // Also in AppSettings' file. The profile the backup carried is adopted as it is, with its party id
-        // and Connect room: that is how a second device becomes the same listener.
-        ProfileStore.reloadAfterRestore(
-            restored = file.settings[ProfileStore.KEY]?.decoded() as? String,
-            previous = profileBefore,
-        )
-        Summary(
-            months = file.listening.size,
-            settings = file.settings.size,
-            from = file.versionName,
-            at = file.exportedAt,
-            playlists = file.library?.playlists?.size ?: 0,
-            songs = file.library?.tracks?.size ?: 0,
-        )
+        LibrarySyncs.notifyRestored()
+        summary
     }
 
     /** What an import turned out to contain, for the line shown afterwards. */

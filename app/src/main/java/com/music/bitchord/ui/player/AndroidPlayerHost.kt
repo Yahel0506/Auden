@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.BuildConfig
+import dev.auden.connect.link.LinkManager
+import dev.auden.connect.link.LinkedComputer
+import dev.auden.connect.ui.LinkFlow
 import com.music.bitchord.wear.WatchOutputState
 import com.music.bitchord.wear.WearBridge
 import android.content.Context
@@ -205,14 +209,22 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override val connect: StateFlow<ConnectUi> by lazy {
         val manager = ConnectManager.shared
+        LinkManager.init(app)
+        val phone = BuildConfig.CONNECT_PLATFORM == "android"
         combine(
             manager.status,
             manager.devices,
             manager.activeDeviceId,
             AppSettings.connectEnabled,
-        ) { status, devices, active, enabled ->
+            LinkManager.computers,
+        ) { status, devices, active, enabled, computers ->
             toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active)
+                .withComputers(phone, enabled, computers)
         }.stateIn(scope, SharingStarted.Eagerly, ConnectUi())
+    }
+
+    override fun openLinkComputer() {
+        main.post { LinkFlow.open(app) }
     }
 
     override fun connectSwitchTo(deviceId: String) {
@@ -474,4 +486,14 @@ internal fun toConnectUi(
         )
     }
     return ConnectUi(visible = true, devices = rows)
+}
+
+/**
+ * What linking adds to the drawer, on a phone: an offer to link a computer while there is none, and a word about the
+ * linked ones while none of them is here. Anywhere else the list is left as it is.
+ */
+internal fun ConnectUi.withComputers(phone: Boolean, enabled: Boolean, computers: List<LinkedComputer>): ConnectUi = when {
+    !phone -> this
+    computers.isEmpty() -> ConnectUi(offerLink = true)
+    else -> copy(computersOffline = enabled && computers.none { it.online } && devices.all { it.isThisDevice })
 }

@@ -92,6 +92,8 @@ export type ClientMessage =
   | { type: 'transfer'; to: string; play: boolean }
   /** A remote control for the active device (or for [to]). */
   | { type: 'command'; to?: string; command: Command }
+  /** What two linked devices tell each other: passed on to [to] as it is, unread and unkept (web/connect/README.md). */
+  | { type: 'data'; to: string; data: string }
   | { type: 'ping'; clientMs: number };
 
 // ---- Server -> client --------------------------------------------------------------------
@@ -110,6 +112,7 @@ export type ServerMessage =
   | { type: 'takeover'; serverMs: number; state: PlaybackState | null; play: boolean }
   /** You are no longer the active device: stop, and show [to]'s playback as a remote. */
   | { type: 'release'; serverMs: number; to: string | null }
+  | { type: 'data'; serverMs: number; from: string; data: string }
   | { type: 'pong'; clientMs: number; serverMs: number }
   | { type: 'error'; code: ConnectErrorCode };
 
@@ -121,6 +124,8 @@ export const MAX_MESSAGE_BYTES = 96 * 1024;
 export const MAX_QUEUE = 100;
 export const MAX_DEVICES = 8;
 export const MAX_TEXT = 300;
+/** The longest `data` of one frame; anything larger is sent in parts. */
+export const MAX_DATA = 64 * 1024;
 /** How long the active device may be offline before the session is let go. */
 export const ACTIVE_GRACE_MS = 20_000;
 /** The active device re-states its position this often while playing (a drift correction only: a remote extrapolates). */
@@ -267,6 +272,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
       if (raw.to !== undefined && !(isText(raw.to, 64) && raw.to)) return null;
       return raw.to === undefined ? { type: 'command', command } : { type: 'command', to: raw.to as string, command };
     }
+    case 'data':
+      return isText(raw.to, 64) && raw.to && isText(raw.data, MAX_DATA) ? { type: 'data', to: raw.to, data: raw.data } : null;
     case 'ping':
       return isFiniteNumber(raw.clientMs) ? { type: 'ping', clientMs: raw.clientMs } : null;
     default:

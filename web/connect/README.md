@@ -33,6 +33,13 @@ pnpm --filter @bitchord/connect deploy    # wrangler deploy
 - The active device may drop for 20 s without the session ending (a tunnel, a reload).
 - A plain text `ping` frame is answered with `pong` by the runtime without waking the object.
 
+## `data` and linked devices
+
+`data` (`{type:'data', to, data}`, at most 65 536 characters) is passed to the online device `to` with `from` and
+`serverMs`, or answered with `unknown_device`; a device may send one to itself. The server treats it as opaque: the
+linked devices seal it end to end, and it is neither read, stored nor broadcast. Linked devices (a phone and its
+computers) do not meet in account rooms: they use random rooms only they know.
+
 ## Rooms without a Google account
 
 `/ws/<room>` is an account's room. A device with no Google account still finds its own devices:
@@ -55,7 +62,7 @@ being acceptable, verify a short-lived proof in `ConnectRoom.webSocketMessage` o
 
 ## Limits
 
-8 devices per room, 100 songs per queue, 96 KB per frame (`protocol.ts`). Browsers must be in
+8 devices per room, 100 songs per queue, 64 Ki characters per `data`, 96 KB per frame (`protocol.ts`). Browsers must be in
 `ALLOWED_ORIGINS` (`wrangler.toml`); native apps send no `Origin`.
 
 ## Tested here

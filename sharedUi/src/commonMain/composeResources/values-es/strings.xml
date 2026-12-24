@@ -221,6 +221,8 @@
     <string name="connect_devices">Dispositivos Auden</string>
     <string name="connect_playing">Reproduciendo</string>
     <string name="connect_this_device">Este dispositivo</string>
+    <string name="connect_link_computer">Vincular un equipo</string>
+    <string name="connect_computers_offline">Abre Auden en la computadora para verla aquí</string>
     <string name="connect_playing_on">Reproduciendo en %1$s</string>
     <string name="connect_previous">Anterior</string>
     <string name="connect_next">Siguiente</string>

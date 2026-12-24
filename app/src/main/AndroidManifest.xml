@@ -45,6 +45,15 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!--
+      Asked for only on the screen that links a computer, to read the QR it shows; the code can be typed instead. No
+      camera is required to install: see the features below.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
@@ -250,6 +259,17 @@
                     android:scheme="https"
                     android:host="bitchord.kushagrasingh.in"
                     android:pathPattern="/invite/......" />
+            </intent-filter>
+
+            <!-- The address in the QR Auden Desktop shows, for whatever camera reads it. Opening it only asks; see
+                 LinkFlow.consume. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="auden"
+                    android:host="link" />
             </intent-filter>
 
             <!-- Custom scheme for Listen Together invites on custom server deployments. -->

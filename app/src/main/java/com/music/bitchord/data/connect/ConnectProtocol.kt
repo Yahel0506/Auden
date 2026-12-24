@@ -227,6 +227,11 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("ping")
     data class Ping(val clientMs: Long) : ClientMessage
+
+    /** Sealed text for one device of the room (see `dev.auden.connect.link`); the server does not read it. */
+    @Serializable
+    @SerialName("data")
+    data class Data(val to: String, val data: String) : ClientMessage
 }
 
 // ---- Server -> client --------------------------------------------------------------------
@@ -278,6 +283,11 @@ sealed interface ServerMessage {
     @Serializable
     @SerialName("error")
     data class Error(val code: String) : ServerMessage
+
+    /** Another device's [ClientMessage.Data]. */
+    @Serializable
+    @SerialName("data")
+    data class Data(val serverMs: Long, val from: String, val data: String) : ServerMessage
 }
 
 /** Encodes and parses frames. Unknown fields are ignored, and a frame that is not ours parses to null. */

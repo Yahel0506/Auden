@@ -535,6 +535,8 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        // A computer's link, asked about and never followed on its own. Not on a rebuilt activity, whose intent is old.
+        if (savedInstanceState == null) dev.auden.connect.ui.LinkFlow.consume(this, intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -804,6 +806,7 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
+        dev.auden.connect.ui.LinkFlow.consume(this, intent)
     }
 }
 
@@ -1326,7 +1329,9 @@ private fun BitChordApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && route !is AppRoute.PlayerEditor && replayStory == null && !onboardingVisible && !showDiwali,
+        // The link screen is a page in the theme's colours over whatever is under it.
+        dark = !darkTheme && (dev.auden.connect.ui.LinkFlow.isOpen ||
+            !showNowPlaying && route != AppRoute.Replay && route !is AppRoute.PlayerEditor && replayStory == null && !onboardingVisible && !showDiwali),
     )
 
     // The glass menu off the DJ's button in the player, and the button it hangs from.
@@ -8269,6 +8274,18 @@ private fun BitChordApp(
                     inOwnWindow = playerRaised || songActions != null || browseActions != null,
                 )
             }
+
+            // The link screen, unlinking and the note about Auden Desktop, which waits its turn behind the rest.
+            dev.auden.connect.ui.LinkHost(
+                hazeState = hazeState,
+                onboardingComplete = onboardingComplete,
+                somethingElseUp = {
+                    onboardingVisible || showDiwali || showUpdateDialog || showWhatsNew || showAccountSheet || playerRaised ||
+                        webSession != null || showSpotifyLogin ||
+                        (signedIn && dev.auden.transfer.TransferNotice.pending(context))
+                },
+                onOpening = { if (showNowPlaying) dismissPlayer() },
+            )
         }
 
     }

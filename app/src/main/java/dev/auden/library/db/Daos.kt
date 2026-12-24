@@ -222,6 +222,10 @@ interface OriginDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun followAll(artists: List<FollowedArtistEntity>): List<Long>
 
+    /** Writes the rows over whatever is under their ids: a linked device's follows. */
+    @Upsert
+    suspend fun putArtists(artists: List<FollowedArtistEntity>)
+
     @Query("DELETE FROM followed_artist WHERE id = :id")
     suspend fun unfollow(id: String)
 }

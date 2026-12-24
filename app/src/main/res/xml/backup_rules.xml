@@ -35,4 +35,13 @@
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
     <exclude domain="file" path="listening-peers/" />
     <exclude domain="file" path="listening-synced/" />
+    <!-- Auden Connect links: each secret is a computer's key to this phone (see dev.auden.connect.link). -->
+    <exclude domain="sharedpref" path="auden_link.xml" />
+    <exclude domain="sharedpref" path="auden_link_plain.xml" />
+    <!-- What the links have synced, and what was heard elsewhere: this phone's, and only while linked. -->
+    <exclude domain="database" path="auden_sync.db" />
+    <exclude domain="database" path="auden_sync.db-journal" />
+    <exclude domain="database" path="auden_sync.db-wal" />
+    <exclude domain="database" path="auden_sync.db-shm" />
+    <exclude domain="file" path="listening-linked/" />
 </full-backup-content>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVE_GRACE_MS, CONNECT_PROTOCOL, parseClientMessage, playheadMs, type ClientMessage, type ConnectDevice, type PlaybackState } from './protocol';
+import { ACTIVE_GRACE_MS, CONNECT_PROTOCOL, MAX_DATA, parseClientMessage, playheadMs, type ClientMessage, type ConnectDevice, type PlaybackState } from './protocol';
 import { emptyRoom, onClose, onHello, onMessage, onTick, type RoomState, type Step } from './room';
 
 const dev = (id: string, platform: ConnectDevice['platform'] = 'web'): ConnectDevice => ({ deviceId: id, name: `Device ${id}`, platform });
@@ -35,6 +35,19 @@ describe('the room', () => {
     expect(welcome).toMatchObject({ type: 'welcome', activeDeviceId: 'phone', stateServerMs: 100 });
     expect((welcome as { devices: unknown[] }).devices).toHaveLength(2);
     expect(step.out.some((o) => 'all' in o && o.except === 'web' && o.message.type === 'devices')).toBe(true);
+  });
+
+  it('passes data to the device it is for and keeps nothing of it', () => {
+    const w = world();
+    w.join('phone'); w.join('web');
+    const before = w.room;
+    const step = w.send('phone', { type: 'data', to: 'web', data: 'sealed' }, 7);
+    expect(step.out).toEqual([{ to: 'web', message: { type: 'data', serverMs: 7, from: 'phone', data: 'sealed' } }]);
+    expect(w.room).toEqual(before);
+    w.leave('web');
+    expect(w.send('phone', { type: 'data', to: 'web', data: 'sealed' }).out[0]).toMatchObject({ to: 'phone', message: { type: 'error', code: 'unknown_device' } });
+    expect(parseClientMessage(JSON.stringify({ type: 'data', to: 'web', data: '' }))).toEqual({ type: 'data', to: 'web', data: '' });
+    expect(parseClientMessage(JSON.stringify({ type: 'data', to: 'web', data: 'x'.repeat(MAX_DATA + 1) }))).toBeNull();
   });
 
   it('claim makes the device active and releases the previous one', () => {

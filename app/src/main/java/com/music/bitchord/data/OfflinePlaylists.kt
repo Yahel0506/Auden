@@ -61,6 +61,26 @@ object OfflinePlaylists {
     private val lock = Any()
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** The stored document could not be read: what is in memory is not what the listener has. */
+    @Volatile private var unreadable = false
+
+    /** False until [init], and when the store could not be read: an empty Liked then means nothing. */
+    val isReadable: Boolean get() = this::prefs.isInitialized && !unreadable
+
+    /**
+     * A linked device's changes to Liked: [change] is handed its songs as they are now and returns the new ones, or
+     * the same list for none. Returns whether the store is on disk.
+     */
+    fun applySync(change: (List<Song>) -> List<Song>): Boolean {
+        if (!isReadable) return false
+        mutate { list ->
+            val liked = list.firstOrNull { it.isLiked } ?: OfflinePlaylist(LIKED_ID, likedTitle, emptyList())
+            val songs = change(liked.songs)
+            if (songs === liked.songs) list else listOf(liked.copy(songs = songs.map { it.stored() })) + list.filterNot { it.isLiked }
+        }
+        return flush()
+    }
+
     /** Set by [init] to the app's own wording for the built-in playlist. */
     private var likedTitle = "Liked songs"
 
@@ -349,6 +369,7 @@ object OfflinePlaylists {
     )
 
     private fun load(): List<OfflinePlaylist> {
+        unreadable = false
         val raw = prefs.getString(KEY_PLAYLISTS, null) ?: return emptyList()
         return runCatching {
             val array = JSONArray(raw)
@@ -364,6 +385,7 @@ object OfflinePlaylists {
                 )
             }
         }.getOrElse {
+            unreadable = true
             DebugLog.w("BitChord", "Offline playlists unreadable: ${it.message}")
             emptyList()
         }

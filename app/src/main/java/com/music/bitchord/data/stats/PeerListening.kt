@@ -5,6 +5,7 @@ import android.util.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.security.MessageDigest
 import java.time.YearMonth
 
 /**
@@ -50,6 +51,7 @@ object PeerListening {
 
     fun init(context: Context) {
         root = File(context.filesDir, DIRECTORY)
+        LinkedListening.init(context)
     }
 
     private val ready: Boolean get() = this::root.isInitialized
@@ -60,14 +62,16 @@ object PeerListening {
         root.listFiles()?.filter { it.isDirectory }?.mapNotNull { readIndex(it) }.orEmpty()
     }
 
-    /** Every month any other device has listening in. */
+    /** Every month any other device, through Drive or a link, has listening in. */
     fun months(): Set<YearMonth> = peers()
         .flatMap { it.months.keys }
         .mapNotNull { runCatching { YearMonth.parse(it) }.getOrNull() }
-        .toSet()
+        .toSet() + LinkedListening.months()
 
     /** Each other device's copy of [month], for adding into a Replay. */
-    fun buckets(month: String): List<StoredBucket> = synchronized(lock) {
+    fun buckets(month: String): List<StoredBucket> = driveBuckets(month) + LinkedListening.buckets(month)
+
+    private fun driveBuckets(month: String): List<StoredBucket> = synchronized(lock) {
         if (!ready) return emptyList()
         root.listFiles()?.filter { it.isDirectory }?.mapNotNull { dir ->
             val file = File(dir, "$month.json")
@@ -147,4 +151,66 @@ object PeerListening {
     private fun writeIndex(dir: File, peer: Peer) {
         File(dir, INDEX).writeText(json.encodeToString(Peer.serializer(), peer))
     }
+}
+
+/**
+ * The listening of the linked devices (CONNECT_LINK.md): each device's months, replaced whole by a newer copy and
+ * added into the Replay only when it is read, like Drive's peers above. Apart from them because disconnecting Drive
+ * must not clear these, and apart from [ListeningStats]' own months because those are all this phone sends as its own.
+ *
+ * ```
+ * files/listening-linked/<hash of the device id>/2026-11.json
+ * ```
+ */
+object LinkedListening {
+    private const val DIRECTORY = "listening-linked"
+    private const val TAG = "BitChordPeers"
+    private val MONTH_FILE = Regex("^(\\d{4}-\\d{2})\\.json$")
+
+    private lateinit var root: File
+    private val lock = Any()
+
+    fun init(context: Context) {
+        root = File(context.filesDir, DIRECTORY)
+    }
+
+    /** Replaces what is held of [device]'s [month]. Written aside and renamed. Throws when it cannot be written. */
+    fun put(device: String, month: String, bucket: StoredBucket) {
+        synchronized(lock) {
+            check(this::root.isInitialized) { "Listening not opened yet" }
+            val key = YearMonth.parse(month).toString()
+            val dir = File(root, folder(device)).apply { mkdirs() }
+            val file = File(dir, "$key.json")
+            val temporary = File(dir, "$key.json.tmp")
+            temporary.writeBytes(BucketMath.canonicalBytes(bucket))
+            if (!temporary.renameTo(file)) {
+                file.delete()
+                check(temporary.renameTo(file)) { "Could not write linked month $key" }
+            }
+        }
+    }
+
+    fun months(): Set<YearMonth> = synchronized(lock) {
+        if (!this::root.isInitialized) return emptySet()
+        root.listFiles()?.flatMap { dir ->
+            dir.list()?.mapNotNull { name ->
+                MONTH_FILE.matchEntire(name)?.let { runCatching { YearMonth.parse(it.groupValues[1]) }.getOrNull() }
+            }.orEmpty()
+        }.orEmpty().toSet()
+    }
+
+    fun buckets(month: String): List<StoredBucket> = synchronized(lock) {
+        if (!this::root.isInitialized) return emptyList()
+        root.listFiles()?.filter { it.isDirectory }?.mapNotNull { dir ->
+            val file = File(dir, "$month.json")
+            if (!file.exists()) return@mapNotNull null
+            runCatching { BucketMath.decode(file.readBytes()) }
+                .onFailure { Log.w(TAG, "Unreadable linked month $month", it) }
+                .getOrNull()
+        }.orEmpty()
+    }
+
+    /** The device id is another device's to choose, so only its hash ever names a folder. */
+    private fun folder(device: String): String =
+        MessageDigest.getInstance("SHA-256").digest(device.toByteArray()).joinToString("") { "%02x".format(it) }
 }
