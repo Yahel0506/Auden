@@ -122,6 +122,15 @@ class CastPlayback(
 
     private var lastItemId = MediaQueueItem.INVALID_ITEM_ID
 
+    /**
+     * The track of each row in the receiver's queue, by the receiver's item id. A status carries only some rows, so
+     * they are remembered as they are seen.
+     */
+    private val queuedMediaIds = HashMap<Int, String>()
+
+    /** The phone's queue was edited and the receiver has not been seen to hold it yet. */
+    private var queueStale = false
+
     /** What the receiver was doing when its session started to end. */
     private var endPositionMs = 0L
     private var endMediaId: String? = null
@@ -315,6 +324,8 @@ class CastPlayback(
         wantsPlay = false
         finished = false
         lastItemId = MediaQueueItem.INVALID_ITEM_ID
+        queuedMediaIds.clear()
+        queueStale = false
     }
 
     // ---- the phone's player moved -------------------------------------------
@@ -330,7 +341,7 @@ class CastPlayback(
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) scheduleReconcile()
             return
         }
-        val queued = remote.mediaStatus?.queueItems?.firstOrNull { it.mediaId() == item.mediaId }
+        val queued = queuedItemId(remote, item.mediaId)
         if (queued != null && !loading) {
             // A track the receiver already holds is a jump, not a reload, and
             // the jump is instant.
@@ -338,7 +349,7 @@ class CastPlayback(
             finished = false
             requestedPositionMs = 0L
             requestedAt = SystemClock.elapsedRealtime()
-            remote.queueJumpToItem(queued.itemId, null)
+            remote.queueJumpToItem(queued, null)
             sink?.onRemotePlaybackChanged()
         } else {
             load(item, 0L, play = true)
@@ -346,7 +357,10 @@ class CastPlayback(
     }
 
     /** The phone's queue changed under the playing track. */
-    override fun onLocalQueueChanged() = scheduleReconcile()
+    override fun onLocalQueueChanged() {
+        if (active) queueStale = true
+        scheduleReconcile()
+    }
 
     override fun onLocalRepeatChanged(repeatMode: Int) {
         if (!active) return
@@ -369,6 +383,7 @@ class CastPlayback(
     private fun onStatus() {
         val remote = client ?: return
         val status = remote.mediaStatus ?: return
+        learn(status)
         val state = status.playerState
         queueRestoreExpectedMediaId?.let { expected ->
             if (expected.isEmpty()) {
@@ -417,11 +432,16 @@ class CastPlayback(
         val itemId = status.currentItemId
         if (itemId != MediaQueueItem.INVALID_ITEM_ID && itemId != lastItemId) {
             lastItemId = itemId
-            val mediaId = status.getQueueItemById(itemId)?.mediaId()
+            val mediaId = status.getQueueItemById(itemId)?.mediaId() ?: queuedMediaIds[itemId]
             val player = localPlayer()
             if (mediaId != null && player != null && player.currentMediaItem?.mediaId != mediaId) {
                 val at = indexOfMediaId(player, mediaId)
-                if (at != null) {
+                val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }
+                    ?.let { player.getMediaItemAt(it).mediaId }
+                if (!loading && CastQueueSync.overrides(mediaId, next, queueStale)) {
+                    // It reached the end of a track before an edit of the queue got to it.
+                    player.seekToNextMediaItem()
+                } else if (at != null) {
                     player.seekTo(at, 0L)
                 } else if (!loading && player.hasNextMediaItem()) {
                     // The receiver went on by itself to a track the phone's queue no longer holds (it was
@@ -517,6 +537,10 @@ class CastPlayback(
                 sink?.onRemotePlaybackChanged()
                 return@run
             }
+            // A load starts a new queue, whose ids may repeat the old one's.
+            queuedMediaIds.clear()
+            queueStale = false
+            remote.mediaStatus?.let(::learn)
             lastItemId = remote.mediaStatus?.currentItemId ?: lastItemId
             if (queueRestoreExpectedMediaId == item?.mediaId) queueRestoreLoadAccepted = true
             loading = false
@@ -565,31 +589,80 @@ class CastPlayback(
         val remote = client ?: return false
         val player = localPlayer() ?: return false
         val status = remote.mediaStatus ?: return false
-        val queue = status.queueItems
-        val here = queue.indexOfFirst { it.itemId == status.currentItemId }
+        learn(status)
+        val ids = queueIds(remote)
+        val here = ids.indexOf(status.currentItemId)
         if (here < 0) return false
-        val remoteAhead = queue.drop(here + 1)
+        val remoteAhead = ids.drop(here + 1)
 
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET) return false
         val wanted = ((current + 1)..minOf(current + AHEAD, player.mediaItemCount - 1))
             .map { player.getMediaItemAt(it) }
 
-        var kept = 0
-        while (kept < remoteAhead.size && kept < wanted.size && remoteAhead[kept].mediaId() == wanted[kept].mediaId) {
-            kept++
+        val kept = CastQueueSync.matching(
+            remoteAhead.map { mediaIdOfRow(remote, it) },
+            wanted.map { it.mediaId },
+        )
+        if (kept == remoteAhead.size && kept == wanted.size) {
+            queueStale = false
+            return false
         }
-        if (kept == remoteAhead.size && kept == wanted.size) return false
 
         if (kept < remoteAhead.size) {
-            remote.queueRemoveItems(remoteAhead.drop(kept).map { it.itemId }.toIntArray(), null).awaitResult()
+            remote.queueRemoveItems(remoteAhead.drop(kept).toIntArray(), null).awaitResult()
         }
         for (next in wanted.drop(kept)) {
             val queueItem = buildQueueItem(next, autoplay = true) ?: break
             if (!active) return false
-            remote.queueInsertItems(arrayOf(queueItem), MediaQueueItem.INVALID_ITEM_ID, null).awaitResult()
+            val before = queueIds(remote).toHashSet()
+            val result = remote.queueInsertItems(arrayOf(queueItem), MediaQueueItem.INVALID_ITEM_ID, null).awaitResult()
+            if (!result.status.isSuccess) break
+            rememberInserted(remote, before, next.mediaId)
         }
         return true
+    }
+
+    /**
+     * Every row the receiver holds, in order. [RemoteMediaClient.getMediaQueue] keeps the whole list of ids, where a
+     * status lists only some of the rows; the status is what there is until that list has arrived.
+     */
+    private fun queueIds(remote: RemoteMediaClient): List<Int> =
+        remote.mediaQueue.itemIds.toList().ifEmpty {
+            remote.mediaStatus?.queueItems?.map { it.itemId }.orEmpty()
+        }
+
+    private fun learn(status: MediaStatus) {
+        status.queueItems.forEach { row -> row.mediaId()?.let { queuedMediaIds[row.itemId] = it } }
+    }
+
+    /** The track of the receiver's row [itemId]; one not seen yet is asked for and known by a later pass. */
+    private fun mediaIdOfRow(remote: RemoteMediaClient, itemId: Int): String? {
+        queuedMediaIds[itemId]?.let { return it }
+        val index = remote.mediaQueue.indexOfItemWithId(itemId)
+        if (index < 0) return null
+        return remote.mediaQueue.getItemAtIndex(index, true)?.mediaId()?.also { queuedMediaIds[itemId] = it }
+    }
+
+    /** Waits for the id the receiver gave a row just appended, so that the next pass knows what it holds. */
+    private suspend fun rememberInserted(remote: RemoteMediaClient, before: Set<Int>, mediaId: String) {
+        repeat(INSERT_ID_CHECKS) {
+            val added = queueIds(remote).lastOrNull { it !in before }
+            if (added != null) {
+                queuedMediaIds[added] = mediaId
+                return
+            }
+            delay(INSERT_ID_DELAY_MS)
+        }
+    }
+
+    /** The receiver's row for [mediaId]: the first ahead of the playing one, else the nearest behind it. */
+    private fun queuedItemId(remote: RemoteMediaClient, mediaId: String): Int? {
+        val status = remote.mediaStatus ?: return null
+        learn(status)
+        val ids = queueIds(remote)
+        val here = ids.indexOf(status.currentItemId).coerceAtLeast(0)
+        return (ids.drop(here) + ids.take(here).asReversed()).firstOrNull { mediaIdOfRow(remote, it) == mediaId }
     }
 
     private suspend fun buildQueueItem(item: MediaItem, autoplay: Boolean): MediaQueueItem? {
@@ -669,6 +742,10 @@ class CastPlayback(
 
         /** Passes that change the receiver's queue before it is taken as settled. */
         private const val MAX_RECONCILE_PASSES = 3
+
+        /** How often, and how many times, the id of an appended row is looked for. */
+        private const val INSERT_ID_DELAY_MS = 100L
+        private const val INSERT_ID_CHECKS = 15
         private const val SEEK_GRACE_MS = 1_500L
 
         /**
