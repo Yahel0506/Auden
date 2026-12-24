@@ -131,6 +131,9 @@ class CastPlayback(
     /** The phone's queue was edited and the receiver has not been seen to hold it yet. */
     private var queueStale = false
 
+    /** Tracks in a row that could not be sent to the receiver. */
+    private var uncastable = 0
+
     /** What the receiver was doing when its session started to end. */
     private var endPositionMs = 0L
     private var endMediaId: String? = null
@@ -177,9 +180,17 @@ class CastPlayback(
 
     override fun play() {
         if (!active) return
+        val receiver = client ?: return
+        val idle = receiver.mediaStatus?.playerState.let { it == null || it == MediaStatus.PLAYER_STATE_IDLE }
+        if (idle && !loading) {
+            // Nothing is loaded there (a track it rejected, or one that could not be sent), and a receiver with
+            // nothing loaded refuses a play. The phone's current track is sent again.
+            load(localPlayer()?.currentMediaItem, requestedPositionMs, play = true)
+            return
+        }
         wantsPlay = true
         finished = false
-        client?.play()
+        receiver.play()
         sink?.onRemotePlaybackChanged()
     }
 
@@ -326,6 +337,7 @@ class CastPlayback(
         lastItemId = MediaQueueItem.INVALID_ITEM_ID
         queuedMediaIds.clear()
         queueStale = false
+        uncastable = 0
     }
 
     // ---- the phone's player moved -------------------------------------------
@@ -404,6 +416,8 @@ class CastPlayback(
             queueRestoreExpectedMediaId = null
             scheduleReconcile()
         }
+        // A status that follows close on a request of the phone's may still tell of the track before it.
+        val justAsked = requestedAt != 0L && SystemClock.elapsedRealtime() - requestedAt < SEEK_GRACE_MS
         // Whatever the phone last asked for has been answered by now.
         requestedAt = 0L
 
@@ -438,7 +452,7 @@ class CastPlayback(
                 val at = indexOfMediaId(player, mediaId)
                 val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }
                     ?.let { player.getMediaItemAt(it).mediaId }
-                if (!loading && CastQueueSync.overrides(mediaId, next, queueStale)) {
+                if (!loading && !justAsked && CastQueueSync.overrides(mediaId, next, queueStale)) {
                     // It reached the end of a track before an edit of the queue got to it.
                     player.seekToNextMediaItem()
                 } else if (at != null) {
@@ -512,6 +526,12 @@ class CastPlayback(
                 wantsPlay = false
                 if (item != null) say(R.string.cast_track_unsupported)
                 sink?.onRemotePlaybackChanged()
+                // Playback goes on with what follows, a few tracks at most so that a queue none of which can be
+                // sent is not run through to its end.
+                val player = localPlayer()
+                if (play && item != null && player?.hasNextMediaItem() == true && ++uncastable <= MAX_UNCASTABLE) {
+                    player.seekToNextMediaItem()
+                }
                 return@run
             }
             val repeat = receiverRepeat(localPlayer()?.repeatMode ?: Player.REPEAT_MODE_OFF)
@@ -537,6 +557,7 @@ class CastPlayback(
                 sink?.onRemotePlaybackChanged()
                 return@run
             }
+            uncastable = 0
             // A load starts a new queue, whose ids may repeat the old one's.
             queuedMediaIds.clear()
             queueStale = false
@@ -742,6 +763,9 @@ class CastPlayback(
 
         /** Passes that change the receiver's queue before it is taken as settled. */
         private const val MAX_RECONCILE_PASSES = 3
+
+        /** Tracks in a row skipped because they cannot be sent, before playback is left stopped. */
+        private const val MAX_UNCASTABLE = 3
 
         /** How often, and how many times, the id of an appended row is looked for. */
         private const val INSERT_ID_DELAY_MS = 100L

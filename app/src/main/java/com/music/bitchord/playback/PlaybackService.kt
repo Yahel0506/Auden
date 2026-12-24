@@ -81,6 +81,7 @@ import kotlinx.coroutines.guava.await
 import com.music.bitchord.playback.audio.DspChain
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.playback.cast.CastPlayback
+import com.music.bitchord.playback.cast.CastQueueSync
 import com.music.bitchord.playback.cast.CastSink
 import com.music.bitchord.playback.cast.RemoteSpeaker
 import com.music.bitchord.playback.cast.Speakers
@@ -2351,25 +2352,14 @@ class PlaybackService : MediaLibraryService() {
         if (resolved.scheme == "http" || resolved.scheme == "https") {
             CastStream(resolved.toString(), CastPlayback.mimeTypeOf(resolved))
         } else {
-            // The item's URI may be a local/offline path for a downloaded track.
-            // Fall back to resolving the remote stream URL using the same path
-            // non-downloaded tracks use, so the receiver gets an HTTP URL it can
-            // reach — see #1085. Only allow this when the videoId is a known
-            // downloaded YouTube id (key in Downloads.saved); reject external
-            // local files whose videoId is a content:// URI that cannot resolve.
-            val fallback = if (uri.scheme == "content" || uri.scheme == "file") {
-                item.mediaId.takeIf { it.isNotBlank() }?.let { vid ->
-                    if (Downloads.saved.value.containsKey(vid)) "bitchord://watch?v=$vid" else null
-                }
-            } else null
-            if (fallback != null) {
-                runCatching {
-                    DirectSourceGate.ungated { resolver.resolveDataSpec(DataSpec(fallback.toUri())) }.uri
-                        .takeIf { it.scheme == "http" || it.scheme == "https" }
-                }.getOrNull()?.let { url ->
-                    CastStream(url.toString(), CastPlayback.mimeTypeOf(url))
-                }
-            } else null
+            // The item plays from a file here: a download (#1085), or a file of the library that was matched to
+            // a song. The receiver gets the online copy, over the path every other track takes.
+            val fallback = CastQueueSync.onlineCopyOf(item.mediaId) ?: return@withContext null
+            runCatching {
+                DirectSourceGate.ungated { resolver.resolveDataSpec(DataSpec(fallback.toUri())) }.uri
+                    .takeIf { it.scheme == "http" || it.scheme == "https" }
+            }.onFailure { Log.w("BitChordCast", "no online copy of ${item.mediaId} to cast", it) }
+                .getOrNull()?.let { url -> CastStream(url.toString(), CastPlayback.mimeTypeOf(url)) }
         }
     }
 

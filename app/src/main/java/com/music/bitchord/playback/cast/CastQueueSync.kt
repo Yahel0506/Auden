@@ -14,6 +14,13 @@ internal object CastQueueSync {
     }
 
     /**
+     * The address to look up an online copy of a track that plays from a file here, which a receiver cannot
+     * read. Null for a file known by nothing but its own address: there is nothing to look up.
+     */
+    fun onlineCopyOf(mediaId: String): String? =
+        mediaId.takeIf { it.isNotBlank() && ':' !in it && '/' !in it }?.let { "bitchord://watch?v=$it" }
+
+    /**
      * Whether a receiver that moved on by itself to [playing] has to be sent to [phoneNext] instead. While the
      * phone's queue has edits the receiver has not taken ([stale]), what it moves to comes from the old order.
      */

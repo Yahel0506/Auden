@@ -25,6 +25,13 @@ class CastQueueSyncTest {
     }
 
     @Test
+    fun `a song played from a file here is looked up online, a plain file is not`() {
+        assertEquals("bitchord://watch?v=826mxiKjoP0", CastQueueSync.onlineCopyOf("826mxiKjoP0"))
+        assertEquals(null, CastQueueSync.onlineCopyOf("content://media/external/audio/media/139531"))
+        assertEquals(null, CastQueueSync.onlineCopyOf("/sdcard/Music/song.flac"))
+    }
+
+    @Test
     fun `a receiver that moves on with the old order is sent to the phone's next`() {
         assertTrue(CastQueueSync.overrides(playing = "b", phoneNext = "e", stale = true))
     }
