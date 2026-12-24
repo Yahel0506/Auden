@@ -48,7 +48,7 @@ internal class PhoneLibrary(private val context: Context) : SyncLibrary {
             LocalPlaylists.applySync { current -> changedPlaylists(current, removed, own) }
         }
         changes.lists.firstOrNull { it.id == LIKED }?.let { change ->
-            if (change.add.isNotEmpty() || change.removeKeys.isNotEmpty() || change.details != null) {
+            if (change.add.isNotEmpty() || change.removeKeys.isNotEmpty() || change.reorder) {
                 val written = OfflinePlaylists.applySync { songs ->
                     val list = LibraryList(LIKED, "", 0L, null, "PLAYLIST", null, null, songs.map { librarySong(it, 0L) })
                     val next = changeList(change, list)?.songs.orEmpty().map { it.toSong() }
@@ -59,7 +59,7 @@ internal class PhoneLibrary(private val context: Context) : SyncLibrary {
         }
         val notes = LinkedHashMap<String, String>()
         removed.forEach { notes[it] = "" }
-        changes.lists.forEach { change -> change.details?.let { notes[change.id] = it.note.orEmpty() } }
+        changes.lists.forEach { change -> if (change.setNote) notes[change.id] = change.note.orEmpty() }
         if (notes.isNotEmpty()) check(PlaylistNotes.applySync(notes)) { "Notes not written" }
         if (changes.unpin.isNotEmpty() || changes.pin.isNotEmpty()) {
             val written = AppSettings.changePinnedPlaylists {
@@ -102,12 +102,14 @@ internal class PhoneLibrary(private val context: Context) : SyncLibrary {
 
     private fun changed(before: LocalPlaylist?, change: ListChange): LocalPlaylist {
         val list = changeList(change, before?.asLibraryList(null))!!
-        val songs = list.songs.map { it.toSong() }
+        // A list holds a song once: two copies of one list made into one may bring the same file twice.
+        val kept = list.songs.map { it to it.toSong() }.distinctBy { it.second.videoId }
+        val songs = kept.map { it.second }
         val had = before?.songs?.mapTo(HashSet()) { it.videoId }.orEmpty()
         // Each song keeps the date it had; one that came in takes the date it was given, when there is one.
         val dates = HashMap<String, Long>()
-        list.songs.forEachIndexed { i, song ->
-            val id = songs[i].videoId
+        kept.forEach { (song, own) ->
+            val id = own.videoId
             val at = if (id in had) before?.songsAddedAt?.get(id) ?: 0L else song.addedAt
             if (at > 0) dates[id] = at
         }

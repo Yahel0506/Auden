@@ -44,4 +44,5 @@
     <exclude domain="database" path="auden_sync.db-wal" />
     <exclude domain="database" path="auden_sync.db-shm" />
     <exclude domain="file" path="listening-linked/" />
+    <exclude domain="file" path="listening-restore.json" />
 </full-backup-content>

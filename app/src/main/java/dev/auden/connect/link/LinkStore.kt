@@ -39,6 +39,14 @@ internal class LinkStore(private val storage: LinkStorage) {
             storage.put(mapOf(KEY_SYNC to value.toString()))
         }
 
+    /** The server's clock minus ours, as last heard: what is changed offline is dated by the server's clock too. */
+    var serverOffset: Long = storage.get(KEY_OFFSET)?.toLongOrNull() ?: 0L
+        set(value) {
+            if (field == value) return
+            field = value
+            storage.put(mapOf(KEY_OFFSET to value.toString()))
+        }
+
     private var made: String? = storage.get(KEY_ROOM)?.takeIf { it.length == 32 }
 
     /** The phone's one playback room, made the first time it is asked for. */
@@ -66,6 +74,7 @@ internal class LinkStore(private val storage: LinkStorage) {
         private const val KEY_LINKS = "links"
         private const val KEY_ROOM = "room"
         private const val KEY_SYNC = "sync"
+        private const val KEY_OFFSET = "server_offset"
 
         /** The files' names are also in `backup_rules.xml` and `data_extraction_rules.xml`. */
         private const val FILE = "auden_link"

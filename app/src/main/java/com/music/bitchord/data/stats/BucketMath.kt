@@ -2,6 +2,8 @@ package com.music.bitchord.data.stats
 
 import kotlinx.serialization.json.Json
 import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 /**
@@ -91,6 +93,63 @@ object BucketMath {
             albumDays = a.albumDays?.let { subtractDays(it.toMutableMap(), b.albumDays.orEmpty()) },
         )
     }
+
+    /**
+     * [own] without what [share], another device's month, already has in it: a restore can bring back listening
+     * that device also sends as its own, and both are added when read. Only what [share] heard up to the day the
+     * backup was written, [exportedAt], and only when it is plainly inside [own]: every track-day of the share
+     * before that day is in [own] with at least its time and plays, and there is one at least. Otherwise [own]
+     * as it is — counting twice can be put right, taking what was never there cannot.
+     */
+    fun takeOut(own: StoredBucket, share: StoredBucket, exportedAt: LocalDate): StoredBucket {
+        if (own.month != share.month) return own
+        val exportDay = exportedAt.toString()
+        val mine = own.tracks.associateBy { it.id }
+        var seen = 0
+        for (track in share.tracks) {
+            for ((day, heard) in track.days) {
+                if (day >= exportDay) continue
+                val has = mine[track.id]?.days?.get(day) ?: return own
+                if (has.ms + ROUNDING_MS < heard.ms || has.plays < heard.plays) return own
+                seen++
+            }
+        }
+        if (seen == 0) return own
+        return minus(own, upTo(share, exportedAt))
+    }
+
+    /** What [bucket] had by the end of [day]. Its hours are not kept by day, so they shrink as the days do. */
+    private fun upTo(bucket: StoredBucket, day: LocalDate): StoredBucket {
+        val month = YearMonth.parse(bucket.month)
+        if (month < YearMonth.from(day)) return bucket
+        val last = day.toString()
+        fun cut(days: Map<String, DayStats>) =
+            days.filterKeys { it <= last }.mapValuesTo(mutableMapOf()) { it.value.copy() }
+        val days = bucket.days.filterKeys { month == YearMonth.from(day) && it <= day.dayOfMonth }
+        val all = bucket.days.values.sum()
+        val kept = if (all > 0) days.values.sum().toDouble() / all else 0.0
+        fun names(entries: List<NameEntry>) = entries.mapNotNull { entry ->
+            val left = cut(entry.days)
+            if (left.isEmpty()) null
+            else entry.copy(ms = left.values.sumOf { it.ms }, plays = left.values.sumOf { it.plays }, days = left)
+        }
+        return bucket.copy(
+            tracks = bucket.tracks.mapNotNull { entry ->
+                val left = cut(entry.days)
+                if (left.isEmpty()) null
+                else entry.copy(ms = left.values.sumOf { it.ms }, plays = left.values.sumOf { it.plays }, days = left)
+            },
+            artists = names(bucket.artists),
+            albums = names(bucket.albums),
+            hours = bucket.hours.map { (it * kept).toLong() },
+            days = days,
+            trackDays = bucket.trackDays?.let(::cut),
+            artistDays = bucket.artistDays?.let(::cut),
+            albumDays = bucket.albumDays?.let(::cut),
+        )
+    }
+
+    private const val ROUNDING_MS = 1_000L
 
     /** Whether [bucket] holds no listening at all. */
     fun isEmpty(bucket: StoredBucket): Boolean =

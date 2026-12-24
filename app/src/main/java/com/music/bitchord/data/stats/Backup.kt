@@ -21,6 +21,7 @@ import dev.auden.profile.ProfileStore
 import dev.auden.sync.LibrarySyncs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -180,7 +181,16 @@ object Backup {
                 )
                 LocalPlaylists.reload()
             }
-            ListeningStats.importAll(file.listening)
+            // A file the computer wrote holds the listening of every device it knows: what the linked ones send
+            // as their own is taken out. The others are taken out as they arrive; see [LinkedListening.restored].
+            val exportDay = LinkedListening.exportDay(file.exportedAt)
+            val listening = if (file.origin != "web" || exportDay == null) {
+                file.listening
+            } else {
+                LinkedListening.withoutHeld(file.listening, exportDay)
+            }
+            ListeningStats.importAll(listening)
+            runCatching { LinkedListening.restored(file.exportedAt, listening.map { it.month }) }
             // Read before the settings are replaced: a file that carries no profile (an older one, or one the
             // web made) must leave this device's in place rather than reset who it is.
             val profileBefore = ProfileStore.current()
@@ -232,6 +242,7 @@ object Backup {
      */
     private const val SCHEMA_VERSION = 2
 
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     data class BackupFile(
         val app: String = APP_TAG,
@@ -251,6 +262,9 @@ object Backup {
         val offlinePlaylists: Map<String, PrefValue>? = null,
         /** The Listen Together nickname, which lives outside the settings file. Null: left alone. */
         val listenTogether: ListenTogetherData? = null,
+        /** "web" in a file the computer wrote. Read only: never in a file written here. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val origin: String? = null,
     )
 
     @Serializable

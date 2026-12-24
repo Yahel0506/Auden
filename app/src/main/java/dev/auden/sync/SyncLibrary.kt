@@ -74,26 +74,33 @@ internal data class LibrarySnapshot(
     val plays: Map<String, JsonObject>?,
 )
 
-internal data class ListDetails(
+/** That a list is there. The title is only for one that has to be made: its name is a detail of its own. */
+internal data class ListValue(
     val title: String,
     val createdAt: Long,
     val sourceId: String?,
     val kind: String,
-    /** Only a picture both devices can show; null keeps one made here. */
-    val coverUrl: String?,
-    val note: String?,
 )
 
+/** What is asked of one list. Each thing is changed on its own, so a received name never undoes a cover made here. */
 internal data class ListChange(
     val id: String,
     /** When the change was made elsewhere. */
     val t: Long,
     /** The list did not exist when it was read; false means a list removed since is left removed. */
     val create: Boolean,
-    val details: ListDetails?,
-    val removeKeys: Set<String>,
-    val add: List<LibrarySong>,
-    val order: List<String>,
+    val made: ListValue? = null,
+    val title: String? = null,
+    val setCover: Boolean = false,
+    /** Only a picture both devices can show; null keeps one made here. */
+    val cover: String? = null,
+    val setNote: Boolean = false,
+    val note: String? = null,
+    val removeKeys: Set<String> = emptySet(),
+    val add: List<LibrarySong> = emptyList(),
+    val order: List<String> = emptyList(),
+    /** Put in [order] even when no song came or went. */
+    val reorder: Boolean = false,
 )
 
 /** Another device's month, replacing what was held of it. */
@@ -126,22 +133,17 @@ internal fun changePins(pins: List<String>, unpin: Set<String>, pin: List<String
 internal fun changeList(change: ListChange, current: LibraryList?): LibraryList? {
     if (current == null && !change.create) return null
     val liked = change.id == LIKED
-    var list = current ?: LibraryList(change.id, "", 0L, null, "PLAYLIST", null, null, emptyList())
-    change.details?.let { d ->
-        list = if (liked) {
-            // Each app keeps Liked its own way: only the note travels.
-            list.copy(note = d.note)
-        } else {
-            list.copy(
-                title = d.title,
-                createdAt = d.createdAt,
-                sourceId = d.sourceId,
-                kind = d.kind,
-                coverUrl = d.coverUrl ?: list.coverUrl?.takeIf { webArt(it) == null },
-                note = d.note,
-            )
-        }
+    val made = change.made
+    var list = current
+        ?: LibraryList(change.id, made?.title.orEmpty(), made?.createdAt ?: 0L, made?.sourceId, made?.kind ?: "PLAYLIST", null, null, emptyList())
+    // Each app keeps Liked its own way: only its songs, their order and its note travel.
+    if (!liked) {
+        // The title of the record is not the list's name: a list already here keeps its own.
+        made?.let { list = list.copy(createdAt = it.createdAt, sourceId = it.sourceId, kind = it.kind) }
+        change.title?.let { list = list.copy(title = it) }
+        if (change.setCover) list = list.copy(coverUrl = change.cover ?: list.coverUrl?.takeIf { webArt(it) == null })
     }
+    if (change.setNote) list = list.copy(note = change.note)
     var songs = list.songs
     var moved = false
     if (change.removeKeys.isNotEmpty()) {
@@ -151,14 +153,17 @@ internal fun changeList(change: ListChange, current: LibraryList?): LibraryList?
     }
     if (change.add.isNotEmpty()) {
         val have = songs.mapNotNullTo(HashSet()) { it.key }
-        val fresh = change.add.filter { it.key != null && have.add(it.key) }
+        // A file (no key) only comes this way when two copies of one list become one.
+        val fresh = change.add.filter { song ->
+            if (song.key != null) have.add(song.key) else songs.none { it.ref == song.ref }
+        }
         if (fresh.isNotEmpty()) {
             // Liked is newest first, so among songs added at an unknown time the new ones lead.
             songs = if (liked) fresh + songs else songs + fresh
             moved = true
         }
     }
-    if (change.details != null || moved) songs = arrange(songs, change.order, newestFirst = liked)
+    if (change.reorder || moved) songs = arrange(songs, change.order, newestFirst = liked)
     return list.copy(songs = songs)
 }
 

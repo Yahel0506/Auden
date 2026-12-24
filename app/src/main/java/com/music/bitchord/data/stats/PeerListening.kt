@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * The listening of this account's *other* devices, as last downloaded.
@@ -167,11 +170,71 @@ object LinkedListening {
     private const val TAG = "BitChordPeers"
     private val MONTH_FILE = Regex("^(\\d{4}-\\d{2})\\.json$")
 
+    private const val RESTORE_FILE = "listening-restore.json"
+
+    private val json = Json { ignoreUnknownKeys = true }
+
     private lateinit var root: File
+    private lateinit var marker: File
     private val lock = Any()
 
-    fun init(context: Context) {
-        root = File(context.filesDir, DIRECTORY)
+    fun init(context: Context) = init(context.filesDir)
+
+    internal fun init(files: File) {
+        root = File(files, DIRECTORY)
+        marker = File(files, RESTORE_FILE)
+    }
+
+    /** This phone's own months, to take a restored share out of. Replaced in tests. */
+    internal var ownMonth: (String, (StoredBucket) -> StoredBucket) -> Unit = ListeningStats::adjustMonth
+
+    /**
+     * What the last restore brought back, kept so that a device's month arriving for the first time is taken out
+     * of it (see [BucketMath.takeOut]): once for each device and month. Not in backups.
+     */
+    @Serializable
+    private data class Restore(
+        val exportedAt: String,
+        val months: Set<String>,
+        val done: Set<String> = emptySet(),
+    )
+
+    /** [months] without what each linked device's held share already has of them; see [BucketMath.takeOut]. */
+    fun withoutHeld(months: List<StoredBucket>, exportedAt: LocalDate): List<StoredBucket> = months.map { month ->
+        buckets(month.month).fold(month) { own, share -> BucketMath.takeOut(own, share, exportedAt) }
+    }
+
+    /** A restore brought these months, from a file written at [exportedAt]. Replaces what the one before left. */
+    fun restored(exportedAt: String, months: Collection<String>) {
+        synchronized(lock) {
+            if (this::marker.isInitialized) writeRestore(Restore(exportedAt, months.toSet()))
+        }
+    }
+
+    /** The day a file's `exportedAt` falls on here; null when it says none. */
+    fun exportDay(exportedAt: String): LocalDate? =
+        runCatching { Instant.parse(exportedAt).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
+
+    private fun readRestore(): Restore? =
+        marker.takeIf { it.exists() }?.let { runCatching { json.decodeFromString(Restore.serializer(), it.readText()) }.getOrNull() }
+
+    private fun writeRestore(restore: Restore) {
+        val temporary = File(marker.path + ".tmp")
+        temporary.writeText(json.encodeToString(Restore.serializer(), restore))
+        if (!temporary.renameTo(marker)) {
+            marker.delete()
+            check(temporary.renameTo(marker)) { "Could not note the restore" }
+        }
+    }
+
+    /** Nothing is held of this device's month yet: what of it a restore already brought is taken out of our own. */
+    private fun arrived(device: String, month: String, share: StoredBucket) {
+        val restore = readRestore() ?: return
+        val key = "${folder(device)}/$month"
+        val day = exportDay(restore.exportedAt) ?: return
+        if (month !in restore.months || key in restore.done) return
+        ownMonth(month) { BucketMath.takeOut(it, share, day) }
+        writeRestore(restore.copy(done = restore.done + key))
     }
 
     /** Replaces what is held of [device]'s [month]. Written aside and renamed. Throws when it cannot be written. */
@@ -181,6 +244,7 @@ object LinkedListening {
             val key = YearMonth.parse(month).toString()
             val dir = File(root, folder(device)).apply { mkdirs() }
             val file = File(dir, "$key.json")
+            if (!file.exists()) arrived(device, key, bucket)
             val temporary = File(dir, "$key.json.tmp")
             temporary.writeBytes(BucketMath.canonicalBytes(bucket))
             if (!temporary.renameTo(file)) {

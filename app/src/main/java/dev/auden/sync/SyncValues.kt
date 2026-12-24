@@ -77,37 +77,44 @@ private fun JsonObject.flag(key: String): Boolean = (this[key] as? JsonPrimitive
 internal fun JsonElement?.strings(): List<String> =
     (this as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.orEmpty()
 
-internal data class ListValue(val details: ListDetails, val pinned: Boolean, val order: List<String>)
-
-internal fun listValue(details: ListDetails, pinned: Boolean, order: List<String>): JsonObject = buildJsonObject {
-    put("title", details.title)
-    put("createdAt", details.createdAt)
-    put("pinned", pinned)
-    put("sourceId", details.sourceId)
-    put("kind", details.kind)
-    put("coverUrl", details.coverUrl)
-    put("note", details.note)
-    put("order", JsonArray(order.map(::JsonPrimitive)))
+internal fun listValue(list: ListValue): JsonObject = buildJsonObject {
+    put("title", list.title)
+    put("createdAt", list.createdAt)
+    put("sourceId", list.sourceId)
+    put("kind", list.kind)
 }
 
 internal fun readList(value: JsonElement): ListValue? {
     val v = value as? JsonObject ?: return null
     val title = v.string("title") ?: return null
-    val order = v["order"] as? JsonArray ?: return null
     val sourceId = v.text("sourceId")
     val kind = v.text("kind")?.takeIf { it == LibraryKind.ALBUM || it == LibraryKind.PLAYLIST } ?: LibraryKind.of(sourceId)
-    return ListValue(
-        ListDetails(
-            title = title,
-            createdAt = v.number("createdAt") ?: 0L,
-            sourceId = sourceId,
-            kind = kind,
-            coverUrl = webArt(v.text("coverUrl")),
-            note = v.text("note")?.trim()?.takeIf { it.isNotEmpty() },
-        ),
-        pinned = v.flag("pinned"),
-        order = order.strings(),
-    )
+    return ListValue(title, v.number("createdAt") ?: 0L, sourceId, kind)
+}
+
+/** What can be told of a list, each a record `<list>\n<field>`. One with no record is as a new list has it. */
+internal object ListField {
+    const val TITLE = "title"
+    const val PINNED = "pinned"
+    const val COVER = "cover"
+    const val NOTE = "note"
+    const val ORDER = "order"
+}
+
+/**
+ * The detail [field] of a list as received: a [String], `true`, or a list of keys. A field this app does not know is
+ * kept as it came, to be handed on. Null when it is not what its field holds.
+ */
+internal fun readDetail(field: String, value: JsonElement): Any? {
+    val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+    return when (field) {
+        ListField.TITLE -> text
+        ListField.PINNED -> true.takeIf { value is JsonPrimitive && !value.isString && value.booleanOrNull == true }
+        ListField.COVER -> webArt(text)
+        ListField.NOTE -> text?.trim()?.takeIf { it.isNotEmpty() }
+        ListField.ORDER -> (value as? JsonArray)?.strings()
+        else -> value
+    }
 }
 
 internal fun itemValue(song: SongData, addedAt: Long): JsonObject = buildJsonObject {

@@ -85,23 +85,44 @@ class LinkHubTest {
         var forgets = 0
         var answer: (SyncRecords) -> SyncExchange = { SyncExchange(emptyMap(), emptyMap()) }
         val exchanged = mutableListOf<SyncRecords>()
-        override suspend fun exchange(incoming: SyncRecords, plays: Boolean): SyncExchange {
+
+        /** What was asked of the library about who has what, in order. */
+        val calls = mutableListOf<String>()
+        var twins: SyncRecords = emptyMap()
+        var offset = 0L
+        var notReady = 0
+        override suspend fun exchange(incoming: SyncRecords, plays: Boolean, from: String?): SyncExchange {
+            check(notReady-- <= 0) { "not ready" }
             exchanged += incoming
             return answer(incoming)
+        }
+        override suspend fun told(c: SyncCollection, peer: String, versions: List<SyncVersion>?) {
+            calls += "told ${c.wire} $peer ${versions?.map { it.id } ?: "all"}"
+        }
+        override suspend fun has(c: SyncCollection, records: List<SyncRecord>) = records.map { SyncVersion(it.id, it.t, it.d) }
+        override suspend fun setPeers(ids: Set<String>) { calls += "peers ${ids.sorted()}" }
+        override suspend fun joined(id: String) { calls += "joined $id" }
+        override suspend fun mergeTwins(): SyncExchange {
+            calls += "merge"
+            return SyncExchange(twins, emptyMap())
         }
         override suspend fun digest() = SyncCollection.entries.associateWith { "mine" }
         override suspend fun indexOf(c: SyncCollection) = emptyList<SyncVersion>()
         override suspend fun newerThan(c: SyncCollection, theirs: List<SyncVersion>) = emptyList<SyncRecord>()
         override suspend fun lacks(c: SyncCollection, theirs: List<SyncVersion>) = false
         override suspend fun forget() { forgets++ }
-        override fun setServerOffset(ms: Long) = Unit
+        override fun setServerOffset(ms: Long) { offset = ms }
         override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
         override val restored = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
     }
 
-    private inner class Rig(private val test: TestScope, links: List<StoredLink>) {
-        val store = LinkStore(Memory()).also { it.links = links }
-        val library = Library()
+    private inner class Rig(
+        private val test: TestScope,
+        links: List<StoredLink>,
+        val memory: Memory = Memory(),
+        val library: Library = Library(),
+    ) {
+        val store = LinkStore(memory).also { it.links = links }
         val wires = mutableListOf<Wire>()
         val computers = MutableStateFlow<List<LinkedComputer>>(emptyList())
         val room = MutableStateFlow<String?>(null)
@@ -142,7 +163,7 @@ class LinkHubTest {
             test.runCurrent()
             links.forEach { wire(it).welcome(it.id) }
             test.runCurrent()
-            links.forEach { hears(it, """{"k":"hi","v":1,"name":"${it.name}","sync":true}""") }
+            links.forEach { hears(it, """{"k":"hi","v":2,"name":"${it.name}","sync":true}""") }
             links.forEach { wire(it).sent.clear() }
         }
     }
@@ -256,7 +277,7 @@ class LinkHubTest {
         assertEquals(rig.store.room, hi.text("room"))
         assertTrue(rig.computers.value.single().online)
 
-        rig.hears(one, """{"k":"hi","v":1,"name":"Renamed","sync":true}""")
+        rig.hears(one, """{"k":"hi","v":2,"name":"Renamed","sync":true}""")
 
         assertEquals(listOf("hi", "digest"), rig.kinds(one))
         assertEquals("Renamed", rig.computers.value.single().name)
@@ -283,7 +304,9 @@ class LinkHubTest {
 
         rig.hears(one, """{"k":"put","c":"item","r":[["theirs",2,"pc-1",null]]}""")
 
-        fun puts(link: StoredLink) = rig.said(link).associate { it.text("c") to it["r"]!!.jsonArray.map { row -> row.jsonArray[0].jsonPrimitive.content } }
+        // The sender hears first that this phone has it.
+        assertEquals(listOf("ack", "put"), rig.kinds(one))
+        fun puts(link: StoredLink) = rig.said(link).filter { it.text("k") == "put" }.associate { it.text("c") to it["r"]!!.jsonArray.map { row -> row.jsonArray[0].jsonPrimitive.content } }
         assertEquals(mapOf("list" to listOf("mine")), puts(one))
         assertEquals(mapOf("list" to listOf("mine"), "item" to listOf("theirs")), puts(two))
     }
@@ -348,5 +371,157 @@ class LinkHubTest {
         rig.wire(one).sent.clear()
         rig.hears(one, """{"k":"setup.get"}""")
         assertEquals("setup.no", rig.said(one).single().text("k"))
+    }
+
+    // ---- What is synced, and with whom -------------------------------------------------------
+
+    @Test
+    fun aComputerWithAnotherFormatGetsNothingAndConfirmsNothing() = runTest {
+        val rig = rig(one)
+        rig.hub.setActive(true)
+        runCurrent()
+        rig.wire(one).welcome(one.id)
+        runCurrent()
+        rig.wire(one).sent.clear()
+        rig.library.calls.clear()
+
+        rig.hears(one, """{"k":"hi","v":1,"name":"Desk","sync":true}""")
+        assertTrue(rig.wire(one).sent.isEmpty())
+        val looks = rig.library.exchanged.size
+        for (kind in listOf("digest", "index", "put", "ack")) rig.hears(one, """{"k":"$kind","c":"list","r":[["x",1,"d",null]]}""")
+
+        assertEquals(looks, rig.library.exchanged.size)
+        assertEquals(emptyList<String>(), rig.library.calls)
+        // Asked once, spaced, to say what it is.
+        assertEquals(listOf("hi"), rig.kinds(one))
+        assertEquals("2", rig.said(one).single().text("v"))
+    }
+
+    @Test
+    fun aDigestOfAComputerNotHeardFromIsDroppedUntilItsHi() = runTest {
+        val rig = rig(one)
+        rig.hub.setActive(true)
+        runCurrent()
+        rig.wire(one).welcome(one.id)
+        runCurrent()
+        rig.wire(one).sent.clear()
+
+        rig.hears(one, """{"k":"digest","c":{}}""")
+        assertEquals(listOf("hi"), rig.kinds(one))
+
+        rig.hears(one, """{"k":"hi","v":2,"name":"Desk","sync":true}""")
+        assertTrue("digest" in rig.kinds(one))
+    }
+
+    @Test
+    fun equalDigestsAndIndexesConfirm_andAcksDo() = runTest {
+        val rig = rig(one)
+        rig.together(one)
+        rig.library.calls.clear()
+
+        rig.hears(one, """{"k":"digest","c":{"list":"mine","detail":"other","item":"mine","artist":"mine","play":"mine"}}""")
+        rig.hears(one, """{"k":"index","c":"item","r":[["a",1,"pc-1"]]}""")
+        rig.hears(one, """{"k":"ack","c":"list","r":[["p",2,"pc-1"]]}""")
+
+        assertEquals(
+            listOf("told list pc-1 all", "told item pc-1 all", "told artist pc-1 all", "told play pc-1 all", "told item pc-1 [a]", "told list pc-1 [p]"),
+            rig.library.calls,
+        )
+        assertEquals("detail", rig.said(one).first().text("c"))
+    }
+
+    @Test
+    fun looksWhileNothingIsOpen_butNotWithSyncOff() = runTest {
+        val rig = rig(one)
+        // The one look of a process that starts with a computer linked.
+        assertEquals(1, rig.library.exchanged.size)
+        assertTrue(rig.wires.isEmpty())
+
+        rig.library.changes.emit(Unit)
+        advanceTimeBy(LinkHub.LOOK_MS + 1)
+        assertEquals(2, rig.library.exchanged.size)
+
+        rig.hub.setSyncEnabled(false)
+        runCurrent()
+        rig.library.changes.emit(Unit)
+        advanceTimeBy(LinkHub.PLAYS_MS * 2)
+        assertEquals(2, rig.library.exchanged.size)
+
+        rig.hub.setSyncEnabled(true)
+        runCurrent()
+        assertEquals(3, rig.library.exchanged.size)
+    }
+
+    @Test
+    fun theFirstLookIsTakenAgainWhileTheStoresAreNotReady() = runTest {
+        val library = Library().also { it.notReady = 2 }
+        val rig = Rig(this, listOf(one), library = library)
+        runCurrent()
+        assertEquals(0, library.exchanged.size)
+        advanceTimeBy(60_000)
+        assertEquals(1, rig.library.exchanged.size)
+    }
+
+    @Test
+    fun withNobodyLinkedTheLibraryIsLeftAlone() = runTest {
+        val rig = rig()
+        rig.library.changes.emit(Unit)
+        advanceTimeBy(LinkHub.PLAYS_MS * 2)
+        assertEquals(0, rig.library.exchanged.size)
+        assertEquals(emptyList<String>(), rig.library.calls)
+    }
+
+    @Test
+    fun linkingTellsWhoIsLinkedThenWhoJoined_andUnlinkingWhoIsLeft() = runTest {
+        val rig = rig(one, two)
+        assertEquals(listOf("peers [pc-1, pc-2]"), rig.library.calls)
+        rig.library.calls.clear()
+        rig.hub.unlink(two.id)
+        runCurrent()
+        assertEquals(listOf("peers [pc-1]"), rig.library.calls)
+
+        rig.library.calls.clear()
+        val channel = LinkCrypto.pairChannel(CODE)
+        val result = async { rig.hub.link(CODE) }
+        runCurrent()
+        rig.wires.last().welcome("pc-3")
+        runCurrent()
+        rig.wires.last().hears(channel.key, "pc-3", """{"k":"paired","device":{"id":"pc-3","name":"New"}}""")
+        runCurrent()
+        result.await()
+        assertEquals(listOf("peers [pc-1, pc-3]", "joined pc-3"), rig.library.calls)
+    }
+
+    @Test
+    fun theServersClockOutlivesTheProcess() = runTest {
+        val rig = rig(one)
+        rig.hub.setActive(true)
+        runCurrent()
+        rig.wire(one).welcome(one.id)
+        runCurrent()
+        val offset = rig.library.offset
+        assertNotEquals(0L, offset)
+
+        val again = Rig(this, listOf(one), memory = rig.memory)
+        runCurrent()
+        assertEquals(offset, again.library.offset)
+    }
+
+    @Test
+    fun copiesAreMadeOneOnceThingsAreQuiet() = runTest {
+        val rig = rig(one, two)
+        rig.together(one, two)
+        rig.library.calls.clear()
+        rig.library.twins = mapOf(SyncCollection.LIST to listOf(SyncRecord("gone", 3, ME, null)))
+
+        rig.hears(one, """{"k":"put","c":"list","r":[["a",2,"pc-1",null]]}""")
+        advanceTimeBy(LinkHub.MERGE_MS - 1_000)
+        rig.hears(two, """{"k":"put","c":"item","r":[["a\nv:x",2,"pc-2",null]]}""")
+        advanceTimeBy(LinkHub.MERGE_MS - 1_000)
+        assertTrue("merge" !in rig.library.calls)
+        advanceTimeBy(1_001)
+
+        assertEquals(1, rig.library.calls.count { it == "merge" })
+        assertTrue("put" in rig.kinds(one) && "put" in rig.kinds(two))
     }
 }

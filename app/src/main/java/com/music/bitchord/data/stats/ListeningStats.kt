@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -91,6 +92,10 @@ object ListeningStats {
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
 
+    /** Snapshots handed to [write] and not on disk yet, and how often each month was rewritten by [adjustMonth]. */
+    private val queued = HashMap<String, StoredBucket>()
+    private val rewritten = HashMap<String, Int>()
+
     /**
      * Bumped by every completed write and every import, so [summary] can tell
      * whether the answer it already has is still the answer.
@@ -122,6 +127,15 @@ object ListeningStats {
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
+
+    /** The listening folder alone, for tests. */
+    internal fun openAt(folder: File) {
+        synchronized(lock) {
+            directory = folder
+            open = null
+            dirty = false
+        }
+    }
 
     // ── Writing ─────────────────────────────────────────────────────────────
 
@@ -250,22 +264,22 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        pending()?.let { write -> writer.launch { write() } }
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
+        pending()?.let { write -> writer.launch { write() }.join() }
     }
 
     /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): Pair<String, StoredBucket>? {
+    private fun pending(): (suspend () -> Unit)? {
         if (!ready) return null
         return synchronized(lock) {
             if (!dirty) return null
             val bucket = open ?: return null
             dirty = false
-            bucket.key to bucket.snapshot()
+            later(bucket.key, bucket.snapshot())
         }
     }
 
@@ -281,19 +295,61 @@ object ListeningStats {
      * Written aside and renamed, so a kill mid-write leaves the previous
      * month rather than a truncated one.
      */
-    private suspend fun write(key: String, snapshot: StoredBucket) = writeLock.withLock {
-        runCatching {
-            directory.mkdirs()
-            val file = File(directory, "$key.json")
-            val temporary = File(directory, "$key.json.tmp")
-            temporary.writeText(json.encodeToString(StoredBucket.serializer(), snapshot))
-            if (!temporary.renameTo(file)) {
-                // renameTo will not replace on some filesystems; the delete is
-                // the only thing standing between that and a .tmp per flush.
-                if (file.delete() && temporary.renameTo(file)) Unit else temporary.delete()
+    private suspend fun write(key: String, snapshot: StoredBucket, generation: Int) = writeLock.withLock {
+        // Rewritten since the snapshot was taken: it would bring back what was taken out.
+        if (synchronized(lock) { (rewritten[key] ?: 0) != generation }) return@withLock
+        runCatching { replace(key, snapshot) }
+            .onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
+        synchronized(lock) { if (queued[key] === snapshot) queued.remove(key) }
+    }
+
+    /** The write of [snapshot], to be run off the caller's thread. Called with [lock] held. */
+    private fun later(key: String, snapshot: StoredBucket): suspend () -> Unit {
+        queued[key] = snapshot
+        val generation = rewritten[key] ?: 0
+        return { write(key, snapshot, generation) }
+    }
+
+    private fun replace(key: String, bucket: StoredBucket) {
+        directory.mkdirs()
+        val file = File(directory, "$key.json")
+        val temporary = File(directory, "$key.json.tmp")
+        temporary.writeText(json.encodeToString(StoredBucket.serializer(), bucket))
+        if (!temporary.renameTo(file)) {
+            // renameTo will not replace on some filesystems; the delete is
+            // the only thing standing between that and a .tmp per flush.
+            if (!(file.delete() && temporary.renameTo(file))) {
+                temporary.delete()
+                error("Could not replace $key")
             }
-            version++
-        }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
+        }
+        version++
+    }
+
+    /**
+     * Rewrites one of this device's own months as [change] makes it, with everything recorded up to now in it:
+     * the open month is changed in memory too. Throws when it cannot be written. Not for the main thread.
+     */
+    internal fun adjustMonth(month: String, change: (StoredBucket) -> StoredBucket) {
+        check(ready) { "Listening not opened yet" }
+        runBlocking {
+            writeLock.withLock {
+                synchronized(lock) {
+                    val current = open?.takeIf { it.key == month }?.snapshot() ?: queued[month] ?: read(month)
+                        ?: return@synchronized
+                    val changed = change(current)
+                    if (changed === current) return@synchronized
+                    replace(month, changed)
+                    rewritten[month] = (rewritten[month] ?: 0) + 1
+                    queued.remove(month)
+                    if (open?.key == month) {
+                        open = OpenBucket.of(month, changed)
+                        dirty = false
+                    }
+                    cached = null
+                }
+            }
+        }
     }
 
     /** The bucket for [month], loading or creating it and retiring the last one. */
@@ -303,8 +359,8 @@ object ListeningStats {
         // The month rolled over mid-session. Whatever the last one still held
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
-            val stale = previous.snapshot()
-            writer.launch { write(previous.key, stale) }
+            val stale = later(previous.key, previous.snapshot())
+            writer.launch { stale() }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
@@ -609,6 +665,9 @@ object ListeningStats {
         synchronized(lock) {
             open = null
             dirty = false
+            // A write still waiting holds what is being replaced.
+            (queued.keys + buckets.map { it.month }).forEach { rewritten[it] = (rewritten[it] ?: 0) + 1 }
+            queued.clear()
             directory.listFiles()?.forEach { it.delete() }
             directory.mkdirs()
             version++

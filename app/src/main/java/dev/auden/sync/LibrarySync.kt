@@ -23,19 +23,35 @@ internal data class Shadow(
     /** The record as this library shows it, hashed; null when it does not (removed, or not something it can hold). */
     val l: String? = null,
     val gone: Boolean = false,
-    /** Was here when the devices were linked and the other has not been told: a removal it made before is not of this. */
+    /**
+     * Was here when a computer was linked: a removal that computer made before is not of this. It protects only from
+     * one that has not [confirmed] it.
+     */
     val fresh: Boolean = false,
     /**
-     * What the library itself cannot answer. For a list, `{order, pinRefused}`; for a song it cannot hold and for
-     * another device's listening, the record's value as received.
+     * The linked computers that have this exact version. Kept rather than those still to confirm, so that a computer
+     * nothing is known of counts as not having it: the safe side.
+     */
+    val confirmed: Set<String> = emptySet(),
+    /**
+     * What the library itself cannot answer. For a list, `{maker}`, the device that first had it; for the `order`
+     * detail, the order as last agreed; for a pin there was no place for, `{refused}`; for a song or a detail of a
+     * list that is not here and for another device's listening, the record's value as received.
      */
     val v: JsonElement? = null,
 )
 
+/**
+ * What of a shadow outlives being forgotten, or a change of how the library is told: what other devices said they
+ * heard, with its versions. Losing it would count their listening twice.
+ */
+internal fun keptListening(rows: Collection<Shadow>): List<Shadow> = rows.filter { it.k.startsWith("play\n") && it.v != null }
+
 /** Where the shadow is kept. */
 internal interface ShadowStore {
     fun load(): List<Shadow>
-    fun save(rows: Collection<Shadow>)
+    /** [rows] are written and the rows under the keys [removed] deleted, at once. */
+    fun save(rows: Collection<Shadow>, removed: Collection<String> = emptyList())
 
     /** Everything goes and [rows] take its place, at once. */
     fun replaceAll(rows: Collection<Shadow>)
@@ -62,12 +78,14 @@ class LibrarySync internal constructor(
 
     /**
      * Looks at the library, takes in what is newer in [incoming] and returns what had changed here since the last
-     * look, and what was taken. [plays] looks at the listening too, which changes with every song.
+     * look, and what was taken. [from] is the computer [incoming] came from, null for a look of this phone alone.
+     * [plays] looks at the listening too, which changes with every song.
      */
     suspend fun exchange(
         incoming: SyncRecords = emptyMap(),
         plays: Boolean = incoming.containsKey(SyncCollection.PLAY),
-    ): SyncExchange = alone { look(incoming, plays, firstAt) }
+        from: String? = null,
+    ): SyncExchange = alone { look(incoming, plays, firstAt, from) }
 
     /** A sum of each collection: two devices with the same ones have nothing to tell each other. */
     suspend fun digest(): Map<SyncCollection, String> = alone {
@@ -89,16 +107,72 @@ class LibrarySync internal constructor(
             values = project(snapshot)
             playsRead = true
         }
-        val told = ArrayList<Shadow>()
-        val out = mine.mapNotNull { version ->
-            val k = keyOf(c, version.id)
-            val s = shadow!!.getValue(k)
-            val record = record(k) ?: return@mapNotNull null
-            if (s.fresh) told.add(s.copy(fresh = false).also { shadow!![k] = it })
-            record
+        mine.mapNotNull { record(keyOf(c, it.id)) }
+    }
+
+    /**
+     * The computer [peer] has these versions of [c], or with no [versions] every one there is here. Only an exact
+     * version counts: having been sent is not enough, a record is confirmed when the other says it has it.
+     */
+    suspend fun told(c: SyncCollection, peer: String, versions: List<SyncVersion>? = null) = alone {
+        if (c == SyncCollection.PLAY) return@alone
+        val rows = if (versions == null) {
+            val prefix = keyOf(c, "")
+            shadow!!.values.filter { it.k.startsWith(prefix) }
+        } else {
+            versions.mapNotNull { v -> shadow!![keyOf(c, v.id)]?.takeIf { it.t == v.t && it.d == v.d } }
         }
-        if (told.isNotEmpty()) store.save(told)
-        out
+        put(rows.filter { !it.gone && peer !in it.confirmed }.map { it.copy(confirmed = it.confirmed + peer) })
+    }
+
+    /**
+     * Of the records of [c] that came, those to say this phone has: not what is of a list removed here, which was not
+     * taken, nor anything it could not read.
+     */
+    suspend fun has(c: SyncCollection, records: List<SyncRecord>): List<SyncVersion> = alone {
+        records.mapNotNull { r ->
+            val s = shadow!![keyOf(c, r.id)] ?: return@mapNotNull null
+            SyncVersion(r.id, r.t, r.d).takeIf { !newer(r.t, r.d, s.t, s.d) }
+        }
+    }
+
+    /** The computers linked now: what one that left had confirmed is forgotten. */
+    suspend fun setPeers(ids: Set<String>) = alone {
+        put(shadow!!.values.filter { row -> row.confirmed.any { it !in ids } }.map { it.copy(confirmed = it.confirmed intersect ids) })
+    }
+
+    /** The computer [id] was just linked: it has nothing of what is here, and its earlier removals are not of it. */
+    suspend fun joined(id: String) = alone {
+        put(
+            shadow!!.values
+                .filter { !it.gone && !it.k.startsWith(PLAY_PREFIX) && !provisional(it) }
+                .map { it.copy(confirmed = it.confirmed - id, fresh = true) },
+        )
+    }
+
+    /**
+     * The same album or playlist saved on two devices becomes one list. The one that stays is this phone's (else the
+     * oldest); it takes the other's songs it lacks, and its note, web cover and pin where it has none; then the other
+     * is removed as a removal made here. The songs are on disk in the one that stays before the other goes, so being
+     * stopped half way leaves both and never neither. Returns what is to be told.
+     */
+    suspend fun mergeTwins(): SyncExchange = alone {
+        val first = look(emptyMap(), plays = false, firstAt = firstAt, from = null)
+        val pairs = twins(library.read(plays = false))
+        if (pairs.isEmpty()) return@alone first
+        val moved = LinkedHashSet<String>()
+        for ((stays, loser) in pairs) merge(stays, loser, moved)
+        val second = look(emptyMap(), plays = false, firstAt = firstAt, from = null)
+
+        val out = LinkedHashMap<Pair<SyncCollection, String>, SyncRecord>()
+        fun add(records: SyncRecords) = records.forEach { (c, of) -> of.forEach { out[c to it.id] = it } }
+        add(first.changed)
+        add(second.changed)
+        // A list that went takes back what the first look had to say of it.
+        val gone = out.entries.filter { it.key.first == SyncCollection.LIST && it.value.value == null }.map { it.key.second }.toSet()
+        out.keys.removeAll { (c, id) -> (c == SyncCollection.ITEM || c == SyncCollection.DETAIL) && id.substringBefore('\n') in gone }
+        moved.forEach { k -> record(k)?.let { out[collectionOf(k) to it.id] = it } }
+        SyncExchange(grouped(out.entries.map { it.key.first to it.value }), emptyMap())
     }
 
     /** Whether the other device's index [theirs] has something newer than here, or not here. */
@@ -115,7 +189,7 @@ class LibrarySync internal constructor(
      */
     suspend fun forget(asOfNow: Boolean = false) = alone {
         wipe()
-        if (asOfNow) look(emptyMap(), plays = true, firstAt = now())
+        if (asOfNow) look(emptyMap(), plays = true, firstAt = now(), from = null)
         Unit
     }
 
@@ -133,7 +207,7 @@ class LibrarySync internal constructor(
             } finally {
                 if (had) {
                     // A look that fails leaves an empty shadow, which the next one reads as a first: still no removals.
-                    runCatching { look(emptyMap(), plays = true, firstAt = now()) }.onFailure { drop() }
+                    runCatching { look(emptyMap(), plays = true, firstAt = now(), from = null) }.onFailure { drop() }
                 }
             }
         }
@@ -165,11 +239,17 @@ class LibrarySync internal constructor(
         }
 
     private fun wipe() {
-        val kept = load().values.filter { it.k.startsWith(PLAY_PREFIX) && it.v != null }
+        val kept = keptListening(load().values)
         store.replaceAll(kept)
         shadow = kept.associateByTo(LinkedHashMap()) { it.k }
         values = null
         playsRead = false
+    }
+
+    private fun put(rows: List<Shadow>) {
+        if (rows.isEmpty()) return
+        rows.forEach { shadow!![it.k] = it }
+        store.save(rows)
     }
 
     private fun index(c: SyncCollection): List<SyncVersion> {
@@ -184,63 +264,92 @@ class LibrarySync internal constructor(
         if (s.gone) return SyncRecord(id, s.t, s.d, null)
         val c = collectionOf(k)
         val value = values?.get(k)
-            // A list's `v` is this engine's own note about it, never its value.
-            ?: s.v?.takeIf { c == SyncCollection.ITEM || c == SyncCollection.PLAY }
+            // What a list, an order or a pin keep in `v` is this engine's own note, never their value.
+            ?: s.v?.takeIf {
+                c == SyncCollection.ITEM || c == SyncCollection.PLAY || (c == SyncCollection.DETAIL && it !is JsonObject)
+            }
             ?: return null
         return SyncRecord(id, s.t, s.d, value)
     }
 
     private class Taken(val c: SyncCollection, val record: SyncRecord, val parsed: Any?)
 
-    private suspend fun look(incoming: SyncRecords, plays: Boolean, firstAt: Long): SyncExchange {
+    private suspend fun look(incoming: SyncRecords, plays: Boolean, firstAt: Long, from: String?): SyncExchange {
         val shadow = shadow!!
         val snapshot = library.read(plays)
         val dirty = LinkedHashSet<String>()
+        val removed = LinkedHashSet<String>()
 
         // A pin that was refused and has since been made by hand is an ordinary pin again.
         val pages = snapshot.pins.toHashSet()
         for (list in snapshot.lists) {
-            val k = keyOf(SyncCollection.LIST, list.id)
+            val k = detailKey(list.id, ListField.PINNED)
             val s = shadow[k] ?: continue
             if (refused(s) && pageOf(list.id) in pages) {
-                shadow[k] = s.copy(v = listMeta(orderOf(s), false))
+                shadow[k] = s.copy(v = null)
                 dirty.add(k)
             }
         }
 
         val before = project(snapshot)
-        val changed = compare(before, firstAt, dirty)
+        val changed = compare(before, firstAt, dirty, removed)
+        // Removing a list unpins it: a pin left behind would take one of the few places.
+        val stale = snapshot.pins.filterTo(LinkedHashSet()) {
+            it.startsWith(pageOf("")) && shadow[keyOf(SyncCollection.LIST, listOfPage(it))]?.gone == true
+        }
+        if (stale.isNotEmpty()) library.apply(LibraryChanges(unpin = stale))
 
         val taken = LinkedHashMap<String, Taken>()
+        val listThere = HashMap<String, Boolean>()
         for (c in SyncCollection.entries) {
             for (record in incoming[c].orEmpty()) {
                 if (!wellFormed(c, record)) continue
                 if (c == SyncCollection.PLAY && record.id.startsWith("$me|")) continue
+                // Of a list removed here: whoever sent it keeps the list, whole, when it had something this did not.
+                if (isPart(c)) {
+                    val list = record.id.substringBefore('\n')
+                    if (!(listThere[list] ?: (shadow[keyOf(SyncCollection.LIST, list)]?.gone != true))) continue
+                }
                 val k = keyOf(c, record.id)
                 val other = taken[k]?.record
                 if (other != null && !newer(record.t, record.d, other.t, other.d)) continue
                 val here = shadow[k]
                 if (!newer(record.t, record.d, here?.t, here?.d)) continue
                 val value = record.value?.takeUnless { it is JsonNull }
-                val liked = c == SyncCollection.LIST && record.id == LIKED
-                if (value == null && here != null && (here.fresh || (liked && here.l != null))) {
-                    // Removed elsewhere before it knew of this one (or Liked, which cannot be): kept, and told.
-                    shadow[k] = here.copy(t = record.t + 1, d = me, fresh = false, gone = false)
-                    dirty.add(k)
-                    changed.add(k)
-                    continue
+                if (value == null && c == SyncCollection.LIST && record.id == LIKED && here == null) continue
+                if (value == null && here != null && !here.gone) {
+                    val list = c == SyncCollection.LIST
+                    val parts = if (list) partsOf(record.id) else emptyList()
+                    // Removed elsewhere before it knew of something here (or Liked, which cannot be): kept, and told.
+                    val keep = (here.fresh && unconfirmed(here, from)) ||
+                        (list && (record.id == LIKED || unconfirmed(here, from) || parts.any { wouldBeLost(it, from) }))
+                    if (keep) {
+                        shadow[k] = here.copy(t = record.t + 1, d = me, fresh = false, confirmed = emptySet())
+                        dirty.add(k)
+                        changed.add(k)
+                        parts.forEach { changed.add(it.k) }
+                        continue
+                    }
                 }
                 val parsed = if (value == null) null else parse(c, record.id, value) ?: continue
+                if (c == SyncCollection.LIST) listThere[record.id] = value != null
                 taken[k] = Taken(c, record.copy(value = value), parsed)
             }
         }
 
         var after = before
         if (taken.isNotEmpty()) {
-            val changes = take(taken, snapshot, dirty)
-            after = project(applyChanges(snapshot, changes, PIN_LIMIT))
+            val changes = take(taken, snapshot, from, dirty, removed)
+            after = project(applyChanges(snapshot.copy(pins = snapshot.pins - stale), changes, PIN_LIMIT))
             if (!changes.isEmpty) library.apply(changes)
 
+            // A list just made has a name and an order until its own come: they are older than any, or they would
+            // pass for a change made here.
+            for ((k, value) in after) {
+                if (collectionOf(k) != SyncCollection.DETAIL || k in shadow) continue
+                shadow[k] = Shadow(k, 0L, "", l = print(SyncCollection.DETAIL, value))
+                dirty.add(k)
+            }
             // What the library shows now is what was agreed on, not a change to tell: also where taking it in moved
             // something else.
             for ((k, s) in shadow.entries.toList()) {
@@ -250,7 +359,10 @@ class LibrarySync internal constructor(
                 val l = value?.let { print(c, it) }
                 var next = s
                 if (l != s.l && !(s.gone && l == null)) next = next.copy(l = l)
-                if (l != null && c == SyncCollection.ITEM && next.v != null) next = next.copy(v = null)
+                // It is held now: the library answers for it, except for the order, which outlives it here.
+                val held = c == SyncCollection.ITEM ||
+                    (c == SyncCollection.DETAIL && !refused(s) && idOf(k).substringAfter('\n') != ListField.ORDER)
+                if (l != null && held && next.v != null) next = next.copy(v = null)
                 if (next !== s) {
                     shadow[k] = next
                     dirty.add(k)
@@ -259,7 +371,9 @@ class LibrarySync internal constructor(
         }
         values = after
         if (plays) playsRead = true
-        if (dirty.isNotEmpty()) store.save(dirty.map { shadow.getValue(it) })
+        removed.removeAll(shadow.keys)
+        dirty.retainAll(shadow.keys)
+        if (dirty.isNotEmpty() || removed.isNotEmpty()) store.save(dirty.map { shadow.getValue(it) }, removed)
 
         // What the other device changed later than this one is settled already.
         val tell = changed.filter { it !in taken }.mapNotNull { k -> record(k)?.let { collectionOf(k) to it } }
@@ -267,6 +381,26 @@ class LibrarySync internal constructor(
             changed = grouped(tell),
             accepted = grouped(taken.values.map { it.c to it.record }),
         )
+    }
+
+    private fun partsOf(list: String): List<Shadow> {
+        val items = "$ITEM_PREFIX$list\n"
+        val details = "$DETAIL_PREFIX$list\n"
+        return shadow!!.values.filter { it.k.startsWith(items) || it.k.startsWith(details) }
+    }
+
+    /** Something of a list that would go with it unseen; the order alone is not worth a list that was removed. */
+    private fun wouldBeLost(s: Shadow, from: String?): Boolean =
+        !s.gone && !provisional(s) && unconfirmed(s, from) &&
+            !(s.k.startsWith(DETAIL_PREFIX) && s.k.substringAfterLast('\n') == ListField.ORDER)
+
+    /** A removed list is one record: what was of it is forgotten, not marked removed. */
+    private fun forgetParts(list: String, dirty: MutableSet<String>, removed: MutableSet<String>) {
+        for (part in partsOf(list)) {
+            shadow!!.remove(part.k)
+            dirty.remove(part.k)
+            removed.add(part.k)
+        }
     }
 
     private fun grouped(records: List<Pair<SyncCollection, SyncRecord>>): SyncRecords {
@@ -279,7 +413,12 @@ class LibrarySync internal constructor(
     }
 
     /** Marks in the shadow what is not as it was, as of now; returns the keys. */
-    private fun compare(view: Map<String, JsonElement>, firstAt: Long, dirty: MutableSet<String>): LinkedHashSet<String> {
+    private fun compare(
+        view: Map<String, JsonElement>,
+        firstAt: Long,
+        dirty: MutableSet<String>,
+        removed: MutableSet<String>,
+    ): LinkedHashSet<String> {
         val shadow = shadow!!
         val first = shadow.keys.all { it.startsWith(PLAY_PREFIX) }
         val time = now()
@@ -297,10 +436,11 @@ class LibrarySync internal constructor(
                 l = value?.let { print(c, it) },
                 gone = value == null,
                 fresh = old == null && first && firstAt < time,
-                v = if (c == SyncCollection.LIST && value != null) {
-                    listMeta((value as JsonObject)["order"].strings(), old != null && refused(old))
-                } else {
-                    null
+                v = when {
+                    c == SyncCollection.LIST -> listMeta(old?.let(::maker) ?: me)
+                    value == null || c != SyncCollection.DETAIL -> null
+                    idOf(k).substringAfter('\n') == ListField.ORDER -> value
+                    else -> old?.v?.takeIf { old != null && refused(old) }
                 },
             )
             dirty.add(k)
@@ -310,69 +450,109 @@ class LibrarySync internal constructor(
         for ((k, value) in view) {
             if (shadow[k]?.l != print(collectionOf(k), value)) mark(k, value)
         }
-        val gone = shadow.values.filter { it.l != null && it.k !in view && !it.k.startsWith(PLAY_PREFIX) }.map { it.k }
-        for (k in gone) mark(k, null)
+        // A list goes with all that was in it: one record says it.
+        val gone = shadow.values.filter { it.k.startsWith(LIST_PREFIX) && it.l != null && it.k !in view }.map { it.k }
+        for (k in gone) {
+            mark(k, null)
+            forgetParts(idOf(k), dirty, removed)
+            changed.removeAll(removed)
+        }
+        val rest = shadow.values.filter { it.l != null && it.k !in view && !it.k.startsWith(PLAY_PREFIX) }.map { it.k }
+        for (k in rest) mark(k, null)
         return changed
     }
 
+    /** What the taken records ask of one list. */
+    private class Edit {
+        var made: ListValue? = null
+        var title: String? = null
+        var setCover = false
+        var cover: String? = null
+        var setNote = false
+        var note: String? = null
+        val remove = HashSet<String>()
+        val add = ArrayList<LibrarySong>()
+        var reorder = false
+        var t = 0L
+    }
+
     /** Puts the [taken] records in the shadow and works out what they ask of the library. */
-    private fun take(taken: Map<String, Taken>, snapshot: LibrarySnapshot, dirty: MutableSet<String>): LibraryChanges {
+    private fun take(
+        taken: Map<String, Taken>,
+        snapshot: LibrarySnapshot,
+        from: String?,
+        dirty: MutableSet<String>,
+        removed: MutableSet<String>,
+    ): LibraryChanges {
         val shadow = shadow!!
         val here = snapshot.lists.associateByTo(HashMap()) { it.id }
 
         val removedLists = LinkedHashSet<String>()
-        val details = LinkedHashMap<String, Pair<Long, ListValue>>()
-        val add = HashMap<String, MutableList<LibrarySong>>()
-        val remove = HashMap<String, MutableSet<String>>()
-        val touched = LinkedHashMap<String, Long>()
+        val edits = LinkedHashMap<String, Edit>()
         val unpin = LinkedHashSet<String>()
         val pin = ArrayList<String>()
         val artists = LinkedHashMap<String, LibraryArtist?>()
         val linked = ArrayList<LinkedMonth>()
 
+        /** A record taken as it came: the computer it came from has it, the others do not yet. */
         fun entry(k: String, record: SyncRecord, v: JsonElement? = null) {
-            shadow[k] = Shadow(k, record.t, record.d, gone = record.value == null, v = v)
+            shadow[k] = Shadow(k, record.t, record.d, gone = record.value == null, confirmed = setOfNotNull(from), v = v)
             dirty.add(k)
         }
 
-        // Lists first: whether a song's list is here depends on them.
+        fun edit(list: String, t: Long) = edits.getOrPut(list) { Edit() }.also { it.t = maxOf(it.t, t) }
+
+        fun detail(list: String, field: String, parsed: Any?, t: Long) {
+            when (field) {
+                ListField.TITLE -> edit(list, t).title = parsed as String?
+                ListField.PINNED -> if (parsed == null) unpin.add(pageOf(list)) else pin.add(pageOf(list))
+                ListField.COVER -> edit(list, t).let {
+                    it.setCover = true
+                    it.cover = parsed as String?
+                }
+                ListField.NOTE -> edit(list, t).let {
+                    it.setNote = true
+                    it.note = parsed as String?
+                }
+                ListField.ORDER -> edit(list, t).reorder = true
+            }
+        }
+
+        // Lists first: whether a song or a detail has a list here depends on them.
         for ((k, t) in taken) {
             if (t.c != SyncCollection.LIST) continue
             val id = t.record.id
             val value = t.parsed as ListValue?
+            val maker = shadow[k]?.let(::maker) ?: t.record.d
+            entry(k, t.record, listMeta(maker))
             if (value == null) {
-                entry(k, t.record)
                 if (id != LIKED) {
                     removedLists.add(id)
                     unpin.add(pageOf(id))
+                    forgetParts(id, dirty, removed)
                 }
                 continue
             }
-            details[id] = t.record.t to value
-            if (value.pinned) pin.add(pageOf(id)) else unpin.add(pageOf(id))
-            entry(k, t.record, listMeta(value.order, false))
+            edit(id, t.record.t).made = value
         }
-        val pinned = changePins(snapshot.pins, unpin, pin, PIN_LIMIT).toHashSet()
-        for ((id, pair) in details) {
-            if (pair.second.pinned && pageOf(id) !in pinned) {
-                val k = keyOf(SyncCollection.LIST, id)
-                shadow[k] = shadow.getValue(k).copy(v = listMeta(pair.second.order, true))
-            }
-        }
-        fun listHere(id: String) = id !in removedLists && (id == LIKED || id in here || id in details)
+        fun listHere(id: String) = id !in removedLists && (id == LIKED || id in here || edits[id]?.made != null)
 
-        // Songs that came before their list did, for the lists that are being made now.
-        val made = details.keys.filterTo(HashSet()) { it != LIKED && it !in here }
-        if (made.isNotEmpty()) {
-            for ((k, s) in shadow.entries.toList()) {
-                if (s.gone || s.v == null || k in taken || !k.startsWith(ITEM_PREFIX)) continue
-                val id = idOf(k)
-                val list = id.substringBefore('\n')
-                if (list !in made) continue
-                val song = holdable(id.substringAfter('\n'), readItem(s.v)) ?: continue
-                add.getOrPut(list) { ArrayList() }.add(song)
-                shadow[k] = s.copy(v = null)
-                dirty.add(k)
+        // Songs and details that came before their list did, for the lists that are being made now.
+        val made = edits.entries.filter { it.key != LIKED && it.key !in here && it.value.made != null }.map { it.key }
+        for (list in made) {
+            for (s in partsOf(list)) {
+                if (s.gone || s.v == null || s.k in taken || refused(s)) continue
+                val id = idOf(s.k).substringAfter('\n')
+                if (s.k.startsWith(ITEM_PREFIX)) {
+                    val song = holdable(id, readItem(s.v)) ?: continue
+                    edit(list, s.t).add.add(song)
+                } else {
+                    val parsed = readDetail(id, s.v) ?: continue
+                    detail(list, id, parsed, s.t)
+                    if (id == ListField.ORDER) continue
+                }
+                shadow[s.k] = s.copy(v = null)
+                dirty.add(s.k)
             }
         }
 
@@ -381,25 +561,33 @@ class LibrarySync internal constructor(
             val record = t.record
             when (t.c) {
                 SyncCollection.LIST -> Unit
+                SyncCollection.DETAIL -> {
+                    val list = record.id.substringBefore('\n')
+                    val field = record.id.substringAfter('\n')
+                    if (list in removedLists) continue
+                    // Not here yet: remembered whole, to be handed on and put in when the list comes.
+                    val there = listHere(list)
+                    entry(k, record, record.value?.takeIf { !there || field == ListField.ORDER || field !in FIELDS })
+                    if (there) detail(list, field, t.parsed, record.t)
+                }
                 SyncCollection.ITEM -> {
                     val list = record.id.substringBefore('\n')
                     val key = record.id.substringAfter('\n')
+                    if (list in removedLists) continue
                     if (record.value == null) {
                         entry(k, record)
-                        remove.getOrPut(list) { HashSet() }.add(key)
-                        touched[list] = maxOf(record.t, touched[list] ?: 0L)
+                        if (listHere(list)) edit(list, record.t).remove.add(key)
                         continue
                     }
                     @Suppress("UNCHECKED_CAST")
                     val item = t.parsed as Pair<SongData, Long>
                     val present = key in keysHere.getOrPut(list) { here[list]?.songs.orEmpty().mapNotNullTo(HashSet()) { it.key } }
                     val song = holdable(key, item)
-                    if (list in removedLists || (present && listHere(list))) {
+                    if (present && listHere(list)) {
                         entry(k, record)
                     } else if (song != null && listHere(list)) {
                         entry(k, record)
-                        add.getOrPut(list) { ArrayList() }.add(song)
-                        touched[list] = maxOf(record.t, touched[list] ?: 0L)
+                        edit(list, record.t).add.add(song)
                     } else {
                         // Not something this phone can hold: remembered whole, to be handed on, never removed.
                         entry(k, record, record.value)
@@ -417,24 +605,33 @@ class LibrarySync internal constructor(
             }
         }
 
-        val lists = LinkedHashSet<String>().apply {
-            addAll(details.keys)
-            addAll(touched.keys)
-            addAll(add.keys)
-        }.filter { it !in removedLists && (it == LIKED || it in here || it in details) }.map { id ->
-            val incoming = details[id]
-            val k = keyOf(SyncCollection.LIST, id)
-            val order = incoming?.second?.order
-                ?: shadow[k]?.let(::orderOf)?.takeIf { it.isNotEmpty() }
-                ?: here[id]?.songs?.mapNotNull { it.key }.orEmpty()
+        // No pin is pushed out to make room: one that does not fit is remembered, and still told as pinned.
+        val pinned = changePins(snapshot.pins, unpin, pin, PIN_LIMIT).toHashSet()
+        for (page in pin) {
+            if (page in pinned) continue
+            val k = detailKey(listOfPage(page), ListField.PINNED)
+            val s = shadow[k] ?: continue
+            shadow[k] = s.copy(v = REFUSED)
+            dirty.add(k)
+        }
+
+        val lists = edits.entries.filter { listHere(it.key) }.map { (id, edit) ->
+            val row = shadow[detailKey(id, ListField.ORDER)]
+            val order = row?.takeIf { !it.gone }?.v?.let { it.strings() }
             ListChange(
                 id = id,
-                t = maxOf(incoming?.first ?: 0L, touched[id] ?: 0L),
+                t = edit.t,
                 create = id == LIKED || id !in here,
-                details = incoming?.second?.details,
-                removeKeys = remove[id].orEmpty(),
-                add = add[id].orEmpty(),
-                order = order,
+                made = edit.made,
+                title = edit.title,
+                setCover = edit.setCover,
+                cover = edit.cover,
+                setNote = edit.setNote,
+                note = edit.note,
+                removeKeys = edit.remove,
+                add = edit.add,
+                order = order ?: here[id]?.songs?.mapNotNull { it.key }.orEmpty(),
+                reorder = edit.reorder || (id !in here && edit.made != null && order != null),
             )
         }
         return LibraryChanges(
@@ -445,6 +642,99 @@ class LibrarySync internal constructor(
             artists = artists,
             linked = linked,
         )
+    }
+
+    /** Lists here that are one album or playlist saved on two devices, as the one that stays and the one that goes. */
+    private fun twins(snapshot: LibrarySnapshot): List<Pair<String, String>> {
+        val shadow = shadow!!
+        fun madeBy(list: LibraryList) = shadow[keyOf(SyncCollection.LIST, list.id)]?.let { maker(it) ?: it.d }
+        val groups = snapshot.lists
+            .filter { it.id != LIKED && sourceOf(it) != null && shadow[keyOf(SyncCollection.LIST, it.id)]?.gone == false }
+            .groupBy { it.kind to sourceOf(it) }
+        return groups.values.filter { it.size > 1 }.flatMap { group ->
+            val ranked = group.sortedWith(compareBy<LibraryList> { madeBy(it) != me }.thenBy { it.createdAt }.thenBy { it.id })
+            val stays = ranked.first()
+            ranked.drop(1)
+                // Two copies made on one device are what its listener wanted.
+                .filter { madeBy(it) != madeBy(stays) }
+                // A picture made on this phone would be deleted with its list and the other cannot take it.
+                .filterNot { stays.coverUrl == null && it.coverUrl != null && webArt(it.coverUrl) == null }
+                .map { stays.id to it.id }
+        }
+    }
+
+    private suspend fun merge(staysId: String, loserId: String, moved: MutableSet<String>) {
+        val shadow = shadow!!
+        var snapshot = library.read(plays = false)
+        val stays = snapshot.lists.firstOrNull { it.id == staysId } ?: return
+        val loser = snapshot.lists.firstOrNull { it.id == loserId } ?: return
+        val have = stays.songs.mapNotNullTo(HashSet()) { it.key }
+        val add = loser.songs.filter { song -> if (song.key != null) song.key !in have else stays.songs.none { it.ref == song.ref } }
+        val note = loser.note?.takeIf { stays.note == null }
+        val cover = webArt(loser.coverUrl)?.takeIf { stays.coverUrl == null }
+        if (add.isNotEmpty() || note != null || cover != null) {
+            val change = ListChange(
+                id = staysId,
+                t = now(),
+                create = false,
+                setCover = cover != null,
+                cover = cover,
+                setNote = note != null,
+                note = note,
+                add = add,
+                order = stays.songs.mapNotNull { it.key } + add.mapNotNull { it.key },
+            )
+            library.apply(LibraryChanges(lists = listOf(change)))
+        }
+
+        // Songs this phone cannot hold are only records: they move as records, on disk before the other list goes.
+        val theirs = "$ITEM_PREFIX$loserId\n"
+        val rows = ArrayList<Shadow>()
+        for (s in shadow.values.filter { it.k.startsWith(theirs) && !it.gone && it.v != null }) {
+            val key = s.k.substring(theirs.length)
+            val k = "$ITEM_PREFIX$staysId\n$key"
+            val own = shadow[k]
+            if (key in have || loser.songs.any { it.key == key } || (own != null && !own.gone)) continue
+            rows.add(Shadow(k, maxOf(now(), (own?.t ?: 0L) + 1), me, v = s.v))
+            moved.add(k)
+        }
+        if (rows.isNotEmpty()) {
+            val k = detailKey(staysId, ListField.ORDER)
+            val order = shadow[k]
+            val keys = order?.v?.strings().orEmpty()
+            // In the other list's order, the songs held among them too: one that cannot be held keeps its place after
+            // the song it followed there.
+            val records = rows.map { idOf(it.k).substringAfter('\n') }
+            val moving = records.toHashSet().apply { addAll(add.mapNotNull { it.key }) }
+            val theirOrder = shadow[detailKey(loserId, ListField.ORDER)]?.v?.strings().orEmpty()
+            val added = (theirOrder + records).distinct().filter { it in moving && it !in keys }
+            val next = JsonArray((keys + added).map(::JsonPrimitive))
+            put(rows + (order?.copy(v = next) ?: Shadow(k, 0L, "", v = next)))
+        }
+
+        // Read again: the other only goes once everything of it is in the one that stays.
+        snapshot = library.read(plays = false)
+        val kept = snapshot.lists.firstOrNull { it.id == staysId } ?: return
+        val going = snapshot.lists.firstOrNull { it.id == loserId } ?: return
+        val keys = kept.songs.mapNotNullTo(HashSet()) { it.key }
+        if (going.songs.any { song -> if (song.key != null) song.key !in keys else kept.songs.none { it.ref == song.ref } }) return
+
+        val pinned = pageOf(loserId) in snapshot.pins
+        val refusedPin = !pinned && shadow[detailKey(loserId, ListField.PINNED)]?.let(::refused) == true
+        val page = pageOf(staysId)
+        // The place the other had goes to the one that stays, in the same write, so it always fits.
+        library.apply(
+            LibraryChanges(
+                removedLists = setOf(loserId),
+                unpin = setOfNotNull(pageOf(loserId).takeIf { pinned }),
+                pin = if (pinned && page !in snapshot.pins) listOf(page) else emptyList(),
+            ),
+        )
+        // A pin that never fitted stays one that does not fit: it is not made by itself.
+        if ((pinned || refusedPin) && page !in library.read(plays = false).pins) {
+            val k = detailKey(staysId, ListField.PINNED)
+            put(listOf(shadow[k]?.copy(v = REFUSED) ?: Shadow(k, 0L, "", v = REFUSED)))
+        }
     }
 
     /** The library as records. */
@@ -469,15 +759,22 @@ class LibrarySync internal constructor(
                 val data = song.data ?: continue
                 if (keys.add(key)) out[keyOf(SyncCollection.ITEM, "${list.id}\n$key")] = itemValue(data, song.addedAt)
             }
-            val pinned = pageOf(list.id) in pins || (s != null && refused(s))
+            val pinned = pageOf(list.id) in pins || shadow[detailKey(list.id, ListField.PINNED)]?.let(::refused) == true
             // An untouched, empty Liked is not told: it would win over the one a computer has.
             if (liked && keys.isEmpty() && !pinned && list.note == null && (s == null || s.gone)) continue
-            val details = if (liked) {
-                ListDetails(LIKED_TITLE, 0L, null, "PLAYLIST", null, list.note)
-            } else {
-                ListDetails(list.title, list.createdAt, list.sourceId, list.kind, webArt(list.coverUrl), list.note)
+            out[k] = listValue(
+                if (liked) ListValue(LIKED_TITLE, 0L, null, "PLAYLIST")
+                else ListValue(list.title, list.createdAt, list.sourceId, list.kind),
+            )
+            fun detail(field: String, value: JsonElement) {
+                out[detailKey(list.id, field)] = value
             }
-            out[k] = listValue(details, pinned, overlay(keys, s?.let(::orderOf).orEmpty(), unheld[list.id]))
+            if (!liked) detail(ListField.TITLE, JsonPrimitive(list.title))
+            if (pinned) detail(ListField.PINNED, JsonPrimitive(true))
+            if (!liked) webArt(list.coverUrl)?.let { detail(ListField.COVER, JsonPrimitive(it)) }
+            list.note?.let { detail(ListField.NOTE, JsonPrimitive(it)) }
+            val remembered = shadow[detailKey(list.id, ListField.ORDER)]?.v?.strings().orEmpty()
+            detail(ListField.ORDER, JsonArray(overlay(keys, remembered, unheld[list.id]).map(::JsonPrimitive)))
         }
         for (artist in snapshot.artists) out[keyOf(SyncCollection.ARTIST, artist.id)] = artistValue(artist)
         val plays = snapshot.plays
@@ -525,12 +822,22 @@ class LibrarySync internal constructor(
     }
 
     private fun wellFormed(c: SyncCollection, record: SyncRecord): Boolean {
-        if (record.t <= 0L || record.t >= MAX_TIME) return false
-        if (record.d.isEmpty() || record.d.length > MAX_DEVICE) return false
+        // Zero and no device: the name and order a list has until its own come.
+        if (record.t < 0L || record.t >= MAX_TIME) return false
+        if (record.d.length > MAX_DEVICE) return false
         if (record.id.isEmpty() || record.id.length > MAX_ID) return false
         return when (c) {
             SyncCollection.LIST -> '\n' !in record.id
             SyncCollection.ITEM -> record.id.indexOf('\n').let { it > 0 && it < record.id.length - 1 }
+            SyncCollection.DETAIL -> {
+                val list = record.id.substringBefore('\n')
+                val field = record.id.substringAfter('\n', "")
+                val removal = record.value == null || record.value is JsonNull
+                // A list always has a name and an order; Liked's name is each app's own.
+                list.isNotEmpty() && field.isNotEmpty() && '\n' !in field &&
+                    !(removal && (field == ListField.TITLE || field == ListField.ORDER)) &&
+                    !(list == LIKED && field == ListField.TITLE)
+            }
             SyncCollection.ARTIST -> true
             SyncCollection.PLAY -> record.id.lastIndexOf('|').let { it > 0 && isMonth(record.id.substring(it + 1)) }
         }
@@ -538,6 +845,7 @@ class LibrarySync internal constructor(
 
     private fun parse(c: SyncCollection, id: String, value: JsonElement): Any? = when (c) {
         SyncCollection.LIST -> readList(value)
+        SyncCollection.DETAIL -> readDetail(id.substringAfter('\n'), value)
         SyncCollection.ITEM -> readItem(value)
         SyncCollection.ARTIST -> readArtist(id, value)
         SyncCollection.PLAY -> {
@@ -553,38 +861,57 @@ class LibrarySync internal constructor(
         const val MAX_TIME = 1L shl 53
         const val MAX_DEVICE = 128
         const val MAX_ID = 1024
+        const val LIST_PREFIX = "list\n"
+        const val DETAIL_PREFIX = "detail\n"
         const val ITEM_PREFIX = "item\n"
         const val PLAY_PREFIX = "play\n"
+        val FIELDS = setOf(ListField.TITLE, ListField.PINNED, ListField.COVER, ListField.NOTE, ListField.ORDER)
+        val REFUSED = buildJsonObject { put("refused", true) }
 
         fun keyOf(c: SyncCollection, id: String) = "${c.wire}\n$id"
+        fun detailKey(list: String, field: String) = "$DETAIL_PREFIX$list\n$field"
         fun idOf(k: String) = k.substring(k.indexOf('\n') + 1)
-        fun collectionOf(k: String): SyncCollection = when (k.substring(0, k.indexOf('\n'))) {
-            "list" -> SyncCollection.LIST
-            "item" -> SyncCollection.ITEM
-            "artist" -> SyncCollection.ARTIST
-            else -> SyncCollection.PLAY
+        fun collectionOf(k: String): SyncCollection {
+            val wire = k.substring(0, k.indexOf('\n'))
+            return SyncCollection.entries.first { it.wire == wire }
         }
+
+        /** A song or a detail is of a list. */
+        fun isPart(c: SyncCollection) = c == SyncCollection.ITEM || c == SyncCollection.DETAIL
+
+        /** [pageOf] the other way round. */
+        fun listOfPage(page: String) = if (page == pageOf(LIKED)) LIKED else page.removePrefix(pageOf(""))
 
         fun newer(t: Long, d: String, otherT: Long?, otherD: String?): Boolean =
             otherT == null || otherD == null || t > otherT || (t == otherT && d > otherD)
 
+        /** A name or an order given to a list just made: nobody's change. */
+        fun provisional(s: Shadow) = s.t == 0L && s.d.isEmpty()
+
+        fun unconfirmed(s: Shadow, from: String?) = from == null || from !in s.confirmed
+
         /** What tells that a record changed. A song in a list is there or not: its details fill in by themselves. */
         fun print(c: SyncCollection, value: JsonElement): String {
             if (c == SyncCollection.ITEM) return "1"
+            val text = if (c == SyncCollection.LIST) JsonObject((value as JsonObject) - "title").toString() else value.toString()
             // FNV-1a, for this phone only.
             var hash = -0x340d631b7bdddcdbL
-            val text = value.toString()
             for (i in text.indices) hash = (hash xor text[i].code.toLong()) * 0x100000001b3L
             return java.lang.Long.toHexString(hash) + ":" + text.length
         }
 
-        fun listMeta(order: List<String>, pinRefused: Boolean): JsonObject = buildJsonObject {
-            put("order", JsonArray(order.map(::JsonPrimitive)))
-            if (pinRefused) put("pinRefused", true)
+        fun listMeta(maker: String): JsonObject = buildJsonObject { put("maker", maker) }
+
+        fun maker(s: Shadow): String? = ((s.v as? JsonObject)?.get("maker") as? JsonPrimitive)?.content
+
+        fun refused(s: Shadow): Boolean = ((s.v as? JsonObject)?.get("refused") as? JsonPrimitive)?.booleanOrNull == true
+
+        /** What two devices save one album or playlist under; null for a list that is nobody else's. */
+        fun sourceOf(list: LibraryList): String? {
+            val source = list.sourceId?.trim().orEmpty()
+            // A daily mix is made on each device: two kept under one name are not one list.
+            if (source.isEmpty() || source.startsWith("local:")) return null
+            return source.removePrefix("VL")
         }
-
-        fun orderOf(s: Shadow): List<String> = (s.v as? JsonObject)?.get("order").strings()
-
-        fun refused(s: Shadow): Boolean = ((s.v as? JsonObject)?.get("pinRefused") as? JsonPrimitive)?.booleanOrNull == true
     }
 }

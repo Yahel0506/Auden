@@ -23,6 +23,7 @@ import dev.auden.sync.LibrarySync
 import dev.auden.sync.MemoryStore
 import dev.auden.sync.SongData
 import dev.auden.sync.SyncCollection
+import dev.auden.sync.SyncRecord
 import dev.auden.sync.SyncRecords
 import dev.auden.sync.SyncVersion
 import dev.auden.sync.pageOf
@@ -107,7 +108,12 @@ class LinkInteropTest {
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
 
     private val library = object : LinkLibrary {
-        override suspend fun exchange(incoming: SyncRecords, plays: Boolean) = engine.exchange(incoming, plays)
+        override suspend fun exchange(incoming: SyncRecords, plays: Boolean, from: String?) = engine.exchange(incoming, plays, from)
+        override suspend fun told(c: SyncCollection, peer: String, versions: List<SyncVersion>?) = engine.told(c, peer, versions)
+        override suspend fun has(c: SyncCollection, records: List<SyncRecord>) = engine.has(c, records)
+        override suspend fun setPeers(ids: Set<String>) = engine.setPeers(ids)
+        override suspend fun joined(id: String) = engine.joined(id)
+        override suspend fun mergeTwins() = engine.mergeTwins()
         override suspend fun digest() = engine.digest()
         override suspend fun indexOf(c: SyncCollection) = engine.indexOf(c)
         override suspend fun newerThan(c: SyncCollection, theirs: List<SyncVersion>) = engine.newerThan(c, theirs)

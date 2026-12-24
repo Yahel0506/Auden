@@ -37,6 +37,7 @@
         <exclude domain="database" path="auden_sync.db-wal" />
         <exclude domain="database" path="auden_sync.db-shm" />
         <exclude domain="file" path="listening-linked/" />
+        <exclude domain="file" path="listening-restore.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="bitchord_auth.xml" />
@@ -71,5 +72,6 @@
         <exclude domain="database" path="auden_sync.db-wal" />
         <exclude domain="database" path="auden_sync.db-shm" />
         <exclude domain="file" path="listening-linked/" />
+        <exclude domain="file" path="listening-restore.json" />
     </device-transfer>
 </data-extraction-rules>

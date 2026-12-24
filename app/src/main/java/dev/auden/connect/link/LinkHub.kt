@@ -39,7 +39,8 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * The phone's side of sections 3 to 6 of CONNECT_LINK.md, what `link.ts` is on the computer: pairing, one
- * channel per linked computer while active, and when to send what.
+ * channel per linked computer while active, and when to send what. The library is looked at whenever a computer is
+ * linked and syncing is on, active or not: each change has to be dated when it was made, not when it could be told.
  *
  * All its state is touched from [scope], whose dispatcher runs one thing at a time. Everything that asks the
  * library engine and sends what it answers also goes through one queue, so two exchanges never overtake each
@@ -80,7 +81,10 @@ internal class LinkHub(
         override fun onServer(message: ServerMessage) {
             if (!current) return
             val devices: List<DeviceEntry> = when (message) {
-                is ServerMessage.Welcome -> message.devices.also { library.setServerOffset(message.serverMs - nowMs()) }
+                is ServerMessage.Welcome -> message.devices.also {
+                    store.serverOffset = message.serverMs - nowMs()
+                    library.setServerOffset(store.serverOffset)
+                }
                 is ServerMessage.Devices -> message.devices
                 else -> return
             }
@@ -104,7 +108,11 @@ internal class LinkHub(
     private val linking = Mutex()
     private var active = false
     private var watching: Job? = null
+    private var merging: Job? = null
     private var playsAt = 0L
+
+    /** The computers whose `hi` said this version of the library's format, in this process. */
+    private val speaks = HashSet<String>()
 
     init {
         // The first thing on the scope, so everything after it finds the store open.
@@ -112,6 +120,13 @@ internal class LinkHub(
             store = openStore()
             syncEnabled.value = store.sync
             show()
+            if (store.links.isNotEmpty()) {
+                library.setServerOffset(store.serverOffset)
+                val ids = linkedIds()
+                enqueue { library.setPeers(ids) }
+                watchOrNot()
+                launch { firstLook() }
+            }
         }
         scope.launch {
             for (task in queue) {
@@ -131,6 +146,26 @@ internal class LinkHub(
         queue.trySend(task)
     }
 
+    private fun linkedIds(): Set<String> = store.links.mapTo(HashSet()) { it.id }
+
+    /** One look as the process starts, for what changed while it was not running; again if the stores are not ready. */
+    private suspend fun firstLook() {
+        for (wait in FIRST_LOOKS_MS) {
+            delay(wait)
+            val looked = CompletableDeferred<Boolean>()
+            enqueue {
+                var done = false
+                try {
+                    look()
+                    done = true
+                } finally {
+                    looked.complete(done)
+                }
+            }
+            if (looked.await()) return
+        }
+    }
+
     private fun show() {
         computers.value = store.links.map { LinkedComputer(it.id, it.name, peers[it.id]?.online == true) }
         playbackRoom.value = if (store.links.isEmpty()) null else store.room
@@ -142,10 +177,7 @@ internal class LinkHub(
             active = on
             if (on) {
                 store.links.forEach(::openPeer)
-                watching = watch()
             } else {
-                watching?.cancel()
-                watching = null
                 val closing = peers.values.toList()
                 peers.clear()
                 closing.forEach {
@@ -170,6 +202,8 @@ internal class LinkHub(
             if (store.sync == value) return@launch
             store.sync = value
             syncEnabled.value = value
+            watchOrNot()
+            if (value) enqueue { look() } else merging?.cancel()
             for (peer in peers.values) {
                 enqueue {
                     greet(peer)
@@ -245,6 +279,15 @@ internal class LinkHub(
                 if (store.links.isEmpty()) library.forget()
             } finally {
                 store.links = store.links.filterNot { it.id == link.id } + link
+                speaks.remove(link.id)
+                try {
+                    library.setPeers(linkedIds())
+                    library.joined(link.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "linking could not mark the library: ${e.javaClass.simpleName}")
+                }
                 peers.remove(link.id)?.let {
                     it.setup?.cancel()
                     it.talk.close()
@@ -252,6 +295,8 @@ internal class LinkHub(
                 if (active) openPeer(link)
                 show()
                 enableConnect()
+                watchOrNot()
+                enqueue { look() }
                 done.complete(Unit)
             }
         }
@@ -267,6 +312,8 @@ internal class LinkHub(
         store.links = store.links.filterNot { it.id == id }
         // Whoever left knows the old room and must not stay in it.
         store.newRoom()
+        speaks.remove(id)
+        watchOrNot()
         val peer = peers.remove(id)
         peer?.setup?.cancel()
         show()
@@ -283,10 +330,21 @@ internal class LinkHub(
             }
         }
         peers.values.forEach { rest -> enqueue { greet(rest) } }
-        enqueue { if (store.links.isEmpty()) library.forget() }
+        enqueue { if (store.links.isEmpty()) library.forget() else library.setPeers(linkedIds()) }
     }
 
     // ---- When to send what ------------------------------------------------------------------
+
+    /** The library is watched while a computer is linked and syncing is on, whether or not channels are open. */
+    private fun watchOrNot() {
+        val wanted = store.links.isNotEmpty() && store.sync
+        if (wanted && watching == null) watching = watch()
+        if (!wanted) {
+            watching?.cancel()
+            watching = null
+            merging?.cancel()
+        }
+    }
 
     private fun watch(): Job = scope.launch {
         launch {
@@ -323,7 +381,7 @@ internal class LinkHub(
         say(
             peer,
             message("hi") {
-                put("v", 1)
+                put("v", SYNC_VERSION)
                 put("name", device().name)
                 put("sync", store.sync)
                 put("room", store.room)
@@ -333,7 +391,7 @@ internal class LinkHub(
 
     /** Looked at with every computer away too, so each change keeps the time it was made. */
     private suspend fun look() {
-        if (!active || !store.sync || store.links.isEmpty()) return
+        if (!store.sync || store.links.isEmpty()) return
         val plays = nowMs() - playsAt >= PLAYS_MS
         if (plays) playsAt = nowMs()
         tell(library.exchange(plays = plays).changed)
@@ -388,12 +446,21 @@ internal class LinkHub(
     private suspend fun handle(peer: Peer, message: JsonObject) {
         val c = message.text("c")?.let { wire -> SyncCollection.entries.firstOrNull { it.wire == wire } }
         val kind = message.text("k")
-        // They only send these while syncing: said after a reconnection neither side saw, it stands for their `hi`.
-        if (kind == "digest" || kind == "index" || kind == "put") peer.theySync = true
+        if (kind == "digest" || kind == "index" || kind == "put" || kind == "ack") {
+            // Another format would undo names, pins and orders: nothing is taken until a `hi` has said it is this one.
+            if (peer.id !in speaks) {
+                greetBack(peer)
+                return
+            }
+            // They only send these while syncing: said after a reconnection neither side saw, it stands for their `hi`.
+            if (kind != "ack") peer.theySync = true
+        }
         when (kind) {
             "hi" -> {
                 val again = peer.theySync
-                peer.theySync = (message["sync"] as? JsonPrimitive)?.booleanOrNull == true
+                val same = (message["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull == SYNC_VERSION.toLong()
+                if (same) speaks.add(peer.id) else speaks.remove(peer.id)
+                peer.theySync = same && (message["sync"] as? JsonPrimitive)?.booleanOrNull == true
                 val name = cleanName(message.text("name")) ?: peer.link.name
                 if (name != peer.link.name) {
                     peer.link = peer.link.copy(name = name)
@@ -401,12 +468,7 @@ internal class LinkHub(
                     show()
                 }
                 // A second `hi` may be a reconnection this side never saw, and theirs forgot our flag with it.
-                // Spaced out, so two sides doing this could not answer each other forever.
-                val last = peer.greetedBackAt
-                if (again && (last == null || nowMs() - last >= GREET_BACK_MS)) {
-                    peer.greetedBackAt = nowMs()
-                    greet(peer)
-                }
+                if (again) greetBack(peer)
                 compare(peer)
             }
 
@@ -417,13 +479,14 @@ internal class LinkHub(
                 if (!syncing(peer)) return
                 val mine = library.digest()
                 for (x in SyncCollection.entries) {
-                    if (theirs.text(x.wire) != mine[x]) sendIndex(peer, x, answer = false)
+                    if (theirs.text(x.wire) == mine[x]) library.told(x, peer.id) else sendIndex(peer, x, answer = false)
                 }
             }
 
             "index" -> {
                 if (c == null || !syncing(peer)) return
                 val theirs = rows(message).map { SyncVersion(it.id, it.t, it.d) }
+                library.told(c, peer.id, theirs)
                 // They may have what this phone lacks: they only know once told what it has. An answer is not answered.
                 val answered = (message["re"] as? JsonPrimitive)?.booleanOrNull == true
                 if (!answered && library.lacks(c, theirs)) sendIndex(peer, c, answer = true)
@@ -432,19 +495,45 @@ internal class LinkHub(
 
             "put" -> {
                 if (c == null || !syncing(peer)) return
-                val result = library.exchange(mapOf(c to rows(message)))
+                val records = rows(message)
+                // Returns once it is on disk: only then is it said to be here, and before anything else is sent.
+                val result = library.exchange(mapOf(c to records), from = peer.id)
+                if (c != SyncCollection.PLAY) sendVersions(peer, "ack", c, library.has(c, records))
                 tell(result.changed, result.accepted, from = peer)
+                if (c == SyncCollection.LIST || c == SyncCollection.DETAIL || c == SyncCollection.ITEM) mergeSoon()
             }
+
+            "ack" -> if (c != null && store.sync) library.told(c, peer.id, rows(message).map { SyncVersion(it.id, it.t, it.d) })
 
             "setup.get" -> answerSetup(peer)
         }
     }
 
-    private suspend fun sendIndex(peer: Peer, c: SyncCollection, answer: Boolean) {
-        val rows = library.indexOf(c).map { JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.t), JsonPrimitive(it.d))) }
+    /** A `hi` asking for theirs. Spaced out, so two sides doing this could not answer each other forever. */
+    private suspend fun greetBack(peer: Peer) {
+        val last = peer.greetedBackAt
+        if (last != null && nowMs() - last < GREET_BACK_MS) return
+        peer.greetedBackAt = nowMs()
+        greet(peer)
+    }
+
+    /** Once nothing has come for a while, two copies of one list are made one. */
+    private fun mergeSoon() {
+        merging?.cancel()
+        merging = scope.launch {
+            delay(MERGE_MS)
+            enqueue { if (store.sync && store.links.isNotEmpty()) tell(library.mergeTwins().changed) }
+        }
+    }
+
+    private suspend fun sendIndex(peer: Peer, c: SyncCollection, answer: Boolean) =
+        sendVersions(peer, "index", c, library.indexOf(c), answer)
+
+    private suspend fun sendVersions(peer: Peer, kind: String, c: SyncCollection, versions: List<SyncVersion>, answer: Boolean = false) {
+        val rows = versions.map { JsonArray(listOf(JsonPrimitive(it.id), JsonPrimitive(it.t), JsonPrimitive(it.d))) }
         say(
             peer,
-            message("index") {
+            message(kind) {
                 put("c", c.wire)
                 if (answer) put("re", true)
                 put("r", JsonArray(rows))
@@ -504,7 +593,11 @@ internal class LinkHub(
 
         /** The listening changes with every song, and a month of it is told whole. */
         const val PLAYS_MS = 5 * 60_000L
-        private const val GREET_BACK_MS = 30_000L
+        /** `hi`'s `v`: how the library is told. Nothing is synced with a computer that tells it in another way. */
+        const val SYNC_VERSION = 2
+        const val GREET_BACK_MS = 30_000L
+        const val MERGE_MS = 5_000L
+        private val FIRST_LOOKS_MS = longArrayOf(0L, 5_000L, 20_000L, 60_000L)
         private const val RECORDS = 400
         private const val PLAY_RECORDS = 4
         private const val MAX_PUT_CHARS = 2 * 1024 * 1024

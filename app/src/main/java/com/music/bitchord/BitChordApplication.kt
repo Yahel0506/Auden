@@ -313,6 +313,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
         traced("onCreate.joinBackground") { backgroundInit.join() }
+        // A phone with a linked computer notes each change to the library when it is made, whether or not anything
+        // plays. After the stores above, and the other encrypted stores; it opens its own off this thread.
+        if (BuildConfig.CONNECT_PLATFORM == "android") dev.auden.connect.link.LinkManager.init(this)
         // Offline packages no record points at are reclaimed away from the
         // startup path: a save interrupted by process death, or a re-download
         // whose directory moved, leaves the whole package — segments, lyrics
