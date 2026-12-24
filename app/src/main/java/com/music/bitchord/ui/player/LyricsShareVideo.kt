@@ -166,7 +166,7 @@ internal suspend fun exportLyricsVideo(
         withContext(Dispatchers.IO) {
             runCatching {
                 val file = File(folder, BACKDROP_FILE_NAME)
-                val picture = renderLyricsShareBackdrop(request, height)
+                val picture = renderLyricsShareBackdrop(context, request, height)
                 file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 file
             }.getOrNull()
@@ -505,7 +505,7 @@ internal suspend fun saveVideoToGallery(context: Context, video: File, label: St
                 val values = ContentValues().apply {
                     put(MediaStore.Video.Media.DISPLAY_NAME, name)
                     put(MediaStore.Video.Media.MIME_TYPE, VIDEO_MIME)
-                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/BitChord")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Auden")
                     put(MediaStore.Video.Media.IS_PENDING, 1)
                 }
                 val uri: Uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)

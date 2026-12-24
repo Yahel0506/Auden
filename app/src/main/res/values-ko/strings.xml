@@ -883,7 +883,6 @@
     </plurals>
     <string name="no_local_albums">여기에 앨범이나 재생목록으로 표시할 항목이 없습니다. 앨범이나 재생목록 전체를 다운로드하면 여기에 나타납니다.</string>
     <string name="play_your_replay">내 리플레이 재생</string>
-    <string name="counted_on_device_with_bitchord">Auden가 이 기기에서 집계</string>
     <string name="this_month">이번 달</string>
     <string name="replay_this_week">이번 주</string>
     <string name="this_year">올해</string>

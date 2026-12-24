@@ -2,790 +2,370 @@ package com.music.bitchord.ui.replay
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RadialGradient
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
-import androidx.palette.graphics.Palette
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.music.bitchord.R
-import com.music.bitchord.data.model.CARD_ART_PX
-import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.stats.ReplaySummary
+import com.music.bitchord.ui.share.INK
+import com.music.bitchord.ui.share.INK_FAINT
+import com.music.bitchord.ui.share.INK_SOFT
+import com.music.bitchord.ui.share.SHARE_H
+import com.music.bitchord.ui.share.SHARE_MARGIN
+import com.music.bitchord.ui.share.SHARE_W
+import com.music.bitchord.ui.share.ShareType
+import com.music.bitchord.ui.share.drawLiquidBackdrop
+import com.music.bitchord.ui.share.fitted
+import com.music.bitchord.ui.share.glass
+import com.music.bitchord.ui.share.line
+import com.music.bitchord.ui.share.loadBitmap
+import com.music.bitchord.ui.share.signature
+import com.music.bitchord.ui.share.sleeve
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /**
- * The Replay as one picture, drawn to a bitmap you can send.
+ * The Replay as a picture to send: all of it, or the one story card [page].
  *
- * ## Why this is drawn rather than screenshotted
- *
- * The obvious way to share a story card is to capture the one on screen. It is
- * also the wrong picture: a story card is one fact, and the thing people
- * actually want to send is the whole year — the minutes *and* the five songs
- * *and* the five artists. A screenshot would also carry the status bar, the
- * progress segments and whatever letterboxing that particular phone needed, so
- * the same Replay would come out looking different on every device.
- *
- * ## Why it isn't Compose
- *
- * Composing offscreen means laying out a composition that is not attached to a
- * window and then reading pixels back out of it, which on this app's minimum SDK
- * is a set of caveats about hardware bitmaps and layer support rather than an
- * API. A canvas is a canvas on every version, and the layout below is fixed —
- * nothing here reflows, so nothing here needs a layout system.
- *
- * The size is 1080 × 1920: exactly the 9:16 the story cards are held to (see
- * `StoryFrame`), so what gets shared is the shape of what was being looked at,
- * and it is the size every messaging app and story surface expects.
+ * Drawn for the purpose rather than captured from the screen, so it carries no
+ * status bar and comes out the same from every phone.
  */
 suspend fun renderReplayPoster(
     context: Context,
     summary: ReplaySummary,
     holder: String,
-    memberSince: String?,
-    /**
-     * Which story card to draw, or null for the whole Replay.
-     *
-     * A card's share button sends the card. That is not the same picture as the
-     * summary and should not be: somebody taps share on the genre card because
-     * the genre surprised them, and receiving a table of every chart instead is
-     * a different message. The Replay page's own button is where "all of it"
-     * lives.
-     */
     page: ReplayStoryPage? = null,
 ): Bitmap = coroutineScope {
-    // The artwork this needs is a dozen small fetches that are all in Coil's
-    // disk cache already — the page they came from has been on screen. Started
-    // together rather than in a loop so a cold cache costs one round trip
-    // rather than twelve.
-    val songs = summary.songRows(POSTER_ROWS)
-    val artists = summary.artistRows(POSTER_ROWS)
-    val albums = summary.albumRows(POSTER_ALBUMS)
-    val covers = (songs + artists + albums)
+    // All in Coil's disk cache already: the page they came from has been on screen.
+    val covers = (summary.songRows(ROWS) + summary.artistRows(ROWS) + summary.albumRows(ROWS))
         .mapNotNull { it.artworkUrl }
+        .plus(listOfNotNull(page?.let { summary.storyArtwork(it) }))
         .distinct()
         .associateWith { url -> async(Dispatchers.IO) { loadBitmap(context, url) } }
         .mapValues { it.value.await() }
-
-    withContext(Dispatchers.Default) {
-        val lit = page?.let { summary.storyArtwork(it) }
-            ?: songs.firstOrNull()?.artworkUrl
-        val bitmap = Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val type = Fonts(context)
-
-        // The same cover and the same turn of the colour wheel the card on
-        // screen was drawn with, so the picture is recognisably that card.
-        drawBackdrop(canvas, covers[lit], page?.let(::storyHue) ?: 0f)
-        var y = drawHeader(canvas, context, type, summary, holder, memberSince)
-        if (page == null) {
-            y = drawTotals(canvas, context, type, summary, y)
-            y = drawColumns(canvas, context, type, songs, artists, covers, y)
-            y = drawAlbums(canvas, context, type, albums, covers, y)
-            drawGenres(canvas, context, type, summary, y)
-        } else {
-            y = drawRuns(canvas, type, summary.storyHeadline(context, page), MARGIN, y, CONTENT_W)
-            drawCard(canvas, context, type, summary, page, covers, y + 56f)
-        }
-        drawFooter(canvas, context, type)
-        bitmap
-    }
+    withContext(Dispatchers.Default) { drawReplayPoster(context, summary, holder, page, covers) }
 }
 
-// ── One story card ──────────────────────────────────────────────────────────
-
-/**
- * The body of [page], under its headline.
- *
- * Deliberately not a pixel copy of the composable — a card on screen fills its
- * height with weighted spacers and this cannot, since it has no measurement pass
- * to spend. What it copies is the *content*: the same sentence, the same hero,
- * the same four runners-up, in the same order. Somebody who sends a card and
- * somebody who saw it are looking at the same facts.
- */
-private fun drawCard(
-    canvas: Canvas,
+internal fun drawReplayPoster(
     context: Context,
-    type: Fonts,
-    summary: ReplaySummary,
-    page: ReplayStoryPage,
-    covers: Map<String, Bitmap?>,
-    top: Float,
-) {
-    when (page) {
-        ReplayStoryPage.INTRO, ReplayStoryPage.MINUTES ->
-            drawCollage(canvas, summary, covers, top)
-        ReplayStoryPage.SONGS ->
-            drawLeaderboard(canvas, context, type, summary.songRows(CARD_ROWS), covers, top, false)
-        ReplayStoryPage.ARTISTS ->
-            drawLeaderboard(canvas, context, type, summary.artistRows(CARD_ROWS), covers, top, true)
-        ReplayStoryPage.ALBUMS ->
-            drawLeaderboard(canvas, context, type, summary.albumRows(CARD_ROWS), covers, top, false)
-        ReplayStoryPage.GENRES -> drawBigList(canvas, context, type, summary.genreRows(CARD_ROWS), top)
-        ReplayStoryPage.HABITS -> drawHabits(canvas, context, type, summary, top)
-        ReplayStoryPage.SUMMARY -> drawRecap(canvas, context, type, summary, top)
-    }
-}
-
-/** The number one, large, with its runners-up under it. */
-private fun drawLeaderboard(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
-    rows: List<ReplayRow>,
-    covers: Map<String, Bitmap?>,
-    top: Float,
-    circular: Boolean,
-) {
-    val lead = rows.firstOrNull() ?: return
-    val hero = 348f
-    drawArtwork(canvas, lead.artworkUrl?.let { covers[it] }, lead.title, MARGIN, top, hero, circular)
-
-    val textX = MARGIN + hero + 48f
-    val textWidth = POSTER_W - MARGIN - textX
-    val title = type.heading(78f, Color.WHITE)
-    canvas.drawText(ellipsised(lead.title, title, textWidth), textX, top + 86f, title)
-    var y = top + 86f
-    lead.subtitle?.let {
-        val sub = type.body(50f, 0xB3FFFFFF.toInt())
-        y += 62f
-        canvas.drawText(ellipsised(it, sub, textWidth), textX, y, sub)
-    }
-    val stats = type.body(44f, 0x8CFFFFFF.toInt())
-    canvas.drawText(
-        "${formatListening(context, lead.ms)} · ${context.replayCount(lead.plays, R.plurals.replay_play_count)}",
-        textX,
-        y + 62f,
-        stats,
-    )
-
-    var rowY = top + hero + 90f
-    rows.drop(1).forEach { row ->
-        canvas.drawText(
-            row.rank.toString(),
-            MARGIN,
-            rowY + 72f,
-            type.heading(44f, 0x73FFFFFF),
-        )
-        val artX = MARGIN + 62f
-        drawArtwork(canvas, row.artworkUrl?.let { covers[it] }, row.title, artX, rowY, 108f, circular)
-        val name = type.body(48f, Color.WHITE, bold = true)
-        val nameX = artX + 108f + 28f
-        val stat = type.body(38f, 0x80FFFFFF.toInt())
-        val statWidth = stat.measureText(formatListening(context, row.ms))
-        canvas.drawText(
-            ellipsised(row.title, name, POSTER_W - MARGIN - nameX - statWidth - 32f),
-            nameX,
-            rowY + 72f,
-            name,
-        )
-        stat.textAlign = Paint.Align.RIGHT
-        canvas.drawText(formatListening(context, row.ms), POSTER_W - MARGIN, rowY + 72f, stat)
-        rowY += 148f
-    }
-}
-
-/** The genre card: one word, big, then the rest as a ranked list. */
-private fun drawBigList(canvas: Canvas, context: Context, type: Fonts, rows: List<ReplayRow>, top: Float) {
-    val lead = rows.firstOrNull() ?: return
-    val word = type.heading(150f, Color.WHITE)
-    canvas.drawText(ellipsised(lead.title, word, CONTENT_W), MARGIN, top + 120f, word)
-    canvas.drawText(formatListening(context, lead.ms), MARGIN, top + 186f, type.body(46f, 0x99FFFFFF.toInt()))
-
-    var y = top + 300f
-    rows.drop(1).forEach { row ->
-        canvas.drawText(row.rank.toString(), MARGIN, y, type.heading(48f, 0x73FFFFFF))
-        val name = type.body(52f, Color.WHITE, bold = true)
-        canvas.drawText(row.title, MARGIN + 80f, y, name)
-        val stat = type.body(38f, 0x80FFFFFF.toInt()).apply { textAlign = Paint.Align.RIGHT }
-        canvas.drawText(formatListening(context, row.ms), POSTER_W - MARGIN, y, stat)
-        y += 106f
-    }
-}
-
-private fun drawHabits(canvas: Canvas, context: Context, type: Fonts, summary: ReplaySummary, top: Float) {
-    var y = top + 40f
-    fun stat(value: String, label: String) {
-        canvas.drawText(value, MARGIN, y, type.heading(84f, Color.WHITE))
-        canvas.drawText(label, MARGIN, y + 56f, type.body(42f, 0x99FFFFFF.toInt()))
-        y += 176f
-    }
-    if (summary.distinctAlbums > 0) {
-        stat(grouped(summary.distinctAlbums.toLong()), context.getString(R.string.different_albums))
-    }
-    summary.busiestDay?.let {
-        stat(
-            formatDay(context, it),
-            context.getString(R.string.your_biggest_day, formatListening(context, summary.busiestDayMs)),
-        )
-    }
-    summary.peakHour?.let {
-        stat(formatHour(context, it), context.getString(R.string.when_you_listen_the_most))
-    }
-}
-
-private fun drawRecap(canvas: Canvas, context: Context, type: Fonts, summary: ReplaySummary, top: Float) {
-    var y = top + 40f
-    fun line(label: String, value: String) {
-        canvas.drawText(label, MARGIN, y, type.body(42f, 0x80FFFFFF.toInt()))
-        val v = type.body(52f, Color.WHITE, bold = true)
-        canvas.drawText(ellipsised(value, v, CONTENT_W - 320f), MARGIN + 320f, y, v)
-        y += 96f
-    }
-    line(context.getString(R.string.minutes), formatMinutes(summary.totalMs))
-    summary.songs.firstOrNull()?.let { line(context.getString(R.string.top_song), it.song.title) }
-    summary.artists.firstOrNull()?.let { line(context.getString(R.string.top_artist), it.title) }
-    summary.albums.firstOrNull()?.let { line(context.getString(R.string.top_album), it.title) }
-    summary.genres.firstOrNull()?.let { line(context.getString(R.string.top_genre), it.title) }
-}
-
-/** The scatter of covers the opening cards are built around. */
-private fun drawCollage(
-    canvas: Canvas,
-    summary: ReplaySummary,
-    covers: Map<String, Bitmap?>,
-    top: Float,
-) {
-    val squares = summary.songs.mapNotNull { it.song.thumbnailUrl }.distinct().take(3)
-    val faces = summary.artists.mapNotNull { it.artworkUrl }.distinct()
-        .filterNot { it in squares }.take(3)
-    // Fractions of the content box, so the pile keeps its shape at any size.
-    val squareAt = listOf(Triple(0.22f, 0.30f, 500f), Triple(0.02f, 0.06f, 260f), Triple(0.66f, 0.00f, 215f))
-    val faceAt = listOf(Triple(0.00f, 0.62f, 185f), Triple(0.72f, 0.32f, 225f), Triple(0.46f, 0.76f, 200f))
-    val height = 900f
-    squares.forEachIndexed { index, url ->
-        val (fx, fy, size) = squareAt[index]
-        drawArtwork(canvas, covers[url], "", MARGIN + CONTENT_W * fx, top + height * fy, size, false)
-    }
-    faces.forEachIndexed { index, url ->
-        val (fx, fy, size) = faceAt[index]
-        drawArtwork(canvas, covers[url], "", MARGIN + CONTENT_W * fx, top + height * fy, size, true)
-    }
-}
-
-// ── Background ──────────────────────────────────────────────────────────────
-
-/**
- * The mesh, by hand.
- *
- * Four wide radial gradients off the leading sleeve's own colours, laid over a
- * dark base and then flattened under a vertical scrim — the same recipe the
- * player's backdrop uses, at a size where the radii can simply be written down
- * instead of derived from a layout.
- *
- * [height] is the canvas it is being drawn on: the poster passes the full
- * frame, a card that grows with its own contents passes whatever it turned out
- * to be. The anchors are fractions of it, so a short card gets the same
- * composition squeezed into its rows rather than the bottom half of a poster
- * left blank.
- */
-internal fun drawBackdrop(
-    canvas: Canvas,
-    lead: Bitmap?,
-    hue: Float,
-    height: Float = POSTER_H.toFloat(),
-) {
-    val colors = paletteOf(lead).map { rotated(it, hue) }
-    canvas.drawColor(dimmed(colors.first()))
-
-    val anchors = listOf(
-        0.20f to 0.16f,
-        0.84f to 0.22f,
-        0.76f to 0.66f,
-        0.18f to 0.78f,
-    )
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    colors.forEachIndexed { index, color ->
-        val (fx, fy) = anchors[index]
-        val cx = POSTER_W * fx
-        val cy = height * fy
-        val radius = POSTER_W * 0.95f
-        paint.shader = RadialGradient(
-            cx,
-            cy,
-            radius,
-            intArrayOf(
-                ColorUtils.setAlphaComponent(color, 210),
-                ColorUtils.setAlphaComponent(color, 0),
-            ),
-            floatArrayOf(0f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawCircle(cx, cy, radius, paint)
-    }
-    paint.shader = null
-
-    // Ink, weighted to the foot where the smaller type is.
-    paint.shader = android.graphics.LinearGradient(
-        0f,
-        0f,
-        0f,
-        height,
-        intArrayOf(0x8C000000.toInt(), 0x59000000, 0xCC000000.toInt()),
-        floatArrayOf(0f, 0.42f, 1f),
-        Shader.TileMode.CLAMP,
-    )
-    canvas.drawRect(0f, 0f, POSTER_W.toFloat(), height, paint)
-    paint.shader = null
-}
-
-/**
- * Four colours off the sleeve, saturated and held to a mid lightness so any
- * artwork yields a rich backdrop rather than a muddy or a blown-out one — the
- * same treatment `MeshGradient` gives its own palette, restated here because
- * this runs nowhere near a composition.
- */
-internal fun paletteOf(bitmap: Bitmap?): List<Int> {
-    val fallback = listOf(0xFF3A1C71.toInt(), 0xFFD76D77.toInt(), 0xFF2B5876.toInt(), 0xFFFFAF7B.toInt())
-    val source = bitmap ?: return fallback
-    val swatches = runCatching {
-        Palette.from(source).maximumColorCount(24).generate().swatches
-            .sortedByDescending { it.population }
-            .map { it.rgb }
-    }.getOrNull().orEmpty()
-    if (swatches.isEmpty()) return fallback
-    return (swatches + fallback).take(4).map(::tuned)
-}
-
-/** [color] turned [degrees] around the wheel, tone untouched — see [storyHue]. */
-private fun rotated(color: Int, degrees: Float): Int {
-    if (degrees == 0f) return color
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color, hsl)
-    hsl[0] = (hsl[0] + degrees) % 360f
-    return ColorUtils.HSLToColor(hsl)
-}
-
-private fun tuned(color: Int): Int {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color, hsl)
-    hsl[1] = (hsl[1] * 1.35f).coerceAtMost(1f)
-    hsl[2] = hsl[2].coerceIn(0.28f, 0.58f)
-    return ColorUtils.HSLToColor(hsl)
-}
-
-private fun dimmed(color: Int): Int {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color, hsl)
-    hsl[2] = 0.10f
-    return ColorUtils.HSLToColor(hsl)
-}
-
-// ── Bands ───────────────────────────────────────────────────────────────────
-
-private fun drawHeader(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
     summary: ReplaySummary,
     holder: String,
-    memberSince: String?,
-): Float {
-    val label = summary.localizedLabel(context)
-    val title = if (label.length == 4 && label.all { it.isDigit() }) {
-        "Replay ${label.takeLast(2)}"
-    } else {
-        "Replay · $label"
-    }
-    canvas.drawText(title, MARGIN, 132f, type.heading(46f, 0xFFFFFFFF.toInt()))
-    val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
-        textAlign = Paint.Align.RIGHT
-    }
-    canvas.drawText("Auden", POSTER_W - MARGIN, 132f, brand)
-    // The mark, to the left of the word, exactly as the story header and the
-    // card carry it. Without it the one artefact of this app that ends up in
-    // somebody else's chat was the only place the logo didn't appear.
-    val wordWidth = brand.measureText("Auden")
-    drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
-
-    val credit = listOfNotNull(
-        holder.ifBlank { context.getString(R.string.default_replay_holder) },
-        memberSince?.let { context.getString(R.string.member_since_value, it) },
-    ).joinToString(" · ")
-    canvas.drawText(credit.uppercase(Locale.ROOT), MARGIN, 182f, type.label(24f, 0x8CFFFFFF.toInt()))
-    return 300f
-}
-
-private fun drawTotals(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
-    summary: ReplaySummary,
-    top: Float,
-): Float {
-    canvas.drawText(
-        formatMinutes(summary.totalMs),
-        MARGIN,
-        top + 120f,
-        type.heading(148f, Color.WHITE),
-    )
-    canvas.drawText(
-        context.getString(R.string.minutes_listened).uppercase(context.resources.configuration.locales[0]),
-        MARGIN,
-        top + 176f,
-        type.label(30f, 0xB3FFFFFF.toInt(), tracking = 0.14f),
-    )
-    canvas.drawText(
-        "${context.replayCount(summary.totalPlays, R.plurals.replay_play_count)} · " +
-            "${context.replayCount(summary.distinctSongs, R.plurals.replay_song_count)} · " +
-            context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
-        MARGIN,
-        top + 232f,
-        type.body(30f, 0x99FFFFFF.toInt()),
-    )
-    return top + 320f
-}
-
-/**
- * The two charts side by side.
- *
- * Songs on the left because that is what people go looking for first, and
- * artists on the right as circles — the one distinction that needs no heading,
- * since every music app on the device makes it.
- */
-private fun drawColumns(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
-    songs: List<ReplayRow>,
-    artists: List<ReplayRow>,
+    page: ReplayStoryPage?,
     covers: Map<String, Bitmap?>,
-    top: Float,
-): Float {
-    val columnWidth = (POSTER_W - MARGIN * 2 - COLUMN_GAP) / 2f
-    val right = MARGIN + columnWidth + COLUMN_GAP
-
-    val locale = context.resources.configuration.locales[0]
-    canvas.drawText(
-        context.getString(R.string.top_songs).uppercase(locale),
-        MARGIN,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
-    )
-    canvas.drawText(
-        context.getString(R.string.top_artists).uppercase(locale),
-        right,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
-    )
-
-    val rows = maxOf(songs.size, artists.size)
-    var y = top + 54f
-    repeat(rows) { index ->
-        songs.getOrNull(index)?.let {
-            drawRow(canvas, context, type, it, covers, MARGIN, y, columnWidth, false)
-        }
-        artists.getOrNull(index)?.let {
-            drawRow(canvas, context, type, it, covers, right, y, columnWidth, true)
-        }
-        y += ROW_HEIGHT
+): Bitmap {
+    val bitmap = Bitmap.createBitmap(SHARE_W, SHARE_H, Bitmap.Config.ARGB_8888)
+    val poster = Poster(context, Canvas(bitmap), ShareType(context), summary, holder, covers)
+    val lit = page?.let { summary.storyArtwork(it) }?.let(covers::get)
+        ?: summary.songs.firstNotNullOfOrNull { covers[it.song.thumbnailUrl] }
+    drawLiquidBackdrop(poster.canvas, lit)
+    when (page) {
+        ReplayStoryPage.INTRO -> poster.intro()
+        ReplayStoryPage.MINUTES -> poster.minutes()
+        ReplayStoryPage.SONGS -> poster.ranking(R.string.top_songs, summary.songRows(ROWS), circular = false)
+        ReplayStoryPage.ARTISTS -> poster.ranking(R.string.top_artists, summary.artistRows(ROWS), circular = true)
+        ReplayStoryPage.ALBUMS -> poster.ranking(R.string.top_albums, summary.albumRows(ROWS), circular = false)
+        ReplayStoryPage.GENRES -> poster.genres()
+        ReplayStoryPage.HABITS -> poster.habits()
+        ReplayStoryPage.SUMMARY, null -> poster.everything()
     }
-    return y + 40f
+    poster.canvas.signature(context, poster.type, SHARE_W / 2f)
+    return bitmap
 }
 
-private fun drawRow(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
-    row: ReplayRow,
-    covers: Map<String, Bitmap?>,
-    x: Float,
-    y: Float,
-    width: Float,
-    circular: Boolean,
+private class Poster(
+    val context: Context,
+    val canvas: Canvas,
+    val type: ShareType,
+    val summary: ReplaySummary,
+    val holder: String,
+    val covers: Map<String, Bitmap?>,
 ) {
-    canvas.drawText(
-        row.rank.toString(),
-        x,
-        y + ART * 0.68f,
-        type.heading(34f, if (row.rank == 1) ACCENT else 0x73FFFFFF),
-    )
-    val artX = x + 44f
-    val art = row.artworkUrl?.let { covers[it] }
-    drawArtwork(canvas, art, row.title, artX, y, ART, circular)
+    private fun string(id: Int) = context.getString(id)
 
-    val textX = artX + ART + 20f
-    val textWidth = width - (textX - x)
-    val title = type.body(30f, Color.WHITE, bold = true)
-    canvas.drawText(ellipsised(row.title, title, textWidth), textX, y + 36f, title)
-    val sub = type.body(25f, 0x99FFFFFF.toInt())
-    val detail = listOfNotNull(row.subtitle, formatListening(context, row.ms)).joinToString(" · ")
-    canvas.drawText(ellipsised(detail, sub, textWidth), textX, y + 72f, sub)
-}
+    private fun art(row: ReplayRow) = row.artworkUrl?.let(covers::get)
 
-private fun drawAlbums(
-    canvas: Canvas,
-    context: Context,
-    type: Fonts,
-    albums: List<ReplayRow>,
-    covers: Map<String, Bitmap?>,
-    top: Float,
-): Float {
-    if (albums.isEmpty()) return top
-    canvas.drawText(
-        context.getString(R.string.top_albums).uppercase(context.resources.configuration.locales[0]),
-        MARGIN,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
-    )
-    val size = 200f
-    val gap = (POSTER_W - MARGIN * 2 - size * POSTER_ALBUMS) / (POSTER_ALBUMS - 1)
-    val y = top + 40f
-    albums.take(POSTER_ALBUMS).forEachIndexed { index, album ->
-        val x = MARGIN + index * (size + gap)
-        drawArtwork(canvas, album.artworkUrl?.let { covers[it] }, album.title, x, y, size, false)
-        val name = type.body(25f, Color.WHITE, bold = true)
-        canvas.drawText(ellipsised(album.title, name, size), x, y + size + 38f, name)
-        val sub = type.body(22f, 0x8CFFFFFF.toInt())
-        canvas.drawText(
-            ellipsised(album.subtitle ?: formatListening(context, album.ms), sub, size),
-            x,
-            y + size + 70f,
-            sub,
+    /** What the picture is of, and of when; whose it is, on the other side. */
+    private fun header(title: String) {
+        val replay = string(R.string.replay)
+        val period = summary.localizedLabel(context)
+        val under = if (title == replay) period else "$replay · $period"
+        val name = type.text(38f, INK_SOFT)
+        val nameW = if (holder.isBlank()) 0f else name.measureText(holder).coerceAtMost(CONTENT_W * 0.36f)
+        if (nameW > 0f) canvas.line(holder, name, RIGHT, HEADER, nameW + 1f, Paint.Align.RIGHT)
+        val room = CONTENT_W - if (nameW > 0f) nameW + 40f else 0f
+        canvas.line(title, fitted(title, type.display(64f), room, 46f), SHARE_MARGIN, HEADER, room)
+        canvas.line(under, type.text(38f, INK_SOFT), SHARE_MARGIN, HEADER + 58f, CONTENT_W)
+    }
+
+    // ── The whole of it ─────────────────────────────────────────────────────
+
+    fun everything() {
+        header(string(R.string.replay))
+        val minutes = formatMinutes(summary.totalMs)
+        canvas.line(minutes, fitted(minutes, type.display(212f), CONTENT_W), SHARE_MARGIN - 8f, 480f, CONTENT_W + 16f)
+        canvas.line(string(R.string.minutes_listened), type.title(46f), SHARE_MARGIN, 570f, CONTENT_W)
+
+        val charts = listOfNotNull(
+            Triple(R.string.top_songs, summary.songRows(ROWS), false).takeIf { summary.songs.isNotEmpty() },
+            Triple(R.string.top_artists, summary.artistRows(ROWS), true).takeIf { summary.artists.isNotEmpty() },
         )
-    }
-    return y + size + 130f
-}
-
-private fun drawGenres(canvas: Canvas, context: Context, type: Fonts, summary: ReplaySummary, top: Float) {
-    val genres = summary.genreRows(POSTER_GENRES)
-    if (genres.isEmpty()) return
-    canvas.drawText(
-        context.getString(R.string.top_genres).uppercase(context.resources.configuration.locales[0]),
-        MARGIN,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
-    )
-    val paint = type.body(32f, Color.WHITE, bold = true)
-    val chip = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF }
-    var x = MARGIN
-    val y = top + 44f
-    genres.forEach { genre ->
-        val width = paint.measureText(genre.title) + 44f
-        if (x + width > POSTER_W - MARGIN) return
-        canvas.drawRoundRect(RectF(x, y, x + width, y + 62f), 31f, 31f, chip)
-        canvas.drawText(genre.title, x + 22f, y + 42f, paint)
-        x += width + 14f
-    }
-}
-
-private fun drawFooter(canvas: Canvas, context: Context, type: Fonts) {
-    canvas.drawText(
-        context.getString(R.string.counted_on_device_with_bitchord),
-        MARGIN,
-        POSTER_H - 64f,
-        type.label(24f, 0x73FFFFFF, tracking = 0.08f),
-    )
-}
-
-// ── Pieces ──────────────────────────────────────────────────────────────────
-
-/**
- * A cover, cropped square and rounded — or, where one never loaded, the same
- * lettered stand-in the lists use, so a missing sleeve is a deliberate-looking
- * tile rather than a hole.
- */
-internal fun drawArtwork(
-    canvas: Canvas,
-    bitmap: Bitmap?,
-    fallback: String,
-    x: Float,
-    y: Float,
-    size: Float,
-    circular: Boolean,
-) {
-    val bounds = RectF(x, y, x + size, y + size)
-    val radius = if (circular) size / 2f else size * 0.10f
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    if (bitmap != null) {
-        val scale = size / minOf(bitmap.width, bitmap.height).toFloat()
-        val matrix = Matrix().apply {
-            setScale(scale, scale)
-            postTranslate(
-                x - (bitmap.width * scale - size) / 2f,
-                y - (bitmap.height * scale - size) / 2f,
-            )
-        }
-        paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            .apply { setLocalMatrix(matrix) }
-        canvas.drawRoundRect(bounds, radius, radius, paint)
-        paint.shader = null
-    } else {
-        val hue = (fallback.hashCode().toFloat() % 360f + 360f) % 360f
-        paint.color = ColorUtils.HSLToColor(floatArrayOf(hue, 0.55f, 0.45f))
-        canvas.drawRoundRect(bounds, radius, radius, paint)
-    }
-}
-
-/**
- * A card's sentence, wrapped, with the emphasised runs in the heavier face.
- *
- * Laid out by hand because a canvas has no notion of a paragraph made of two
- * typefaces: the runs are broken into words, each word keeps the weight of the
- * run it came from, and they are placed greedily until the next one would not
- * fit. Measuring per word rather than per run is what lets a line break in the
- * middle of the bold part — which every one of these sentences does.
- */
-private fun drawRuns(
-    canvas: Canvas,
-    type: Fonts,
-    runs: List<HeadlineRun>,
-    x: Float,
-    top: Float,
-    maxWidth: Float,
-): Float {
-    val bold = type.heading(HEADLINE_SIZE, Color.WHITE)
-    val plain = type.body(HEADLINE_SIZE, 0x9EFFFFFF.toInt(), bold = true)
-
-    // Flattened first, with a weight remembered per character, and only then
-    // split on whitespace. Splitting the runs individually looked equivalent and
-    // was not: a run ending mid-word — "4 songs" bold followed by ", one was…"
-    // plain — became two tokens with a space invented between them, and the
-    // sentence read "4 songs , one was your anthem". A word that straddles a
-    // weight boundary takes the weight of its first letter, which is why the
-    // comma there comes out bold; that is the right way to be wrong, since the
-    // alternative is a comma floating a space away from what it punctuates.
-    val text = StringBuilder()
-    val weights = ArrayList<Boolean>()
-    runs.forEach { run ->
-        text.append(run.text)
-        repeat(run.text.length) { weights += run.bold }
-    }
-
-    var lineX = x
-    var y = top + HEADLINE_SIZE
-    var index = 0
-    while (index < text.length) {
-        if (text[index].isWhitespace()) {
-            index++
-            continue
-        }
-        var end = index
-        while (end < text.length && !text[end].isWhitespace()) end++
-        val word = text.substring(index, end)
-        val paint = if (weights[index]) bold else plain
-        val width = paint.measureText("$word ")
-        if (lineX + width - x > maxWidth && lineX > x) {
-            lineX = x
-            y += HEADLINE_LEADING
-        }
-        canvas.drawText(word, lineX, y, paint)
-        lineX += width
-        index = end
-    }
-    return y + 24f
-}
-
-/**
- * The Auden mark, baseline-aligned with the word beside it.
- *
- * The same vector the app draws everywhere, tinted and given bounds rather than
- * rasterised to a PNG first — a vector drawable renders into an ordinary canvas
- * on every version this app supports, so there is nothing to be gained by
- * keeping a second copy of the logo around at a fixed size.
- */
-internal fun drawLogo(canvas: Canvas, context: Context, right: Float, baseline: Float) {
-    val logo = runCatching {
-        ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null)
-    }.getOrNull() ?: return
-    val left = right - LOGO_W
-    val top = baseline - LOGO_H
-    logo.setTint(0xE6FFFFFF.toInt())
-    logo.setBounds(left.toInt(), top.toInt(), (left + LOGO_W).toInt(), (top + LOGO_H).toInt())
-    logo.draw(canvas)
-}
-
-/** Trims [text] to [width], with an ellipsis, the way a single-line row would. */
-internal fun ellipsised(text: String, paint: Paint, width: Float): String {
-    if (paint.measureText(text) <= width) return text
-    var end = text.length
-    while (end > 1 && paint.measureText(text.take(end) + "…") > width) end--
-    return text.take(end).trimEnd() + "…"
-}
-
-/**
- * The app's own face, on a canvas.
- *
- * The poster is the one thing from this app that ends up somewhere else, so it
- * has more reason than any screen to be set in the type the app is set in.
- * Falls back to the platform sans if a weight can't be loaded, which keeps a
- * missing font resource a slightly plainer picture rather than a crash on the
- * share button.
- */
-internal class Fonts(context: Context) {
-    private val heavy = font(context, R.font.inter_extrabold) ?: Typeface.DEFAULT_BOLD
-    private val semibold = font(context, R.font.inter_semibold) ?: Typeface.DEFAULT_BOLD
-    private val regular = font(context, R.font.inter_regular) ?: Typeface.DEFAULT
-
-    fun heading(size: Float, color: Int) = paint(heavy, size, color)
-
-    fun body(size: Float, color: Int, bold: Boolean = false) =
-        paint(if (bold) semibold else regular, size, color)
-
-    fun label(size: Float, color: Int, tracking: Float = 0.10f) =
-        paint(semibold, size, color).apply { letterSpacing = tracking }
-
-    private fun paint(face: Typeface, size: Float, color: Int) =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = face
-            textSize = size
-            this.color = color
+        val top = 650f
+        charts.forEachIndexed { index, (label, chart, circular) ->
+            chart(string(label), chart, SHARE_MARGIN + index * (HALF_W + GAP), top, circular)
         }
 
-    private fun font(context: Context, id: Int): Typeface? =
-        runCatching { ResourcesCompat.getFont(context, id) }.getOrNull()
+        val y = top + HALF_W + 84f + (charts.maxOfOrNull { it.second.size } ?: 0) * 60f + 92f
+        listOfNotNull(
+            summary.albumRows(1).firstOrNull()?.let { R.string.top_album to it },
+            summary.genreRows(1).firstOrNull()?.let { R.string.top_genre to it },
+        ).forEachIndexed { index, (label, row) ->
+            val x = SHARE_MARGIN + index * (HALF_W + GAP)
+            canvas.line(string(label), type.text(30f, INK_SOFT), x, y, HALF_W)
+            canvas.line(row.title, type.title(42f), x, y + 54f, HALF_W)
+        }
+    }
+
+    /** A chart as a column: the winner's picture, and the five names under it. */
+    private fun chart(label: String, rows: List<ReplayRow>, x: Float, top: Float, circular: Boolean) {
+        canvas.sleeve(
+            context, art(rows.first()), RectF(x, top, x + HALF_W, top + HALF_W),
+            if (circular) HALF_W / 2f else 40f, lift = true,
+        )
+        var y = top + HALF_W + 72f
+        canvas.line(label, type.text(30f, INK_SOFT), x, y, HALF_W)
+        rows.forEach { row ->
+            y += 60f
+            canvas.line(row.rank.toString(), type.title(36f, INK_FAINT), x, y, 40f)
+            canvas.line(row.title, type.title(36f), x + 42f, y, HALF_W - 42f)
+        }
+    }
+
+    // ── One card of it ──────────────────────────────────────────────────────
+
+    /** The first of a chart, given the picture; the rest under it. */
+    fun ranking(title: Int, rows: List<ReplayRow>, circular: Boolean) {
+        header(string(title))
+        val lead = rows.firstOrNull() ?: return
+        val rest = rows.drop(1)
+        val hero = if (rest.size > 2) 560f else 720f
+        val listH = if (rest.isEmpty()) 0f else rest.size * ROW
+        val under = if (lead.subtitle == null) 172f else 232f
+        val used = hero + under + if (rest.isEmpty()) 0f else 56f + listH
+        var y = TOP + (BOTTOM - TOP - used) / 2f
+
+        val left = (SHARE_W - hero) / 2f
+        val radius = if (circular) hero / 2f else 44f
+        canvas.sleeve(context, art(lead), RectF(left, y, left + hero, y + hero), radius, lift = true)
+        y += hero + 106f
+        val name = fitted(lead.title, type.display(76f), CONTENT_W, 56f)
+        canvas.line(lead.title, name, CENTER, y, CONTENT_W, Paint.Align.CENTER)
+        lead.subtitle?.let {
+            y += 60f
+            canvas.line(it, type.text(44f), CENTER, y, CONTENT_W, Paint.Align.CENTER)
+        }
+        y += 60f
+        val told = "${formatListening(context, lead.ms)} · ${context.replayCount(lead.plays, R.plurals.replay_play_count)}"
+        canvas.line(told, type.text(36f, INK_FAINT), CENTER, y, CONTENT_W, Paint.Align.CENTER)
+        if (rest.isEmpty()) return
+
+        y += 56f
+        rest.forEach { row ->
+            row(row, y, circular)
+            y += ROW
+        }
+    }
+
+    private fun row(row: ReplayRow, top: Float, circular: Boolean) {
+        val middle = top + ROW / 2f
+        canvas.line(row.rank.toString(), type.title(38f, INK_FAINT), SHARE_MARGIN, middle + 13f, 40f)
+        val size = 88f
+        val artX = SHARE_MARGIN + 52f
+        val box = RectF(artX, middle - size / 2f, artX + size, middle + size / 2f)
+        canvas.sleeve(context, art(row), box, if (circular) size / 2f else 16f)
+        val time = formatListening(context, row.ms)
+        val stat = type.text(32f, INK_SOFT)
+        val x = artX + size + 26f
+        val room = RIGHT - stat.measureText(time) - 28f - x
+        canvas.line(time, stat, RIGHT, middle + 12f, CONTENT_W, Paint.Align.RIGHT)
+        val subtitle = row.subtitle
+        if (subtitle == null) {
+            canvas.line(row.title, type.title(40f), x, middle + 14f, room)
+        } else {
+            canvas.line(row.title, type.title(38f), x, middle - 6f, room)
+            canvas.line(subtitle, type.text(31f, INK_SOFT), x, middle + 36f, room)
+        }
+    }
+
+    fun intro() {
+        header(string(R.string.replay))
+        fan(380f)
+        val said = summary.storyHeadline(context, ReplayStoryPage.INTRO).joinToString("") { it.text }
+            .replace(Regex("\\s+"), " ").trim()
+        val paint = type.display(108f)
+        val lines = balanced(said, paint, CONTENT_W)
+        var y = 1240f
+        lines.take(3).forEach {
+            canvas.line(it, paint, CENTER, y, CONTENT_W, Paint.Align.CENTER)
+            y += 122f
+        }
+        counts(y - 20f)
+    }
+
+    fun minutes() {
+        header(string(R.string.replay))
+        fan(380f)
+        val minutes = formatMinutes(summary.totalMs)
+        val figure = fitted(minutes, type.display(272f), CONTENT_W)
+        canvas.line(minutes, figure, CENTER, 1300f, CONTENT_W + 20f, Paint.Align.CENTER)
+        canvas.line(string(R.string.minutes_listened), type.title(52f), CENTER, 1412f, CONTENT_W, Paint.Align.CENTER)
+        counts(1496f)
+    }
+
+    /** How much of what, on the one piece of glass these cards have. */
+    private fun counts(top: Float) {
+        val said = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count) + " · " +
+            context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count)
+        val paint = type.title(38f)
+        val width = (paint.measureText(said) + 88f).coerceAtMost(CONTENT_W)
+        canvas.glass(RectF(CENTER - width / 2f, top, CENTER + width / 2f, top + 96f), 48f)
+        canvas.line(said, paint, CENTER, top + 61f, width - 60f, Paint.Align.CENTER)
+    }
+
+    /** Three sleeves held like cards. */
+    private fun fan(top: Float) {
+        val held = (summary.songs.map { it.song.thumbnailUrl } + summary.albums.map { it.artworkUrl })
+            .filterNotNull().distinct().mapNotNull(covers::get).take(3)
+        val size = 540f
+        val y = top + 40f
+        fun card(cover: Bitmap?, scale: Float, dx: Float, turn: Float) {
+            val s = size * scale
+            val cx = CENTER + dx
+            val cy = y + size / 2f + abs(dx) * 0.1f
+            val save = canvas.save()
+            canvas.rotate(turn, cx, cy)
+            canvas.sleeve(context, cover, RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f), 40f, lift = true)
+            canvas.restoreToCount(save)
+        }
+        held.getOrNull(1)?.let { card(it, 0.80f, -236f, -9f) }
+        held.getOrNull(2)?.let { card(it, 0.80f, 236f, 9f) }
+        card(held.firstOrNull(), 1f, 0f, 0f)
+    }
+
+    fun genres() {
+        header(string(R.string.top_genres))
+        val lead = summary.genreRows(1).firstOrNull() ?: return
+        val rows = summary.genreRows(ROWS).drop(1)
+        val used = 400f + rows.size * GENRE_ROW
+        var y = TOP + (BOTTOM - TOP - used) / 2f + 210f
+        canvas.line(lead.title, fitted(lead.title, type.display(190f), CONTENT_W, 84f), SHARE_MARGIN - 4f, y, CONTENT_W + 8f)
+        y += 104f
+        val told = "${formatListening(context, lead.ms)} · ${context.replayCount(lead.plays, R.plurals.replay_play_count)}"
+        canvas.line(told, type.text(44f), SHARE_MARGIN, y, CONTENT_W)
+        y += 88f
+        val most = lead.ms.coerceAtLeast(1L)
+        rows.forEach { row ->
+            val time = formatListening(context, row.ms)
+            val stat = type.text(36f)
+            canvas.line(time, stat, RIGHT, y + 48f, CONTENT_W, Paint.Align.RIGHT)
+            canvas.line(row.title, type.title(48f), SHARE_MARGIN, y + 48f, CONTENT_W - stat.measureText(time) - 32f)
+            // Against the first genre, which is the whole width.
+            val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2EFFFFFF }
+            canvas.drawRoundRect(RectF(SHARE_MARGIN, y + 78f, RIGHT, y + 90f), 6f, 6f, bar)
+            bar.color = INK
+            val length = (CONTENT_W * row.ms / most).coerceAtLeast(12f)
+            canvas.drawRoundRect(RectF(SHARE_MARGIN, y + 78f, SHARE_MARGIN + length, y + 90f), 6f, 6f, bar)
+            y += GENRE_ROW
+        }
+    }
+
+    fun habits() {
+        header(string(R.string.when_you_listen_the_most))
+        var y = 550f
+        summary.peakHour?.let { hour ->
+            val said = formatHour(context, hour)
+            canvas.line(said, fitted(said, type.display(190f), CONTENT_W, 84f), SHARE_MARGIN - 4f, y, CONTENT_W + 8f)
+        }
+        y += 80f
+        day(RectF(SHARE_MARGIN, y, RIGHT, y + 640f))
+        y += 640f + 150f
+
+        listOfNotNull(
+            summary.busiestDay?.let {
+                formatDay(context, it) to
+                    context.getString(R.string.your_biggest_day, formatListening(context, summary.busiestDayMs))
+            },
+            grouped(summary.distinctAlbums.toLong()).takeIf { summary.distinctAlbums > 0 }
+                ?.let { it to string(R.string.different_albums) },
+        ).forEachIndexed { index, (value, label) ->
+            val left = SHARE_MARGIN + index * (HALF_W + GAP)
+            canvas.line(value, fitted(value, type.display(72f), HALF_W, 40f), left, y, HALF_W)
+            val paint = type.text(36f)
+            wrapped(label, paint, HALF_W - 30f).take(3).forEachIndexed { row, said ->
+                canvas.line(said, paint, left, y + 60f + row * 46f, HALF_W)
+            }
+        }
+    }
+
+    /** The day in twenty-four bars, the busiest hour lit. */
+    private fun day(box: RectF) {
+        val hours = summary.hourOfDay
+        if (hours.isEmpty()) return
+        val most = hours.max().coerceAtLeast(1L)
+        val floor = box.bottom - 56f
+        val step = box.width() / hours.size
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        hours.forEachIndexed { hour, ms ->
+            val height = ((floor - box.top) * ms / most).coerceAtLeast(step * 0.6f)
+            val left = box.left + hour * step + step * 0.2f
+            paint.color = if (hour == summary.peakHour) INK else 0x57FFFFFF
+            canvas.drawRoundRect(RectF(left, floor - height, left + step * 0.6f, floor), step * 0.3f, step * 0.3f, paint)
+        }
+        listOf(0, 6, 12, 18).forEach { hour ->
+            canvas.line(hour.toString(), type.text(30f, INK_SOFT), box.left + (hour + 0.5f) * step, box.bottom, 80f, Paint.Align.CENTER)
+        }
+    }
+
+    /** [wrapped] with its lines about as long as each other, so no word is left alone at the end. */
+    private fun balanced(text: String, paint: Paint, width: Float): List<String> {
+        val wanted = wrapped(text, paint, width).size
+        var room = width
+        while (room > width * 0.4f && wrapped(text, paint, room - 20f).let { it.size == wanted && it.all { l -> paint.measureText(l) <= width } }) room -= 20f
+        return wrapped(text, paint, room)
+    }
+
+    private fun wrapped(text: String, paint: Paint, width: Float): List<String> {
+        val lines = mutableListOf<String>()
+        var line = ""
+        text.split(' ').filter { it.isNotEmpty() }.forEach { word ->
+            val next = if (line.isEmpty()) word else "$line $word"
+            if (line.isNotEmpty() && paint.measureText(next) > width) {
+                lines += line
+                line = word
+            } else {
+                line = next
+            }
+        }
+        if (line.isNotEmpty()) lines += line
+        return lines
+    }
+
+    private fun abs(value: Float) = kotlin.math.abs(value)
 }
 
-internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCatching {
-    val request = ImageRequest.Builder(context)
-        .data(url.artworkAt(CARD_ART_PX))
-        // Palette needs pixel access, and a hardware bitmap cannot be drawn
-        // into a software canvas at all — which is the whole of this file.
-        .allowHardware(false)
-        .build()
-    (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
-}.getOrNull()
+private const val ROWS = 5
 
-/** 9:16, the shape the story cards are held to — see `StoryFrame`. */
-private const val POSTER_W = 1080
-private const val POSTER_H = 1920
+private const val CENTER = SHARE_W / 2f
+private const val RIGHT = SHARE_W - SHARE_MARGIN
+private const val CONTENT_W = SHARE_W - SHARE_MARGIN * 2
+private const val GAP = 40f
+private const val HALF_W = (CONTENT_W - GAP) / 2f
+private const val ROW = 128f
+private const val GENRE_ROW = 176f
 
-private const val MARGIN = 72f
+private const val HEADER = 180f
 
-/** The mark's drawn size. 1040×440 in the vector, so this keeps its proportions. */
-private const val LOGO_W = 30f
-private const val LOGO_H = 34f
-private const val LOGO_GAP = 20f
-
-/** The width type and artwork are laid out in. */
-private const val CONTENT_W = POSTER_W - MARGIN * 2
-
-/** Matches the 30sp the card on screen sets its sentence at, at 3x. */
-private const val HEADLINE_SIZE = 88f
-private const val HEADLINE_LEADING = 108f
-
-/** How far down a chart a shared card goes — the same five the card shows. */
-private const val CARD_ROWS = 5
-private const val COLUMN_GAP = 36f
-private const val ROW_HEIGHT = 116f
-private const val ART = 84f
-private const val ACCENT = 0xFFFA2D48.toInt()
-
-private const val POSTER_ROWS = 5
-private const val POSTER_ALBUMS = 3
-private const val POSTER_GENRES = 4
+/** What a card has between its header and the signature. */
+private const val TOP = 300f
+private const val BOTTOM = 1720f

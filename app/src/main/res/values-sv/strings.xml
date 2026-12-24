@@ -1427,7 +1427,6 @@
     <string name="delete_download_warning">De nedladdade filerna tas bort från den här enheten.</string>
     <string name="replay_genres_enabled_subtitle">Frågar Last.fm efter en artists genrer. Endast artistnamnet skickas.</string>
     <string name="import_backup_warning">Detta ersätter den här enhetens inställningar, lyssningshistorik, spellistor och lokala bibliotek med innehållet i filen. Exportera de nuvarande uppgifterna först om du vill behålla dem.</string>
-    <string name="counted_on_device_with_bitchord">Räknad på den här enheten med Auden</string>
     <string name="listen_together_share_text">Lyssna med mig på Auden – festkod %1$s</string>
     <string name="persian">Persiska</string>
     <string name="sync_downloaded_playlists">Ladda ner nya låtar i nedladdade spellistor</string>

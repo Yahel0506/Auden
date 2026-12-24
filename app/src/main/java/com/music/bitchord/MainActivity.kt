@@ -6515,7 +6515,6 @@ private fun BitChordApp(
                     ReplayShareSheet(
                         summary = summary,
                         holder = account?.name.orEmpty(),
-                        memberSince = replay.memberSince,
                         page = replaySharePage,
                         onDismiss = { showReplayShare = false },
                     )

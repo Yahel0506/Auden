@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.BlurMaskFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
@@ -17,57 +16,35 @@ import com.music.bitchord.data.lyrics.GrowingWord
 import com.music.bitchord.data.lyrics.LyricLine
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.core.content.res.ResourcesCompat
-import com.music.bitchord.R
-import com.music.bitchord.ui.replay.Fonts
-import com.music.bitchord.ui.replay.drawArtwork
-import com.music.bitchord.ui.replay.drawLogo
-import com.music.bitchord.ui.replay.ellipsised
-import com.music.bitchord.ui.replay.loadBitmap
+import com.music.bitchord.ui.share.INK_SOFT
+import com.music.bitchord.ui.share.SHARE_W
+import com.music.bitchord.ui.share.ShareType
+import com.music.bitchord.ui.share.drawLiquidBackdrop
+import com.music.bitchord.ui.share.glass
+import com.music.bitchord.ui.share.line
+import com.music.bitchord.ui.share.loadBitmap
+import com.music.bitchord.ui.share.mark
+import com.music.bitchord.ui.share.signature
+import com.music.bitchord.ui.share.sleeve
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The picked lines as one picture, drawn to a bitmap you can send.
+ * The picked lines as one picture: the song on top, its words under it, on the
+ * player's own backdrop.
  *
- * ## Why this is drawn rather than screenshotted
- *
- * The same reason the Replay is. A screenshot of the lyrics panel carries the
- * scrubber, the glow falloff, whichever lines happened to be on screen and the
- * status bar of that particular phone, so two people sharing the same verse
- * would send two different-looking pictures. A card laid out here is the verse,
- * the sleeve and this app's mark, and nothing else — and it is only as tall as
- * that verse needs, which holds it inside 1080×1920 (9:16): the shape a story
- * or a chat head expects. Keeping it there is the player's job, by refusing
- * more words at the pick rather than by shrinking them here.
- *
- * ## Why it isn't Compose
- *
- * `Bitmap` + `android.graphics.Canvas`, exactly as
- * [com.music.bitchord.ui.replay.ReplayPoster] does it, and for the same
- * reasons written up there: Compose offscreen on minSdk 26 is a cascade of
- * hardware bitmaps and layers that fails differently per device, while a
- * software canvas draws identically from API 26 up. The backdrop, the logo, the
- * fonts and the sleeve are shared with the Replay by importing them rather than
- * by copying, so the two cards cannot drift apart.
- *
- * ## Fitting the type
- *
- * A passage can be one line or twenty, so both the size and the height are
- * chosen rather than fixed: the layout is retried down a fixed ladder of sizes
- * until the rows stop overflowing, and the card is then grown to exactly the
- * room those rows take. The bottom rung of that ladder is a floor rather than a
- * last resort — no card ever sets type smaller than it to squeeze a passage
- * in, so a passage too long for the frame lengthens the card instead of being
- * cut, or made small enough to hold a phone at arm's length to read.
+ * Built from the same pieces as every other picture the app sends (`ui/share`).
+ * The size of the words comes down a ladder until they fit, and the card is then
+ * only as tall as they need, inside 9:16; the last rung is a floor, so a passage
+ * too long for the frame lengthens the card instead of shrinking past reading.
  */
 internal suspend fun renderLyricsShareCard(
     context: Context,
     card: LyricsShareRequest,
     /** The 1080×1920 story layout instead: see [layoutStory]. */
     story: Boolean = false,
-    /** The BitChord mark at the top right; without it the passage moves up into its room. */
+    /** Whether the picture is signed with the app's mark. */
     showLogo: Boolean = true,
     /** No backdrop: the card alone, to lay over a video of one. */
     transparent: Boolean = false,
@@ -88,7 +65,7 @@ internal suspend fun lyricsCardPainter(
     showLogo: Boolean = true,
     transparent: Boolean = false,
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
-    val type = Fonts(context)
+    val type = ShareType(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
         layoutStory(context, type, card, cover, showLogo, transparent)
@@ -116,159 +93,80 @@ private fun place(plan: Plan, x: Float, top: Float): List<PlacedRow> {
     }
 }
 
+/** The card cut to its words: the song, the passage, and nothing after it. */
 private fun layoutCard(
     context: Context,
-    type: Fonts,
+    type: ShareType,
     card: LyricsShareRequest,
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
 ): CardLayout {
-    // ── Sizing ──────────────────────────────────────────────────────────────
-    // No room is reserved for the words to sit in: they get their own height,
-    // and the card is built down from that number. A chorus comes out a strip
-    // barely taller than its own text instead of a 9:16 sheet with a paragraph
-    // floating in the middle of it, and the size comes down only as far as the
-    // ladder goes — past that the frame gives rather than the type does.
-    // With no mark the passage starts at the same margin the footer keeps below.
-    val headTop = if (showLogo) HEADER_BOTTOM + GAP_ABOVE_BODY else FOOTER_PAD
-    val frameRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - headTop
-    val plan = fittestPlan(type, card.lines, frameRoom)
-    val bodyTop = headTop
-    // The passage ends where its own rows end, and everything under it — the
-    // gap, the sleeve credit, the foot — hangs off that. Because the card is
-    // measured from the same sum the rows are drawn from, no line can ever
-    // land past the bottom by a rounding error and be replaced by a mark
-    // saying something was left out.
-    val bodyBottom = bodyTop + plan.content
-    val cardH = bodyBottom + GAP_BELOW_BODY + FOOTER_THUMB + FOOTER_PAD
+    val bodyTop = CARD_MARGIN + CARD_THUMB + CARD_GAP
+    val plan = fittestPlan(type, card.lines, MAX_CARD_H - bodyTop - CARD_FOOT)
+    val height = (bodyTop + plan.content + CARD_FOOT).roundToInt()
 
-    val bitmap = Bitmap.createBitmap(CARD_W, cardH.roundToInt(), Bitmap.Config.ARGB_8888)
+    val bitmap = Bitmap.createBitmap(SHARE_W, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, cardH)
+    if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, cover, height)
 
-    // ── Header ──────────────────────────────────────────────────────────────
-    // The mark alone, at the top right — the same one the Replay carries, so
-    // two of these cards still read as one family. Nothing else goes above
-    // the passage: the picture is the verse, not a caption for it.
+    var right = SHARE_W - CARD_MARGIN
     if (showLogo) {
-        val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
-            textAlign = Paint.Align.RIGHT
-        }
-        canvas.drawText(BRAND, CARD_W - CARD_MARGIN, HEADER_BASELINE, brand)
-        drawLogo(
-            canvas,
-            context,
-            CARD_W - CARD_MARGIN - brand.measureText(BRAND) - LOGO_GAP,
-            HEADER_BASELINE,
-        )
+        val markH = 60f
+        right -= markH
+        canvas.mark(context, right, CARD_MARGIN + (CARD_THUMB - markH) / 2f, markH)
+        right -= 36f
     }
-
-    // ── Footer ──────────────────────────────────────────────────────────────
-    // Which song this is — which only the backdrop had been saying until now.
-    val thumbY = cardH - FOOTER_PAD - FOOTER_THUMB
-    drawArtwork(canvas, cover, card.song.title, CARD_MARGIN, thumbY, FOOTER_THUMB, false)
-    val textX = CARD_MARGIN + FOOTER_THUMB + 34f
-    val room = CARD_W - CARD_MARGIN - textX
-    val title = type.body(50f, Color.WHITE, bold = true)
-    canvas.drawText(ellipsised(card.song.title, title, room), textX, thumbY + 74f, title)
-    val artist = type.body(42f, 0x99FFFFFF.toInt())
-    canvas.drawText(ellipsised(card.song.artist, artist, room), textX, thumbY + 132f, artist)
-
-    // ── The passage ─────────────────────────────────────────────────────────
-    // Every row that exists is drawn: the frame is measured from wherever
-    // these rows end, so there is never room to be short of and nothing that
-    // has to be cut to make it.
+    canvas.song(context, type, card, cover, CARD_MARGIN, CARD_MARGIN, right, CARD_THUMB)
     return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, CARD_MARGIN, bodyTop))
 }
 
 /**
- * The story: the whole 9:16 frame is the song's blurred colours, and the
- * passage sits in a small frosted card in the middle of it with the song
- * under the words — the way Apple Music shares lyrics to a story — so the
- * story app's own furniture at the top and bottom never lands on the words.
+ * The story: the whole 9:16 frame in the song's colours, the song and its words
+ * on a piece of the app's glass in the middle, clear of a story app's own
+ * furniture, and the signature under it.
  */
 private fun layoutStory(
     context: Context,
-    type: Fonts,
+    type: ShareType,
     card: LyricsShareRequest,
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
 ): CardLayout {
-    val height = MAX_CARD_H
-    val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
+    val height = MAX_CARD_H.roundToInt()
+    val bitmap = Bitmap.createBitmap(SHARE_W, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, height)
+    if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, cover, height)
 
-    val left = (CARD_W - STORY_PANEL_W) / 2f
-    val contentW = STORY_PANEL_W - STORY_PAD * 2
-    // The song sits on its own lighter band across the foot of the card.
-    val bandH = STORY_BAND_PAD * 2 + STORY_THUMB
-    val lyricRoom = STORY_PANEL_MAX_H - STORY_PAD * 2 - bandH
-    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
-    val panelH = STORY_PAD + plan.content + STORY_PAD + bandH
+    val head = STORY_PAD + STORY_THUMB + STORY_GAP
+    val plan = fittestPlan(type, card.lines, STORY_PANEL_MAX_H - head - STORY_FOOT, STORY_PANEL_W - STORY_PAD * 2, STORY_LADDER)
+    val panelH = head + plan.content + STORY_FOOT
+    val left = (SHARE_W - STORY_PANEL_W) / 2f
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
+    canvas.glass(panel, STORY_RADIUS)
+    canvas.song(context, type, card, cover, left + STORY_PAD, top + STORY_PAD, panel.right - STORY_PAD, STORY_THUMB)
+    if (showLogo) canvas.signature(context, type, SHARE_W / 2f)
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, left + STORY_PAD, top + head))
+}
 
-    // Frosted glass, faked on a software canvas: the backdrop is already a
-    // blur, so a light grey veil — lighter than the frame, as Apple's is — and
-    // a hairline rim read as the same material.
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    fill.color = 0x12000000
-    canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, fill)
-    fill.color = 0x1FFFFFFF
-    canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, fill)
-    val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-        color = 0x1FFFFFFF
-    }
-    val bandTop = panel.bottom - bandH
-    canvas.save()
-    canvas.clipPath(Path().apply { addRoundRect(panel, STORY_RADIUS, STORY_RADIUS, Path.Direction.CW) })
-    fill.color = 0x1AFFFFFF
-    canvas.drawRect(panel.left, bandTop, panel.right, panel.bottom, fill)
-    canvas.restore()
-    canvas.drawRoundRect(panel, STORY_RADIUS, STORY_RADIUS, rim)
-
-    val x = left + STORY_PAD
-
-    // The song, and under it the app it came from in place of Apple's "Music".
-    val thumbY = bandTop + STORY_BAND_PAD
-    drawArtwork(canvas, cover, card.song.title, x, thumbY, STORY_THUMB, false)
-    val textX = x + STORY_THUMB + 28f
-    val room = left + STORY_PANEL_W - STORY_PAD - textX
-    // Title and artist at one size and nearly one brightness, as in Apple's:
-    // the credit is read, not skimmed past.
-    val title = type.body(36f, Color.WHITE, bold = true)
-    val artist = type.body(36f, 0xE6FFFFFF.toInt())
-    val lines = if (showLogo) 3 else 2
-    // The credit's lines, centred as a block on the sleeve beside them.
-    val lineH = 44f
-    var baseline = thumbY + (STORY_THUMB - lineH * lines) / 2f + lineH - 10f
-    canvas.drawText(ellipsised(card.song.title, title, room), textX, baseline, title)
-    baseline += lineH
-    canvas.drawText(ellipsised(card.song.artist, artist, room), textX, baseline, artist)
-    if (showLogo) {
-        baseline += lineH
-        val brand = type.body(30f, 0x99FFFFFF.toInt(), bold = true)
-        val mark = runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()
-        var brandX = textX
-        if (mark != null) {
-            val markH = 22f
-            val markW = markH * mark.intrinsicWidth / mark.intrinsicHeight.coerceAtLeast(1)
-            mark.setTint(0x99FFFFFF.toInt())
-            mark.setBounds(
-                brandX.toInt(), (baseline - markH).toInt(),
-                (brandX + markW).toInt(), baseline.toInt(),
-            )
-            mark.draw(canvas)
-            brandX += markW + 8f
-        }
-        canvas.drawText(BRAND, brandX, baseline, brand)
-    }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
+/** Which song this is: its sleeve, and its title and artist beside it. */
+private fun Canvas.song(
+    context: Context,
+    type: ShareType,
+    card: LyricsShareRequest,
+    cover: Bitmap?,
+    left: Float,
+    top: Float,
+    right: Float,
+    size: Float,
+) {
+    sleeve(context, cover, RectF(left, top, left + size, top + size), size * 0.17f)
+    val x = left + size + size * 0.22f
+    val middle = top + size / 2f
+    line(card.song.title, type.title(size * 0.33f), x, middle - size * 0.05f, right - x)
+    line(card.song.artist, type.text(size * 0.29f, INK_SOFT), x, middle + size * 0.33f, right - x)
 }
 
 /**
@@ -842,31 +740,32 @@ internal class LyricsCardPainter internal constructor(
  * The player's backdrop alone, [height] tall at the card's width: what the
  * share video sits on when it has no animated cover to play under the words.
  */
-internal fun renderLyricsShareBackdrop(card: LyricsShareRequest, height: Int): Bitmap {
-    val bitmap = Bitmap.createBitmap(CARD_W, height, Bitmap.Config.ARGB_8888)
-    drawPlayerBackdrop(Canvas(bitmap), card.backdrop, height.toFloat())
+internal suspend fun renderLyricsShareBackdrop(context: Context, card: LyricsShareRequest, height: Int): Bitmap {
+    // Only needed where the player left no backdrop of its own.
+    val cover = if (card.backdrop == null) card.artworkUrl?.let { loadBitmap(context, it) } else null
+    val bitmap = Bitmap.createBitmap(SHARE_W, height, Bitmap.Config.ARGB_8888)
+    drawPlayerBackdrop(Canvas(bitmap), card.backdrop, cover, height)
     return bitmap
 }
 
 /**
- * The player's own backdrop — the one the lyrics were picked over — cropped to
- * fill the card from its middle, so the card is in the colours the player was.
- * Black where none was recorded (a full-screen Canvas video draws nothing a
- * layer can keep).
+ * The backdrop the lyrics were picked over, cropped to fill the card from its
+ * middle. Where the player had none to keep (a full-screen Canvas video), the
+ * sleeve's own colours.
  */
-private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: Float) {
-    canvas.drawColor(Color.BLACK)
-    val source = backdrop?.asAndroidBitmap() ?: return
+private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, cover: Bitmap?, height: Int) {
+    val source = backdrop?.asAndroidBitmap()
     // A software canvas can't draw a hardware bitmap, which is what a layer gives.
-    val image = if (source.config == Bitmap.Config.HARDWARE) {
-        source.copy(Bitmap.Config.ARGB_8888, false) ?: return
-    } else {
-        source
+    val image = if (source?.config == Bitmap.Config.HARDWARE) source.copy(Bitmap.Config.ARGB_8888, false) else source
+    if (image == null) {
+        drawLiquidBackdrop(canvas, cover, SHARE_W, height)
+        return
     }
-    val scale = maxOf(CARD_W / image.width.toFloat(), height / image.height)
+    canvas.drawColor(Color.BLACK)
+    val scale = maxOf(SHARE_W / image.width.toFloat(), height / image.height.toFloat())
     val w = image.width * scale
     val h = image.height * scale
-    val dst = RectF((CARD_W - w) / 2f, (height - h) / 2f, (CARD_W + w) / 2f, (height + h) / 2f)
+    val dst = RectF((SHARE_W - w) / 2f, (height - h) / 2f, (SHARE_W + w) / 2f, (height + h) / 2f)
     canvas.drawBitmap(image, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
 }
 
@@ -891,10 +790,10 @@ internal class Row internal constructor(
 )
 
 /** The rows at one size, with everything needed to place them. */
-private class Plan(val rows: List<Row>, val ascent: Float, val width: Float = CARD_CONTENT_W) {
-    /** Distance from the top of the first line to the bottom of the last. */
+private class Plan(val rows: List<Row>, val width: Float = CARD_CONTENT_W) {
+    /** From the top of the first line to the bottom of the last. */
     val content: Float
-        get() = ascent + rows.fold(0f) { total, row -> total + row.gapBefore + row.height }
+        get() = rows.fold(0f) { total, row -> total + row.gapBefore + row.height }
 }
 
 /**
@@ -907,7 +806,7 @@ private class Plan(val rows: List<Row>, val ascent: Float, val width: Float = CA
  * pick is what keeps this branch from ever being reached in practice.
  */
 private fun fittestPlan(
-    type: Fonts,
+    type: ShareType,
     lines: List<LyricsShareLine>,
     room: Float,
     width: Float = CARD_CONTENT_W,
@@ -923,17 +822,17 @@ private fun fittestPlan(
 /**
  * The rows at one [size], set in the face the lyrics panel draws with.
  *
- * Inter ExtraBold with the panel's tight tracking and its line advance,
+ * Inter with the panel's tight tracking and its line advance,
  * carried over as the same ratios the panel's 34sp headline uses — so the card
  * reads as a still of that panel rather than as a different app quoting it.
  * Compose's tracking is absolute and `Paint`'s is a fraction of the size, hence
  * the divisions: -0.7 over 34 for the words, -0.7 over 20 for the smaller line
  * the panel hangs underneath them.
  */
-private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width: Float): Plan {
-    val primary = type.heading(size, Color.WHITE).apply { letterSpacing = TRACKING }
+private fun planAt(type: ShareType, lines: List<LyricsShareLine>, size: Float, width: Float): Plan {
+    val primary = type.display(size).apply { letterSpacing = TRACKING }
     val subSize = (size * SUB_RATIO).coerceAtLeast(SUB_FLOOR)
-    val secondary = type.heading(subSize, SUB_COLOR).apply { letterSpacing = SUB_TRACKING }
+    val secondary = type.display(subSize, SUB_COLOR).apply { letterSpacing = SUB_TRACKING }
 
     fun paintFor(base: Paint, text: String, rtl: Boolean): Paint =
         if ((rtl || text.hasComplexScript()) && base.letterSpacing != 0f) {
@@ -948,7 +847,7 @@ private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width
         if (line.isGap) {
             // The skipped lines, as "(...)" — the conventional editorial mark
             // for an omission. Sits on the right edge when the surrounding lines are RTL.
-            val marker = type.body(size * 0.65f, 0x66FFFFFF.toInt())
+            val marker = type.text(size * 0.65f, 0x66FFFFFF)
             val markerHeight = marker.descent() - marker.ascent()
             val gapRtl = lines.getOrNull(index - 1)?.text?.let(::isRtl)
                 ?: lines.getOrNull(index + 1)?.text?.let(::isRtl)
@@ -990,7 +889,7 @@ private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width
             rows(sub, secondary, subLead, isSub = true)
         }
     }
-    return Plan(rows, -primary.ascent(), width)
+    return Plan(rows, width)
 }
 
 // ── Text ───────────────────────────────────────────────────────────────────
@@ -1033,31 +932,16 @@ private fun wrap(text: String, paint: Paint, width: Float): List<String> {
 
 // ── Card geometry ──────────────────────────────────────────────────────────
 
-private const val CARD_W = 1080
-
-/**
- * 9:16 — a ceiling on the height, not the height itself. The card is grown to
- * its passage and only ever comes out this tall when the passage demands it.
- */
+/** 9:16: a ceiling on the height, which a card only reaches when its passage demands it. */
 private const val MAX_CARD_H = 1920f
 
 private const val CARD_MARGIN = 72f
-private const val CARD_CONTENT_W = CARD_W - CARD_MARGIN * 2
+private const val CARD_CONTENT_W = SHARE_W - CARD_MARGIN * 2
+private const val CARD_THUMB = 136f
 
-private const val LOGO_GAP = 20f
-private const val BRAND = "Auden"
-
-/** Baseline of the mark at the top right, and just under it where the gap starts. */
-private const val HEADER_BASELINE = 132f
-private const val HEADER_BOTTOM = 170f
-
-/** Air kept between the fixed furniture and the passage, both ends alike. */
-private const val GAP_ABOVE_BODY = 20f
-private const val GAP_BELOW_BODY = 20f
-
-/** The sleeve square in the footer, and the air kept under it. */
-private const val FOOTER_THUMB = 160f
-private const val FOOTER_PAD = 96f
+/** Air between the song and its words, and under the last of them. */
+private const val CARD_GAP = 48f
+private const val CARD_FOOT = 72f
 
 /** Smallest the translation line is allowed to get before it stops being legible. */
 private const val SUB_FLOOR = 24f
@@ -1178,19 +1062,18 @@ private val FIT_LADDER = floatArrayOf(96f, 88f, 80f, 72f, 64f, 56f, 50f, 44f, 38
 
 // ── The story ──────────────────────────────────────────────────────────────
 
-/** The card in the middle of the story: about 70% of the frame's width. */
-private const val STORY_PANEL_W = 760f
+private const val STORY_PANEL_W = 880f
 
-/** Tallest it grows, clear of a story app's header and reply bar. */
-private const val STORY_PANEL_MAX_H = 1280f
-private const val STORY_PAD = 52f
-private const val STORY_RADIUS = 44f
-private const val STORY_THUMB = 128f
-/** Air above and below the sleeve inside the song's band. */
-private const val STORY_BAND_PAD = 40f
+/** Tallest it grows, clear of a story app's header and of the signature. */
+private const val STORY_PANEL_MAX_H = 1340f
+private const val STORY_PAD = 56f
+private const val STORY_RADIUS = 60f
+private const val STORY_THUMB = 124f
+private const val STORY_GAP = 40f
+private const val STORY_FOOT = 56f
 
 /** Smaller than the card's: the story is a quote in a frame, not a poster of it. */
-private val STORY_LADDER = floatArrayOf(60f, 56f, 52f, 48f, 44f, 40f, 36f, 32f)
+private val STORY_LADDER = floatArrayOf(68f, 64f, 60f, 56f, 52f, 48f, 44f, 40f, 36f, 32f)
 
 // ── The panel's type, as ratios ────────────────────────────────────────────
 // Every number here is one the lyrics panel uses, divided by the size it uses

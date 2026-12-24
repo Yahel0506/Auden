@@ -80,7 +80,6 @@ import java.util.Locale
 fun ReplayShareSheet(
     summary: ReplaySummary,
     holder: String,
-    memberSince: String?,
     /** The card being sent, or null for the whole Replay. */
     page: ReplayStoryPage?,
     onDismiss: () -> Unit,
@@ -92,7 +91,7 @@ fun ReplayShareSheet(
     var saved by remember { mutableStateOf(false) }
 
     LaunchedEffect(summary, page) {
-        poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
+        poster = runCatching { renderReplayPoster(context, summary, holder, page) }
             .onFailure { failed = true }
             .getOrNull()
     }
@@ -365,7 +364,7 @@ internal suspend fun saveToGallery(
     context: Context,
     bitmap: Bitmap,
     label: String,
-    prefix: String = "bitchord-replay",
+    prefix: String = "auden-replay",
 ): Boolean = withContext(Dispatchers.IO) {
     val name = "$prefix-${label.replace(' ', '-').lowercase(Locale.ROOT)}.png"
     runCatching {
@@ -375,7 +374,7 @@ internal suspend fun saveToGallery(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/BitChord",
+                    "${Environment.DIRECTORY_PICTURES}/Auden",
                 )
             }
         }

@@ -1428,7 +1428,6 @@
     <string name="delete_download_warning">فایل‌های دانلودشده از این دستگاه حذف می‌شوند.</string>
     <string name="replay_genres_enabled_subtitle">از Last.fm ژانرهای یک هنرمند را می‌پرسد. فقط نام هنرمند ارسال می‌شود.</string>
     <string name="import_backup_warning">این کار تنظیمات، تاریخچه شنیدن، لیست‌های پخش و کتابخانه محلی این دستگاه را با محتوای فایل جایگزین می‌کند. اگر می‌خواهید داده‌های فعلی را نگه دارید، ابتدا آن‌ها را خروجی بگیرید.</string>
-    <string name="counted_on_device_with_bitchord">با Auden روی این دستگاه شمرده شد</string>
     <string name="listen_together_share_text">با من در Auden گوش کنید — کد مهمانی %1$s</string>
     <string name="sync_downloaded_playlists">دانلود آهنگ‌های جدید در لیست‌های پخش دانلودشده</string>
     <string name="sync_downloaded_playlists_subtitle">وقتی آهنگ‌های جدیدی به یکی از لیست‌های دانلودشده شما در کتابخانه اضافه شود، آن‌ها هم دانلود می‌شوند</string>
