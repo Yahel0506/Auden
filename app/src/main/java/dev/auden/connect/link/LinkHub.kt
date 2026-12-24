@@ -40,7 +40,7 @@ import kotlin.coroutines.CoroutineContext
 /**
  * The phone's side of sections 3 to 6 of CONNECT_LINK.md, what `link.ts` is on the computer: pairing, one
  * channel per linked computer while active, and when to send what. The library is looked at whenever a computer is
- * linked and syncing is on, active or not: each change has to be dated when it was made, not when it could be told.
+ * linked, active or not and syncing or not: each change has to be dated when it was made, not when it could be told.
  *
  * All its state is touched from [scope], whose dispatcher runs one thing at a time. Everything that asks the
  * library engine and sends what it answers also goes through one queue, so two exchanges never overtake each
@@ -202,7 +202,6 @@ internal class LinkHub(
             if (store.sync == value) return@launch
             store.sync = value
             syncEnabled.value = value
-            watchOrNot()
             if (value) enqueue { look() } else merging?.cancel()
             for (peer in peers.values) {
                 enqueue {
@@ -335,9 +334,9 @@ internal class LinkHub(
 
     // ---- When to send what ------------------------------------------------------------------
 
-    /** The library is watched while a computer is linked and syncing is on, whether or not channels are open. */
+    /** The library is watched while a computer is linked, whether or not channels are open or syncing is on. */
     private fun watchOrNot() {
-        val wanted = store.links.isNotEmpty() && store.sync
+        val wanted = store.links.isNotEmpty()
         if (wanted && watching == null) watching = watch()
         if (!wanted) {
             watching?.cancel()
@@ -363,11 +362,12 @@ internal class LinkHub(
             }
         }
         launch { library.restored.collect { peers.values.forEach { peer -> enqueue { compare(peer) } } } }
-        // Listening is not among the changes: it is looked at on its own, a month of it being told whole.
+        // Listening is not among the changes: it is looked at on its own, a month of it being told whole. No two devices
+        // write the same month, so its time decides nothing and it can wait for syncing to be on.
         launch {
             while (true) {
                 delay(PLAYS_MS)
-                enqueue { look() }
+                if (store.sync) enqueue { look() }
             }
         }
     }
@@ -389,10 +389,10 @@ internal class LinkHub(
         )
     }
 
-    /** Looked at with every computer away too, so each change keeps the time it was made. */
+    /** Looked at with every computer away or syncing off too, so each change keeps the time it was made. */
     private suspend fun look() {
-        if (!store.sync || store.links.isEmpty()) return
-        val plays = nowMs() - playsAt >= PLAYS_MS
+        if (store.links.isEmpty()) return
+        val plays = store.sync && nowMs() - playsAt >= PLAYS_MS
         if (plays) playsAt = nowMs()
         tell(library.exchange(plays = plays).changed)
     }

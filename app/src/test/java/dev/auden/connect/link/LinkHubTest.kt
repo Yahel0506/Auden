@@ -431,7 +431,7 @@ class LinkHubTest {
     }
 
     @Test
-    fun looksWhileNothingIsOpen_butNotWithSyncOff() = runTest {
+    fun looksWhileNothingIsOpen_andWithSyncOffToo() = runTest {
         val rig = rig(one)
         // The one look of a process that starts with a computer linked.
         assertEquals(1, rig.library.exchanged.size)
@@ -444,12 +444,29 @@ class LinkHubTest {
         rig.hub.setSyncEnabled(false)
         runCurrent()
         rig.library.changes.emit(Unit)
+        advanceTimeBy(LinkHub.LOOK_MS + 1)
+        assertEquals("a change made with syncing off is dated then", 3, rig.library.exchanged.size)
         advanceTimeBy(LinkHub.PLAYS_MS * 2)
-        assertEquals(2, rig.library.exchanged.size)
+        assertEquals("the listening waits", 3, rig.library.exchanged.size)
 
         rig.hub.setSyncEnabled(true)
         runCurrent()
-        assertEquals(3, rig.library.exchanged.size)
+        assertEquals(4, rig.library.exchanged.size)
+    }
+
+    @Test
+    fun withSyncOffAChangeIsNotToldToAnyone() = runTest {
+        val rig = rig(one)
+        rig.together(one)
+        rig.hub.setSyncEnabled(false)
+        runCurrent()
+        val before = rig.library.exchanged.size
+        val told = rig.kinds(one).size
+        rig.library.answer = { SyncExchange(mapOf(SyncCollection.ITEM to listOf(SyncRecord("p1\nv:a", 5, "phone", JsonObject(emptyMap())))), emptyMap()) }
+        rig.library.changes.emit(Unit)
+        advanceTimeBy(LinkHub.LOOK_MS + 1)
+        assertEquals(before + 1, rig.library.exchanged.size)
+        assertEquals(told, rig.kinds(one).size)
     }
 
     @Test
