@@ -470,7 +470,11 @@ fun navGlassHazeStyle(): HazeStyle {
  * on the button only lights.
  */
 @Composable
-fun Modifier.glassPress(shape: androidx.compose.ui.graphics.Shape, grow: Float = GLASS_PRESS_GROW): Modifier {
+fun Modifier.glassPress(shape: androidx.compose.ui.graphics.Shape, grow: Float = GLASS_PRESS_GROW): Modifier = glassPress(shape, grow, null)
+
+/** The same for the mini player, which may be opening while still pressed: see [MorphPress]. */
+@Composable
+internal fun Modifier.glassPress(shape: androidx.compose.ui.graphics.Shape, grow: Float, morph: MorphPress?): Modifier {
     var pressed by remember { mutableStateOf(false) }
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val scale by androidx.compose.animation.core.animateFloatAsState(
@@ -494,25 +498,20 @@ fun Modifier.glassPress(shape: androidx.compose.ui.graphics.Shape, grow: Float =
             }
         }
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            val pressedScale = 1f + (scale - 1f) * (morph?.share() ?: 1f)
+            scaleX = pressedScale
+            scaleY = pressedScale
         }
         .drawWithContent {
             drawContent()
-            if (light > 0.01f) {
-                val outline = shape.createOutline(size, layoutDirection, this)
+            val shine = light * (morph?.share() ?: 1f)
+            if (shine > 0.01f) {
                 // A white wash over the glass and what is on it, brightest at the top as light from above would be.
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    when (outline) {
-                        is androidx.compose.ui.graphics.Outline.Rectangle -> addRect(outline.rect)
-                        is androidx.compose.ui.graphics.Outline.Rounded -> addRoundRect(outline.roundRect)
-                        is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path)
-                    }
-                }
+                val path = morph?.path(size, this, layoutDirection) ?: shape.createOutline(size, layoutDirection, this).asPath()
                 drawPath(
                     path = path,
                     brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.34f * light), Color.White.copy(alpha = 0.16f * light)),
+                        listOf(Color.White.copy(alpha = 0.34f * shine), Color.White.copy(alpha = 0.16f * shine)),
                     ),
                 )
             }

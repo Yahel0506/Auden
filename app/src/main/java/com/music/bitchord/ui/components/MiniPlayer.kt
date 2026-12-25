@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import android.os.SystemClock
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.boundsInWindow
@@ -166,11 +168,13 @@ private val PULL_LIFT_EASE = 72.dp
 /** The bar's rise per pixel of finger as a pull starts. */
 private const val PULL_LIFT_RATE = 0.5f
 
+/** How far the finger pulls the bar up before the bar, as high as it goes, starts turning into the player. */
+private val PULL_LIFT_REACH = 64.dp
+
 /**
  * How far the bar rises for [pulled] pixels of finger: [PULL_LIFT_RATE] of the
- * finger to begin with, slowing the further it goes — a rubber band with no
- * end to it, so the bar keeps creeping up for as long as the finger does
- * rather than meeting a ceiling. Its rate is RATE / sqrt(1 + pulled / ease).
+ * finger to begin with, slowing the further it goes, up to [PULL_LIFT_REACH].
+ * Its rate is RATE / sqrt(1 + pulled / ease).
  */
 private fun pullLift(pulled: Float, ease: Float): Float =
     if (pulled <= 0f || ease <= 0f) {
@@ -180,14 +184,18 @@ private fun pullLift(pulled: Float, ease: Float): Float =
     }
 
 /**
- * Pulling the mini player up into the full player, the way the full player is
- * pulled back down into it: the player follows the finger the whole way, and
- * on release carries on to whichever end the gesture meant — open for a flick
- * upwards or for most of the way up, closed for anything less.
+ * Pulling the mini player up into the full player. The bar first only rises
+ * under the finger; from as high as it goes, it turns into the player, which
+ * follows the finger the rest of the way. On release it carries on to whichever
+ * end the gesture meant — open for a flick upwards or for most of the way up,
+ * closed for anything less.
  *
  * Implemented by the host, which owns the player's sheet.
  */
 interface MiniPlayerPull {
+    /** The bar has begun to rise: the player is got ready, unseen, for the [drag] that may follow. */
+    fun begin()
+
     /** The finger moved this far, in pixels — negative is upwards. */
     fun drag(delta: Float)
 
@@ -285,32 +293,43 @@ internal fun Modifier.miniPlayerGestures(
             val tracker = VelocityTracker()
             tracker.addPointerInputChange(down)
             tracker.addPointerInputChange(slopped)
-            // The player gets all of it from the touch down, slop included, so
-            // it starts out level with the finger. The bar starts from here,
-            // from nothing: lifted by the slop as well, it jumped a few pixels
-            // in one frame before it began to follow.
-            target.drag(slopped.position.y - down.position.y)
+            // The bar starts from here, from nothing: lifted by the slop as
+            // well, it jumped a few pixels in one frame before it followed.
+            target.begin()
+            val reach = PULL_LIFT_REACH.toPx()
             var pulled = 0f
             val finished = drag(pointer) { change ->
-                val delta = change.positionChange().y
+                val before = (pulled - reach).coerceAtLeast(0f)
+                pulled -= change.positionChange().y
                 change.consume()
                 tracker.addPointerInputChange(change)
-                pulled -= delta
-                target.drag(delta)
-                lift.floatValue = pullLift(pulled, liftEase)
+                lift.floatValue = pullLift(pulled.coerceAtMost(reach), liftEase)
+                // Past the reach the bar stays put and turns into the player.
+                val beyond = (pulled - reach).coerceAtLeast(0f)
+                if (beyond != before) target.drag(before - beyond)
             }
+            val lifted = tracker.calculateVelocity().y.coerceIn(-maxVelocity, maxVelocity)
+            // A short, fast swipe can lift with no speed on its last event at
+            // all: before the bar has begun to turn, its whole way counts.
+            val seconds = (SystemClock.uptimeMillis() - down.uptimeMillis) / 1000f
+            val average = if (pulled in 0f..reach && seconds > 0f) -pulled / seconds else 0f
             target.release(
-                if (finished) tracker.calculateVelocity().y.coerceIn(-maxVelocity, maxVelocity) else 0f,
+                when {
+                    !finished -> 0f
+                    abs(average) > abs(lifted) -> average
+                    else -> lifted
+                },
             )
-            // Let go, the bar springs home: under the player on its way up, or
-            // in full view if the pull fell short and the player went back.
+            // Let go, the bar goes home: under the player on its way up, or in
+            // full view if the pull fell short.
             val from = lift.floatValue
             settle[0] = scope.launch {
                 animate(
                     initialValue = from,
                     targetValue = 0f,
                     animationSpec = spring(
-                        dampingRatio = 0.65f,
+                        // No bounce once it has turned: the card would bounce with it.
+                        dampingRatio = if (pulled > reach) 1f else 0.65f,
                         stiffness = Spring.StiffnessMediumLow,
                     ),
                 ) { value, _ -> lift.floatValue = value }
@@ -361,9 +380,9 @@ internal fun Modifier.playerDockContainer(dock: PlayerDock?): Modifier {
     }
 }
 
-/** The mini player's title and artist lines, which fly to the player's in the morph and stand aside meanwhile. */
+/** The mini player's title and artist lines: says where they are. */
 @Composable
-internal fun Modifier.playerDockCredits(dock: PlayerDock?, hideInMorph: Boolean = true): Modifier {
+internal fun Modifier.playerDockCredits(dock: PlayerDock?): Modifier {
     if (dock == null) return this
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     DisposableEffect(dock) {
@@ -374,7 +393,6 @@ internal fun Modifier.playerDockCredits(dock: PlayerDock?, hideInMorph: Boolean 
             placed[0] = coordinates
             dock.reportMiniCredits(coordinates)
         }
-        .graphicsLayer { alpha = if (hideInMorph && dock.coversMiniArt && dock.morphing()) 0f else 1f }
 }
 
 /** The mini player's cover for a music video: 16:9 at the cover's 40dp height. */
@@ -410,12 +428,15 @@ fun MiniPlayer(
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
     val shape = SquirclePillShape()
+    val morphShape = rememberMorphShape(dock)
+    val covered by rememberMorphCovered(dock)
+    val pressSource = remember { MutableInteractionSource() }
+    val transport = Modifier.morphTransport(dock)
     var barBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
-            .glassPress(shape, grow = 1.06f)
-            // Ahead of the surface, so a pull lifts the whole of it, frost and all.
+            // Ahead of everything, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
                 pull = pull,
                 onNext = {
@@ -429,25 +450,38 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
-            .clip(shape)
-            .then(
-                if (reduceDynamicBlur) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
-                } else {
-                    Modifier.optimizedHazeEffect(
-                        state = hazeState,
-                        style = navGlassHazeStyle(),
-                    )
-                },
-            )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .glassPress(shape, grow = 1.06f, morph = rememberMorphPress(dock))
             .playerDockContainer(dock)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
             .onGloballyPositioned { barBounds = it.boundsInWindow() }
-            .combinedClickable(onClick = onExpand, onLongClick = { onLongPress(barBounds) }),
+            .combinedClickable(
+                interactionSource = pressSource,
+                // [glassPress] answers the finger; a ripple would need the bar clipped, and it opens into the player.
+                indication = null,
+                onClick = onExpand,
+                onLongClick = { onLongPress(barBounds) },
+            ),
     ) {
+        // The bar's own frost, stretched in the morph to the card that becomes the player.
+        Box(
+            Modifier
+                .matchParentSize()
+                .morphStretch(dock, covered)
+                .clip(morphShape)
+                .then(
+                    if (reduceDynamicBlur) {
+                        Modifier.background(MaterialTheme.colorScheme.surface)
+                    } else {
+                        Modifier.optimizedHazeEffect(
+                            state = hazeState,
+                            style = navGlassHazeStyle(),
+                        )
+                    },
+                )
+                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape),
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -497,7 +531,7 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).playerDockCredits(dock)) {
+            Column(Modifier.weight(1f).playerDockCredits(dock).morphLines(dock)) {
                 // The badge in the artist line's colour and a long line faded
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(
@@ -514,7 +548,7 @@ fun MiniPlayer(
                 )
             }
             if (isLoading) {
-                Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(GLYPH_SLOT).then(transport), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.onBackground,
                         strokeWidth = 2.dp,
@@ -527,7 +561,7 @@ fun MiniPlayer(
                         haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT),
+                    modifier = Modifier.size(GLYPH_SLOT).then(transport),
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -546,7 +580,7 @@ fun MiniPlayer(
                     onNext()
                 },
                 enabled = !controlsLocked,
-                modifier = Modifier.size(GLYPH_SLOT),
+                modifier = Modifier.size(GLYPH_SLOT).then(transport),
             ) {
                 MiniPlayerNextGlyph(
                     tint = MaterialTheme.colorScheme.onBackground

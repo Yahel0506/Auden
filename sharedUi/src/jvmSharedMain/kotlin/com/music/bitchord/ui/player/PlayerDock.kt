@@ -104,16 +104,19 @@ class PlayerDock {
     var fractionOverride: (() -> Float?)? = null
     var placementOverride: (() -> Float?)? = null
 
-    /** Whether the open or close on screen is the morph — the mini player becoming the player and back. */
-    var morphing: () -> Boolean = { false }
+    /**
+     * Whether the open or close on screen is the morph — the mini player becoming the player and back. State, like the
+     * two below: the mini player's layers read them at rest, and must hear of it when the player comes up.
+     */
+    var morphing: () -> Boolean by mutableStateOf({ false })
 
     /**
      * The card the mini player's surface is this frame of the morph, on screen, and its corner radius in px —
      * the same shape the player is drawn inside — or null with no morph on screen. The mini player stretches
      * its own glass to it, so the surface that grows into the player is the mini player's.
      */
-    var morphCard: () -> Rect? = { null }
-    var morphCorner: () -> Float = { 0f }
+    var morphCard: () -> Rect? by mutableStateOf({ null })
+    var morphCorner: () -> Float by mutableStateOf({ 0f })
 
     /** Reported by the mini player's cover whenever it is placed. */
     fun reportMiniArt(coordinates: LayoutCoordinates, corner: Dp) {

@@ -80,6 +80,13 @@ class PlayerSheetMotion(
     val holding: Boolean get() = !held.isNaN()
 
     /**
+     * The mini player is being pulled but has not begun to turn into the player: the player is up, laid out and ready,
+     * and not drawn (the bar is still moving, and the player's artwork would stand where it was).
+     */
+    var waiting by mutableStateOf(false)
+        private set
+
+    /**
      * Where a close started, for a close that starts from wherever a finger left the sheet: the player stands
      * there and morphs into the mini player from that place. NaN for an open or a pull from the mini player,
      * which morph from the bar with the player standing fully open.
@@ -93,6 +100,7 @@ class PlayerSheetMotion(
     fun rawMorphFraction(): Float {
         val at = held
         if (at.isNaN()) return 1f
+        if (waiting) return 0f
         val travel = travel().takeIf { it > 0f } ?: return 1f
         val from = closeFrom
         return if (from.isNaN()) {
@@ -323,25 +331,50 @@ class PlayerSheetMotion(
         }
     }
 
-    override fun drag(delta: Float) {
-        if (!holding) {
-            // Only upwards starts one, and only from a closed player: a
-            // downward drag on the bar has nothing to pull.
-            if (delta >= 0f || shown()) return
-            settle?.cancel()
-            closing = false
-            closeFrom = Float.NaN
-            held = travel()
-            pullStartAt = held
-            pullStartNanos = System.nanoTime()
-            setShown(true)
-        }
+    override fun begin() {
+        // Only from a closed player: one on its way down is caught by the drag itself.
+        if (holding || shown()) return
         settle?.cancel()
-        held = (held + delta).coerceIn(0f, travel())
+        closing = false
+        closeFrom = Float.NaN
+        waiting = true
+        held = travel()
+        pullStartAt = held
+        pullStartNanos = System.nanoTime()
+        setShown(true)
+    }
+
+    override fun drag(delta: Float) {
+        if (!holding) begin()
+        if (!holding) return
+        settle?.cancel()
+        // Measured again as it starts: the sheet may not have been laid out when it was raised.
+        val from = if (waiting) travel() else held
+        held = (from + delta).coerceIn(0f, travel())
+        // Pulled all the way back down, the bar is a bar again.
+        waiting = !closing && held >= travel() - SLIDE_SETTLED_PX
     }
 
     override fun release(velocity: Float) {
         if (!holding) return
+        settle?.cancel()
+        if (waiting) {
+            if (velocity > -flingVelocity) {
+                closing = true
+                dismissQuietly()
+                return
+            }
+            held = travel()
+            pullStartAt = held
+            pullStartNanos = System.nanoTime()
+            waiting = false
+            settle = scope.launch {
+                withTimeoutOrNull(LAYOUT_WAIT_MS) { snapshotFlow { laidOut }.first { it } }
+                slide(from = held, to = 0f, velocity = velocity)
+                held = Float.NaN
+            }
+            return
+        }
         val travel = travel()
         // The finger's speed as it lifted, or across the whole pull if that
         // was faster — see [pullStartNanos].
@@ -373,6 +406,7 @@ class PlayerSheetMotion(
     /** From the host, once the sheet has left composition. */
     fun onSheetGone() {
         closing = false
+        waiting = false
         sheetSampleAt = Float.NaN
         sheetVelocity = 0f
         settle?.cancel()

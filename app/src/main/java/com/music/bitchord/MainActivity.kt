@@ -147,6 +147,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.focus.FocusRequester
@@ -318,7 +319,6 @@ import com.music.bitchord.ui.components.FrostedDeleteConfirm
 import com.music.bitchord.ui.components.FrostedExportPicker
 import com.music.bitchord.ui.components.MetadataRepairDialog
 import com.music.bitchord.ui.components.PopupBox
-import com.music.bitchord.ui.components.PlayerMorphGlass
 import com.music.bitchord.ui.components.animatedExit
 import com.music.bitchord.ui.components.popupCard
 import com.music.bitchord.ui.components.rememberPopupMotion
@@ -5498,26 +5498,6 @@ private fun BitChordApp(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
-                // Under the bars: the glass grows behind them, and their buttons stay on top of it.
-                // The plain mini player's surface grows into the player and back — see [PlayerMorphGlass].
-                if (!reducePlayerMotion && !glassActive) {
-                    Isolated {
-                        PlayerMorphGlass(
-                            dock = playerDock,
-                            song = player.song,
-                            fraction = {
-                                if (showNowPlaying && playerSheetMotion.holding && playerDock.attached) playerSheetMotion.rawMorphFraction() else null
-                            },
-                            playerRect = {
-                                playerSheetBox[0]?.takeIf { it.isAttached }?.let { box ->
-                                    val at = box.positionOnScreen()
-                                    Rect(at, Size(box.size.width.toFloat(), box.size.height.toFloat()))
-                                }
-                            },
-                        )
-                    }
-                }
-
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
@@ -5686,7 +5666,8 @@ private fun BitChordApp(
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                            modifier = Modifier.fillMaxWidth(),
+                            // Over the tab bar, which the card it opens into covers.
+                            modifier = Modifier.zIndex(1f).fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -6180,8 +6161,11 @@ private fun BitChordApp(
                         val bar = playerDock.miniContainerOnScreen()
                         val box = playerSheetBox[0]?.takeIf { it.isAttached }
                         if (!playerSheetMotion.holding || t >= 1f || bar == null || box == null) return@card null
-                        val origin = box.positionOnScreen()
-                        // The very card the player is clipped to (see the sheet's drawWithContent), on screen.
+                        // The very card the player is clipped to (see the sheet's drawWithContent), on screen. Where the
+                        // player stands is worked out, not read off its box: this is asked for from the page's window,
+                        // which may be laid out before the player's is this frame.
+                        val window = box.findRootCoordinates().positionOnScreen()
+                        val origin = Offset(window.x, window.y + (playerSheetMotion.morphPlacement() ?: 0f))
                         morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, t)
                             .translate(origin.x, origin.y)
                     }
@@ -6262,20 +6246,16 @@ private fun BitChordApp(
                         // The morph's surface: the mini player's shape growing into the whole player and back,
                         // the player drawn only inside it. The artwork and the credits fly within it.
                         .drawWithContent {
+                            if (playerSheetMotion.waiting) return@drawWithContent
                             val t = playerDock.openFraction()
                             val bar = playerDock.miniContainerOnScreen()
                             val box = playerSheetBox[0]?.takeIf { it.isAttached }
                             if (!reducePlayerMotion && playerSheetMotion.holding && t < 1f && bar != null && box != null) {
                                 val origin = box.positionOnScreen()
                                 val card = morphCard(bar.translate(-origin.x, -origin.y), size.width, size.height - origin.y, t)
-                                val path = androidx.compose.ui.graphics.Path().apply {
-                                    addRoundRect(
-                                        androidx.compose.ui.geometry.RoundRect(
-                                            card,
-                                            androidx.compose.ui.geometry.CornerRadius(morphCorner(bar.height, PLAYER_SHEET_CORNER.toPx(), t)),
-                                        ),
-                                    )
-                                }
+                                val path = com.music.bitchord.ui.components.morphPath(
+                                    card, morphCorner(bar.height, PLAYER_SHEET_CORNER.toPx(), t), this, layoutDirection,
+                                )
                                 clipPath(path) { this@drawWithContent.drawContent() }
                             } else {
                                 // Slid by a finger, the player is a sheet: its top corners round off as it leaves the top.

@@ -555,33 +555,9 @@ private fun GlassNowPlaying(
         letterSpacing = ACCESSORY_ARTIST_TRACKING,
     )
     val glyphSlot = if (isInline) 32.dp else 40.dp
-    val morphGlassTransparent by remember(dock) {
-        derivedStateOf {
-            dock != null && dock.openFraction() >= MORPH_GLASS_SPAN && dock.morphCard() != null
-        }
-    }
-    // The transport fades as the bar opens into the player, and comes back as it closes into the bar.
-    // It rides the card's top edge meanwhile, as the mini row stays at the top of the card in Apple's.
-    val transport = Modifier.graphicsLayer {
-        alpha = if (dock != null && dock.morphing() && dock.coversMiniArt) {
-            (1f - dock.openFraction() / TRANSPORT_FADE_SPAN).coerceIn(0f, 1f)
-        } else {
-            1f
-        }
-        translationY = dock?.let(::morphRise) ?: 0f
-    }
-    // The pill's shape, which in the morph opens to the card's corner (see [PlayerDock.morphCard]).
-    val morphShape = remember(dock) {
-        MorphingSquirclePillShape(
-            object : androidx.compose.foundation.shape.CornerSize {
-                override fun toPx(shapeSize: Size, density: Density): Float {
-                    val half = shapeSize.minDimension / 2f
-                    if (dock == null || dock.morphCard() == null) return half
-                    return dock.morphCorner().coerceAtMost(half)
-                }
-            },
-        )
-    }
+    val covered by rememberMorphCovered(dock)
+    val transport = Modifier.morphTransport(dock)
+    val morphShape = rememberMorphShape(dock)
     val glyphSize = if (isInline) 24.dp else EXPANDED_GLYPH_SIZE
 
     Box(
@@ -613,7 +589,7 @@ private fun GlassNowPlaying(
                 onBlocked = onBlockedControl,
             )
             // Swells and lights while touched, and stays so through a long press, like every glass button.
-            .glassPress(SquirclePillShape(), grow = 1.06f)
+            .glassPress(SquirclePillShape(), grow = 1.06f, morph = rememberMorphPress(dock))
             .then(modifier)
             .playerDockContainer(dock)
             .onGloballyPositioned { barBounds = it.boundsInWindow() }
@@ -624,20 +600,12 @@ private fun GlassNowPlaying(
                 onLongClick = { onLongPress(barBounds) },
             ),
     ) {
-        // The mini player's own glass: its pill at rest, and in the morph stretched to the card the player grows
-        // out of and closes back into — the one surface, the whole way. Clear of the bar's size it fades under
-        // the player, which by then covers it; it is the bar the card starts from and ends as.
+        // The mini player's own glass: its pill at rest, and in the morph stretched to the card that becomes the
+        // player — the one surface, the whole way, taking on the player's colours as they come up over it.
         Box(
             Modifier
                 .matchParentSize()
-                .morphStretch(dock, morphGlassTransparent)
-                .graphicsLayer {
-                    alpha = if (dock != null && dock.morphCard() != null) {
-                        1f - smooth((dock.openFraction() / MORPH_GLASS_SPAN).coerceIn(0f, 1f))
-                    } else {
-                        1f
-                    }
-                }
+                .morphStretch(dock, covered)
                 .then(glass(morphShape)),
         )
         Row(
@@ -709,13 +677,8 @@ private fun GlassNowPlaying(
             Column(
                 Modifier
                     .weight(1f)
-                    .playerDockCredits(dock, hideInMorph = false)
-                    .graphicsLayer {
-                        if (dock != null && dock.morphCard() != null) {
-                            alpha = 1f - smooth((dock.openFraction() / GLASS_SPAN).coerceIn(0f, 1f))
-                            translationY = morphRise(dock)
-                        }
-                    },
+                    .playerDockCredits(dock)
+                    .morphLines(dock),
             ) {
                 val secondary = contentColor.copy(alpha = 0.7f)
                 ExplicitSongTitle(
@@ -996,147 +959,6 @@ private fun eased(p: Float): Float = phase(p, 0f, 1f)
 private val INLINE_ROW = 48.dp
 private val ACCESSORY_HEIGHT = 48.dp
 private val ACCESSORY_GAP = 8.dp
-
-/**
- * The mini player's glass becoming the player: drawn in the app's window, under the player's, from the bar to
- * the whole of the player while it opens and back while it closes (see [com.music.bitchord.ui.player.PlayerDock]).
- * The glass keeps sampling the page the whole way; the title and artist travel inside it from the bar's lines to
- * the player's; the artwork is the player's own, flying above. The player comes through only at the end.
- *
- * [fraction] is the morph's, 1 open and 0 on the bar, or null when no morph is on screen; [playerRect] where the
- * player stands on screen this frame.
- */
-@Composable
-fun PlayerMorphGlass(
-    dock: PlayerDock,
-    song: Song?,
-    fraction: () -> Float?,
-    playerRect: () -> Rect?,
-    modifier: Modifier = Modifier,
-) {
-    val t = fraction() ?: return
-    val bar = dock.miniContainerOnScreen() ?: return
-    val full = playerRect() ?: return
-    val density = LocalDensity.current
-    val origin = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val at = origin[0]?.takeIf { it.isAttached }?.positionOnScreen() ?: Offset.Zero
-    var screenHeight by remember { mutableIntStateOf(0) }
-    // The card in this layer's pixels: its top is the player's top (the player rides it), its sides and its
-    // floor as [com.music.bitchord.morphCard] has them.
-    val local = bar.translate(-at.x, -at.y)
-    val k = t.coerceIn(0f, 1f)
-    val top = full.top - at.y
-    val floor = screenHeight.toFloat().takeIf { it > 0f } ?: (full.bottom - at.y)
-    val f = (k / 0.3f).coerceIn(0f, 1f)
-    val bottom = local.bottom + (floor - local.bottom) * smooth(f)
-    val rect = Rect(local.left * (1f - k), top, local.right + ((full.right - at.x) - local.right) * k, bottom)
-    val radius = with(density) {
-        val sheet = MORPH_SHEET_CORNER.toPx()
-        val half = bar.height / 2f
-        when {
-            k < 0.3f -> half + (sheet - half) * (k / 0.3f)
-            k > 0.85f -> sheet * (1f - (k - 0.85f) / 0.15f)
-            else -> sheet
-        }.toDp()
-    }
-    val shape = RoundedCornerShape(radius)
-    Box(
-        modifier
-            .fillMaxSize()
-            // No dim behind the morph: the page keeps its own brightness throughout. (A full-window black layer
-            // here, of 35% alpha times the morph, was what the page went darker under as the player was let go.)
-            .onPlaced { origin[0] = it; screenHeight = it.size.height },
-    ) {
-        Box(
-            Modifier
-                .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
-                .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
-                // Only at about the bar's size: the glass is the bar the card starts from and ends as, never a
-                // big grey card of its own (which read as a flash at the end of a close).
-                .graphicsLayer { alpha = 1f - smooth((k / GLASS_SPAN).coerceIn(0f, 1f)) }
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surface),
-        )
-        // The mini player's lines, riding the card's top edge and fading as the player comes through (Apple
-        // Music's mini row at the top of the card), and back in at the end of a close.
-        val mini = dock.miniCreditsOnScreen()
-        val shown = 1f - smooth((k / GLASS_SPAN).coerceIn(0f, 1f))
-        if (song != null && mini != null && shown > 0f) {
-            val left = mini.left - at.x
-            val y = mini.top - at.y + (top - local.top)
-            Column(
-                Modifier
-                    .offset { IntOffset(left.roundToInt(), y.roundToInt()) }
-                    .width(with(density) { mini.width.toDp() })
-                    .graphicsLayer { alpha = shown },
-            ) {
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = ACCESSORY_TITLE_SIZE,
-                        fontWeight = ACCESSORY_TITLE_WEIGHT,
-                        letterSpacing = ACCESSORY_TITLE_TRACKING,
-                    ),
-                    color = glassContentColor(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = ACCESSORY_ARTIST_SIZE,
-                        letterSpacing = ACCESSORY_ARTIST_TRACKING,
-                    ),
-                    color = glassContentColor().copy(alpha = 0.7f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-private fun smooth(x: Float) = x * x * (3f - 2f * x)
-
-/** How far the morph's card top stands above the mini player's, this frame (0 with no morph). */
-private fun morphRise(dock: PlayerDock): Float {
-    val card = dock.morphCard() ?: return 0f
-    val bar = dock.miniContainerOnScreen() ?: return 0f
-    return card.top - bar.top
-}
-
-/** Sized and placed to the morph's card while there is one; as laid out otherwise. */
-private fun Modifier.morphStretch(dock: PlayerDock?, transparent: Boolean): Modifier = if (dock == null) this else layout { measurable, constraints ->
-    if (transparent) {
-        layout(constraints.maxWidth, constraints.maxHeight) {}
-    } else {
-        val card = dock.morphCard()
-        val bar = dock.miniContainerOnScreen()
-        if (card == null || bar == null) {
-            val placeable = measurable.measure(constraints)
-            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-        } else {
-            val placeable = measurable.measure(
-                Constraints.fixed(card.width.roundToInt().coerceAtLeast(1), card.height.roundToInt().coerceAtLeast(1)),
-            )
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                placeable.place((card.left - bar.left).roundToInt(), (card.top - bar.top).roundToInt())
-            }
-        }
-    }
-}
-
-/** How much of the morph the bar's glass and lines last: while the card is still about the bar's size. */
-private const val GLASS_SPAN = 0.14f
-
-/**
- * How much of the morph the stretched glass lasts under the player: as long as the player takes to come
- * through over it (its fade in NowPlayingScreen, 0.02 + 0.4), so the card is never left half see-through.
- */
-private const val MORPH_GLASS_SPAN = 0.42f
-
-private val MORPH_SHEET_CORNER = 40.dp
-private const val TRANSPORT_FADE_SPAN = 0.25f
 
 /** The width of the mini player when the bar is folded: what is left of the row between the two circles. */
 fun compactMiniPlayerWidth(screenWidth: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp =
