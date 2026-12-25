@@ -1240,18 +1240,19 @@ private fun AlertScaffoldBody(
                     if (fitScreen) Modifier.padding(horizontal = 24.dp).widthIn(max = width).fillMaxWidth() else Modifier.width(width),
                 )
                 .popupCard(motion)
-                .clip(shape)
+                .glassPress(shape)
                 .then(
                     when {
                         // No glass to draw before Android 12: the same solid card as with the blur turned down.
                         reduceDynamicBlur || !frosted || !isGlassSupported() ->
-                            Modifier.background(MaterialTheme.colorScheme.surface)
+                            Modifier.background(MaterialTheme.colorScheme.surface, shape)
                         // Over the player the glass is the player's own, blurred from its still; elsewhere the page's.
                         frost != null -> with(frost) { Modifier.frostPanel(shape, alertTint()) }
-                        overPlayerLive -> Modifier.liveMenuFrost(hazeState, MenuFrostDark).liquidGlassRim(shape, NAV_GLASS_RIM)
+                        overPlayerLive -> Modifier.clip(shape).liveMenuFrost(hazeState, MenuFrostDark).liquidGlassRim(shape, NAV_GLASS_RIM)
                         else -> Modifier.alertGlass(shape)
                     },
                 )
+                .clip(shape)
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },

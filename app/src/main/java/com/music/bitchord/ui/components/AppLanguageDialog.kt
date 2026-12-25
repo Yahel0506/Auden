@@ -111,7 +111,6 @@ fun AppLanguageDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     // Ten quick taps on the title swap this dialog for the tester-code field.
     // Hidden because it only matters to testers on phones the auth service
@@ -142,14 +141,7 @@ fun AppLanguageDialog(
             modifier = Modifier
                 .width(ALERT_WIDTH)
                 .popupCard(motion)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.alertGlass(shape)
-                    },
-                )
+                .glassCard(shape)
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.
                 .clickable(

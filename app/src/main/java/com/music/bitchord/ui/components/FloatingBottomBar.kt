@@ -259,6 +259,7 @@ fun FloatingBottomBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth()
+            .glassPress(pillShape)
             .clip(pillShape)
             .then(
                 if (reduceDynamicBlur) {

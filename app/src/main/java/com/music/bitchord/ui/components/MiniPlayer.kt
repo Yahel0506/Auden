@@ -450,7 +450,7 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
-            .glassPress(shape, grow = 1.06f, morph = rememberMorphPress(dock))
+            .glassPress(shape, morph = rememberMorphPress(dock))
             .playerDockContainer(dock)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is

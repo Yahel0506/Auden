@@ -307,8 +307,9 @@ internal fun glassShadow(size: Size, density: Float, dark: Boolean): Shadow {
 }
 
 /**
- * The dark line just outside the edge, 1.6 px wide: at the piece's sides, where the lights above and below do not
- * reach, all round it but fainter in light. Drawn before the glass, unclipped.
+ * The dark line just outside the edge: a little wider and darker at the piece's sides, where the lights above and below
+ * do not reach. UiUi's is 1.6 px and all but gone above and below; here the two are closer together, so that in light
+ * the piece is drawn evenly all round. Drawn before the glass, unclipped.
  */
 internal fun Modifier.glassSideLine(shape: CornerBasedShape, dark: Boolean): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
@@ -509,7 +510,7 @@ uniform float spread;
 
 half4 main(float2 coord) {
     float3 f = field(coord);
-    float line = clamp(f.x + 0.5, 0.0, 1.0) * clamp(1.6 - f.x + 0.5, 0.0, 1.0);
-    float lobe = clamp((abs(f.y) - spread) / (1.0 - spread), 0.0, 1.0);
-    return half4(0.0, 0.0, 0.0, 1.0 - exp(-0.6 * line * pow(lobe, 1.4)));
+    float lobe = pow(clamp((abs(f.y) - spread) / (1.0 - spread), 0.0, 1.0), 1.4);
+    float line = clamp(f.x + 0.5, 0.0, 1.0) * clamp(mix(0.85, 1.25, lobe) - f.x + 0.5, 0.0, 1.0);
+    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)));
 }"""

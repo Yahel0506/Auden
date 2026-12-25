@@ -47,6 +47,10 @@ interface PlayerFrost {
      * [frostSource]'s still under it blurred, under [fill].
      */
     fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier
+
+    /** The give and the light of the platform's glass under a finger, for a panel of it. Ahead of [frostPanel]. */
+    @Composable
+    fun Modifier.frostPress(shape: Shape): Modifier
 }
 
 /**

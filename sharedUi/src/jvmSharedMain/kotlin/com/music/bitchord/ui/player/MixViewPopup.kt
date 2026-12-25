@@ -196,15 +196,16 @@ internal fun MixViewPopup(
                     .widthIn(max = PopupMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 26.dp)
-                    .clip(PopupShape)
+                    .then(if (frost != null) with(frost) { Modifier.frostPress(PopupShape) } else Modifier)
                     .then(
                         if (reduceDynamicBlur) {
-                            Modifier.background(PopupColor)
+                            Modifier.clip(PopupShape).background(PopupColor)
                         } else if (frost != null) {
                             // The player's own glass, as the menus and the output popups have it.
                             with(frost) { Modifier.frostPanel(PopupShape, PopupColor.copy(alpha = 0.9f)) }
                         } else {
                             Modifier
+                                .clip(PopupShape)
                                 .optimizedHazeEffect(
                                     state = hazeState,
                                     style = HazeMaterials.regular(PopupColor),
@@ -216,6 +217,7 @@ internal fun MixViewPopup(
                                 .background(PopupColor.copy(alpha = 0.94f))
                         },
                     )
+                    .clip(PopupShape)
                     // Taps on the card are the card's, not the scrim's.
                     .clickable(
                         indication = null,

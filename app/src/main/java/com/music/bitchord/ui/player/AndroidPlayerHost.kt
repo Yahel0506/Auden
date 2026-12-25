@@ -54,6 +54,7 @@ import com.music.bitchord.ui.components.alertTint
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.NAV_GLASS_RIM
 import com.music.bitchord.ui.components.liquidGlassRim
+import com.music.bitchord.ui.components.glassPress
 import com.music.bitchord.ui.components.menuBackdropFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.HazeState
@@ -500,6 +501,10 @@ internal class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : Pla
     override fun release() = backdrop.release()
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
+
+    // The player's panels are dark whatever the theme.
+    @Composable
+    override fun Modifier.frostPress(shape: Shape): Modifier = glassPress(shape, dark = true)
 }
 
 /** Auden Connect as the output drawer draws it: the account's devices, with this one and the playing one marked. */

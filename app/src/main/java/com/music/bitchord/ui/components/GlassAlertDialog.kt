@@ -50,7 +50,6 @@ fun GlassAlertDialog(
     /** The answer to press in the accent at full strength, not tinted: for a note that wants its first answer seen. */
     solidConfirm: Boolean = false,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     Dialog(
@@ -74,14 +73,7 @@ fun GlassAlertDialog(
                     modifier = modifier
                         .width(ALERT_WIDTH)
                         .popupCard(motion)
-                        .then(
-                            if (reduceDynamicBlur || !isGlassSupported()) {
-                                Modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
-                            } else {
-                                Modifier.alertGlass(shape)
-                            },
-                        )
-                        .clip(shape)
+                        .glassCard(shape)
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },

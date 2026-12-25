@@ -84,7 +84,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
@@ -107,12 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -137,13 +131,11 @@ import com.music.bitchord.ui.components.GlassSpring
 import com.music.bitchord.ui.components.LocalGlassExport
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.glassPress
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import kotlin.math.roundToInt
-
-/** How much the whole bar swells while a finger carries the selection. */
-private const val HELD_BAR_SCALE = 1.045f
 
 /** How wide the selection pill tries to be, as a share of its height, when its cell is narrower than that. */
 private const val PILL_ASPECT = 1.52f
@@ -851,22 +843,6 @@ private fun SharedTransitionScope.ExpandedTabs(
     val barGlass = rememberLayerBackdrop()
     val tabRow = rememberLayerBackdrop()
 
-    // A plain tap: the oval the selection leaves behind lights up on the tapped tab and fades, while the drop
-    // makes its way there.
-    var tapGlowIndex by remember { mutableIntStateOf(-1) }
-    val tapGlow = remember { androidx.compose.animation.core.Animatable(0f) }
-
-    // And a still press: the oval stays lit on the tab under the finger for as long as it is held, and fades on
-    // letting go.
-    var pressedTab by remember { mutableIntStateOf(-1) }
-    val pressGlow by animateFloatAsState(
-        targetValue = if (pressedTab >= 0 && !reduceAnimation) 1f else 0f,
-        animationSpec = tween(if (pressedTab >= 0) 260 else 480),
-        label = "tabPressGlow",
-    )
-    var pressedShown by remember { mutableIntStateOf(-1) }
-    if (pressedTab >= 0) pressedShown = pressedTab
-
     var rowSize by remember { mutableStateOf(IntSize.Zero) }
     var lastHapticTab by remember { mutableIntStateOf(selectedTabIndex) }
     var lastSelectedTabIndex by remember { mutableIntStateOf(selectedTabIndex) }
@@ -943,19 +919,7 @@ private fun SharedTransitionScope.ExpandedTabs(
         lastHapticTab = selectedTabIndex
     }
 
-    // Carried by a finger, the whole bar swells a little and lights up under the pill, as Apple's does.
-    val holdScale by animateFloatAsState(
-        targetValue = if (pill.held && !reduceAnimation) HELD_BAR_SCALE else 1f,
-        animationSpec = GlassSpring,
-        label = "heldBarScale",
-    )
-    val holdGlow by animateFloatAsState(
-        targetValue = if (pill.held && !reduceAnimation) 1f else 0f,
-        animationSpec = GlassSpring,
-        label = "heldBarGlow",
-    )
-
-    // And it leans after the finger: a little way along with it, giving less the further it goes, and back
+    // Carried by a finger, the bar leans after it: a little way along with it, giving less the further it goes, and back
     // into place on a spring when it lets go.
     var fingerPull by remember { mutableFloatStateOf(0f) }
     val pullLimitPx = with(LocalDensity.current) { HELD_BAR_PULL.toPx() }
@@ -973,11 +937,9 @@ private fun SharedTransitionScope.ExpandedTabs(
     // here, over the bar, rather than inside the bar's clip.
     Box(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = holdScale
-                scaleY = holdScale
-                translationX = barPull
-            }
+            .graphicsLayer { translationX = barPull }
+            // Lifts and lights under the finger, as all the glass does.
+            .glassPress(shapes.tabBarShape)
             .sharedElement(
                 sharedContentState = rememberSharedContentState("tabGroup"),
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -999,26 +961,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                     )
                     .then(tabBarContentModifier())
                     .clip(shapes.tabBarShape)
-                    .drawWithContent {
-                        drawContent()
-                        // The light the finger carries: a soft bloom round the pill, brightest at its centre.
-                        if (holdGlow > 0.01f && rowSize.width > 0) {
-                            val center = pillCenterInRow(pill.position) + Offset(padLeftPx, padTopPx)
-                            val radius = size.height * 1.6f
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = 0.26f * holdGlow),
-                                        Color.White.copy(alpha = 0.08f * holdGlow),
-                                        Color.Transparent,
-                                    ),
-                                    center = center,
-                                    radius = radius,
-                                ),
-                                blendMode = BlendMode.Plus,
-                            )
-                        }
-                    }
                     // Size animation outside the padding: it clips what it draws to its bounds, and the selection,
                     // wider than its cell at the ends, stands out over the padding — inside it, it was cut there.
                     .animateContentSize()
@@ -1033,40 +975,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 center = { pillCenterInRow(pill.position) },
                                 size = { pill.liveSize(restSize, liftedSize) },
                             ),
-                    )
-                }
-
-                val glowIndex = if (pressGlow > tapGlow.value || tapGlowIndex < 0) pressedShown else tapGlowIndex
-                val glowAmount = maxOf(pressGlow, if (tapGlowIndex >= 0) tapGlow.value else 0f)
-                if (glowIndex >= 0 && glowIndex != selectedTabIndex && glowAmount > 0.01f && tabWidthPx > 0f) {
-                    // A glow, not a shape: a soft white that is brightest in the middle and has faded out before the oval's
-                    // edge, so it has no edge of its own to see.
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .pillPlacement(
-                                center = { pillCenterInRow(glowIndex.toFloat()) },
-                                size = { restSize },
-                            )
-                            .drawBehind {
-                                val a = 0.34f * glowAmount
-                                // Wider than the oval itself, and its colour held out nearly to the edge, so it reads as
-                                // a light and not a smudge.
-                                val r = size.width * 0.66f
-                                scale(scaleX = 1f, scaleY = size.height / size.width * 1.15f) {
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            0f to Color.White.copy(alpha = a),
-                                            0.5f to Color.White.copy(alpha = a * 0.75f),
-                                            0.8f to Color.White.copy(alpha = a * 0.3f),
-                                            1f to Color.Transparent,
-                                            center = center,
-                                            radius = r,
-                                        ),
-                                        radius = r,
-                                    )
-                                }
-                            },
                     )
                 }
 
@@ -1158,15 +1066,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 val at = (if (currentIsRtl) cells.lastIndex - raw else raw).coerceIn(0, cells.lastIndex)
                                 if (cells[at].action || at == currentSelectedTabIndex) return@awaitEachGesture
                                 up?.consume()
-                                if (!currentReduceAnimation) {
-                                    coroutineScope.launch {
-                                        tapGlowIndex = at
-                                        tapGlow.snapTo(0f)
-                                        tapGlow.animateTo(1f, tween(220))
-                                        tapGlow.animateTo(0f, tween(520))
-                                        tapGlowIndex = -1
-                                    }
-                                }
                                 cells[at].onClick()
                             }
                         }
@@ -1296,16 +1195,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 .clip(shapes.tabShape)
                                 .clickable(
                                     onClick = {
-                                        val at = cells.indexOf(tab)
-                                        if (at >= 0 && at != selectedTabIndex && !reduceAnimation && pill.index != at) {
-                                            coroutineScope.launch {
-                                                tapGlowIndex = at
-                                                tapGlow.snapTo(0f)
-                                                tapGlow.animateTo(1f, tween(220))
-                                                tapGlow.animateTo(0f, tween(520))
-                                                tapGlowIndex = -1
-                                            }
-                                        }
                                         tab.onClick()
                                     },
                                     indication = tab.indication?.invoke(),

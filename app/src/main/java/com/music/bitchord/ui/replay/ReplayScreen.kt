@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.components.glassCard
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.compositeOver
@@ -271,7 +272,6 @@ object ReplayKindMenuState {
 fun ReplayKindMenuHost() {
     val request = ReplayKindMenuState.request ?: return
     val context = LocalContext.current
-    val reduceBlur by AppSettings.reduceDynamicBlur.collectAsState()
     val shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     val top = WindowInsets.statusBars
@@ -287,10 +287,7 @@ fun ReplayKindMenuHost() {
                 .padding(top = top, end = 20.dp)
                 .width(210.dp)
                 .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
-                .clip(shape)
-                .then(
-                    if (reduceBlur) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier.alertGlass(shape),
-                )
+                .glassCard(shape, com.music.bitchord.ui.components.FlexKind.Menu)
                 .clickable(
                     indication = null,
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },

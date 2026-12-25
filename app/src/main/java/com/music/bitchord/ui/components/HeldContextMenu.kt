@@ -180,6 +180,7 @@ fun <T : Any> HeldContextMenu(
     // square — and a square on a rounded plate reads as cut out of it.
     val pictureShape = RoundedCornerShape(CARD_RADIUS - platePadding)
 
+    val menuFlex = rememberGlassFlex(FlexKind.Menu)
     val insets = WindowInsets.safeDrawing
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
 
@@ -222,18 +223,20 @@ fun <T : Any> HeldContextMenu(
             // item's own bounds plus the plate's margin.
             Box(
                 Modifier
-                    .then(if (reduceMotion) Modifier else Modifier.shadow(20.dp, cardShape, clip = false))
+                    .glassPress(cardShape)
+                    // The glass has a shadow of its own.
+                    .then(if (reduceMotion || !reduceDynamicBlur) Modifier else Modifier.shadow(20.dp, cardShape, clip = false))
                     .pointerInput(Unit) {}
-                    .clip(cardShape)
                     // The alerts' glass: the page blurred behind it under the nav bar's tint.
                     .then(
                         if (reduceDynamicBlur) {
-                            Modifier.background(plate)
+                            Modifier.background(plate, cardShape)
                         } else {
                             Modifier.alertGlass(cardShape, blur = if (asCardMenu) 1.4f else 1f)
                         },
                     )
                     .then(if (reduceDynamicBlur) Modifier.border(0.5.dp, hairline, cardShape) else Modifier)
+                    .clip(cardShape)
                     .then(
                         if (onPreviewClick != null) {
                             Modifier.clickable(enabled = open) { onPreviewClick(menuItem) }
@@ -256,6 +259,8 @@ fun <T : Any> HeldContextMenu(
             }
             Column(
                 Modifier
+                    .glassFlexTouch(menuFlex)
+                    .glassFlex(menuFlex, IosMenuShape)
                     // Taps between rows land on the menu, not the scrim under it.
                     .pointerInput(Unit) {}
                     // The same glass the held item sits on, so the item and its menu read as one thing
@@ -369,6 +374,7 @@ fun <T : Any> HeldContextMenu(
         val fromDx = itemBounds.center.x - visualCenterX
         val fromDy = itemBounds.center.y - visualCenterY
 
+        menuFlex.hangs = if (menuBelow) 0f else 1f
         layout(width, height) {
             backdrop.place(0, 0)
             card.placeWithLayer(cardX, cardY) {

@@ -23,6 +23,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,14 +89,28 @@ fun Modifier.popupCard(
     motion: PopupMotion,
     from: Float = 0.88f,
     origin: TransformOrigin = TransformOrigin.Center,
-): Modifier = graphicsLayer {
-    val p = motion.progress.value
-    val scale = from + (1f - from) * p
-    scaleX = scale
-    scaleY = scale
-    alpha = p.coerceIn(0f, 1f)
-    transformOrigin = origin
-}
+): Modifier = this
+    // Half faded, a layer cuts what it draws at its bounds: it is given [CARD_ROOM] round the card, for the shadow and
+    // the edge that lie outside it. The card itself is laid out as if it were not there.
+    .layout { measurable, constraints ->
+        val room = CARD_ROOM.roundToPx()
+        val placeable = measurable.measure(constraints.offset(2 * room, 2 * room))
+        layout(placeable.width - 2 * room, placeable.height - 2 * room) { placeable.place(-room, -room) }
+    }
+    .graphicsLayer {
+        val p = motion.progress.value
+        val scale = from + (1f - from) * p
+        scaleX = scale
+        scaleY = scale
+        alpha = p.coerceIn(0f, 1f)
+        val room = CARD_ROOM.roundToPx().toFloat()
+        fun pivot(share: Float, side: Float) = if (side > 0f) (room + share * (side - 2f * room)) / side else share
+        transformOrigin = TransformOrigin(pivot(origin.pivotFractionX, size.width), pivot(origin.pivotFractionY, size.height))
+    }
+    .padding(CARD_ROOM)
+
+/** As far as a card's shadow reaches. */
+private val CARD_ROOM = 64.dp
 
 /** The scrim and the box a popup sits in: fades with [motion], closes through it on a tap or back. */
 @Composable

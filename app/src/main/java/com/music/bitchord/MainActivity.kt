@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.components.glassCard
 import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.components.CoverTravelSlot
 import com.music.bitchord.ui.components.SquirclePillShape
@@ -8478,7 +8479,6 @@ private fun FrostedMenuPanel(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // iOS 26's menu corner, as the player's menus have it.
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
@@ -8496,14 +8496,7 @@ private fun FrostedMenuPanel(
                 .padding(top = 56.dp, end = 20.dp)
                 .width(IosMenuWidth)
                 .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.alertGlass(shape as androidx.compose.foundation.shape.CornerBasedShape)
-                    },
-                )
+                .glassCard(shape as androidx.compose.foundation.shape.CornerBasedShape, com.music.bitchord.ui.components.FlexKind.Menu)
                 .clickable(onClick = {}),
         ) {
             Column(Modifier.padding(vertical = 8.dp), content = content)

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.glassCard
 import com.music.bitchord.ui.components.continuous
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +50,6 @@ fun installLibraryRecentsGlass() {
 @Composable
 fun LibraryRecentsMenuHost() {
     val request = LibraryRecentsMenu.request ?: return
-    val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }
@@ -64,8 +64,7 @@ fun LibraryRecentsMenuHost() {
                 .offset { IntOffset(request.anchor.left.toInt(), request.anchor.bottom.toInt() + gap) }
                 .widthIn(min = 230.dp)
                 .popupCard(motion, from = 0.9f, origin = TransformOrigin(0f, 0f))
-                .clip(shape)
-                .then(if (reduceBlur) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier.alertGlass(shape))
+                .glassCard(shape, com.music.bitchord.ui.components.FlexKind.Menu)
                 .clickable(
                     indication = null,
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },

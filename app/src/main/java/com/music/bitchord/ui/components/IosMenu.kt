@@ -234,6 +234,9 @@ fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, bl
     castsShadow = false,
 )
 
+/** Round the panel, in its layer: enough for the glass's edge. */
+private val PANEL_ROOM = 2.dp
+
 /** The longest a menu waits for its frost's still before growing without it. */
 private const val STILL_WAIT_MS = 150L
 
@@ -509,6 +512,7 @@ fun <T : Any> IosMenuPopover(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
+    val flex = rememberGlassFlex(FlexKind.Menu)
     val insets = WindowInsets.safeDrawing
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
 
@@ -544,6 +548,10 @@ fun <T : Any> IosMenuPopover(
             Box(Modifier.iosMenuShadow(IosMenuShadowShape))
             Box(
                 Modifier
+                    // The layer it is drawn into cuts at its bounds, and the glass's edge lies just outside the glass.
+                    .padding(PANEL_ROOM)
+                    .glassFlexTouch(flex)
+                    .glassFlexLight(flex, IosMenuShape)
                     // Taps between rows land on the panel, not the scrim under it.
                     .pointerInput(Unit) {}
                     .iosMenuPanel(
@@ -586,46 +594,56 @@ fun <T : Any> IosMenuPopover(
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = menuWidth.roundToPx().coerceAtMost(width - margin * 2)
+        val room = PANEL_ROOM.roundToPx()
+        val panelWidth = menuWidth.roundToPx().coerceAtMost(width - margin * 2).coerceAtLeast(0)
         val panel = measurables[2].measure(
-            Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
+            Constraints(
+                minWidth = panelWidth + 2 * room,
+                maxWidth = panelWidth + 2 * room,
+                maxHeight = (bottom - top).coerceAtLeast(0) + 2 * room,
+            ),
         )
-        val shadowPlate = measurables[1].measure(Constraints.fixed(panel.width, panel.height))
+        val panelHeight = (panel.height - 2 * room).coerceAtLeast(0)
+        val shadowPlate = measurables[1].measure(Constraints.fixed(panelWidth, panelHeight))
         val anchorBounds = menuAnchor?.translate(-overlayOffset)
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
         val panelX = if (centered) {
-            ((width - panel.width) / 2).coerceAtLeast(margin)
+            ((width - panelWidth) / 2).coerceAtLeast(margin)
         } else {
-            (right - panel.width)
-                .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
+            (right - panelWidth)
+                .coerceIn(margin, (width - margin - panelWidth).coerceAtLeast(margin))
         }
         // Where along the panel the growth starts: from the button when centred, from the corner it hangs off
         // otherwise.
-        val originX = if (centered && anchorBounds != null && panel.width > 0) {
-            ((anchorBounds.center.x - panelX) / panel.width).coerceIn(0f, 1f)
+        val originX = if (centered && anchorBounds != null && panelWidth > 0) {
+            ((anchorBounds.center.x - panelX) / panelWidth).coerceIn(0f, 1f)
         } else if (centered) {
             0.5f
         } else {
             1f
         }
-        val lowest = (bottom - panel.height).coerceAtLeast(top)
+        val lowest = (bottom - panelHeight).coerceAtLeast(top)
         val hangsDown = anchorBounds != null && anchorBounds.center.y < height / 2f
         val panelY = if (hangsDown) anchorBounds.top.roundToInt().coerceIn(top, lowest) else lowest
 
         val growth: GraphicsLayerScope.() -> Unit = {
             val p = progress.value
+            val origin = if (reduceMotion) TransformOrigin.Center else TransformOrigin(originX, if (hangsDown) 0f else 1f)
             alpha = (p * 2.5f).coerceIn(0f, 1f)
+            transformOrigin = origin
             if (!reduceMotion) {
-                transformOrigin = TransformOrigin(originX, if (hangsDown) 0f else 1f)
                 val scale = lerp(0.3f, 1f, p)
                 scaleX = scale
                 scaleY = scale
             }
+            // The finger's give, panel and shadow together.
+            flexBy(flex, origin)
         }
+        flex.hangs = if (hangsDown) 0f else 1f
         layout(width, height) {
             scrimPlaceable.place(0, 0)
             shadowPlate.placeWithLayer(panelX, panelY, layerBlock = growth)
-            panel.placeWithLayer(panelX, panelY) {
+            panel.placeWithLayer(panelX - room, panelY - room) {
                 growth()
                 // Drawn full size into a layer of its own, and only that
                 // picture scaled. Scaled as it was drawn, the panel's

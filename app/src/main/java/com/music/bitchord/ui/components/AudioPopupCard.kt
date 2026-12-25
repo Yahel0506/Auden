@@ -76,18 +76,20 @@ internal fun AudioPopupCard(
             modifier = Modifier
                 .width(POPUP_WIDTH)
                 .popupCard(motion)
-                .clip(POPUP_CARD_SHAPE)
+                // Dark whatever the theme, over the player.
+                .glassPress(POPUP_CARD_SHAPE, dark = true)
                 .then(
                     // The ⋯ menu's frost — see [PlayerDrawer], whose drawers
                     // these popups open from.
                     when {
-                        reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                        reduceDynamicBlur -> Modifier.background(MenuFrostDark, POPUP_CARD_SHAPE)
                         frost != null -> with(frost) {
                             Modifier.frostPanel(POPUP_CARD_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
                         }
-                        else -> Modifier.liveMenuFrost(hazeState, MenuFrostDark)
+                        else -> Modifier.clip(POPUP_CARD_SHAPE).liveMenuFrost(hazeState, MenuFrostDark)
                     }
                 )
+                .clip(POPUP_CARD_SHAPE)
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.
                 .clickable(

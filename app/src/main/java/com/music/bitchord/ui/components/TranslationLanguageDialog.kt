@@ -77,7 +77,6 @@ fun TranslationLanguageDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val selected by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val appLocale = AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault()
@@ -114,14 +113,7 @@ fun TranslationLanguageDialog(
             modifier = Modifier
                 .width(ALERT_WIDTH)
                 .popupCard(motion)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.alertGlass(shape)
-                    },
-                )
+                .glassCard(shape)
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },

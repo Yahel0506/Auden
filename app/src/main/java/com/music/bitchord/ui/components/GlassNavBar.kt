@@ -283,6 +283,10 @@ fun GlassNavBar(
 
     val innerScroll = remember { FloatingTabBarScrollConnection(false, Float.MAX_VALUE, FloatingTabBarInlineBehavior.Never) }
 
+    // The folded bar's two circles: touch, glass and glyph are elements of their own, and answer the finger as one.
+    val tabFlex = rememberGlassFlex()
+    val searchFlex = rememberGlassFlex()
+
     Box(
         modifier = modifier
             .windowInsetsPadding(floatingBarInsets)
@@ -304,6 +308,7 @@ fun GlassNavBar(
             Modifier
                 .placeAt { w, h -> frame(w, h).tab }
                 .graphicsLayer { alpha = now().piecesShown }
+                .glassFlex(tabFlex, pillShape)
                 .then(glassSurface()),
         )
         // The expanded bar itself, laid out at its full size where it rests, fading out as its halves take
@@ -417,6 +422,7 @@ fun GlassNavBar(
             Box(
                 Modifier
                     .placeAt { w, h -> frame(w, h).tab }
+                    .glassFlexTouch(tabFlex)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -434,7 +440,8 @@ fun GlassNavBar(
                     lerp(Rect(g.searchCircle.center, 0f), g.searchCircle, g.searchGlass)
                 }
                 .graphicsLayer { alpha = now().searchGlass.coerceIn(0f, 1f) }
-                .glassPress(pillShape)
+                .glassFlexTouch(searchFlex)
+                .glassFlex(searchFlex, pillShape)
                 .then(glassSurface())
                 .clickable(
                     enabled = compact,
@@ -450,6 +457,7 @@ fun GlassNavBar(
             tab = tabs[inlineIndex],
             tint = if (searchSelected) unselectedColor else selectedColor,
             accent = !searchSelected,
+            flex = tabFlex,
             shown = { m() > 0f },
             at = { w, h ->
                 val g = frame(w, h)
@@ -461,6 +469,7 @@ fun GlassNavBar(
             tab = tabs[standaloneIndex],
             tint = if (searchSelected) selectedColor else unselectedColor,
             accent = searchSelected,
+            flex = searchFlex,
             shown = { m() > 0f },
             at = { w, h ->
                 val g = frame(w, h)
@@ -589,7 +598,7 @@ private fun GlassNowPlaying(
                 onBlocked = onBlockedControl,
             )
             // Swells and lights while touched, and stays so through a long press, like every glass button.
-            .glassPress(SquirclePillShape(), grow = 1.06f, morph = rememberMorphPress(dock))
+            .glassPress(SquirclePillShape(), morph = rememberMorphPress(dock))
             .then(modifier)
             .playerDockContainer(dock)
             .onGloballyPositioned { barBounds = it.boundsInWindow() }
@@ -890,6 +899,8 @@ private fun BoxScope.TravellingGlyph(
     tab: BottomTab,
     tint: Color,
     accent: Boolean,
+    /** The circle it ends up in, whose press it moves with. */
+    flex: GlassFlex,
     shown: () -> Boolean,
     at: (Float, Float) -> Offset,
 ) {
@@ -908,6 +919,7 @@ private fun BoxScope.TravellingGlyph(
                 }
             }
             .graphicsLayer { alpha = if (shown()) 1f else 0f }
+            .glassFlexMove(flex)
             .then(if (accent) Modifier.navAccent(navAccentColor()) else Modifier),
     )
 }
