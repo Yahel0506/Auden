@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.GlassStepper
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -342,19 +343,15 @@ internal fun CreatePartySheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            StepperButton("−", enabled = enabled && maxMembers > 2) {
-                onMaxMembersChange(maxMembers - 1)
-            }
             Text(
                 "$maxMembers",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(32.dp),
+                modifier = Modifier.width(36.dp),
                 textAlign = TextAlign.Center,
             )
-            StepperButton("+", enabled = enabled && maxMembers < 10) {
-                onMaxMembersChange(maxMembers + 1)
-            }
+            Spacer(Modifier.width(6.dp))
+            GlassStepper(maxMembers, 2..10, onMaxMembersChange, enabled = enabled)
         }
         Spacer(Modifier.height(24.dp))
         Button(
@@ -373,13 +370,6 @@ internal fun CreatePartySheet(
         }
         SheetError(error)
         Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun StepperButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled) {
-        Text(label, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

@@ -155,11 +155,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.LiquidSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -3397,7 +3395,6 @@ internal fun Chevron() {
 }
 
 /** A continuous setting: label and current value on one line, track beneath. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SliderRow(
     title: String,
@@ -3409,11 +3406,6 @@ internal fun SliderRow(
     subtitle: String? = null,
     icon: ImageVector? = null,
 ) {
-    val colors = SliderDefaults.colors(
-        thumbColor = MaterialTheme.colorScheme.primary,
-        activeTrackColor = MaterialTheme.colorScheme.primary,
-        inactiveTrackColor = MaterialTheme.colorScheme.outline,
-    )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
@@ -3446,23 +3438,12 @@ internal fun SliderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
-            value = sliderValue,
-            onValueChange = onSliderValue,
-            valueRange = valueRange,
+        val span = valueRange.endInclusive - valueRange.start
+        LiquidSlider(
+            value = (sliderValue - valueRange.start) / span,
+            onValueChange = { onSliderValue(valueRange.start + it * span) },
             steps = steps,
-            colors = colors,
-            // Bare track: the step ticks and the end-stop dot are noise when the
-            // value is already spelled out on the line above.
-            track = { state ->
-                SliderDefaults.Track(
-                    sliderState = state,
-                    colors = colors,
-                    drawStopIndicator = null,
-                    drawTick = { _, _ -> },
-                )
-            },
-            modifier = if (icon != null) Modifier.padding(start = ICON_SIZE + ICON_GAP) else Modifier,
+            modifier = (if (icon != null) Modifier.padding(start = ICON_SIZE + ICON_GAP) else Modifier).padding(vertical = 5.dp),
         )
     }
 }

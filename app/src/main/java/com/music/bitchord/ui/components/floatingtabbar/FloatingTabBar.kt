@@ -114,6 +114,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -872,12 +873,10 @@ private fun SharedTransitionScope.ExpandedTabs(
     // The check that the screen is the tab the selector came to rest on, after a touch (see the bar's first handler).
     val settleJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
 
-    // The pill rests in its tab's cell and lifts to stand [PILL_GROW_HEIGHT]
-    // taller than the whole bar, keeping the cell's proportions as it grows.
+    // The pill rests in its tab's cell and lifts by [PILL_GROW] each way, which stands it out of the bar.
     val contentPadding = sizes.tabBarContentPadding
     val padLeftPx = with(density) { contentPadding.calculateLeftPadding(layoutDirection).toPx() }
     val padTopPx = with(density) { contentPadding.calculateTopPadding().toPx() }
-    val padBottomPx = with(density) { contentPadding.calculateBottomPadding().toPx() }
     val rowHeightPx = rowSize.height.toFloat()
     // An oval however many tabs share the bar: wider than a narrow cell, as wide as 1.6 of its height, and
     // reaching a little into its neighbours. At the first and the last tab it may stand out of its cell only
@@ -892,13 +891,8 @@ private fun SharedTransitionScope.ExpandedTabs(
         tabWidthPx + 2f * (padLeftPx - endInsetPx),
     ).coerceAtLeast(restHeightPx)
     val restSize = Size(pillWidthPx, restHeightPx)
-    val liftedHeightPx = rowHeightPx + padTopPx + padBottomPx +
-        with(density) { PILL_GROW_HEIGHT.toPx() }
-    val liftedSize = if (rowHeightPx > 0f) {
-        Size(liftedHeightPx * pillWidthPx / rowHeightPx, liftedHeightPx)
-    } else {
-        restSize
-    }
+    val growPx = with(density) { PILL_GROW.toPx() }
+    val liftedSize = Size(restSize.width + growPx, restSize.height + growPx)
     // Where the pill's centre is in the row, for a position in tab steps.
     val pillCenterInRow: (Float) -> Offset = { position ->
         val x = position * tabStepPx + tabWidthPx / 2f
@@ -1215,6 +1209,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                 barGlass = barGlass,
                 tabRow = tabRow,
                 accent = com.music.bitchord.ui.components.navAccentColor(),
+                dark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
                 modifier = Modifier
                     .matchParentSize()
                     .pillPlacement(

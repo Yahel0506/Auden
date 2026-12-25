@@ -111,7 +111,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
-import com.music.bitchord.ui.player.ThinSlider
+import com.music.bitchord.ui.components.LiquidSlider
 import com.music.bitchord.ui.screens.SegmentedControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -476,13 +476,9 @@ private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPoin
     val latest by rememberUpdatedState(onChange)
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 14.sp, color = foreground, modifier = Modifier.width(92.dp), maxLines = 1)
-        ThinSlider(
+        LiquidSlider(
             value = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
             onValueChange = { latest(range.start + it * (range.endInclusive - range.start)) },
-            idleHeight = 6.dp,
-            activeHeight = 10.dp,
-            activeColor = foreground.copy(alpha = 0.92f),
-            inactiveColor = foreground.copy(alpha = 0.26f),
             modifier = Modifier.weight(1f),
         )
         Text(display, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
@@ -545,13 +541,9 @@ private fun ColorPicker(current: Int, key: Any?, onPick: (Int) -> Unit) {
         if (swatch == custom) {
             CustomColor(current, key) { latestPick(it) }
         } else {
-            ThinSlider(
+            LiquidSlider(
                 value = level,
                 onValueChange = { level = it; latestPick(color(swatch, it)) },
-                idleHeight = 6.dp,
-                activeHeight = 10.dp,
-                activeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
-                inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

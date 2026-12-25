@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,6 +19,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -43,12 +44,17 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layout
+import com.music.bitchord.ui.components.rubber
 import com.music.bitchord.data.settings.MixBlend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /**
  * Apple Music's scrubber: a hairline capsule with no thumb knob, which
@@ -94,7 +100,7 @@ fun ThinSlider(
      */
     transitionWindow: ClosedFloatingPointRange<Float>? = null,
     idleHeight: Dp = 7.dp,
-    activeHeight: Dp = 12.dp,
+    activeHeight: Dp = idleHeight * 2.4f,
     activeColor: Color = Color.White.copy(alpha = 0.92f),
     inactiveColor: Color = Color.White.copy(alpha = 0.26f),
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
@@ -110,11 +116,17 @@ fun ThinSlider(
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
         targetValue = if (dragging) activeHeight else idleHeight,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        // UiUi's: a response of 0.8 seconds.
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 61.7f, visibilityThreshold = 0.1.dp),
         label = "sliderHeight",
+    )
+    // How far past an end the finger has pulled it, in dp: the bar goes along a little, longer and thinner.
+    var pulled by remember { mutableFloatStateOf(0f) }
+    val past by animateFloatAsState(
+        targetValue = if (dragging) pulled else 0f,
+        // A response of 0.4 seconds.
+        animationSpec = spring(dampingRatio = 1f, stiffness = 247f),
+        label = "sliderPast",
     )
     // The sheen gets a minimum beat even when the switch resolves instantly —
     // a cached offset can land in a few hundred milliseconds — so its entry,
@@ -159,7 +171,7 @@ fun ThinSlider(
         modifier = modifier
             .fillMaxWidth()
             // Generous invisible touch target — the visible bar is only ~7dp.
-            .height(activeHeight + 22.dp)
+            .height(34.dp)
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
@@ -167,6 +179,10 @@ fun ThinSlider(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
+                    fun pull(x: Float) {
+                        pulled = rubber((x - x.coerceIn(0f, size.width.toFloat())) / density)
+                    }
+                    pull(down.position.x)
                     onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
 
                     while (true) {
@@ -177,6 +193,7 @@ fun ThinSlider(
                             break
                         }
                         if (pointer.positionChanged()) {
+                            pull(pointer.position.x)
                             onValueChange((pointer.position.x / size.width).coerceIn(0f, 1f))
                             pointer.consume()
                         }
@@ -188,98 +205,115 @@ fun ThinSlider(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .vibrantChrome(vibrant, vibrantFloor),
+        Box(
+            // Laid out at the size it is drawn, which past an end is not the slider's own.
+            Modifier.layout { measurable, constraints ->
+                val out = abs(past)
+                val thin = 1f - maxOf(0.08f, 4f / height.value) * (out / 12f)
+                val placeable = measurable.measure(
+                    Constraints.fixed(
+                        (constraints.maxWidth + (0.73f * out).dp.toPx()).roundToInt(),
+                        (height * thin).roundToPx().coerceAtLeast(1),
+                    ),
+                )
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.place(((constraints.maxWidth - placeable.width) / 2f + (0.77f * past).dp.toPx()).roundToInt(), 0)
+                }
+            },
         ) {
-            val radius = CornerRadius(size.height / 2f)
-            drawRoundRect(color = inactiveColor, cornerRadius = radius)
-            // Between the two track colours, and drawn *under* the played fill:
-            // once the playhead reaches the window the transition is no longer
-            // upcoming, and the ordinary progress colour taking it over is what
-            // says so.
-            //
-            // Feathered at both ends rather than drawn as a capsule of its own:
-            // a blend has no hard edge in time, so the marker shouldn't either.
-            // It is painted across the bar's own capsule, so its ends dissolve
-            // into the track instead of sitting on it as a second pill.
-            shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
-                val from = size.width * window.start.coerceIn(0f, 1f)
-                val to = size.width * window.endInclusive.coerceIn(0f, 1f)
-                val span = to - from
-                if (span > 0f) {
-                    val feather = (span * WINDOW_FEATHER_SHARE)
-                        .coerceIn(WINDOW_FEATHER_MIN.toPx(), WINDOW_FEATHER_MAX.toPx())
-                        .coerceAtMost(span / 2f)
-                    val f = feather / span
-                    val full = markerColor.alpha * windowAlpha
-                    // Smoothstep down each feather: no slope break where the
-                    // ramp meets the flat middle, so there is no line for the
-                    // eye to catch at either end.
-                    val ramp = (0..WINDOW_FEATHER_STEPS).map { step ->
-                        val t = step / WINDOW_FEATHER_STEPS.toFloat()
-                        t to markerColor.copy(alpha = full * t * t * (3f - 2f * t))
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .vibrantChrome(vibrant, vibrantFloor),
+            ) {
+                val radius = CornerRadius(size.height / 2f)
+                drawRoundRect(color = inactiveColor, cornerRadius = radius)
+                // Between the two track colours, and drawn *under* the played fill:
+                // once the playhead reaches the window the transition is no longer
+                // upcoming, and the ordinary progress colour taking it over is what
+                // says so.
+                //
+                // Feathered at both ends rather than drawn as a capsule of its own:
+                // a blend has no hard edge in time, so the marker shouldn't either.
+                // It is painted across the bar's own capsule, so its ends dissolve
+                // into the track instead of sitting on it as a second pill.
+                shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
+                    val from = size.width * window.start.coerceIn(0f, 1f)
+                    val to = size.width * window.endInclusive.coerceIn(0f, 1f)
+                    val span = to - from
+                    if (span > 0f) {
+                        val feather = (span * WINDOW_FEATHER_SHARE)
+                            .coerceIn(WINDOW_FEATHER_MIN.toPx(), WINDOW_FEATHER_MAX.toPx())
+                            .coerceAtMost(span / 2f)
+                        val f = feather / span
+                        val full = markerColor.alpha * windowAlpha
+                        // Smoothstep down each feather: no slope break where the
+                        // ramp meets the flat middle, so there is no line for the
+                        // eye to catch at either end.
+                        val ramp = (0..WINDOW_FEATHER_STEPS).map { step ->
+                            val t = step / WINDOW_FEATHER_STEPS.toFloat()
+                            t to markerColor.copy(alpha = full * t * t * (3f - 2f * t))
+                        }
+                        val stops = ramp.map { (t, c) -> f * t to c } +
+                            ramp.reversed().map { (t, c) -> 1f - f * t to c }
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                colorStops = stops.toTypedArray(),
+                                startX = from,
+                                endX = to,
+                            ),
+                            size = size,
+                            cornerRadius = radius,
+                        )
                     }
-                    val stops = ramp.map { (t, c) -> f * t to c } +
-                        ramp.reversed().map { (t, c) -> 1f - f * t to c }
+                }
+                // While a blend runs the whole bar is the fill, outgoing song and
+                // incoming alike, and it is the fill's opacity that carries the mix:
+                // brightest on each beat, easing down between them over the unplayed
+                // track colour. A drag in progress always shows the finger.
+                val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
+                val base = value.coerceIn(0f, 1f)
+                val fraction = base + (1f - base) * cover
+                // Scaled by [fillFactor]: retracted to nothing while the sheen
+                // runs (two white signals on one bar would read as progress
+                // fighting the wait) and slid back in when the switch lands. The
+                // capsule's minimum width rides the same factor, so the nub at
+                // zero progress retires with the fill instead of sitting as a
+                // dot under the sheen.
+                val filled = size.width * fraction * fillFactor
+                if (filled > 0f) {
+                    val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
                     drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            colorStops = stops.toTypedArray(),
-                            startX = from,
-                            endX = to,
+                        color = activeColor.copy(alpha = alpha),
+                        size = Size(
+                            filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
+                            size.height,
                         ),
-                        size = size,
                         cornerRadius = radius,
                     )
                 }
             }
-            // While a blend runs the whole bar is the fill, outgoing song and
-            // incoming alike, and it is the fill's opacity that carries the mix:
-            // brightest on each beat, easing down between them over the unplayed
-            // track colour. A drag in progress always shows the finger.
-            val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-            val base = value.coerceIn(0f, 1f)
-            val fraction = base + (1f - base) * cover
-            // Scaled by [fillFactor]: retracted to nothing while the sheen
-            // runs (two white signals on one bar would read as progress
-            // fighting the wait) and slid back in when the switch lands. The
-            // capsule's minimum width rides the same factor, so the nub at
-            // zero progress retires with the fill instead of sitting as a
-            // dot under the sheen.
-            val filled = size.width * fraction * fillFactor
-            if (filled > 0f) {
-                val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
-                drawRoundRect(
-                    color = activeColor.copy(alpha = alpha),
-                    size = Size(
-                        filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
-                        size.height,
+            // Composed only while switching or mixing. The infinite animation therefore costs no
+            // frames during ordinary playback, and AnimatedVisibility lets it leave gracefully.
+            AnimatedVisibility(
+                visible = sheenVisible,
+                // Grown out of the bar's own left end — where the progress fill
+                // begins — instead of slid in from a third of its own width: the
+                // capsule is full-bleed, so that slide started past the screen
+                // edge and flew in from outside the display. Same duration and
+                // curve as the fill's retraction, so the swap reads as one morph.
+                enter = fadeIn(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        animationSpec = tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing),
+                        initialScale = 0f,
+                        transformOrigin = TransformOrigin(0f, 0.5f),
                     ),
-                    cornerRadius = radius,
-                )
+                exit = fadeOut(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)),
+            ) {
+                // Outside the dodge, so in plain white rather than its grey ink.
+                MixSheen(color = if (vibrant) Color.White.copy(alpha = 0.92f) else activeColor)
             }
-        }
-        // Composed only while switching or mixing. The infinite animation therefore costs no
-        // frames during ordinary playback, and AnimatedVisibility lets it leave gracefully.
-        AnimatedVisibility(
-            visible = sheenVisible,
-            // Grown out of the bar's own left end — where the progress fill
-            // begins — instead of slid in from a third of its own width: the
-            // capsule is full-bleed, so that slide started past the screen
-            // edge and flew in from outside the display. Same duration and
-            // curve as the fill's retraction, so the swap reads as one morph.
-            enter = fadeIn(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)) +
-                scaleIn(
-                    animationSpec = tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing),
-                    initialScale = 0f,
-                    transformOrigin = TransformOrigin(0f, 0.5f),
-                ),
-            exit = fadeOut(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)),
-        ) {
-            // Outside the dodge, so in plain white rather than its grey ink.
-            MixSheen(height = height, color = if (vibrant) Color.White.copy(alpha = 0.92f) else activeColor)
         }
     }
 }
@@ -459,7 +493,7 @@ private const val LOADING_MIN_MS = 600L
  * at each edge rather than restarting from the far one.
  */
 @Composable
-private fun MixSheen(height: Dp, color: Color) {
+private fun MixSheen(color: Color) {
     val transition = rememberInfiniteTransition(label = "mixSheen")
     val phase by transition.animateFloat(
         initialValue = -SHEEN_BAND_FRACTION,
@@ -475,8 +509,7 @@ private fun MixSheen(height: Dp, color: Color) {
     )
     Canvas(
         Modifier
-            .fillMaxWidth()
-            .height(height),
+            .fillMaxSize(),
     ) {
         val band = size.width * SHEEN_BAND_FRACTION
         val x = phase * size.width

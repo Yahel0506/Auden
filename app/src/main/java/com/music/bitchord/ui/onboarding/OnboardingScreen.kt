@@ -52,8 +52,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -635,18 +633,7 @@ private fun PreferenceRow(
             Text(subtitle, color = p.fg.copy(alpha = 0.58f), fontSize = 14.sp, lineHeight = 18.sp)
         }
         Spacer(Modifier.width(10.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF30D158),
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = p.fg.copy(alpha = 0.18f),
-                uncheckedBorderColor = Color.Transparent,
-            ),
-        )
+        com.music.bitchord.ui.components.IosSwitch(checked = checked, onCheckedChange = onChange, offTrack = p.fg.copy(alpha = 0.22f))
     }
 }
 

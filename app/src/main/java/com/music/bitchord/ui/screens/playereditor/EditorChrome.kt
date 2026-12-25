@@ -537,7 +537,7 @@ private fun OptionCardView(card: OptionCard, reduce: Boolean, plain: Boolean = f
                 if (card.slider != null) Text("${card.slider.value}%", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
             }
             Spacer(Modifier.height(if (card.choice != null) 10.dp else 4.dp))
-            if (card.slider != null) CompactSlider(card.slider.value, card.slider.onValue, reduce) else card.choice?.invoke()
+            if (card.slider != null) CompactSlider(card.slider.value, card.slider.onValue) else card.choice?.invoke()
         }
     } else {
         Row(
@@ -567,28 +567,16 @@ private fun OptionCardView(card: OptionCard, reduce: Boolean, plain: Boolean = f
     }
 }
 
-/** A 0-100 track in steps of five, short enough for a card: drag or tap anywhere along it. */
+/** A 0-100 track in steps of five, short enough for a card. */
 @Composable
-private fun CompactSlider(value: Int, onValue: (Int) -> Unit, reduce: Boolean) {
-    val fraction by animateFloatAsState(value / 100f, motion(reduce), label = "compactSlider")
-    fun at(x: Float, width: Float) = ((x / width).coerceIn(0f, 1f) * 20).roundToInt() * 5
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            .pointerInput(Unit) { detectTapGestures { onValue(at(it.x, size.width.toFloat())) } }
-            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onValue(at(change.position.x, size.width.toFloat())) } }
-            .drawBehind {
-                val thumb = 9.dp.toPx()
-                val track = 4.dp.toPx()
-                val left = thumb
-                val right = size.width - thumb
-                val x = left + (right - left) * fraction
-                val y = size.height / 2
-                drawRoundRect(Color.White.copy(alpha = 0.2f), Offset(left, y - track / 2), Size(right - left, track), CornerRadius(track / 2))
-                drawRoundRect(Color.White, Offset(left, y - track / 2), Size(x - left, track), CornerRadius(track / 2))
-                drawCircle(Color.White, thumb, Offset(x, y))
-            },
+private fun CompactSlider(value: Int, onValue: (Int) -> Unit) {
+    com.music.bitchord.ui.components.LiquidSlider(
+        value = value / 100f,
+        onValueChange = { onValue((it * 100).roundToInt()) },
+        steps = 19,
+        activeColor = Color.White,
+        inactiveColor = Color.White.copy(alpha = 0.2f),
+        dark = true,
     )
 }
 

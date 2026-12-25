@@ -1,15 +1,12 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -18,45 +15,41 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import kotlin.math.abs
 
 /**
- * The iOS 26 switch: a wide green capsule and a white pill of a thumb, which
- * stretches a little toward where it is going while pressed.
+ * UiUi's switch: a capsule whose colour washes in from the side it is turned on from, and a white thumb that lifts into a
+ * drop of glass while it is held ([LiquidLens]), follows the finger, and turns the switch once it has gone far enough.
  *
- * Plain drawing only — a track, a thumb, a shadow. Every settings page has a
- * column of these, and anything heavier per switch is paid that many times
- * over on every scroll frame.
+ * It takes Material3's `Switch` call shape so a settings row adopts it by name alone. [thumbContent] and [colors] are
+ * accepted and ignored: on is the app's accent, where iOS has its green.
  *
- * It takes Material3's `Switch` call shape so a settings row adopts it by name
- * alone. [thumbContent] and [colors] are accepted and ignored: on is iOS green
- * whatever the theme's accent — the one place the platform keeps its own
- * colour, and the reason it reads as a switch.
+ * A null [onCheckedChange] makes it a read-out, the way M3's does: the row around it owns the tap. However it is flipped,
+ * the thumb lifts for the trip.
  *
- * A null [onCheckedChange] makes it a read-out, the way M3's does: the row
- * around it owns the tap.
+ * Interactive, it takes up M3's 48dp touch target around the drawn capsule, as M3's does. The settings rows were spaced
+ * around that height — a sub-row has no top padding of its own — and without it they close up on each other.
  *
- * Interactive, it takes up M3's 48dp touch target around the drawn capsule, as
- * M3's does. The settings rows were spaced around that height — a sub-row has
- * no top padding of its own — and without it they close up on each other.
- *
- * It buzzes when [checked] flips rather than when it is tapped: most rows also
- * toggle from their own `onClick`, which never passes through here, and the
- * value changing is the one thing every path has in common.
+ * It buzzes when [checked] flips rather than when it is tapped: most rows also toggle from their own `onClick`, which
+ * never passes through here, and the value changing is the one thing every path has in common.
  */
 @Composable
 fun IosSwitch(
@@ -72,80 +65,142 @@ fun IosSwitch(
     dimWhenDisabled: Boolean = true,
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val position by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 700f),
-        label = "iosSwitchThumb",
-    )
-    val stretch by animateFloatAsState(
-        targetValue = if (pressed) 1.18f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 900f),
-        label = "iosSwitchStretch",
-    )
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     // The app's accent, where iOS has its green.
     val accent = accentColor()
-    val track by animateColorAsState(
-        targetValue = when {
-            checked -> accent
-            else -> offTrack ?: Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
-        },
-        label = "iosSwitchTrack",
+    val off = offTrack ?: if (dark) Color(0x4DEBEBF5) else Color(0x4D3C3C43)
+    val wash by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        // Responses of 0.68 and 0.4 seconds, without a bounce.
+        animationSpec = spring(dampingRatio = 1f, stiffness = if (checked) 85f else 247f),
+        label = "iosSwitchWash",
     )
-    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val lens = rememberLiquidLens(small = true)
+    var held by remember { mutableStateOf(false) }
 
     val haptics = rememberHaptics()
     // Skips the first run, so a switch scrolling into view stays quiet.
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(checked) {
-        if (settled) haptics.play(if (checked) Haptic.ToggleOn else Haptic.ToggleOff)
+        if (settled) {
+            haptics.play(if (checked) Haptic.ToggleOn else Haptic.ToggleOff)
+            if (!held) {
+                lens.lift()
+                lens.drop()
+            }
+        }
         settled = true
     }
+    LaunchedEffect(checked, held, ltr) {
+        if (!held) lens.moveTo(thumbAt(checked, ltr), THUMB, THUMB_PACE, 1f)
+    }
 
+    val now by rememberUpdatedState(checked)
+    val change by rememberUpdatedState(onCheckedChange)
     Box(
         modifier = modifier
-            .graphicsLayer { alpha = if (enabled || !dimWhenDisabled) 1f else 0.45f }
+            .graphicsLayer { alpha = if (enabled || !dimWhenDisabled) 1f else 0.5f }
             .then(
                 if (onCheckedChange != null) {
-                    Modifier.minimumInteractiveComponentSize().toggleable(
-                        value = checked,
-                        enabled = enabled,
-                        interactionSource = interaction,
-                        indication = null,
-                        role = Role.Switch,
-                        onValueChange = onCheckedChange,
-                    )
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .pointerInput(enabled, ltr) {
+                            if (!enabled) return@pointerInput
+                            // Ahead of the tap below: a finger that goes along the switch is a drag, and the tap is off.
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                held = true
+                                lens.lift()
+                                val from = thumbAt(now, ltr)
+                                var on = now
+                                var zero = down.position.x
+                                var dragging = false
+                                try {
+                                    while (true) {
+                                        val finger = awaitPointerEvent(PointerEventPass.Initial).changes
+                                            .firstOrNull { it.id == down.id } ?: break
+                                        if (!finger.pressed) {
+                                            if (dragging) finger.consume()
+                                            break
+                                        }
+                                        val along = finger.position - down.position
+                                        if (!dragging) {
+                                            if (abs(along.x) > viewConfiguration.touchSlop && abs(along.x) > abs(along.y)) {
+                                                dragging = true
+                                            } else if (abs(along.y) > viewConfiguration.touchSlop) {
+                                                break
+                                            }
+                                        }
+                                        if (!dragging) continue
+                                        finger.consume()
+                                        lens.moveTo(dragged(from + along.x / density), THUMB, THUMB_PACE, 1f)
+                                        val gone = (finger.position.x - zero) / density * (if (on == ltr) -1f else 1f)
+                                        if (gone > TURNS_AT) {
+                                            on = !on
+                                            zero = finger.position.x
+                                            change?.invoke(on)
+                                        }
+                                    }
+                                } finally {
+                                    held = false
+                                    lens.drop()
+                                }
+                            }
+                        }
+                        .toggleable(
+                            value = checked,
+                            enabled = enabled,
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Switch,
+                            onValueChange = onCheckedChange,
+                        )
                 } else {
                     Modifier
                 },
             )
-            .size(TrackWidth, TrackHeight)
-            .clip(CircleShape)
-            .background(track),
-        contentAlignment = Alignment.CenterStart,
+            .size(TrackWidth, TrackHeight),
     ) {
-        Box(
-            Modifier
-                .graphicsLayer {
-                    val travel = (TrackWidth - ThumbWidth - ThumbPadding * 2).toPx()
-                    val x = ThumbPadding.toPx() + travel * position
-                    translationX = if (ltr) x else -x
-                    // Grows from the edge it is leaving, so the stretch reads
-                    // as reaching toward the other side.
-                    transformOrigin = TransformOrigin(if (checked == ltr) 1f else 0f, 0.5f)
-                    scaleX = stretch
+        LensStage(
+            lens = lens,
+            control = false,
+            // A white accent leaves a white track, where a white thumb would vanish.
+            fill = if (checked && accent.luminance() > 0.8f) Color(0xFF2C2C2E) else Color.White,
+            dark = dark,
+        ) {
+            val round = CornerRadius(size.height / 2f)
+            val on = wash
+            if (on < 1f) drawRoundRect(off, cornerRadius = round)
+            if (on > 0f) {
+                // In from the side the thumb leaves, with a soft front.
+                val soft = size.width * 0.6f
+                val front = on * (size.width + soft)
+                val stops = arrayOf(0f to accent, 1f to accent.copy(alpha = 0f))
+                val brush = if (ltr) {
+                    Brush.horizontalGradient(*stops, startX = front - soft, endX = front)
+                } else {
+                    Brush.horizontalGradient(*stops, startX = size.width - front + soft, endX = size.width - front)
                 }
-                .size(ThumbWidth, ThumbHeight)
-                .shadow(2.dp, CircleShape)
-                // A white accent leaves a white track, where a white thumb would vanish.
-                .background(if (checked && accent.luminance() > 0.8f) Color(0xFF2C2C2E) else Color.White, CircleShape),
-        )
+                if (on >= 0.999f) drawRoundRect(accent, cornerRadius = round) else drawRoundRect(brush, Offset.Zero, size, round)
+            }
+        }
     }
 }
 
-private val TrackWidth = 64.dp
+private fun thumbAt(on: Boolean, ltr: Boolean): Float = if (on == ltr) THUMB_LAST else THUMB_FIRST
+
+/** With the finger between the two ends, and giving less and less past them. */
+private fun dragged(x: Float): Float {
+    val within = x.coerceIn(THUMB_FIRST, THUMB_LAST)
+    return within + rubber(x - within)
+}
+
+private val TrackWidth = 63.dp
 private val TrackHeight = 28.dp
-private val ThumbWidth = 40.dp
-private val ThumbHeight = 24.dp
-private val ThumbPadding = 2.dp
+private val THUMB = Size(37f, 24f)
+private const val THUMB_FIRST = 20.5f
+private const val THUMB_LAST = 42.5f
+private const val THUMB_PACE = 0.3f
+
+/** How far a finger goes, in dp, to turn the switch without letting go. */
+private const val TURNS_AT = 25f

@@ -12,17 +12,13 @@
 package com.music.bitchord.ui.components.floatingtabbar
 
 import com.music.bitchord.ui.components.SquirclePillShape
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -32,25 +28,23 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.LensContent
+import com.music.bitchord.ui.components.LensGlass
 import com.music.bitchord.ui.components.LocalAppBackdrop
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
-import com.music.bitchord.ui.components.backdrop.effects.lens
-import com.music.bitchord.ui.components.backdrop.highlight.Highlight
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -59,8 +53,8 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
-/** How much taller than the bar the pill stands while it is lifted. */
-internal val PILL_GROW_HEIGHT = 7.dp
+/** How much larger than at rest the pill is while it is lifted, across and down. */
+internal val PILL_GROW = 16.dp
 
 /**
  * The selection pill's physics, owned by the tab bar and handed to whichever
@@ -630,15 +624,13 @@ internal fun FlatSelectionPill(
 }
 
 /**
- * The lifted pill: a lens over the tab bar that refracts the bar's own glass
- * and its tab row, drawn above both and free to stand past the bar's edges.
+ * The lifted pill: UiUi's lens over the tab bar, drawn above it and free to stand past its edges. What is under it — the
+ * page and the bar's glass — bends one way, and the tabs it carries, in the accent and a little larger, bend another and
+ * part into colours at the rim ([LensGlass], [LensContent]).
  *
- * Clear while it is lifted — the selection fill fades out as the material
- * comes on and back in as it goes — with a rim and a contact shadow that are
- * the first things shed on landing, and refraction that eases out behind them.
- * At the end of that it is drawing the bar, the fill and the tabs with no lens,
- * which is exactly what [FlatSelectionPill] under the tabs draws.
- *
+ * Clear while it is lifted — the selection fill fades out as the material comes on and back in as it goes. At the end of
+ * that it is drawing the bar, the fill and the tabs with no lens, which is exactly what [FlatSelectionPill] under the
+ * tabs draws.
  */
 @Composable
 internal fun GlassSelectionPill(
@@ -648,82 +640,74 @@ internal fun GlassSelectionPill(
     tabRow: LayerBackdrop,
     /** The colour every tab takes inside the drop, as if it were the selected one. */
     accent: Color,
+    dark: Boolean,
     modifier: Modifier,
 ) {
     val page = LocalAppBackdrop.current
     val shape = remember { SquirclePillShape() }
-    val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
-    val backdrop = remember(page, barGlass, tabRow, fillColor, accent) {
-        SelectionPillBackdrop(page, barGlass, tabRow, accent, lift = { motion.glassPresence }) {
-            fillColor.copy(alpha = fillColor.alpha * (1f - motion.material))
-        }
+    val glass = remember { LensGlass(control = true) }
+    val through = remember { LensContent() }
+    val ground = remember(page, barGlass, fillColor) {
+        PillGround(page, barGlass) { fillColor.copy(alpha = fillColor.alpha * (1f - motion.material)) }
     }
-    Box(
-        modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    lens(
-                        refractionHeight = LENS_HEIGHT.toPx() * motion.glassPresence,
-                        refractionAmount = LENS_AMOUNT.toPx() * motion.material *
-                            com.music.bitchord.ui.components.glassRefractionScale(opacity),
-                        chromaticAberration = true,
-                        // The surroundings carried in at the rim: the bar's edge, running just inside the drop,
-                        // is bent inward from it instead of being folded away.
-                        inward = false,
-                        chromaticStrength = 0.4f,
-                    )
-                }
-            },
-            highlight = {
-                val alpha = motion.material * rimOf(motion.glassPresence)
-                // The bar's own rim, with the same strength and tint: light along the top and bottom, a fine black
-                // line at the ends, which fade away together as the drop lands.
-                if (alpha > 0f) com.music.bitchord.ui.components.NAV_GLASS_RIM.copy(alpha = alpha) else null
-            },
-            shadow = {
-                val alpha = motion.material * rimOf(motion.glassPresence)
-                if (alpha > 0f) PILL_SHADOW.copy(alpha = alpha) else null
-            },
-        ),
-    )
+    val carried = remember(tabRow, accent) { PillTabs(tabRow, accent) { motion.material * motion.glassPresence } }
+    Box(modifier) {
+        Box(
+            Modifier.matchParentSize().drawBackdrop(
+                backdrop = ground,
+                shape = { shape },
+                effects = {
+                    val lift = motion.material * motion.glassPresence
+                    if (lift > 0f) {
+                        padding = LENS_REACH.roundToPx().toFloat()
+                        glass.effect(
+                            Offset(padding + size.width / 2f, padding + size.height / 2f), size, density,
+                            lift, lift, dark, around = false,
+                        )?.let { renderEffect = it }
+                    }
+                },
+                highlight = null,
+                shadow = {
+                    val alpha = motion.material * motion.glassPresence
+                    if (alpha > 0f) PILL_SHADOW.copy(alpha = alpha) else null
+                },
+                readsOutside = true,
+            ),
+        )
+        Box(
+            Modifier.matchParentSize().drawBackdrop(
+                backdrop = carried,
+                shape = { shape },
+                effects = {
+                    val lift = motion.material * motion.glassPresence
+                    if (lift > 0f) {
+                        through.effect(Offset(size.width / 2f, size.height / 2f), size, density, lift)
+                            ?.let { renderEffect = it }
+                    }
+                },
+                highlight = null,
+                shadow = null,
+            ),
+        )
+    }
 }
 
-/** The rim and its shadow are gone by the time the hand-off is 55% through. */
-private fun rimOf(presence: Float): Float = ((presence - 0.45f) / 0.55f).coerceIn(0f, 1f)
+/** How far past its rim the lens reads the page. */
+private val LENS_REACH = 10.dp
 
-/** The drop's edge: a wider and stronger bend than the bar's, the clear centre left as it is. */
-/** How far the bar's edge, as the drop sees it, is pressed in from where it really is. */
-private val BAR_EDGE_DENT = 8.dp
-
-/** How much of the bar's glass is laid over itself again inside the drop. */
-private const val BAR_GLASS_BOOST = 0.4f
-
-/** The light the bar's edge casts inward inside the drop, per hairline stroke: the soft rim that fades off its inside. */
-private const val BAR_EDGE_LIGHT = 0.0055f
-
-private val LENS_HEIGHT = 22.dp
-private val LENS_AMOUNT = 12.dp
+/** How much larger the tabs are inside the lifted drop. */
+private const val CARRIED_GROWTH = 0.16f
 
 private val PILL_SHADOW = Shadow(
-    radius = 12.dp,
+    radius = 8.dp,
     offset = DpOffset(0.dp, 2.dp),
-    color = Color.Black.copy(alpha = 0.3f),
+    color = Color.Black.copy(alpha = 0.12f),
 )
 
-/**
- * What the pill refracts, bottom to top: the page, the bar's glass, the
- * selection fill, and the tab row. The fill sits under the tabs here for the
- * same reason the flat pill does — over them it would grey the glyphs.
- */
-private class SelectionPillBackdrop(
+/** What lies under the drop: the page, the bar's glass inside the bar's own shape, and the selection's fill. */
+private class PillGround(
     private val page: Backdrop,
     private val bar: LayerBackdrop,
-    private val tabs: Backdrop,
-    private val accent: Color,
-    /** How lifted the drop is, 0 at rest to 1: the bar's edge is pressed in only as far as the drop is up. */
-    private val lift: () -> Float,
     private val fill: () -> Color,
 ) : Backdrop {
 
@@ -737,26 +721,12 @@ private class SelectionPillBackdrop(
         with(page) { drawBackdrop(density, coordinates, layerBlock) }
         // The bar's glass was recorded as a plain rectangle; only its own rounded shape is glass. Outside that, under
         // the drop, is the page — not the bar's tint.
-        val barShape = barShapeIn(coordinates)
-        if (barShape != null) {
-            clipPath(barShape) {
-                with(bar) { drawBackdrop(density, coordinates, layerBlock) }
-                // The bar's glass laid over itself once more, lightly: what the drop shows of the bar is a little more
-                // solid than the bar is, as far as the drop is lifted.
-                val boost = BAR_GLASS_BOOST * lift()
-                if (boost > 0f) {
-                    with(bar) {
-                        drawBackdrop(density, coordinates) {
-                            layerBlock?.invoke(this)
-                            alpha = boost
-                        }
-                    }
-                }
-            }
+        val shape = barShapeIn(coordinates)
+        if (shape != null) {
+            clipPath(shape) { with(bar) { drawBackdrop(density, coordinates, layerBlock) } }
         } else {
             with(bar) { drawBackdrop(density, coordinates, layerBlock) }
         }
-        drawBarEdge(coordinates)
         val color = fill()
         if (color.alpha > 0f) {
             // Past every edge: the recorded area includes the lens's padding.
@@ -765,50 +735,6 @@ private class SelectionPillBackdrop(
                 topLeft = Offset(-size.width, -size.height),
                 size = Size(size.width * 3, size.height * 3),
             )
-        }
-        // Every tab in the accent, as if it were the selected one: the row's glyphs keep their shapes and take its colour.
-        val paint = androidx.compose.ui.graphics.Paint().apply {
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent, androidx.compose.ui.graphics.BlendMode.SrcIn)
-        }
-        drawIntoCanvas { canvas ->
-            canvas.saveLayer(Rect(-size.width, -size.height, size.width * 2, size.height * 2), paint)
-            with(tabs) { drawBackdrop(density, coordinates, layerBlock) }
-            canvas.restore()
-        }
-    }
-
-    /**
-     * The bar's own edge — its rim — drawn where the bar is under the drop, so the lens
-     * carries it with everything else. The bar's glass is recorded without them (the bar draws them around itself),
-     * and a drop that only saw the glass would see no edge to bend.
-     */
-    private fun DrawScope.drawBarEdge(coordinates: LayoutCoordinates?) {
-        val drop = coordinates ?: return
-        val glass = bar.layerCoordinates ?: return
-        if (!glass.isAttached) return
-        val offset = try {
-            glass.localPositionOf(drop)
-        } catch (e: Exception) {
-            return
-        }
-        // Pressed in: the lens carries an edge out toward the drop's rim, so the edge it is given sits this much
-        // deeper than the bar's real one, and what shows ends up further from the rim.
-        val dent = BAR_EDGE_DENT.toPx() * lift()
-        val topLeft = Offset(-offset.x + dent, -offset.y + dent)
-        val barSize = Size(glass.size.width.toFloat() - 2f * dent, glass.size.height.toFloat() - 2f * dent)
-        // The bar's own shape, so the edge in the drop curves as the bar does.
-        val barOutline = com.music.bitchord.ui.components.SquirclePillShape()
-            .createOutline(barSize, androidx.compose.ui.unit.LayoutDirection.Ltr, this)
-        val stroke = { width: Float -> androidx.compose.ui.graphics.drawscope.Stroke(width) }
-        // The rim as the bar has it: a fine bright line, the light fading out smoothly from it. Many hairline strokes,
-        // each a little narrower than the last and each a little light, add up to a ramp; two broad strokes of their
-        // own showed as separate bands.
-        val steps = 10
-        for (i in 0 until steps) {
-            val width = (1.2f + 0.7f * i).dp.toPx()
-            translate(topLeft.x, topLeft.y) {
-                drawOutline(barOutline, Color.White.copy(alpha = BAR_EDGE_LIGHT * lift()), style = stroke(width))
-            }
         }
     }
 
@@ -822,17 +748,41 @@ private class SelectionPillBackdrop(
         } catch (e: Exception) {
             return null
         }
-        // Pressed in by [BAR_EDGE_DENT], as the edge drawn with it: under the drop the page shows out to there, and the
-        // lens — which carries what is deeper toward the rim — has page to carry, not the bar's tint.
-        val dent = BAR_EDGE_DENT.toPx() * lift()
-        val w = glass.size.width.toFloat() - 2f * dent
-        val h = glass.size.height.toFloat() - 2f * dent
-        val outline = com.music.bitchord.ui.components.SquirclePillShape()
-            .createOutline(Size(w, h), androidx.compose.ui.unit.LayoutDirection.Ltr, this)
+        val outline = com.music.bitchord.ui.components.SquirclePillShape().createOutline(
+            Size(glass.size.width.toFloat(), glass.size.height.toFloat()), androidx.compose.ui.unit.LayoutDirection.Ltr, this,
+        )
         return androidx.compose.ui.graphics.Path().apply {
-            when (outline) {
-                is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path, Offset(-offset.x + dent, -offset.y + dent))
-                else -> addRect(androidx.compose.ui.geometry.Rect(-offset.x + dent, -offset.y + dent, -offset.x + dent + w, -offset.y + dent + h))
+            if (outline is androidx.compose.ui.graphics.Outline.Generic) {
+                addPath(outline.path, -offset)
+            } else {
+                addRect(outline.bounds.translate(-offset))
+            }
+        }
+    }
+}
+
+/** The tabs the drop carries: every one in the accent, as if it were the selected one, and larger as it lifts. */
+private class PillTabs(
+    private val tabs: Backdrop,
+    private val accent: Color,
+    private val lift: () -> Float,
+) : Backdrop {
+
+    override val isCoordinatesDependent: Boolean = true
+
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+    ) {
+        val paint = androidx.compose.ui.graphics.Paint().apply {
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent, androidx.compose.ui.graphics.BlendMode.SrcIn)
+        }
+        scale(1f + CARRIED_GROWTH * lift()) {
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(Rect(-size.width, -size.height, size.width * 2, size.height * 2), paint)
+                with(tabs) { drawBackdrop(density, coordinates, layerBlock) }
+                canvas.restore()
             }
         }
     }
