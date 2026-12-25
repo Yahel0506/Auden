@@ -230,10 +230,10 @@ fun <T : Any> HeldContextMenu(
                         if (reduceDynamicBlur) {
                             Modifier.background(plate)
                         } else {
-                            Modifier.alertGlass(cardShape, blur = if (asCardMenu) 1.8f else 0.7f)
+                            Modifier.alertGlass(cardShape, blur = if (asCardMenu) 1.4f else 1f)
                         },
                     )
-                    .border(0.5.dp, hairline, cardShape)
+                    .then(if (reduceDynamicBlur) Modifier.border(0.5.dp, hairline, cardShape) else Modifier)
                     .then(
                         if (onPreviewClick != null) {
                             Modifier.clickable(enabled = open) { onPreviewClick(menuItem) }
@@ -266,7 +266,7 @@ fun <T : Any> HeldContextMenu(
                         backdrop = LocalAppBackdrop.current,
                         fillOverride = if (reduceDynamicBlur) plate else null,
                         rimOverride = hairline,
-                        blurGain = if (asCardMenu) 2.2f else 1f,
+                        blurGain = if (asCardMenu) 1.4f else 1f,
                     )
                     .padding(vertical = 8.dp),
             ) {

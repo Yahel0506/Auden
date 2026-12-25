@@ -28,19 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
-import com.music.bitchord.ui.components.backdrop.effects.blur
-import com.music.bitchord.ui.components.backdrop.effects.colorControls
-import com.music.bitchord.ui.components.backdrop.effects.lens
 import com.music.bitchord.ui.components.backdrop.highlight.Highlight
 import com.music.bitchord.ui.components.backdrop.highlight.HighlightElement
 import com.music.bitchord.ui.components.backdrop.internal.ShapeProvider
-import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -63,39 +58,10 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
-private const val VIBRANCY = 1f
-private const val BLUR_RADIUS_DP = 5f
-private const val LENS_HEIGHT = 0.25f
-private const val LENS_AMOUNT = 0.8f
-private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.4f
-
-/** The slider position (0..1) the glass's blur and refraction are as designed at: 60%. */
+/** The slider position (0..1) the glass is as designed at: 60%. */
 private const val GLASS_DESIGN_POINT = 0.6f
 
 private fun slider(opacity: Float) = (opacity / 1.5f).coerceIn(0f, 1f)
-
-/**
- * The blur against the designed one, for a glass set to [opacity] (the stored value, 1.5 at the slider's top). The
- * more see-through the glass, the more it blurs, so what shows through stays legible; the more opaque, the less it
- * needs. Bounded both ways: at most 2.6 times the designed blur, at least half.
- */
-internal fun glassBlurScale(opacity: Float): Float {
-    val p = slider(opacity)
-    return if (p <= GLASS_DESIGN_POINT) 1f + 1.6f * (GLASS_DESIGN_POINT - p) / GLASS_DESIGN_POINT
-    else 1f - 0.5f * (p - GLASS_DESIGN_POINT) / (1f - GLASS_DESIGN_POINT)
-}
-
-/**
- * How much of the glass's colour boost is kept, for a glass set to [opacity]: the more see-through it is, the more
- * muted the colours it shows. Full at the designed point, 40% of it at the slider's bottom, a little more above.
- */
-internal fun glassSaturationScale(opacity: Float): Float {
-    val p = slider(opacity)
-    return if (p <= GLASS_DESIGN_POINT) 0.4f + 0.6f * p / GLASS_DESIGN_POINT
-    else 1f + 0.1f * (p - GLASS_DESIGN_POINT) / (1f - GLASS_DESIGN_POINT)
-}
 
 /**
  * The refraction against the designed one, bounded tighter than the blur: it costs more to draw and is the part of
@@ -105,43 +71,6 @@ internal fun glassRefractionScale(opacity: Float): Float {
     val p = slider(opacity)
     return if (p <= GLASS_DESIGN_POINT) 1f + 0.2f * (GLASS_DESIGN_POINT - p) / GLASS_DESIGN_POINT
     else 1f - 0.6f * (p - GLASS_DESIGN_POINT) / (1f - GLASS_DESIGN_POINT)
-}
-
-/** How much of the page's own colour the glass's edge line takes (see drawBackdrop's edgeTint). */
-private const val EDGE_TINT = 0.1f
-
-/** How much of the film's opacity is left along the middle line, against its top and bottom edges. */
-private const val GLASS_MIDDLE_SHARE = 0.8f
-private const val GLASS_MIDDLE_SHARE_GAIN = 0.11f
-
-/**
- * The resolution the blur was designed at. The glass used to record its backdrop at this fraction of the screen's and
- * stretch it back, and its look includes the softness that stretching added.
- *
- * It is recorded at full size now. Drawn at a third, every letter is placed on a grid three pixels wide on its own, so
- * the letters of a line shuffled sideways one by one as the page scrolled under the glass, and no blur hides that. At
- * full size they are the very letters the page draws. The bars are a small part of the screen; see [glassBlurRadius]
- * for the softness.
- */
-private const val GLASS_DESIGN_RESOLUTION = 0.33f
-
-/** Skia's conversion from a blur's radius to its sigma. */
-private const val BLUR_SIGMA_PER_RADIUS = 0.57735f
-private const val BLUR_SIGMA_BASE = 0.5f
-
-/** The spread, in recorded pixels squared, that shrinking to [GLASS_DESIGN_RESOLUTION] and stretching back adds. */
-private const val RESAMPLE_VARIANCE = 0.25f
-
-/**
- * The radius that blurs the full-size backdrop as much as [designed] did at [GLASS_DESIGN_RESOLUTION], stretching
- * included. Whole pixels, because the blur's margin is what the recording is offset by, and a fraction of a pixel there
- * would put the letters off the page's own grid.
- */
-internal fun glassBlurRadius(designed: Float): Float {
-    if (designed <= 0f) return 0f
-    val recorded = designed * GLASS_DESIGN_RESOLUTION * BLUR_SIGMA_PER_RADIUS + BLUR_SIGMA_BASE
-    val sigma = kotlin.math.sqrt(recorded * recorded + RESAMPLE_VARIANCE) / GLASS_DESIGN_RESOLUTION
-    return kotlin.math.round((sigma - BLUR_SIGMA_BASE) / BLUR_SIGMA_PER_RADIUS)
 }
 
 /**
@@ -207,9 +136,6 @@ fun navGlassTint(
 /** How much denser the film of an alert or a menu is than the nav bar's. */
 private const val ALERT_FILM_GAIN = 1.28f
 
-/** How much more opaque the nav bar's glass grows from its centre out to its edges. */
-const val NAV_GLASS_EDGE = 0.3f
-
 /**
  * The nav bar's rim, as Apple's: a fine line, but bright, and lit from one side — light caught in the glass's
  * edge, strongest along the top and round the curved ends — rather than an even grey outline.
@@ -236,27 +162,6 @@ val NAV_GLASS_RIM = Highlight(
         ),
     ),
 )
-
-/** The default rim, with the same black line where its light does not reach. */
-private val GLASS_RIM_DEFAULT = Highlight.Default.copy(
-    sides = Highlight(
-        style = com.music.bitchord.ui.components.backdrop.highlight.HighlightStyle.Default(
-            color = Color.Black.copy(alpha = 0.5f),
-            blendMode = androidx.compose.ui.graphics.BlendMode.SrcOver,
-            angle = 225f,
-        ),
-    ),
-)
-
-/** Its lens a little shallower than the app's other glass: the page bends round the ends, but only slightly. */
-const val NAV_GLASS_DEPTH = 0.8f
-
-/**
- * Its blur all but gone, as Apple's: the page reads through the bar, in its own colours (boosted by
- * [NAV_GLASS_VIBRANCY]), and the lens at the edges has something sharp to bend.
- */
-const val NAV_GLASS_BLUR = 0.2f
-const val NAV_GLASS_VIBRANCY = 1.95f
 
 /**
  * A lightweight visual match for liquid glass over a stable background.
@@ -319,11 +224,10 @@ fun Modifier.liquidGlassRim(
 }
 
 /**
- * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop]:
- * vibrancy, blur and lens refraction, then a theme-adaptive surface tint (light
- * glass on light theme, dark on dark). Returns the receiver unchanged on devices
- * without RenderEffect support — callers should still gate on [isGlassSupported]
- * to fall back to the regular Haze treatment there.
+ * Renders this composable as a liquid glass surface sampling [LocalAppBackdrop]: UiUi's regular glass, resolved for the
+ * size it is drawn at (see [GlassMaterial]), with its shadow and the line at its sides. Returns the receiver unchanged on
+ * devices without RenderEffect support — callers should still gate on [isGlassSupported] to fall back to the regular Haze
+ * treatment there.
  *
  * Under "reduce dynamic blur" the surface is filled solid instead, which is what
  * that setting promises everywhere else in the app. It is checked here rather
@@ -331,34 +235,18 @@ fun Modifier.liquidGlassRim(
  * recording the backdrop layer when it is on, and a surface that still tried to
  * sample would be sampling a layer nothing is drawing into.
  *
- *  * for phones that can't spare the refraction shader. The vibrancy, tint, rim and
- * shadow are the same either way.
+ * The page is recorded at full size: drawn smaller, every letter lands on a coarser grid on its own, and the letters of
+ * a line shuffle sideways one by one as the page scrolls under the glass.
  *
- * [shape] is restricted to [CornerBasedShape] because the backdrop's lens effect
- * throws for any other shape type.
+ * [shape] is restricted to [CornerBasedShape], the corners the lens and the lights can follow.
  */
 @Composable
 fun Modifier.liquidGlass(
     shape: CornerBasedShape,
-    /** Drawn over the glass in place of the theme's default tint, when set. */
-    surfaceTint: Color? = null,
-    /**
-     * When set, the glass grows this much more opaque towards its edges — [surfaceTint] at the centre — a
-     * film that thickens at the rim, as Apple's does.
-     */
-    edgeThickening: Float = 0f,
-    /** The rim drawn along the edge in place of the default, when set. */
-    rim: Highlight? = null,
-    /** The saturation boost given to what shows through, 1 the default. */
-    vibrancy: Float = VIBRANCY,
-    /** How deep the lens bends at the edges, 1 the default. */
-    depth: Float = 1f,
-    /** The blur's radius against the default, 1 as it is. */
+    /** Which glass: the theme's, unless a surface is dark whatever the theme. */
+    dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+    /** The blur against the material's own, 1 as it is. */
     blur: Float = 1f,
-    /** False leaves the edges undeformed: no lens, and no page colour drawn along the rim. */
-    lens: Boolean = true,
-    /** True lays [surfaceTint] on evenly, the film neither thinner in the middle nor thicker at the edges. */
-    flatFilm: Boolean = false,
 ): Modifier {
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -367,99 +255,48 @@ fun Modifier.liquidGlass(
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
-    val backdrop = LocalAppBackdrop.current
-    val exportedBackdrop = LocalGlassExport.current
-    val density = LocalDensity.current
-    val radiusDp = BLUR_RADIUS_DP
-    val blurPx = glassBlurRadius(with(density) { (radiusDp * blur * glassBlurScale(glassOpacity)).dp.toPx() })
-    val lensHeightPx = with(density) { (LENS_HEIGHT * depth * LENS_MAX_DP).dp.toPx() }
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * glassRefractionScale(glassOpacity)).dp.toPx() }
-    val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF1C1C1E)
-    }
-    // A tint handed in (navGlassTint) is already scaled by the opacity setting; the default one is scaled here.
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = (SURFACE_OPACITY * glassOpacity).coerceIn(0f, 0.97f))
-
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            colorControls(saturation = 1f + 0.5f * vibrancy * glassSaturationScale(glassOpacity))
-            blur(blurPx)
-            if (lens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                lens(
-                    refractionHeight = lensHeightPx,
-                    refractionAmount = lensAmountPx,
-                    depthEffect = true,
-                    chromaticAberration = true,
-                )
-            }
-        },
-        highlight = { rim ?: GLASS_RIM_DEFAULT },
-        shadow = { Shadow.Default },
-        onDrawSurface = {
-            // The film is never uniform, whatever the opacity: it is thickest along the top and bottom edges and thins
-            // towards the horizontal line through the middle, which is always the most transparent part. Nothing is
-            // added at the sides: the round ends are as clear as the middle.
-            if (flatFilm) {
-                drawRect(color = surfaceTintColor, size = size)
-            } else {
-                val base = surfaceTintColor.alpha
-                val edge = surfaceTintColor.copy(alpha = (base + (1f - base) * edgeThickening * glassOpacity).coerceIn(0f, 0.97f))
-                // The more opaque the glass is set, the less the middle falls short of its edges.
-                val share = GLASS_MIDDLE_SHARE + GLASS_MIDDLE_SHARE_GAIN * (glassOpacity / 1.5f).coerceIn(0f, 1f)
-                val middle = surfaceTintColor.copy(alpha = edge.alpha * share)
-                drawRect(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to edge, 0.36f to middle, 0.64f to middle, 1f to edge,
-                    ),
-                    size = size,
-                )
-            }
-        },
-        exportedBackdrop = exportedBackdrop,
-        edgeTint = if (lens) EDGE_TINT else 0f,
-    )
+    return glassSurface(LocalAppBackdrop.current, shape, dark, glassOpacity, blur, exported = LocalGlassExport.current)
 }
 
+/** [liquidGlass] over any [backdrop]: the one place the material is put together. */
+internal fun Modifier.glassSurface(
+    backdrop: Backdrop,
+    shape: CornerBasedShape,
+    dark: Boolean,
+    opacity: Float,
+    blur: Float = 1f,
+    castsShadow: Boolean = true,
+    exported: LayerBackdrop? = null,
+): Modifier = this
+    .then(if (castsShadow) Modifier.glassDropShadow(shape, dark) else Modifier)
+    .glassSideLine(shape, dark)
+    .drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { glassMaterial(dark, opacity, blur) },
+        highlight = null,
+        shadow = null,
+        exportedBackdrop = exported,
+        readsOutside = true,
+    )
+
 /**
- * The one glass the app is made of: the navigation bar's. Milky, a thickened rim lit from above, the page showing
- * through in its own boosted colour, a shallow lens. Every liquid-glass surface — the top bar's pills, the tab
+ * The one glass the app is made of: the navigation bar's. Every liquid-glass surface — the top bar's pills, the tab
  * bar, the player's card — is drawn with this.
  */
 @Composable
-fun Modifier.navGlass(shape: CornerBasedShape): Modifier = liquidGlass(
-    shape = shape,
-    surfaceTint = navGlassTint(),
-    rim = NAV_GLASS_RIM,
-    depth = NAV_GLASS_DEPTH,
-    blur = NAV_GLASS_BLUR,
-    vibrancy = NAV_GLASS_VIBRANCY,
-    edgeThickening = NAV_GLASS_EDGE,
-)
+fun Modifier.navGlass(shape: CornerBasedShape): Modifier = liquidGlass(shape)
 
 /** The film of an alert or a menu: the nav bar's tint, denser. */
 @Composable
 fun alertTint(dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f): Color = navGlassTint(dark).let { it.copy(alpha = (it.alpha * ALERT_FILM_GAIN).coerceAtMost(0.96f)) }
 
 /**
- * The nav bar's glass for a card that holds text (the alerts): the same vibrancy, rim and tint, at the tint's own
- * strength all over, with no lens bending its edges and a softer blur than the bar's so what is behind it does not
- * fight the words.
+ * The same glass for a card that holds text (the alerts). It needs nothing of its own: at a card's size the material is
+ * already a dim, deeply blurred pane.
  */
 @Composable
-fun Modifier.alertGlass(shape: CornerBasedShape, blur: Float = 0.7f): Modifier = liquidGlass(
-    shape = shape,
-    // A denser film than the bar's: these hold text, and the page behind should not fight it.
-    surfaceTint = alertTint(),
-    rim = NAV_GLASS_RIM,
-    blur = blur,
-    vibrancy = NAV_GLASS_VIBRANCY,
-    lens = false,
-    flatFilm = true,
-)
+fun Modifier.alertGlass(shape: CornerBasedShape, blur: Float = 1f): Modifier = liquidGlass(shape, blur = blur)
 
 /**
  * The same glass for the surfaces that are blurred by Haze rather than drawn over the backdrop (alerts, dialogs,

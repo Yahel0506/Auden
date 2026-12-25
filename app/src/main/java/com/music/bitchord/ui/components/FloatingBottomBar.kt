@@ -272,7 +272,7 @@ fun FloatingBottomBar(
                     )
                 },
             )
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+            .then(if (useGlass) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape))
             .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
         val accentIndicator = navAccentColor().copy(alpha = 0.14f)

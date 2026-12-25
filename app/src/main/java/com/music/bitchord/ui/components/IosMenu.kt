@@ -2,14 +2,10 @@ package com.music.bitchord.ui.components
 
 import android.os.Build
 import android.provider.Settings
-import com.music.bitchord.ui.components.backdrop.effects.lens
 import com.music.bitchord.ui.player.PlayerBackHandler
 import com.music.bitchord.ui.player.additiveChrome
 import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.components.backdrop.Backdrop
-import com.music.bitchord.ui.components.backdrop.drawBackdrop
-import com.music.bitchord.ui.components.backdrop.effects.blur
-import com.music.bitchord.ui.components.backdrop.effects.colorControls
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -211,7 +207,8 @@ fun Modifier.iosMenuPanel(
     }
     return surface
         .clip(IosMenuShape)
-        .border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape)
+        // The glass has its own edge.
+        .then(if (backdropFrost) Modifier else Modifier.border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape))
 }
 
 /** The shadow the menu panel casts. */
@@ -223,39 +220,19 @@ fun Modifier.iosMenuShadow(shape: Shape = IosMenuShape): Modifier = shadow(
 )
 
 /**
- * The menu panel's frost drawn from a recorded [backdrop], in [shape] under
- * [fill] — the panel's own, and the player's drawers' and popups', so the two
- * are one material (see [com.music.bitchord.ui.player.PlayerFrost]).
+ * The menu panel's glass drawn from a recorded [backdrop], in [shape] — the panel's own, and the player's drawers' and
+ * popups', so they are one material (see [com.music.bitchord.ui.player.PlayerFrost]). [fill], the slab they would have
+ * been, says only whether the glass is the dark one.
  */
-fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, blurGain: Float = 1f): Modifier = drawBackdrop(
+fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, blurGain: Float = 1f): Modifier = glassSurface(
     backdrop = backdrop,
-    shape = { shape },
-    effects = {
-        // Real glass takes the colour of what is behind it: the cover, or the page, saturated well past what it has,
-        // blurred less than it used to be so its shapes still show as light and colour, and bent at the edges.
-        colorControls(saturation = MENU_GLASS_SATURATION)
-        blur(MENU_BLUR.toPx() * MENU_BACKDROP_SCALE * blurGain)
-    },
-    // The rim catching light, as the nav bar's has it.
-    highlight = { NAV_GLASS_RIM },
-    shadow = null,
-    // The film is thinner than it was, so the colour behind comes through it; what stays keeps the labels readable.
-    onDrawSurface = { drawRect(fill.copy(alpha = fill.alpha * MENU_FILM_SHARE)) },
-    // Sampled small: the blur hides the upscale, and the effect then runs over
-    // a fraction of the pixels.
-    backdropScale = MENU_BACKDROP_SCALE,
-    // No lens and no colour drawn along the rim: the edges are left as they are, undeformed.
-    edgeTint = 0f,
+    shape = shape as? CornerBasedShape ?: RoundedCornerShape(33.dp),
+    dark = fill.luminance() <= 0.5f,
+    opacity = AppSettings.glassOpacity.value,
+    blur = blurGain,
+    // The menus cast their own.
+    castsShadow = false,
 )
-
-private val MENU_LENS_HEIGHT = 20.dp
-private val MENU_LENS_AMOUNT = 24.dp
-private const val MENU_GLASS_SATURATION = 2.3f
-private const val MENU_FILM_SHARE = 0.86f
-private const val MENU_EDGE_TINT = 0.4f
-
-private val MENU_BLUR = 18.dp
-private const val MENU_BACKDROP_SCALE = 0.25f
 
 /** The longest a menu waits for its frost's still before growing without it. */
 private const val STILL_WAIT_MS = 150L

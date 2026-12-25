@@ -113,7 +113,12 @@ fun Modifier.drawBackdrop(
     backdropScale: Float = 1f,
     // Vendored addition: how strongly the page behind lends its own colour to the rim (0 = none). The backdrop
     // is drawn again, brighter and more saturated, over a thin ring along the edge and fading in for a few dp.
-    edgeTint: Float = 0f
+    edgeTint: Float = 0f,
+    // Vendored addition: for effects that read past the surface's edge, into the padding they ask for. A
+    // RenderEffect is only worked out where it is drawn, which here is inside the surface's shape: its shaders
+    // found nothing outside it, or whatever else shared the texture. True draws the effect whole, padding and
+    // all, into a layer of its own, and that layer inside the shape.
+    readsOutside: Boolean = false
 ): Modifier {
     val shapeProvider = ShapeProvider(shape)
     return this
@@ -166,7 +171,8 @@ fun Modifier.drawBackdrop(
                 onDrawSurface = onDrawSurface,
                 onDrawFront = onDrawFront,
                 backdropScale = backdropScale.coerceIn(0.05f, 1f),
-                edgeTint = edgeTint
+                edgeTint = edgeTint,
+                readsOutside = readsOutside
             )
         )
 }
@@ -182,7 +188,8 @@ private class DrawBackdropElement(
     val onDrawSurface: (DrawScope.() -> Unit)?,
     val onDrawFront: (DrawScope.() -> Unit)?,
     val backdropScale: Float,
-    val edgeTint: Float = 0f
+    val edgeTint: Float = 0f,
+    val readsOutside: Boolean = false
 ) : ModifierNodeElement<DrawBackdropNode>() {
 
     override fun create(): DrawBackdropNode {
@@ -197,7 +204,8 @@ private class DrawBackdropElement(
             onDrawSurface = onDrawSurface,
             onDrawFront = onDrawFront,
             backdropScale = backdropScale,
-            edgeTint = edgeTint
+            edgeTint = edgeTint,
+            readsOutside = readsOutside
         )
     }
 
@@ -216,6 +224,7 @@ private class DrawBackdropElement(
         node.onDrawFront = onDrawFront
         node.backdropScale = backdropScale
         node.edgeTint = edgeTint
+        node.readsOutside = readsOutside
         node.invalidateDrawCache()
     }
 
@@ -247,6 +256,7 @@ private class DrawBackdropElement(
         if (onDrawFront != other.onDrawFront) return false
         if (backdropScale != other.backdropScale) return false
         if (edgeTint != other.edgeTint) return false
+        if (readsOutside != other.readsOutside) return false
 
         return true
     }
@@ -263,6 +273,7 @@ private class DrawBackdropElement(
         result = 31 * result + (onDrawFront?.hashCode() ?: 0)
         result = 31 * result + backdropScale.hashCode()
         result = 31 * result + edgeTint.hashCode()
+        result = 31 * result + readsOutside.hashCode()
         return result
     }
 }
@@ -278,7 +289,8 @@ private class DrawBackdropNode(
     var onDrawSurface: (DrawScope.() -> Unit)?,
     var onDrawFront: (DrawScope.() -> Unit)?,
     var backdropScale: Float,
-    var edgeTint: Float = 0f
+    var edgeTint: Float = 0f,
+    var readsOutside: Boolean = false
 ) : LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode, ObserverModifierNode, Modifier.Node() {
 
     private val effectScope =
@@ -288,6 +300,9 @@ private class DrawBackdropNode(
         }
 
     private var graphicsLayer: GraphicsLayer? = null
+
+    /** The effect drawn whole, for one that [readsOutside]; made when first needed. */
+    private var wholeLayer: GraphicsLayer? = null
 
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
@@ -345,9 +360,20 @@ private class DrawBackdropNode(
                 block = recordBackdropBlock
             )
 
-            layer.topLeft =
+            val topLeft =
                 if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt())
                 else IntOffset.Zero
+            if (readsOutside) {
+                val whole = wholeLayer ?: requireGraphicsContext().createGraphicsLayer().also {
+                    it.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+                    wholeLayer = it
+                }
+                layer.topLeft = IntOffset.Zero
+                recordLayer(this@DrawBackdropNode, whole, size = layer.size) { drawLayer(layer) }
+                whole.topLeft = topLeft
+            } else {
+                layer.topLeft = topLeft
+            }
             drawRecordedBackdrop()
         }
     }
@@ -357,7 +383,7 @@ private class DrawBackdropNode(
     // re-runs the whole capture and effect chain for the export, which doubles
     // the surface's cost on every frame it is exported.
     private val drawRecordedBackdrop: DrawScope.() -> Unit = {
-        val layer = graphicsLayer
+        val layer = if (readsOutside) wholeLayer else graphicsLayer
         if (layer != null) {
             val scale = backdropScale
             if (scale != 1f) {
@@ -519,6 +545,10 @@ private class DrawBackdropNode(
         graphicsLayer?.let { layer ->
             graphicsContext.releaseGraphicsLayer(layer)
             graphicsLayer = null
+        }
+        wholeLayer?.let { layer ->
+            graphicsContext.releaseGraphicsLayer(layer)
+            wholeLayer = null
         }
 
         effectScope.reset()
