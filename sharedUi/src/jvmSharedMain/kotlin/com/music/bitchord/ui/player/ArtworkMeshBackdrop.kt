@@ -95,7 +95,11 @@ import kotlin.random.Random
  * as the old backdrop draws — would be thirty-six full-screen radial gradients.
  */
 @Immutable
-class ArtworkMesh internal constructor(internal val image: ImageBitmap) {
+class ArtworkMesh internal constructor(
+    internal val image: ImageBitmap,
+    /** What stands behind the artwork itself: the cover, blurred, the right way up, ending in [image]'s first row. */
+    internal val cover: ImageBitmap,
+) {
     /** The same mesh blurred further, for the lyrics and the queue to stand on — made once, when first wanted. */
     internal val soft: ImageBitmap by lazy { image.boxBlurred(MESH_SOFT_PASSES) }
 }
@@ -298,9 +302,9 @@ fun rememberArtworkMesh(
  * The mesh is anchored rather than centred. Its first row is the sleeve's own
  * bottom edge and it is drawn starting at [seam], so the colour immediately
  * under the artwork is the colour the artwork ended on and there is no join to
- * hide. Above [seam] that first row is simply held — that stretch is behind the
- * artwork, and holding it means the backdrop is continuous everywhere rather
- * than only below the sleeve.
+ * hide. Above [seam], behind the artwork, that first row is held — or, with
+ * [coverBehind], gives way to the cover itself, blurred: the backdrop is
+ * continuous everywhere rather than only below the sleeve.
  *
  * ### What this costs
  *
@@ -339,6 +343,11 @@ fun ArtworkMeshBackdrop(
     animated: Boolean = true,
     /** False leaves out the player's darkening toward the controls, for a surface that shades itself. */
     darken: Boolean = true,
+    /**
+     * 0..1: how much of a blurred copy of the cover stands behind the artwork, for a surface whose artwork may not
+     * hide all of it: the row held there otherwise shows as streaks running up the screen.
+     */
+    coverBehind: () -> Float = { 0f },
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val motion by PlayerSettings.backdropMotion.collectAsStateWithLifecycle()
@@ -388,15 +397,16 @@ fun ArtworkMeshBackdrop(
             .background(fallback),
     ) {
         val seamY = seam().toPx().coerceIn(0f, size.height)
-        shown?.let { drawMeshFaded(it, seamY, alpha = 1f, flow = flow) }
+        val behind = coverBehind()
+        shown?.let { drawMeshFaded(it, seamY, alpha = 1f, flow = flow, coverBehind = behind) }
         // Read here rather than in composition: an Animatable read inside a
         // draw lambda invalidates the drawing and leaves composition out of it.
-        incoming?.let { drawMeshFaded(it, seamY, alpha = fade.value, flow = flow) }
+        incoming?.let { drawMeshFaded(it, seamY, alpha = fade.value, flow = flow, coverBehind = behind) }
         // The blurrier copy comes in over it: the same colours, further apart from detail.
         val softness = soften()
         if (softness > 0.005f) {
-            shown?.let { drawMeshFaded(it, seamY, alpha = softness, flow = flow, image = it.soft) }
-            incoming?.let { drawMeshFaded(it, seamY, alpha = fade.value * softness, flow = flow, image = it.soft) }
+            shown?.let { drawMeshFaded(it, seamY, alpha = softness, flow = flow, coverBehind = behind, image = it.soft) }
+            incoming?.let { drawMeshFaded(it, seamY, alpha = fade.value * softness, flow = flow, coverBehind = behind, image = it.soft) }
         }
         val shading = shade()
         if (shading > 0.005f) drawRect(Color.Black.copy(alpha = shading * MESH_PANEL_SHADE))
@@ -433,14 +443,15 @@ private fun DrawScope.drawMeshFaded(
     seamY: Float,
     alpha: Float,
     flow: BackdropFlow?,
+    coverBehind: Float,
     image: ImageBitmap = mesh.image,
 ) {
     if (alpha <= 0.001f) return
-    if (alpha >= 0.999f) return drawMesh(mesh, seamY, alpha = 1f, flow = flow, image = image)
+    if (alpha >= 0.999f) return drawMesh(mesh, seamY, alpha = 1f, coverBehind = coverBehind, flow = flow, image = image)
     val paint = androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha }
     drawIntoCanvas { canvas ->
         canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), paint)
-        drawMesh(mesh, seamY, alpha = 1f, flow = flow, image = image)
+        drawMesh(mesh, seamY, alpha = 1f, coverBehind = coverBehind, flow = flow, image = image)
         canvas.restore()
     }
 }
@@ -464,31 +475,46 @@ private val ditherBrush: androidx.compose.ui.graphics.Brush by lazy {
 
 /**
  * Paints [mesh] over the whole surface: the grid from [seamY] down, and its
- * first row held from there up. Two draws of one small texture, both stretched
+ * first row held from there up, with the blurred cover over that as far as [coverBehind] says. Two draws of one small texture, both stretched
  * by the sampler.
  */
 private fun DrawScope.drawMesh(
     mesh: ArtworkMesh,
     seamY: Float,
     alpha: Float,
+    coverBehind: Float,
     flow: BackdropFlow? = null,
     image: ImageBitmap = mesh.image,
 ) {
     if (alpha <= 0.001f) return
     val width = size.width.roundToInt()
 
-    // Above the seam: the sleeve's bottom edge, held. Skipped when the seam is
+    // Above the seam: the sleeve's bottom edge, held, and the blurred cover over it. Skipped when the seam is
     // at the very top, where there is no such stretch to fill.
     if (seamY > 0.5f) {
-        drawImage(
-            image = image,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(image.width, 1),
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(width, seamY.roundToInt()),
-            alpha = alpha,
-            filterQuality = FilterQuality.Low,
-        )
+        val above = IntSize(width, seamY.roundToInt())
+        if (coverBehind < 0.999f) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, 1),
+                dstOffset = IntOffset.Zero,
+                dstSize = above,
+                alpha = alpha,
+                filterQuality = FilterQuality.Low,
+            )
+        }
+        if (coverBehind > 0.001f) {
+            drawImage(
+                image = mesh.cover,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(mesh.cover.width, mesh.cover.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = above,
+                alpha = alpha * coverBehind,
+                filterQuality = FilterQuality.Low,
+            )
+        }
     }
 
     val below = size.height - seamY
@@ -752,7 +778,7 @@ private var lastClipMesh: ClipMesh? = null
 private fun clipMeshFor(imageUrl: String): ArtworkMesh? =
     lastClipMesh?.takeIf { it.imageUrl == imageUrl }?.mesh
 
-/** A session's worth of covers, at four kilobytes of texture each. */
+/** A session's worth of covers, two small textures each. */
 private const val MESH_CACHE_ENTRIES = 64
 
 /**
@@ -798,6 +824,17 @@ private const val MESH_GRID = 6
  * proportions are exactly what they were.
  */
 private const val MESH_TEX = 64
+
+/** The blurred cover behind the artwork: finer than the mesh, so it is still that cover, and blurred past any detail. */
+private const val COVER_GRID = 12
+private const val COVER_BLUR_RADIUS = 3
+
+/**
+ * Where, down the artwork, the blurred cover starts turning into the mesh's first row, and where it is done. Set by
+ * [HeroFade], which takes the artwork away from 0.48 down: it is all but whole until the turn is made.
+ */
+private const val COVER_HELD_FROM = 0.44f
+private const val COVER_HELD_AT = 0.7f
 
 /**
  * The mesh's blur, baked in rather than left to a `RenderEffect`: a full-screen
@@ -857,6 +894,51 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
     // more cells than the artwork has pixels.
     val cols = MESH_GRID.coerceAtMost(width)
     val rows = MESH_GRID.coerceAtMost(height)
+    val grid = source.averaged(cols, rows, flipped = true)
+    val base = grid.rotatedBelowSeam(cols, rows, seed).resampled(cols, rows, MESH_TEX)
+    val texels = base.blurred(MESH_BLUR_RADIUS_TOP, MESH_BLUR_PASSES)
+    val soft = base.blurred(MESH_BLUR_RADIUS_BOTTOM, MESH_BLUR_PASSES)
+    // Blur that deepens down the screen: each row blends from the light blur to the
+    // heavy one, reaching it by MESH_BLUR_PEAK of the way down and holding it after.
+    for (row in 0 until MESH_TEX) {
+        val weight = smoothstep(row / (MESH_TEX - 1).toFloat() / MESH_BLUR_PEAK)
+        if (weight <= 0f) continue
+        for (col in 0 until MESH_TEX) {
+            val i = row * MESH_TEX + col
+            texels[i] = lerpArgb(texels[i], soft[i], weight)
+        }
+    }
+    return ArtworkMesh(
+        image = imageBitmapOf(texels, MESH_TEX, MESH_TEX),
+        cover = imageBitmapOf(coverOver(source, texels), MESH_TEX, MESH_TEX),
+    )
+}
+
+/**
+ * [source] blurred, the right way up, for the stretch of the backdrop behind the artwork. Its foot turns into the
+ * first row of [texels], which is what that stretch used to be all the way up: the artwork dissolves over it there,
+ * and what shows through and what follows below have to stay as they are.
+ */
+private fun coverOver(source: ImageBitmap, texels: IntArray): IntArray {
+    val cols = COVER_GRID.coerceAtMost(source.width)
+    val rows = COVER_GRID.coerceAtMost(source.height)
+    val cover = source.averaged(cols, rows, flipped = false)
+        .resampled(cols, rows, MESH_TEX)
+        .blurred(COVER_BLUR_RADIUS, MESH_BLUR_PASSES)
+    for (row in 0 until MESH_TEX) {
+        val at = row / (MESH_TEX - 1).toFloat()
+        val weight = smoothstep((at - COVER_HELD_FROM) / (COVER_HELD_AT - COVER_HELD_FROM))
+        if (weight <= 0f) continue
+        for (col in 0 until MESH_TEX) {
+            val i = row * MESH_TEX + col
+            cover[i] = lerpArgb(cover[i], texels[col], weight)
+        }
+    }
+    return cover
+}
+
+/** The mean colour of each cell of a [cols] x [rows] grid over this picture, [flipped] top to bottom or as it is. */
+private fun ImageBitmap.averaged(cols: Int, rows: Int, flipped: Boolean): IntArray {
     val rowStep = (height / MESH_SAMPLE).coerceAtLeast(1)
     val colStep = (width / MESH_SAMPLE).coerceAtLeast(1)
 
@@ -871,9 +953,8 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
     val line = IntArray(width)
     var y = 0
     while (y < height) {
-        source.readPixels(line, startX = 0, startY = y, width = width, height = 1)
-        // Flipped as it is read — see the note above.
-        val rowBase = ((height - 1 - y) * rows / height) * cols
+        readPixels(line, startX = 0, startY = y, width = width, height = 1)
+        val rowBase = ((if (flipped) height - 1 - y else y) * rows / height) * cols
         var x = 0
         while (x < width) {
             val cell = rowBase + x * cols / width
@@ -887,24 +968,10 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
         y += rowStep
     }
 
-    val grid = IntArray(cells) { cell ->
+    return IntArray(cells) { cell ->
         val n = count[cell].coerceAtLeast(1)
         argb((red[cell] / n).toInt(), (green[cell] / n).toInt(), (blue[cell] / n).toInt()).lifted()
     }
-    val base = grid.rotatedBelowSeam(cols, rows, seed).resampled(cols, rows, MESH_TEX)
-    val texels = base.blurred(MESH_BLUR_RADIUS_TOP, MESH_BLUR_PASSES)
-    val soft = base.blurred(MESH_BLUR_RADIUS_BOTTOM, MESH_BLUR_PASSES)
-    // Blur that deepens down the screen: each row blends from the light blur to the
-    // heavy one, reaching it by MESH_BLUR_PEAK of the way down and holding it after.
-    for (row in 0 until MESH_TEX) {
-        val weight = smoothstep(row / (MESH_TEX - 1).toFloat() / MESH_BLUR_PEAK)
-        if (weight <= 0f) continue
-        for (col in 0 until MESH_TEX) {
-            val i = row * MESH_TEX + col
-            texels[i] = lerpArgb(texels[i], soft[i], weight)
-        }
-    }
-    return ArtworkMesh(imageBitmapOf(texels, MESH_TEX, MESH_TEX))
 }
 
 /**

@@ -397,12 +397,18 @@ private fun PlayerMeshBackdrop(
         playing = playing,
         soften = { panelMix },
         shade = { panelMix },
+        // The cover does not always hide what is behind it: docking, a clip of another shape. Gone as soon as the
+        // lyrics or the queue start to open, while the cover still hides it: that move is the colours' alone.
+        coverBehind = { (1f - panelMix / PANEL_COVER_SPAN).coerceIn(0f, 1f) },
         modifier = Modifier.graphicsLayer { this.alpha = alpha() },
     )
 }
 
 /** How long the backdrop takes to become the lyrics' and the queue's, and back. */
 private const val PANEL_MESH_MS = 560
+
+/** How much of that the blurred cover behind the artwork lasts. */
+private const val PANEL_COVER_SPAN = 0.04f
 
 /** The legacy theme's backdrop, in a scope of its own for the same reason. */
 @Composable
