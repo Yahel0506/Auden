@@ -115,17 +115,34 @@ private const val GLASS_MIDDLE_SHARE = 0.8f
 private const val GLASS_MIDDLE_SHARE_GAIN = 0.11f
 
 /**
- * Resolution fraction the glass surface records and processes its backdrop at.
+ * The resolution the blur was designed at. The glass used to record its backdrop at this fraction of the screen's and
+ * stretch it back, and its look includes the softness that stretching added.
  *
- * A third, which is what Echo's `glassResolutionScale` comes to at this blur
- * radius. It was briefly raised to a half while the sharp-text bug was being
- * chased — wrongly, as it turned out: the cause was a transparent backdrop, not
- * the resample (see MainActivity's `paintBackdrop`). A third is nine times fewer
- * pixels than full resolution through the colour matrix, the blur and the lens
- * shader, on as many as six surfaces at once in the middle of a fold, and the
- * blur is what hides the upscale.
+ * It is recorded at full size now. Drawn at a third, every letter is placed on a grid three pixels wide on its own, so
+ * the letters of a line shuffled sideways one by one as the page scrolled under the glass, and no blur hides that. At
+ * full size they are the very letters the page draws. The bars are a small part of the screen; see [glassBlurRadius]
+ * for the softness.
  */
-private const val GLASS_RESOLUTION_SCALE = 0.33f
+private const val GLASS_DESIGN_RESOLUTION = 0.33f
+
+/** Skia's conversion from a blur's radius to its sigma. */
+private const val BLUR_SIGMA_PER_RADIUS = 0.57735f
+private const val BLUR_SIGMA_BASE = 0.5f
+
+/** The spread, in recorded pixels squared, that shrinking to [GLASS_DESIGN_RESOLUTION] and stretching back adds. */
+private const val RESAMPLE_VARIANCE = 0.25f
+
+/**
+ * The radius that blurs the full-size backdrop as much as [designed] did at [GLASS_DESIGN_RESOLUTION], stretching
+ * included. Whole pixels, because the blur's margin is what the recording is offset by, and a fraction of a pixel there
+ * would put the letters off the page's own grid.
+ */
+internal fun glassBlurRadius(designed: Float): Float {
+    if (designed <= 0f) return 0f
+    val recorded = designed * GLASS_DESIGN_RESOLUTION * BLUR_SIGMA_PER_RADIUS + BLUR_SIGMA_BASE
+    val sigma = kotlin.math.sqrt(recorded * recorded + RESAMPLE_VARIANCE) / GLASS_DESIGN_RESOLUTION
+    return kotlin.math.round((sigma - BLUR_SIGMA_BASE) / BLUR_SIGMA_PER_RADIUS)
+}
 
 /**
  * The hairline along a bar's edge, and what stands in for the glass rim
@@ -353,11 +370,10 @@ fun Modifier.liquidGlass(
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
-    val resolutionScale = GLASS_RESOLUTION_SCALE
     val radiusDp = BLUR_RADIUS_DP
-    val blurPx = with(density) { (radiusDp * blur * glassBlurScale(glassOpacity)).dp.toPx() } * resolutionScale
-    val lensHeightPx = with(density) { (LENS_HEIGHT * depth * LENS_MAX_DP).dp.toPx() } * resolutionScale
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * glassRefractionScale(glassOpacity)).dp.toPx() } * resolutionScale
+    val blurPx = glassBlurRadius(with(density) { (radiusDp * blur * glassBlurScale(glassOpacity)).dp.toPx() })
+    val lensHeightPx = with(density) { (LENS_HEIGHT * depth * LENS_MAX_DP).dp.toPx() }
+    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * glassRefractionScale(glassOpacity)).dp.toPx() }
     val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
@@ -404,7 +420,6 @@ fun Modifier.liquidGlass(
             }
         },
         exportedBackdrop = exportedBackdrop,
-        backdropScale = resolutionScale,
         edgeTint = if (lens) EDGE_TINT else 0f,
     )
 }
