@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.components.continuous
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -266,7 +274,7 @@ fun LazyListScope.librarySkeleton() {
 
 /** The Play / Shuffle pair, which only appears once there is something to play. */
 @Composable
-private fun DetailActionsSkeleton(isArtist: Boolean) {
+private fun DetailActionsSkeleton() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -277,9 +285,7 @@ private fun DetailActionsSkeleton(isArtist: Boolean) {
     ) {
         ShimmerBox(Modifier.size(50.dp), CircleShape)
         ShimmerBox(Modifier.width(130.dp).height(50.dp), CircleShape)
-        if (!isArtist) {
-            ShimmerBox(Modifier.size(50.dp), CircleShape)
-        }
+        ShimmerBox(Modifier.size(50.dp), CircleShape)
     }
 }
 
@@ -289,47 +295,138 @@ private fun DetailActionsSkeleton(isArtist: Boolean) {
  */
 fun LazyListScope.detailSkeleton(isArtist: Boolean) {
     if (isArtist) {
-        item(key = "skeleton:detail:actions") {
-            Column(Modifier.entrance("skeleton", 2).graphicsLayer { alpha = 0.4f }) {
-                DetailActionsSkeleton(isArtist = true)
-                Spacer(Modifier.height(22.dp))
-            }
+        artistSkeleton()
+        return
+    }
+    item(key = "skeleton:detail:actions") {
+        Column(Modifier.entrance("skeleton", 3).graphicsLayer { alpha = 0.4f }) {
+            DetailActionsSkeleton()
+            Spacer(Modifier.height(20.dp))
         }
-        item(key = "skeleton:detail:top") {
-            Column(Modifier.entrance("skeleton", 4).graphicsLayer { alpha = 0.4f }) {
-                SectionHeaderSkeleton()
-                // Top songs page four at a time — see [trackColumnWidth] for how
-                // wide a page lands.
-                BoxWithConstraints {
-                    val columnWidth = trackColumnWidth(maxWidth)
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        userScrollEnabled = false,
-                    ) {
-                        item {
-                            Column(Modifier.width(columnWidth)) {
-                                repeat(4) { index -> CompactSongRowSkeleton(index) }
-                            }
+    }
+    songListSkeleton(count = 8, keyPrefix = "skeleton:detail:song", alpha = 0.4f)
+}
+
+/**
+ * An artist's page before it has loaded, with the measures of the real one so that nothing moves when it does: the three
+ * buttons, the latest release's card, the top songs in columns and the shelves of releases.
+ */
+private fun LazyListScope.artistSkeleton() {
+    item(key = "skeleton:artist:actions") {
+        Row(
+            modifier = Modifier
+                .entrance("skeleton", 2)
+                .graphicsLayer { alpha = SKELETON_ALPHA }
+                .fillMaxWidth()
+                .padding(bottom = 22.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ShimmerBox(Modifier.size(52.dp), CircleShape)
+            ShimmerBox(Modifier.size(70.dp), CircleShape)
+            ShimmerBox(Modifier.size(52.dp), CircleShape)
+        }
+    }
+    item(key = "skeleton:artist:release") { ReleaseCardSkeleton(Modifier.entrance("skeleton", 3)) }
+    item(key = "skeleton:artist:songs") {
+        Column(Modifier.entrance("skeleton", 4).graphicsLayer { alpha = SKELETON_ALPHA }) {
+            ArtistHeadingSkeleton(fraction = 0.5f)
+            BoxWithConstraints {
+                val columnWidth = trackColumnWidth(maxWidth)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    userScrollEnabled = false,
+                ) {
+                    // The second one shows at the edge of the screen, as it does on the page.
+                    items(2) { column ->
+                        Column(Modifier.width(columnWidth)) {
+                            repeat(4) { row -> ArtistSongSkeleton(column * 4 + row) }
                         }
                     }
                 }
             }
         }
-        item(key = "skeleton:detail:sections") {
-            Box(Modifier.entrance("skeleton", 9).graphicsLayer { alpha = 0.4f }) {
-                ShelfSkeleton(index = 2, cardCorner = 10.dp)
+    }
+    items(2, key = { "skeleton:artist:shelf:$it" }) { shelf ->
+        Column(Modifier.entrance("skeleton", 9 + shelf).padding(top = 22.dp).graphicsLayer { alpha = SKELETON_ALPHA }) {
+            ArtistHeadingSkeleton(fraction = if (shelf == 0) 0.34f else 0.46f)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                userScrollEnabled = false,
+            ) {
+                items(3) { card ->
+                    Column(Modifier.width(SHELF_CARD_WIDTH)) {
+                        ShimmerBox(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(10.dp))
+                        Spacer(Modifier.height(8.dp))
+                        TextSkeleton(MaterialTheme.typography.titleMedium, TitleWidths[card % TitleWidths.size])
+                        TextSkeleton(MaterialTheme.typography.bodyMedium, SubtitleWidths[card % SubtitleWidths.size])
+                    }
+                }
             }
         }
-        return
     }
-    item(key = "skeleton:detail:actions") {
-        Column(Modifier.entrance("skeleton", 3).graphicsLayer { alpha = 0.4f }) {
-            DetailActionsSkeleton(isArtist = false)
-            Spacer(Modifier.height(20.dp))
+}
+
+private const val SKELETON_ALPHA = 0.4f
+
+/** One line of text in [style]: a bar the size of its letters, in the room the whole line takes. */
+@Composable
+private fun TextSkeleton(style: TextStyle, fraction: Float) {
+    val (line, letters) = with(LocalDensity.current) {
+        val size = style.fontSize
+        (if (style.lineHeight.isSp) style.lineHeight else size * 1.3f).toDp() to (size * 0.8f).toDp()
+    }
+    Box(Modifier.fillMaxWidth().height(line), contentAlignment = Alignment.CenterStart) {
+        SkeletonLine(fraction = fraction, height = letters)
+    }
+}
+
+@Composable
+private fun ArtistHeadingSkeleton(fraction: Float) {
+    Box(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 10.dp, bottom = 8.dp)) {
+        TextSkeleton(MaterialTheme.typography.headlineMedium, fraction)
+    }
+}
+
+@Composable
+private fun ArtistSongSkeleton(index: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(7.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            TextSkeleton(MaterialTheme.typography.titleMedium, TitleWidths[index % TitleWidths.size])
+            TextSkeleton(MaterialTheme.typography.bodyMedium, SubtitleWidths[index % SubtitleWidths.size])
         }
     }
-    songListSkeleton(count = 8, keyPrefix = "skeleton:detail:song", alpha = 0.4f)
+}
+
+/** The card of the latest release: its panel as it is, with the sleeve, the three lines and the button blocked in. */
+@Composable
+private fun ReleaseCardSkeleton(modifier: Modifier) {
+    val shape = remember { RoundedCornerShape(24.dp).continuous() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER)
+            .padding(bottom = 22.dp)
+            .background(Color.White.copy(alpha = 0.07f), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 19.dp)
+            .graphicsLayer { alpha = SKELETON_ALPHA },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShimmerBox(Modifier.size(96.dp), remember { RoundedCornerShape(12.dp).continuous() })
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            TextSkeleton(MaterialTheme.typography.bodyMedium, 0.45f)
+            TextSkeleton(MaterialTheme.typography.titleLarge.copy(lineHeight = 22.sp), 0.8f)
+            TextSkeleton(MaterialTheme.typography.bodyMedium, 0.6f)
+        }
+        Spacer(Modifier.width(10.dp))
+        ShimmerBox(Modifier.size(32.dp), CircleShape)
+    }
 }
 
 /** The tighter row used inside the artist page's top-songs pager. */
