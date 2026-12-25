@@ -967,7 +967,8 @@ private fun SharedTransitionScope.ExpandedTabs(
                             .matchParentSize()
                             .pillPlacement(
                                 center = { pillCenterInRow(pill.position) },
-                                size = { pill.liveSize(restSize, liftedSize) },
+                                // With no glass there is no drop to swell into: it slides at its own size.
+                                size = { if (glassPill) pill.liveSize(restSize, liftedSize) else restSize },
                             ),
                     )
                 }

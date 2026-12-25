@@ -116,6 +116,19 @@ private fun lensBulk(size: Size): Float = ((min(size.width, size.height) - 37f) 
 class LiquidLens internal constructor(private val scope: CoroutineScope, private val small: Boolean) {
     internal var still = false
 
+    /**
+     * With the app's material set to solid there is no glass anywhere, this included: it slides as the plain fill it is
+     * at rest. One that is up when the setting changes comes down.
+     */
+    internal var flat = false
+        set(value) {
+            field = value
+            if (value) {
+                lifted = false
+                dropping = false
+            }
+        }
+
     private var frame by mutableIntStateOf(0)
     private var placed = false
     private val x = FlexSpring(0f)
@@ -164,7 +177,7 @@ class LiquidLens internal constructor(private val scope: CoroutineScope, private
     }
 
     fun lift() {
-        if (still) return
+        if (still || flat) return
         dropping = false
         if (lifted) return
         lifted = true
@@ -283,7 +296,11 @@ class LiquidLens internal constructor(private val scope: CoroutineScope, private
 fun rememberLiquidLens(small: Boolean): LiquidLens {
     val scope = rememberCoroutineScope()
     val still by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    return remember { LiquidLens(scope, small) }.also { it.still = still }
+    val solid by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    return remember { LiquidLens(scope, small) }.also {
+        it.still = still
+        it.flat = solid
+    }
 }
 
 /** The glass itself: what is under it bent toward its rim, a shadow inside the rim and the light along it. */

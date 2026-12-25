@@ -47,6 +47,34 @@ class LiquidLensTest {
     }
 
     @Test
+    fun solidNeverLiftsAndStillSlides() {
+        for (small in listOf(true, false)) {
+            val lens = lens(small)
+            lens.flat = true
+            lens.lift()
+            lens.moveTo(42.5f, Size(37f, 24f), 0.3f, 1f)
+            repeat(120) {
+                lens.advance(frame)
+                val pose = lens.pose()
+                assertEquals(0f, pose.lift)
+                assertEquals(37f, pose.width, 0.01f)
+                assertEquals(24f, pose.height, 0.01f)
+            }
+            assertEquals(42.5f, lens.pose().x, 0.05f)
+        }
+    }
+
+    @Test
+    fun comesDownWhenTheMaterialTurnsSolid() {
+        val lens = lens()
+        lens.lift()
+        lens.run(1f)
+        lens.flat = true
+        lens.run(2f)
+        assertEquals(LensPose(20.5f, 37f, 24f, 0f, 0f), lens.pose())
+    }
+
+    @Test
     fun goesWhereItIsSentWithoutOvershooting() {
         val lens = lens()
         lens.moveTo(42.5f, Size(37f, 24f), 0.3f, 1f)
