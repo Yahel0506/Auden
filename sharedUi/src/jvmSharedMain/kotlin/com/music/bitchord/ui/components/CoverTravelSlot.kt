@@ -50,10 +50,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sign
 import kotlinx.coroutines.flow.first
 
 private const val FLIGHT_MS = 380
@@ -63,10 +61,6 @@ private const val ARRIVED_AT = 0.78f
 
 /** How far through the flight the page starts to come out of the cover. */
 private const val REVEAL_AT = 0.28f
-
-/** The most the cover's height runs ahead of the rest of the move, as a share of the trip and in all. */
-private const val BOW_SHARE = 0.095f
-private val BOW_LIMIT = 56.dp
 
 /** A live card giving way to the sleeve, or the other way round. */
 private const val HANDOVER_MS = 160
@@ -415,7 +409,7 @@ private fun Density.pose(id: String, size: Size, e: Float, time: Float, opening:
     return Pose(
         scale = scale,
         x = now.left - cover.left * scale,
-        y = now.top + bow(place.center.y - spot.rect.center.y, size.height, time, opening) - cover.top * scale,
+        y = now.top - cover.top * scale,
         cover = cover,
         coverCorner = spot.corner / scale,
         corner = if (compact) mix(spot.corner, restCorner, e) / scale else restCorner * e / scale,
@@ -428,19 +422,6 @@ private fun Density.pose(id: String, size: Size, e: Float, time: Float, opening:
             else -> smoothstep(e / 0.6f)
         },
     )
-}
-
-/**
- * What bends the trip: the cover's height runs ahead of the rest of the move, so that it goes a little past its place and
- * comes back into it, in one motion with the trip and at rest when it ends. How far depends on how far off it started:
- * a cover that hardly does more than grow goes straight.
- */
-private fun Density.bow(way: Float, height: Float, time: Float, opening: Boolean): Float {
-    val t = (if (opening) time else 1f - time).coerceIn(0f, 1f)
-    val far = min(BOW_SHARE * abs(way), BOW_LIMIT.toPx()) * smoothstep(abs(way) / (0.55f * height))
-    // Rises and falls with no corner at either end; 28.9 brings its top, three fifths of the way in, to 1.
-    val shape = 28.9f * t * t * t * (1f - t) * (1f - t)
-    return (if (opening) sign(way) else -sign(way)) * far * shape
 }
 
 private fun mix(from: Float, to: Float, fraction: Float): Float = from + (to - from) * fraction
