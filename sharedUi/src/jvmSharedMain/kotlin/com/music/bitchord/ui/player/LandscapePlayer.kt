@@ -509,7 +509,7 @@ internal fun LandscapeLyricsPane(
     providerButton: @Composable () -> Unit,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
-    /** The pick bar itself, drawn in place of the row below. */
+    /** The pick bar itself, drawn in place of the row below; it hides itself. */
     pickBar: @Composable () -> Unit = {},
     romanizationToggle: @Composable () -> Unit,
     translationToggle: @Composable () -> Unit,
@@ -539,23 +539,25 @@ internal fun LandscapeLyricsPane(
             }
         }
         // While a pick is open the row below gives way to the bar: the two
-        // toggles in it would redraw the very lines the pick is indexing.
-        if (picking) {
-            Box(Modifier.fillMaxWidth()) { pickBar() }
-        } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                providerButton()
-                if (hasLyrics) romanizationToggle()
+        // toggles in it would redraw the very lines the pick is indexing. The
+        // bar stays composed either way, to play its own way in and out.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            if (!picking) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        providerButton()
+                        if (hasLyrics) romanizationToggle()
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
-        }
+            pickBar()
         }
     }
 }

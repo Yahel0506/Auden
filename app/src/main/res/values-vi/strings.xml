@@ -551,9 +551,6 @@
     <string name="hours_minutes_short">%1$d giờ %2$d phút</string>
     <string name="listen_most_around">Bạn nghe nhiều nhất vào khoảng %1$s.</string>
     <string name="lyrics_share_title">Chia sẻ lời bài hát</string>
-    <string name="lyrics_share_description">Những dòng bạn chọn, được bố trí trên một thẻ cùng ảnh bìa.</string>
-    <string name="lyrics_share_story">Chuyển thành story</string>
-    <string name="lyrics_share_story_revert">Quay lại thẻ</string>
     <string name="listening_shape">Thói quen nghe nhạc của bạn</string>
     <string name="member_since">Thành viên từ</string>
     <string name="member_since_value">Thành viên từ %1$s</string>
@@ -591,8 +588,6 @@
     </plurals>
     <string name="replay_mostly_around">, chủ yếu vào khoảng %1$s.</string>
     <string name="replay_private_counting">Được tạo riêng tư từ lịch sử nghe nhạc trên thiết bị này</string>
-    <string name="replay_share_card_description">Một tấm thẻ tinh tế với những điểm nổi bật trong gu nghe nhạc của bạn.</string>
-    <string name="replay_share_summary_description">Một bức tranh toàn cảnh gồm bài hát, nghệ sĩ, album, thể loại và thói quen nghe.</string>
     <string name="replay_songs_end"> đã lấp đầy tháng của bạn.</string>
     <string name="replay_songs_start">Tổng cộng, </string>
     <string name="replay_summary_start">Gu âm nhạc của bạn mang phong cách </string>
@@ -2486,7 +2481,6 @@
     <string name="lyrics_share_image">Hình ảnh</string>
     <string name="lyrics_share_saving">Đang lưu…</string>
     <string name="lyrics_share_gradient">Chuyển màu</string>
-    <string name="lyrics_share_show_logo">Hiện logo Auden</string>
     <string name="sort_track_number">Số thứ tự bài hát</string>
     <string name="automix_models_downloading">Đang tải Automix (%1$d MB)… %2$d%%. Cho đến khi xong, bài hát chuyển bằng crossfade thông thường.</string>
     <string name="automix_model">Mô hình Automix</string>

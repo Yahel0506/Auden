@@ -513,9 +513,6 @@
     <string name="hours_minutes_short">%1$dj %2$dm</string>
     <string name="listen_most_around">Anda paling banyak mendengarkan sekitar %1$s.</string>
     <string name="lyrics_share_title">Bagikan lirik</string>
-    <string name="lyrics_share_description">Baris yang kamu pilih, ditata pada kartu bersama sampul.</string>
-    <string name="lyrics_share_story">Jadikan story</string>
-    <string name="lyrics_share_story_revert">Kembali ke kartu</string>
     <string name="listening_shape">Pola mendengarkan Anda</string>
     <string name="member_since">Anggota sejak</string>
     <string name="member_since_value">Anggota sejak %1$s</string>
@@ -553,8 +550,6 @@
     </plurals>
     <string name="replay_mostly_around">, biasanya sekitar %1$s.</string>
     <string name="replay_private_counting">Dibuat secara pribadi dari riwayat mendengarkan Anda di perangkat ini</string>
-    <string name="replay_share_card_description">Kartu yang rapi dengan sorotan utama riwayat mendengarkan Anda.</string>
-    <string name="replay_share_summary_description">Gambaran lengkap dengan lagu, artis, album, genre, dan kebiasaan mendengarkan.</string>
     <string name="replay_songs_end"> mengisi bulan Anda.</string>
     <string name="replay_songs_start">Secara keseluruhan, </string>
     <string name="replay_summary_start">Riwayat mendengarkan Anda memiliki </string>
@@ -2546,7 +2541,6 @@
     <string name="lyrics_share_image">Gambar</string>
     <string name="lyrics_share_saving">Menyimpan…</string>
     <string name="lyrics_share_gradient">Gradien</string>
-    <string name="lyrics_share_show_logo">Tampilkan logo Auden</string>
     <string name="automix_models_downloading">Mengunduh Automix (%1$d MB)… %2$d%%. Lagu memakai crossfade biasa sampai selesai.</string>
     <string name="automix_model">Model Automix</string>
     <string name="automix_model_missing">Belum diunduh. Automix mengunduhnya saat diaktifkan, atau unduh sekarang.</string>

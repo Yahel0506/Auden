@@ -1171,6 +1171,11 @@ internal fun AlertScaffold(
     dark: Boolean = false,
     /** Fills the screen's width less a margin, up to [width] — for a card whose content is wider than an alert's. */
     fitScreen: Boolean = false,
+    /**
+     * Drawn among the player's overlays: with no still of the player there ([LocalPlayerFrost] null, a live canvas)
+     * the glass is blurred live off [hazeState], since the app's backdrop is the page under the player.
+     */
+    overPlayerLive: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -1189,7 +1194,7 @@ internal fun AlertScaffold(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        AlertScaffoldBody(hazeState, onDismiss, frosted, width, blurBackdrop, fitScreen, content)
+        AlertScaffoldBody(hazeState, onDismiss, frosted, width, blurBackdrop, fitScreen, overPlayerLive, content)
     }
 }
 
@@ -1202,6 +1207,7 @@ private fun AlertScaffoldBody(
     width: androidx.compose.ui.unit.Dp,
     blurBackdrop: Boolean,
     fitScreen: Boolean,
+    overPlayerLive: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frost = com.music.bitchord.ui.player.LocalPlayerFrost.current
@@ -1236,11 +1242,14 @@ private fun AlertScaffoldBody(
                 .popupCard(motion)
                 .clip(shape)
                 .then(
-                    if (reduceDynamicBlur || !frosted) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
+                    when {
+                        // No glass to draw before Android 12: the same solid card as with the blur turned down.
+                        reduceDynamicBlur || !frosted || !isGlassSupported() ->
+                            Modifier.background(MaterialTheme.colorScheme.surface)
                         // Over the player the glass is the player's own, blurred from its still; elsewhere the page's.
-                        if (frost != null) with(frost) { Modifier.frostPanel(shape, alertTint()) } else Modifier.alertGlass(shape)
+                        frost != null -> with(frost) { Modifier.frostPanel(shape, alertTint()) }
+                        overPlayerLive -> Modifier.liveMenuFrost(hazeState, MenuFrostDark).liquidGlassRim(shape, NAV_GLASS_RIM)
+                        else -> Modifier.alertGlass(shape)
                     },
                 )
                 .clickable(

@@ -13,13 +13,16 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,9 +50,15 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
+import com.music.bitchord.ui.components.alertTint
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.NAV_GLASS_RIM
+import com.music.bitchord.ui.components.liquidGlassRim
 import com.music.bitchord.ui.components.menuBackdropFrost
+import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -310,6 +319,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             width = 360.dp,
             dark = true,
             fitScreen = true,
+            // Drawn in the player's overlays.
+            overPlayerLive = true,
         ) {
             Column(Modifier.padding(top = 14.dp), content = content)
             com.music.bitchord.ui.components.AlertGap()
@@ -319,6 +330,28 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
                 onClick = com.music.bitchord.ui.components.animatedExit(onDismiss),
             )
         }
+    }
+
+    // The alerts' glass in their dark palette, blurred live off the haze: the bar is inside what the player's
+    // frost takes its still of, so that can't be used.
+    @OptIn(dev.chrisbanes.haze.ExperimentalHazeApi::class)
+    @Composable
+    override fun Modifier.alertBarGlass(shape: CornerBasedShape, hazeState: HazeState): Modifier {
+        val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+        val solid = Color(0xFF1C1C1E)
+        if (reduceDynamicBlur || !isGlassSupported()) return clip(shape).background(solid)
+        val style = HazeStyle(
+            backgroundColor = solid,
+            tints = listOf(HazeTint(alertTint(dark = true))),
+            blurRadius = 14.dp,
+            noiseFactor = 0f,
+            fallbackTint = HazeTint(solid),
+        )
+        return clip(shape)
+            // Every source of the player's: it sits inside the app's own haze source, which would otherwise
+            // leave these out. The bar is in none of them.
+            .optimizedHazeEffect(state = hazeState, style = style) { canDrawArea = { true } }
+            .liquidGlassRim(shape, NAV_GLASS_RIM)
     }
 
     // The ⋯ menu's own material: a still of the player, blurred under each

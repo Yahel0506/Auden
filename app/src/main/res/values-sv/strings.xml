@@ -686,7 +686,6 @@
     <string name="hours_minutes_short">%1$dh %2$dm</string>
     <string name="listen_most_around">Du lyssnar mest runt %1$s.</string>
     <string name="lyrics_share_title">Dela text</string>
-    <string name="lyrics_share_description">Raderna du valde, lagda på ett kort med omslaget.</string>
     <string name="listening_shape">Ditt lyssningsmönster</string>
     <string name="member_since">Medlem sedan</string>
     <string name="member_since_value">Medlem sedan %1$s</string>
@@ -725,8 +724,6 @@
         </plurals>
     <string name="replay_mostly_around">%1$s</string>
     <string name="replay_private_counting">Byggd privat från din lyssningshistorik på den här enheten.</string>
-    <string name="replay_share_card_description">Ett polerat kort med dina viktigaste lyssningshöjdpunkter.</string>
-    <string name="replay_share_summary_description">En full bild med låtar, artister, album, genrer och vanor.</string>
     <string name="replay_songs_end"> fyllde din månad.</string>
     <string name="replay_songs_end_week"> fyllde din vecka.</string>
     <string name="replay_songs_start">Totalt </string>
@@ -1417,8 +1414,6 @@
     <string name="resonance_threshold_subtitle">Scrobbla när så här mycket av spåret har spelats</string>
     <string name="sources_order_footer">Om en källa inte har ett spår eller inte går att nå provar Auden nästa. Källor över YouTube kan ersätta dess inspelning när de returnerar en bättre version.</string>
     <string name="default_replay_holder">Auden-lyssnare</string>
-    <string name="lyrics_share_story">Gör det till en berättelse</string>
-    <string name="lyrics_share_story_revert">Tillbaka till kortet</string>
     <string name="replay_empty_description">Lyssna lite mer så visas din historik i Auden Stats.</string>
     <string name="webdav_description">Peka Auden mot en WebDAV-musikmapp – din Nextcloud Music-mapp eller valfri server som talar WebDAV.</string>
     <string name="smb_description">Peka Auden mot en delad musikmapp – en NAS eller en Windows-resurs som talar SMB.</string>
@@ -2488,7 +2483,6 @@
     <string name="tv_latest_release">Senaste utgivning</string>
     <string name="tv_top_songs">Topplåtar</string>
     <string name="tv_songs">Låtar</string>
-    <string name="lyrics_share_show_logo">Visa Auden-logotypen</string>
     <string name="automix_models_downloading">Laddar ner Automix (%1$d MB)… %2$d%%. Låtar tonar över som vanligt tills nedladdningen är klar.</string>
     <string name="automix_model">Automix-modell</string>
     <string name="automix_model_missing">Inte nedladdad. Automix hämtar den när du slår på den, eller ladda ner den nu.</string>

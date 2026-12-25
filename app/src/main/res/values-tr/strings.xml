@@ -540,9 +540,6 @@
     <string name="hours_minutes_short">%1$dsa %2$ddk</string>
     <string name="listen_most_around">En çok %1$s civarında dinliyorsun.</string>
     <string name="lyrics_share_title">Şarkı sözlerini paylaş</string>
-    <string name="lyrics_share_description">Seçtiğin satırlar, kapakla birlikte bir kart üzerine yerleştirildi.</string>
-    <string name="lyrics_share_story">Hikâyeye çevir</string>
-    <string name="lyrics_share_story_revert">Karta dön</string>
     <string name="listening_shape">Dinleme örüntün</string>
     <string name="member_since">Üyelik başlangıcı</string>
     <string name="member_since_value">%1$s tarihinden beri üye</string>
@@ -580,8 +577,6 @@
     </plurals>
     <string name="replay_mostly_around">, çoğunlukla %1$s civarında.</string>
     <string name="replay_private_counting">Bu cihazdaki dinleme geçmişinden gizlice oluşturuldu</string>
-    <string name="replay_share_card_description">Ana dinleme öne çıkanlarını içeren şık bir kart.</string>
-    <string name="replay_share_summary_description">Şarkılar, sanatçılar, albümler, türler ve alışkanlıklarla dolu tam bir tablo.</string>
     <string name="replay_songs_end"> ayını doldurdu.</string>
     <string name="replay_songs_start">Toplamda, </string>
     <string name="replay_summary_start">Dinlemende bir </string>
@@ -2503,7 +2498,6 @@
     <string name="lyrics_share_image">Görsel</string>
     <string name="lyrics_share_saving">Kaydediliyor…</string>
     <string name="lyrics_share_gradient">Gradyan</string>
-    <string name="lyrics_share_show_logo">Auden logosunu göster</string>
     <string name="automix_models_downloading">Automix indiriliyor (%1$d MB)… %2$d%%. Bitene kadar şarkılar normal geçişle değişir.</string>
     <string name="automix_model">Automix modeli</string>
     <string name="automix_model_missing">İndirilmedi. Automix açıldığında indirir ya da şimdi indirin.</string>

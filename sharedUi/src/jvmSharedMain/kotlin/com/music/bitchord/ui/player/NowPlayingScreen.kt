@@ -687,6 +687,9 @@ private const val PLAYER_DECK_FADE_IN_MS = 700
 /** Shared top-only scrim transition for the Canvas lower deck. */
 private const val SPOTIFY_DECK_TOP_FADE_FRACTION = 0.28f
 
+/** Comfortably past the pick bar's way out, so it keeps what it frosts until it is gone. */
+private const val PICK_BAR_EXIT_MS = 700L
+
 // The lower glass and the controls use one piece of motion. Keeping the slide
 // specification here prevents a busy frame from exposing slightly different
 // timings between the surface and the player drawn over it.
@@ -1452,6 +1455,19 @@ fun NowPlayingScreen(
     LaunchedEffect(lyricsOpen) {
         if (!lyricsOpen && lyricPicker.picking) lyricPicker.cancel()
     }
+    // The pick bar frosts the lyrics too, so they are a haze source for as long as
+    // it is up — its way out included.
+    var pickBarLeaving by remember { mutableStateOf(false) }
+    LaunchedEffect(lyricPicker.picking) {
+        if (lyricPicker.picking) {
+            pickBarLeaving = true
+        } else {
+            delay(PICK_BAR_EXIT_MS)
+            pickBarLeaving = false
+        }
+    }
+    val pickBarUp = lyricPicker.picking || pickBarLeaving
+    val pickSource = if (pickBarUp) Modifier.hazeSource(playerHaze, zIndex = 1f) else Modifier
     // Nothing here resets [lyricsOpen] on a track change, deliberately. The
     // panel is a place, not a property of the track: someone reading along who
     // skips — or who simply lets the queue run on — means to carry on reading,
@@ -2610,6 +2626,8 @@ fun NowPlayingScreen(
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
+                                    visible = lyricPicker.picking,
+                                    hazeState = playerHaze,
                                     shareEnabled = lyricPicker.picks.isNotEmpty() &&
                                         !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
@@ -2636,7 +2654,7 @@ fun NowPlayingScreen(
                             LyricsTranslationMotion(
                                 trigger = lyricsTranslation.transition,
                                 reduceMotion = lyricsTranslation.reduceMotion,
-                                modifier = panelModifier,
+                                modifier = panelModifier.then(pickSource),
                             ) { particleProgress ->
                                 // [controlsOpen] is a constant `true`: that flag
                                 // exists because the portrait player hides its
@@ -2731,7 +2749,9 @@ fun NowPlayingScreen(
                     label = "fullArtworkBackdropCrossfade",
                 )
                 // One layer for all three, recorded for a shared lyrics card.
-                Box(Modifier.fillMaxSize().recordBackdrop(backdropLayer)) {
+                // Under the pick bar too, while there is one: it has no other backdrop to frost.
+                val pickBackdropSource = if (pickBarUp) Modifier.hazeSource(playerHaze, zIndex = -1f) else Modifier
+                Box(Modifier.fillMaxSize().recordBackdrop(backdropLayer).then(pickBackdropSource)) {
                     if (legacyMeshBackdrop) {
                         // v1.5's backdrop, restored verbatim: no seam, because the blobs
                         // are not anchored to anything on screen — they fill the player and
@@ -4247,7 +4267,8 @@ fun NowPlayingScreen(
                                             alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.floatValue else 0f
                                             // Pushed in from the left, towards the right.
                                             translationX = if (lyricsPanelVisible) -(1f - panelSwap.floatValue) * 36.dp.toPx() else 0f
-                                        },
+                                        }
+                                        .then(pickSource),
                                 ) { particleProgress ->
                                     LyricsPanel(
                                         lines = lyrics.orEmpty(),
@@ -4324,19 +4345,15 @@ fun NowPlayingScreen(
                                     )
                                 }
                             }
-                            // The bar arrives and leaves without a transition of its own:
-                            // it is an instruction over the words, and one that has to
-                            // be legible the instant it is on. Anything that animated
-                            // would be over the reader's first pick anyway.
-                            if (lyricPicker.picking) {
-                                LyricsPickBar(
-                                    shareEnabled = lyricPicker.picks.isNotEmpty() &&
-                                        !lyricPicker.overBudget,
-                                    onCancel = lyricPicker.cancel,
-                                    onShare = lyricPicker.share,
-                                    modifier = Modifier.align(Alignment.BottomCenter),
-                                )
-                            }
+                            LyricsPickBar(
+                                visible = lyricPicker.picking,
+                                shareEnabled = lyricPicker.picks.isNotEmpty() &&
+                                    !lyricPicker.overBudget,
+                                onCancel = lyricPicker.cancel,
+                                onShare = lyricPicker.share,
+                                hazeState = playerHaze,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
                         }
 
                         // Toggles and the queue arrive after the sleeve has finished

@@ -558,9 +558,6 @@
     <string name="hours_minutes_short">%1$d h %2$d min</string>
     <string name="listen_most_around">Ascolti soprattutto verso le %1$s.</string>
     <string name="lyrics_share_title">Condividi il testo</string>
-    <string name="lyrics_share_description">I versi che hai scelto, impaginati su una scheda con la copertina.</string>
-    <string name="lyrics_share_story">Trasforma in storia</string>
-    <string name="lyrics_share_story_revert">Torna alla scheda</string>
     <string name="listening_shape">Il tuo andamento di ascolto</string>
     <string name="member_since">Membro da</string>
     <string name="member_since_value">Membro da %1$s</string>
@@ -598,8 +595,6 @@
     </plurals>
     <string name="replay_mostly_around">, soprattutto verso le %1$s.</string>
     <string name="replay_private_counting">Creato privatamente dalla tua cronologia di ascolto su questo dispositivo</string>
-    <string name="replay_share_card_description">Una scheda curata con i tuoi principali momenti di ascolto.</string>
-    <string name="replay_share_summary_description">Un quadro completo con brani, artisti, album, generi e abitudini.</string>
     <string name="replay_songs_end"> hanno riempito il tuo mese.</string>
     <string name="replay_songs_start">In totale, </string>
     <string name="replay_summary_start">Il tuo ascolto ha avuto un </string>
@@ -2485,7 +2480,6 @@
     <string name="lyrics_share_image">Immagine</string>
     <string name="lyrics_share_saving">Salvataggio…</string>
     <string name="lyrics_share_gradient">Sfumatura</string>
-    <string name="lyrics_share_show_logo">Mostra logo Auden</string>
     <string name="automix_models_downloading">Download di Automix (%1$d MB)… %2$d%%. Fino al termine i brani usano la normale dissolvenza.</string>
     <string name="automix_model">Modello Automix</string>
     <string name="automix_model_missing">Non scaricato. Automix lo scarica quando lo attivi, oppure scaricalo ora.</string>

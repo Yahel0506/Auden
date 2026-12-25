@@ -1,10 +1,16 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
@@ -181,6 +187,17 @@ interface PlayerHost {
      */
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+
+    /**
+     * The slab of a bar laid over the player that stands as one of the app's
+     * alerts, clipped to [shape] and frosting [hazeState] where the platform has
+     * the glass. Here: a near-solid charcoal and a hairline rim.
+     */
+    @Composable
+    fun Modifier.alertBarGlass(shape: CornerBasedShape, hazeState: HazeState): Modifier =
+        clip(shape)
+            .background(Color(0xFF141414).copy(alpha = 0.92f))
+            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
 }
 
 private val NoCast = MutableStateFlow(CastUi())

@@ -513,9 +513,6 @@
     <string name="hours_minutes_short">%1$d時%2$d分</string>
     <string name="listen_most_around">你通常在%1$s左右收聽最多。</string>
     <string name="lyrics_share_title">分享歌詞</string>
-    <string name="lyrics_share_description">你選中的幾行，連同封面排在一張卡片上。</string>
-    <string name="lyrics_share_story">轉為快拍尺寸</string>
-    <string name="lyrics_share_story_revert">恢復為卡片</string>
     <string name="listening_shape">你的收聽規律</string>
     <string name="member_since">加入時間</string>
     <string name="member_since_value">加入時間：%1$s</string>
@@ -553,8 +550,6 @@
     </plurals>
     <string name="replay_mostly_around">，主要集中在%1$s左右。</string>
     <string name="replay_private_counting">根據你在此裝置上的收聽記錄私密生成</string>
-    <string name="replay_share_card_description">一張精美的卡片，展示你的主要收聽亮點。</string>
-    <string name="replay_share_summary_description">完整呈現歌曲、藝人、專輯、流派和收聽習慣。</string>
     <string name="replay_songs_end"> 填滿了你的這個月。</string>
     <string name="replay_songs_start">總共，</string>
     <string name="replay_summary_start">你的收聽呈現出 </string>
@@ -2546,7 +2541,6 @@
     <string name="lyrics_share_image">圖片</string>
     <string name="lyrics_share_saving">正在儲存…</string>
     <string name="lyrics_share_gradient">漸層</string>
-    <string name="lyrics_share_show_logo">顯示 Auden 標誌</string>
     <string name="automix_models_downloading">正在下載 Automix（%1$d MB）… %2$d%%。完成前歌曲會使用一般淡入淡出。</string>
     <string name="automix_model">Automix 模型</string>
     <string name="automix_model_missing">尚未下載。開啟 Automix 時會自動下載，也可以現在下載。</string>

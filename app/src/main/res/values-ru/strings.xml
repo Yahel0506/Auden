@@ -543,9 +543,6 @@
     <string name="hours_minutes_short">%1$dч %2$dм</string>
     <string name="listen_most_around">Чаще всего вы слушаете музыку около %1$s.</string>
     <string name="lyrics_share_title">Поделиться текстом</string>
-    <string name="lyrics_share_description">Выбранные строки на карточке вместе с обложкой.</string>
-    <string name="lyrics_share_story">Сделать для сторис</string>
-    <string name="lyrics_share_story_revert">Вернуть карточку</string>
     <string name="listening_shape">Ваша модель прослушивания</string>
     <string name="member_since">Участник с</string>
     <string name="member_since_value">Участник с %1$s</string>
@@ -585,8 +582,6 @@
     </plurals>
     <string name="replay_mostly_around">, в основном около %1$s.</string>
     <string name="replay_private_counting">Формируется приватно на основе истории прослушивания на этом устройстве</string>
-    <string name="replay_share_card_description">Аккуратная карточка с главными моментами вашего прослушивания.</string>
-    <string name="replay_share_summary_description">Полная картина: песни, исполнители, альбомы, жанры и привычки.</string>
     <string name="replay_songs_end"> заполнили ваш месяц.</string>
     <string name="replay_songs_start">Всего </string>
     <string name="replay_summary_start">В центре вашего прослушивания был </string>
@@ -2602,7 +2597,6 @@
     <string name="lyrics_share_image">Изображение</string>
     <string name="lyrics_share_saving">Сохранение…</string>
     <string name="lyrics_share_gradient">Градиент</string>
-    <string name="lyrics_share_show_logo">Показывать логотип Auden</string>
     <string name="automix_models_downloading">Загрузка Automix (%1$d МБ)… %2$d%%. До завершения треки сменяются обычным кроссфейдом.</string>
     <string name="automix_model">Модель Automix</string>
     <string name="automix_model_missing">Не загружена. Automix скачает её при включении, или загрузите сейчас.</string>

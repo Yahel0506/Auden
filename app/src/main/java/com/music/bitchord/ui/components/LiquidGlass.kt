@@ -174,12 +174,15 @@ private const val DARK_INDICATOR_OPACITY = 0.42f
  * whitish film over the page rather than a dark one — so the darker selection reads in it.
  */
 @Composable
-fun navGlassTint(): Color {
+fun navGlassTint(
+    /** Which palette's film: the theme's, unless a surface is dark whatever the theme. */
+    dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+): Color {
     val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
-    val base = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFFFFFF).copy(alpha = 0.66f)
-    } else {
+    val base = if (dark) {
         Color(0xFF454549).copy(alpha = 0.68f)
+    } else {
+        Color(0xFFFFFFFF).copy(alpha = 0.66f)
     }
     return base.copy(alpha = (base.alpha * opacity).coerceIn(0f, 0.97f))
 }
@@ -283,13 +286,17 @@ fun Modifier.lightweightLiquidGlass(
  * all while Liquid Glass is off or unsupported.
  */
 @Composable
-fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
+fun Modifier.liquidGlassRim(
+    shape: CornerBasedShape,
+    /** Which edge: [NAV_GLASS_RIM] for a surface that stands as the app's glass (its bars, menus and alerts). */
+    rim: Highlight = Highlight.Default,
+): Modifier {
     if (!isGlassSupported()) return this
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
     return then(
         HighlightElement(
             shapeProvider = shapeProvider,
-            highlight = { Highlight.Default },
+            highlight = { rim },
         ),
     )
 }
@@ -420,7 +427,7 @@ fun Modifier.navGlass(shape: CornerBasedShape): Modifier = liquidGlass(
 
 /** The film of an alert or a menu: the nav bar's tint, denser. */
 @Composable
-fun alertTint(): Color = navGlassTint().let { it.copy(alpha = (it.alpha * ALERT_FILM_GAIN).coerceAtMost(0.96f)) }
+fun alertTint(dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f): Color = navGlassTint(dark).let { it.copy(alpha = (it.alpha * ALERT_FILM_GAIN).coerceAtMost(0.96f)) }
 
 /**
  * The nav bar's glass for a card that holds text (the alerts): the same vibrancy, rim and tint, at the tint's own

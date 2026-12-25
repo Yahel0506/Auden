@@ -7,21 +7,12 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,10 +33,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.R
-import com.music.bitchord.ui.replay.ShareAction
+import androidx.compose.ui.text.style.TextAlign
+import com.music.bitchord.ui.components.ShareAlert
+import com.music.bitchord.ui.components.ShareCapsule
+import com.music.bitchord.ui.components.animatedExit
+import com.music.bitchord.ui.components.continuous
+import dev.chrisbanes.haze.HazeState
 import com.music.bitchord.ui.replay.cacheForSharing
 import com.music.bitchord.ui.replay.saveToGallery
 import com.music.bitchord.ui.replay.sendIntent
@@ -58,7 +54,13 @@ import kotlinx.coroutines.CancellationException
  * picture ([renderYearPoster]) and not as one of the ordinary Replay's posters.
  */
 @Composable
-fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onDismiss: () -> Unit) {
+internal fun ReplayYearShareAlert(
+    hazeState: HazeState,
+    year: ReplayYear,
+    slide: YearSlide,
+    holder: String,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var picture by remember(year, slide) { mutableStateOf<Bitmap?>(null) }
@@ -90,33 +92,93 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp),
+    ShareAlert(
+        hazeState = hazeState,
+        title = stringResource(R.string.share_my_rewind),
+        onDismiss = onDismiss,
+        dark = true,
+        previewHeight = PREVIEW_SCREEN_SHARE,
+        options = if (failed) {
+            {
+                Text(
+                    text = stringResource(R.string.something_went_wrong) + " · " + stringResource(R.string.retry),
+                    modifier = Modifier.fillMaxWidth().clickable { attempt++ }.padding(horizontal = 20.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            null
+        },
+        actions = {
+            val close = animatedExit(onDismiss)
+            val ready = picture != null
+            ShareCapsule(
+                label = stringResource(R.string.share),
+                icon = SfIcons.Share,
+                emphasised = true,
+                enabled = ready && !busy,
+                onClick = onClick@{
+                    if (busy) return@onClick
+                    val image = picture ?: return@onClick
+                    busy = true
+                    scope.launch {
+                        try {
+                            val uri = cacheForSharing(
+                                context,
+                                image,
+                                fileName = "auden-rewind-${year.year}-${slide.name.lowercase()}.png",
+                            ) ?: run {
+                                Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
+                            try {
+                                context.startActivity(
+                                    Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_rewind)),
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                                return@launch
+                            } catch (_: SecurityException) {
+                                Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
+                            close()
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+            ShareCapsule(
+                label = stringResource(R.string.save),
+                icon = SfIcons.Download,
+                emphasised = false,
+                enabled = ready && !saved && !busy,
+                done = saved,
+                doneLabel = stringResource(R.string.saved),
+                onClick = {
+                    val image = picture
+                    if (!busy && image != null) {
+                        busy = true
+                        scope.launch {
+                            try {
+                                saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}", prefix = "auden-rewind")
+                                if (!saved) Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                },
+            )
+        },
     ) {
-        Text(
-            text = stringResource(R.string.share_my_rewind),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.W800,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
-        Text(
-            text = stringResource(R.string.replay_share_card_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
-
         Box(
             Modifier
-                .fillMaxWidth(0.42f)
-                .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp).continuous())
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -132,78 +194,10 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
                 CircularProgressIndicator()
             }
         }
-
-        Spacer(Modifier.height(22.dp))
-
-        if (failed) {
-            Text(
-                text = stringResource(R.string.something_went_wrong) + " · " + stringResource(R.string.retry),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.align(Alignment.CenterHorizontally).clickable { attempt++ },
-            )
-            Spacer(Modifier.height(12.dp))
-        }
-
-        val ready = picture != null
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShareAction(
-                label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
-                icon = Icons.Rounded.Download,
-                accent = false,
-                enabled = ready && !saved && !busy,
-                modifier = Modifier.weight(1f),
-            ) {
-                if (busy) return@ShareAction
-                val image = picture ?: return@ShareAction
-                busy = true
-                scope.launch {
-                    try {
-                        saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}", prefix = "auden-rewind")
-                        if (!saved) Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
-            ShareAction(
-                label = stringResource(R.string.share),
-                icon = Icons.Rounded.IosShare,
-                accent = true,
-                enabled = ready && !busy,
-                modifier = Modifier.weight(1f),
-            ) {
-                if (busy) return@ShareAction
-                val image = picture ?: return@ShareAction
-                busy = true
-                scope.launch {
-                    try {
-                        val uri = cacheForSharing(
-                            context,
-                            image,
-                            fileName = "auden-rewind-${year.year}-${slide.name.lowercase()}.png",
-                        ) ?: run {
-                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
-                            return@launch
-                        }
-                        try {
-                            context.startActivity(
-                                Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_rewind)),
-                            )
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
-                            return@launch
-                        } catch (_: SecurityException) {
-                            Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
-                            return@launch
-                        }
-                        onDismiss()
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
-        }
     }
 }
+
+/** The preview's height, as a share of the screen's. */
+private const val PREVIEW_SCREEN_SHARE = 0.46f
 
 private const val BACKDROP_WAIT_MS = 6_000L

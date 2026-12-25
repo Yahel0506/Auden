@@ -1,21 +1,25 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,20 +30,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.draw.clip
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.HazeState
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.cancel
 import com.music.bitchord.sharedui.resources.lyrics_share_pick_limit
 import com.music.bitchord.sharedui.resources.share
+import com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING
+import com.music.bitchord.ui.components.SquirclePillShape
+import com.music.bitchord.ui.components.accentColor
+import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.Haptics
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -312,108 +322,134 @@ internal fun rememberLyricsPicker(
  * ignoring taps. It sits centred, where neither the translate nor the romanize
  * corner was, which is why those two stand down for as long as this is up.
  *
- * Nothing else. No count of lines, no budget, no warning: the bar is an
- * instruction over somebody's words, and a line counter is a third thing to read
- * between the verse and the two buttons. What has been chosen is already said by
- * the rows themselves, which light up, and what is left of the budget is not the
- * reader's problem — a line that will not fit simply does not light up.
+ * Drawn as the app's Liquid Glass alerts are, with Share as the preferred
+ * button. Nothing else: no count of lines, no budget, no warning. What has been
+ * chosen is already said by the rows themselves, which light up, and a line that
+ * will not fit simply does not.
  */
 @Composable
 internal fun LyricsPickBar(
+    /** Whether lines are being picked; the bar plays its own way in and out. */
+    visible: Boolean,
     /** False until something is picked, and again once the pick is over budget. */
     shareEnabled: Boolean,
     onCancel: () -> Unit,
     onShare: () -> Unit,
-    /** What the bar frosts over: the queue's source, which holds the backdrop and the lyrics. */
-    hazeState: HazeState? = null,
+    /** What the bar frosts over: the backdrop and, while picking, the lyrics. */
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    Row(
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .fillMaxWidth()
-            .playerBarSurface(RoundedCornerShape(18.dp), hazeState)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // Held on the way out, so Share doesn't dim as the pick is cleared.
+    var lastShareEnabled by remember { mutableStateOf(shareEnabled) }
+    if (visible) lastShareEnabled = shareEnabled
+    val motion = spring<Float>(dampingRatio = 1f, stiffness = 300f)
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceAnimation) {
+            EnterTransition.None
+        } else {
+            fadeIn(motion) + scaleIn(motion, initialScale = 0.92f)
+        },
+        exit = if (reduceAnimation) {
+            ExitTransition.None
+        } else {
+            fadeOut(motion) + scaleOut(motion, targetScale = 0.92f)
+        },
     ) {
-        PickAction(
-            label = stringResource(Res.string.cancel),
-            icon = Icons.Rounded.Close,
-            accent = false,
-            enabled = true,
-            modifier = Modifier.weight(1f),
-            onClick = {
-                haptics.play(Haptic.Tap)
-                onCancel()
-            },
-        )
-        PickAction(
-            label = stringResource(Res.string.share),
-            icon = Icons.Rounded.IosShare,
-            accent = true,
-            enabled = shareEnabled,
-            modifier = Modifier.weight(1f),
-            onClick = {
-                haptics.play(Haptic.Select)
-                onShare()
-            },
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The card is dark whatever the app's theme is, and so is the accent on it
+            // (the white one would otherwise turn black under the light theme).
+            MaterialTheme(
+                colorScheme = MaterialTheme.colorScheme.copy(background = Color.Black),
+                typography = MaterialTheme.typography,
+                shapes = MaterialTheme.shapes,
+            ) {
+                val shape = RoundedCornerShape(34.dp).continuous(SQUIRCLE_PILL_SMOOTHING)
+                val glass = with(PlayerPlatform.host) { Modifier.alertBarGlass(shape, hazeState) }
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 360.dp)
+                        .fillMaxWidth()
+                        .then(glass)
+                        .padding(11.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PickAction(
+                        label = stringResource(Res.string.cancel),
+                        preferred = false,
+                        enabled = true,
+                        live = visible,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptics.play(Haptic.Tap)
+                            onCancel()
+                        },
+                    )
+                    PickAction(
+                        label = stringResource(Res.string.share),
+                        preferred = true,
+                        enabled = lastShareEnabled,
+                        live = visible,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptics.play(Haptic.Select)
+                            onShare()
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
 /**
- * One button of [LyricsPickBar], in the player's own colours.
- *
- * White alphas rather than the theme's, because that is what every other
- * control in this player is drawn with — see [AudioOutputSheet] — and a bar
- * picked out of a different palette reads as a sheet borrowed from another app.
- * Share is the solid one: it is the only thing the whole mode is for, and it
- * should be the thing the eye lands on.
+ * One button of [LyricsPickBar]: the twin of the alerts' action, a capsule of
+ * text. The preferred one is filled in the accent, the other in a soft grey.
  */
 @Composable
-private fun RowScope.PickAction(
+private fun PickAction(
     label: String,
-    icon: ImageVector,
-    /** The one that sends it, which is the one that should be reached for. */
-    accent: Boolean,
+    preferred: Boolean,
     enabled: Boolean,
+    /** False while the bar is leaving: no more taps, and no change of look. */
+    live: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val background = if (accent) {
-        Color.White.copy(alpha = if (enabled) 1f else 0.3f)
-    } else {
-        Color.White.copy(alpha = if (enabled) 0.10f else 0.05f)
-    }
-    // The drawer's own base colour, so the label on the solid button reads as
-    // cut out of it rather than as black paint laid over white.
-    val foreground = if (accent) {
-        Color(0xFF121212).copy(alpha = if (enabled) 1f else 0.4f)
-    } else {
-        Color.White.copy(alpha = if (enabled) 0.85f else 0.4f)
-    }
-    Row(
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val fill = if (preferred) accentColor() else Color.White.copy(alpha = 0.12f)
+    val textColor = if (preferred && fill.luminance() > 0.55f) Color.Black else Color.White
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(background)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            .height(46.dp)
+            .clip(SquirclePillShape())
+            .background(fill.copy(alpha = fill.alpha * if (enabled) 1f else 0.4f))
+            // A press darkens the capsule instead of drawing a ripple in it.
+            .background(if (pressed) Color.Black.copy(alpha = 0.14f) else Color.Transparent)
+            .clickable(
+                enabled = enabled && live,
+                indication = null,
+                interactionSource = interactionSource,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = foreground,
-            modifier = Modifier.size(19.dp),
-        )
-        Spacer(Modifier.width(10.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.W700,
-            color = foreground,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 17.sp,
+                fontWeight = if (preferred) FontWeight.W600 else FontWeight.W500,
+            ),
+            color = textColor.copy(alpha = if (enabled) 1f else 0.5f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

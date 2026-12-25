@@ -513,9 +513,6 @@
     <string name="hours_minutes_short">%1$d घंटे %2$d मिनट</string>
     <string name="listen_most_around">आप सबसे ज़्यादा %1$s के आसपास सुनते हैं।</string>
     <string name="lyrics_share_title">गाने के शब्द साझा करें</string>
-    <string name="lyrics_share_description">आपकी चुनी हुई पंक्तियाँ, कवर के साथ एक कार्ड पर।</string>
-    <string name="lyrics_share_story">स्टोरी बनाएँ</string>
-    <string name="lyrics_share_story_revert">कार्ड पर वापस जाएँ</string>
     <string name="listening_shape">आपके सुनने का पैटर्न</string>
     <string name="member_since">सदस्य बने</string>
     <string name="member_since_value">%1$s से सदस्य</string>
@@ -553,8 +550,6 @@
     </plurals>
     <string name="replay_mostly_around">, ज़्यादातर %1$s के आसपास।</string>
     <string name="replay_private_counting">इस डिवाइस पर आपके सुनने के इतिहास से निजी तौर पर तैयार किया गया</string>
-    <string name="replay_share_card_description">आपकी मुख्य सुनने की झलकियों के साथ एक पॉलिश्ड कार्ड।</string>
-    <string name="replay_share_summary_description">गाने, कलाकार, एल्बम, शैलियां और आदतों के साथ पूरी तस्वीर।</string>
     <string name="replay_songs_end"> ने आपका महीना भर दिया।</string>
     <string name="replay_songs_start">कुल मिलाकर, </string>
     <string name="replay_summary_start">आपके सुनने में एक </string>
@@ -2546,7 +2541,6 @@
     <string name="lyrics_share_image">इमेज</string>
     <string name="lyrics_share_saving">सेव हो रहा है…</string>
     <string name="lyrics_share_gradient">ग्रेडिएंट</string>
-    <string name="lyrics_share_show_logo">Auden लोगो दिखाएँ</string>
     <string name="automix_models_downloading">Automix डाउनलोड हो रहा है (%1$d MB)… %2$d%%. पूरा होने तक गाने सामान्य क्रॉसफ़ेड से बदलेंगे।</string>
     <string name="automix_model">Automix मॉडल</string>
     <string name="automix_model_missing">डाउनलोड नहीं हुआ। Automix चालू करने पर यह अपने आप आ जाएगा, या अभी डाउनलोड करें।</string>

@@ -13,16 +13,19 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.media3.session.MediaController
 import com.music.bitchord.R
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import com.music.bitchord.ui.components.LocalAppBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.isGlassSupported
+import dev.chrisbanes.haze.HazeState
 import com.music.bitchord.ui.screens.ReplayYearBadge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,55 +36,60 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 
 /**
- * The year story and its share sheet, as the app mounts them over everything.
+ * The year story and its share alert, as the app mounts them over everything.
  *
  * A function of its own rather than more of the app's body, which is already
  * as large as one JVM method is allowed to be. Back unwinds them in the order
- * they opened: the share sheet first, then the story.
+ * they opened: the share alert first, then the story.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
     var sharing by rememberSaveable { mutableStateOf<YearSlide?>(null) }
     year ?: return
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
+    // While sharing, back is the alert's own: it closes with its exit, then the story.
     BackHandler(enabled = open && sharing == null, onBack = onClose)
-    BackHandler(enabled = open && sharing != null) { sharing = null }
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    // The story as recorded for the share alert's glass: the app's own backdrop is the page under it.
+    val storyBackdrop = rememberLayerBackdrop()
+    val record = sharing != null && !reduceDynamicBlur && isGlassSupported()
 
     LaunchedEffect(open) { if (!open) sharing = null }
     val settle = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-    AnimatedVisibility(
-        visible = open,
-        modifier = Modifier.fillMaxSize(),
-        enter = if (reduceMotion) EnterTransition.None else
-            fadeIn(tween(240)) +
-                scaleIn(tween(360, easing = settle), initialScale = 0.96f) +
-                slideInVertically(tween(360, easing = settle)) { it / 28 },
-        exit = if (reduceMotion) ExitTransition.None else
-            fadeOut(tween(190)) +
-                scaleOut(tween(220, easing = settle), targetScale = 0.98f) +
-                slideOutVertically(tween(220, easing = settle)) { it / 36 },
-    ) {
-        val profile = dev.auden.profile.rememberProfileDisplay()
-        ReplayYearStories(
-            year = year,
-            listener = profile.name.takeIf { !profile.isPlaceholder }?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
-            onClose = onClose,
-            onShare = { slide -> sharing = slide },
-            paused = !open || sharing != null,
-        )
-    }
-    // Its own sheet: a card of the year story is shared as that card, as it
-    // stood when it finished, not as one of the ordinary Replay's posters.
-    sharing?.takeIf { open }?.let { slide ->
-        ModalBottomSheet(
-            onDismissRequest = { sharing = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
+    Box(Modifier.fillMaxSize().then(if (record) Modifier.layerBackdrop(storyBackdrop) else Modifier)) {
+        AnimatedVisibility(
+            visible = open,
+            modifier = Modifier.fillMaxSize(),
+            enter = if (reduceMotion) EnterTransition.None else
+                fadeIn(tween(240)) +
+                    scaleIn(tween(360, easing = settle), initialScale = 0.96f) +
+                    slideInVertically(tween(360, easing = settle)) { it / 28 },
+            exit = if (reduceMotion) ExitTransition.None else
+                fadeOut(tween(190)) +
+                    scaleOut(tween(220, easing = settle), targetScale = 0.98f) +
+                    slideOutVertically(tween(220, easing = settle)) { it / 36 },
         ) {
             val profile = dev.auden.profile.rememberProfileDisplay()
-            ReplayYearShareSheet(
+            ReplayYearStories(
+                year = year,
+                listener = profile.name.takeIf { !profile.isPlaceholder }?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
+                onClose = onClose,
+                onShare = { slide -> sharing = slide },
+                paused = !open || sharing != null,
+            )
+        }
+    }
+    // Its own alert: a card of the year story is shared as that card, as it
+    // stood when it finished, not as one of the ordinary Replay's posters.
+    // Beside what is recorded, never inside it.
+    sharing?.takeIf { open }?.let { slide ->
+        val profile = dev.auden.profile.rememberProfileDisplay()
+        // Only for the scaffold: nothing here blurs off it.
+        val hazeState = remember { HazeState() }
+        CompositionLocalProvider(LocalAppBackdrop provides storyBackdrop) {
+            ReplayYearShareAlert(
+                hazeState = hazeState,
                 year = year,
                 slide = slide,
                 holder = profile.name.takeIf { !profile.isPlaceholder }?.trim().orEmpty(),

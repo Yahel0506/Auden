@@ -468,8 +468,6 @@ import com.music.bitchord.ui.festive.DiwaliGate
 import com.music.bitchord.ui.festive.DiwaliGreetingScreen
 import com.music.bitchord.ui.replay.ReplayScreen
 import com.music.bitchord.ui.replay.cards
-import com.music.bitchord.ui.replay.ReplayShareSheet
-import com.music.bitchord.ui.replay.ReplayStories
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.replay.rememberReplayState
 import com.music.bitchord.ui.theme.BitChordTheme
@@ -955,7 +953,7 @@ private fun BitChordApp(
      */
     var webSession by remember { mutableStateOf<WebSessionMode?>(null) }
     // Replay: the page (a route on the back stack — see [AppNavigator]), the
-    // stories over it, and the share sheet over those. Closing one has to
+    // stories over it, and the share alert over those. Closing one has to
     // reveal what it was opened from.
     // Library cards use the same Replay page as every other entry point, but
     // category cards ask it to start at their matching ranked section.
@@ -3664,13 +3662,13 @@ private fun BitChordApp(
         )
         // Back closes a selection before it leaves the page it was made on.
         BackHandler(enabled = songSelection.selecting) { songSelection.clear() }
-        // Replay's stories and its share sheet are drawn over everything, and
-        // unwind in the order they were opened. Only while there is a summary
+        // Replay's stories and their share alert are drawn over everything, and
+        // unwind in the order they were opened: the alert handles its own back,
+        // with its exit, then this closes the story. Only while there is a summary
         // to draw them from — otherwise back would spend a step closing
         // something that never appeared.
         val replayDrawable = replay.summary?.isEmpty == false
         BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(enabled = replayDrawable && showReplayShare) { showReplayShare = false }
         // What's new slides in over the account sheet; its back gesture scrubs that slide.
         val whatsNewState = rememberShownState(showWhatsNew)
         PredictiveSlideBack(enabled = showWhatsNew, state = whatsNewState) { showWhatsNew = false }
@@ -6479,47 +6477,25 @@ private fun BitChordApp(
             onClose = replayYear.close,
         )
 
-        // ---- Replay stories ----
+        // ---- Replay stories and their share alert ----
         // Mounted out here rather than inside the pane above, because a story
         // covers the window: on a tablet the page is only the left half of the
         // row, and a story laid out inside it would run alongside the player
         // instead of over it.
-        replayStory?.let { start ->
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
-                    onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
-                )
-            }
-        }
-
-        // ---- Share the Replay ----
-        if (showReplayShare) {
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
-                    onDismissRequest = { showReplayShare = false },
-                    // Straight to full height. The sheet is a picture and two
-                    // buttons, and half-open it showed the picture with both
-                    // buttons below the fold — a sheet whose only two controls
-                    // need a drag to reach.
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    ReplayShareSheet(
-                        summary = summary,
-                        holder = account?.name.orEmpty(),
-                        page = replaySharePage,
-                        onDismiss = { showReplayShare = false },
-                    )
-                }
-            }
-        }
+        com.music.bitchord.ui.replay.ReplayStoryHost(
+            hazeState = hazeState,
+            summary = replay.summary,
+            holder = account?.name.orEmpty(),
+            story = replayStory,
+            sharing = showReplayShare,
+            sharePage = replaySharePage,
+            onCloseStory = { replayStory = null },
+            onShareCard = { card ->
+                replaySharePage = card
+                showReplayShare = true
+            },
+            onCloseShare = { showReplayShare = false },
+        )
 
         // ---- Track menu ----
         // In a recompose scope of its own: whether a menu is up is read in

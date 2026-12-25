@@ -686,7 +686,6 @@
     <string name="hours_minutes_short">%1$dس %2$dد</string>
     <string name="listen_most_around">بیشتر حوالی ساعت %1$s گوش می‌دهید.</string>
     <string name="lyrics_share_title">اشتراک‌گذاری متن آهنگ</string>
-    <string name="lyrics_share_description">خطوطی که انتخاب کردید، در یک کارت همراه با جلد آلبوم.</string>
     <string name="listening_shape">الگوی شنیداری شما</string>
     <string name="member_since">عضویت از</string>
     <string name="member_since_value">عضویت از %1$s</string>
@@ -725,8 +724,6 @@
         </plurals>
     <string name="replay_mostly_around">%1$s</string>
     <string name="replay_private_counting">به‌صورت خصوصی از روی تاریخچهٔ شنیداری همین دستگاه ساخته شده است.</string>
-    <string name="replay_share_card_description">کارتی شکیل با برجسته‌ترین نکات شنیداری شما.</string>
-    <string name="replay_share_summary_description">تصویری کامل شامل آهنگ‌ها، هنرمندان، آلبوم‌ها، سبک‌ها و عادت‌ها.</string>
     <string name="replay_songs_end"> ماه شما را پر کرد.</string>
     <string name="replay_songs_end_week"> هفتهٔ شما را پر کرد.</string>
     <string name="replay_songs_start">در مجموع، </string>
@@ -1418,8 +1415,6 @@
     <string name="resonance_threshold_subtitle">وقتی این میزان از آهنگ پخش شد، ارسال انجام شود</string>
     <string name="sources_order_footer">اگر منبعی آهنگ را نداشته باشد یا به آن نتوان متصل شد، Auden منبع بعدی را امتحان می‌کند. منابع بالاتر از YouTube می‌توانند در صورت ارائه نسخه بهتر، نسخه ضبط آن را جایگزین کنند.</string>
     <string name="default_replay_holder">شنونده Auden</string>
-    <string name="lyrics_share_story">تبدیل به داستان</string>
-    <string name="lyrics_share_story_revert">بازگشت به کارت</string>
     <string name="replay_empty_description">کمی بیشتر گوش کنید تا تاریخچه شما در Auden Stats نمایش داده شود.</string>
     <string name="webdav_description">Auden را به یک پوشه موسیقی WebDAV هدایت کنید — پوشه Nextcloud Music یا هر سروری که WebDAV پشتیبانی کند.</string>
     <string name="smb_description">Auden را به یک پوشه موسیقی اشتراکی هدایت کنید — NAS یا اشتراک ویندوز با پشتیبانی SMB.</string>
@@ -2488,7 +2483,6 @@
     <string name="tv_latest_release">آخرین انتشار</string>
     <string name="tv_top_songs">آهنگ‌های برتر</string>
     <string name="tv_songs">آهنگ‌ها</string>
-    <string name="lyrics_share_show_logo">نمایش لوگوی Auden</string>
     <string name="automix_models_downloading">در حال دانلود Automix (%1$d مگابایت)… %2$d%%. آهنگ‌ها تا پایان دانلود به‌صورت کراس‌فید معمولی پخش می‌شوند.</string>
     <string name="automix_model">مدل Automix</string>
     <string name="automix_model_missing">دانلود نشده. Automix هنگام روشن کردن آن را دریافت می‌کند، یا همین حالا دانلودش کنید.</string>

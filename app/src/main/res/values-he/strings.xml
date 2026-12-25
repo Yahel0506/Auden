@@ -477,9 +477,6 @@
     <string name="hours_minutes_short">%1$d שע׳ %2$d דק׳</string>
     <string name="listen_most_around">אתה מאזין בעיקר סביב %1$s.</string>
     <string name="lyrics_share_title">שיתוף המילים</string>
-    <string name="lyrics_share_description">השורות שבחרת, על כרטיס עם העטיפה.</string>
-    <string name="lyrics_share_story">המר לסטורי</string>
-    <string name="lyrics_share_story_revert">חזרה לכרטיס</string>
     <string name="listening_shape">דפוס ההאזנה שלך</string>
     <string name="member_since">חבר מאז</string>
     <string name="member_since_value">חבר מאז %1$s</string>
@@ -517,8 +514,6 @@
     </plurals>
     <string name="replay_mostly_around">, רובם סביב %1$s.</string>
     <string name="replay_private_counting">נבנה באופן פרטי מההיסטוריה המקומית שלך</string>
-    <string name="replay_share_card_description">כרטיס מלוטש עם דגשי ההאזנה העיקריים שלך.</string>
-    <string name="replay_share_summary_description">תמונה מלאה עם שירים, אמנים ועוד.</string>
     <string name="replay_songs_end"> מילאו את החודש שלך.</string>
     <string name="replay_songs_start">בסך הכל, </string>
     <string name="replay_summary_start">לסגנון ההאזנה שלך הייתה אווירה </string>
@@ -2551,7 +2546,6 @@
     <string name="lyrics_share_image">תמונה</string>
     <string name="lyrics_share_saving">שומר…</string>
     <string name="lyrics_share_gradient">מעבר צבע</string>
-    <string name="lyrics_share_show_logo">הצגת הלוגו של Auden</string>
     <string name="automix_models_downloading">מוריד את Automix (%1$d MB)… %2$d%%. עד הסיום השירים יתחלפו במעבר רגיל.</string>
     <string name="automix_model">מודל Automix</string>
     <string name="automix_model_missing">לא הורד. Automix יוריד אותו כשתפעיל אותו, או הורד אותו עכשיו.</string>
