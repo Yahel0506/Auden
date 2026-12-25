@@ -3830,6 +3830,11 @@ private fun BitChordApp(
                         ) {
                             // The editor brings its own motion, over the window; the page it stands in is empty.
                             EnterTransition.None togetherWith ExitTransition.None
+                        } else if ((initial.isLibrarySection() || target.isLibrarySection()) &&
+                            planCoverFlight(initial, target).also { move = it } != null
+                        ) {
+                            // A list opened from one of the Library's sections flies out of its card there, as from anywhere.
+                            coverFlightTransform(move)
                         } else if (initial.isSettingsPage() || target.isSettingsPage()) {
                             // Every settings screen is stacked as one is on the platform, opened or left.
                             if (target.stackOrder() > initial.stackOrder()) {
@@ -8675,6 +8680,8 @@ private fun AppRoute?.isSettingsRoute(): Boolean =
 private fun AppRoute?.isLibrarySectionRoute(): Boolean =
     this is AppRoute.LibraryShowAll || this is AppRoute.LibraryOther || this == AppRoute.Downloads ||
         this == AppRoute.History
+
+private fun AppDestination.isLibrarySection(): Boolean = (this as? AppDestination.Route)?.entry?.route.isLibrarySectionRoute()
 
 /** Pages that are stacked on the one they were opened from: the settings, and the Library's sections. */
 private fun AppDestination.isSettingsPage(): Boolean {
