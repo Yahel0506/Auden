@@ -3,20 +3,25 @@ package com.music.bitchord.ui.player
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.WindowInfo
 import com.music.bitchord.ui.components.MiniPlayerPull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,6 +45,9 @@ private const val SHEET_VELOCITY_FRESH_MS = 80f
 
 /** How long a sheet waits to be laid out before an open starts regardless. */
 private const val LAYOUT_WAIT_MS = 300L
+
+/** The longest a close waits for the artwork to be ready to fly. */
+private const val FLIGHT_WAIT_MS = 200L
 
 /**
  * How long after the sheet appears its window gets its exit animation back —
@@ -112,13 +120,16 @@ class PlayerSheetMotion(
     }
 
     /** Where the player's content stands during the morph, below fully open; null when the sheet places it. */
-    fun morphPlacement(): Float? {
+    fun morphPlacement(): Float? = morphPlacement(morphFraction())
+
+    /** The same, at [fraction] of the morph. */
+    fun morphPlacement(fraction: Float): Float? {
         if (held.isNaN()) return null
         val base = closeFrom.takeUnless { it.isNaN() } ?: 0f
         // The player rides the morph's top edge, as Apple Music's does: its header comes down with the card
         // into the bar, and goes up with it out of the bar.
         val barTop = miniTop?.invoke() ?: return base
-        return base + (1f - morphFraction()) * (barTop - base)
+        return base + (1f - fraction) * (barTop - base)
     }
 
     /** The mini player's top on screen, from the host: where the card's top edge starts and ends. */
@@ -165,7 +176,12 @@ class PlayerSheetMotion(
      * pressed twice, say — restarted the slide from a standstill where it
      * stood, a visible stall halfway home.
      */
-    private var closing = false
+    private var closing by mutableStateOf(false)
+
+    /** On its way down, about to be, or pulled off its place by a finger: see [PlayerDock.leaving]. */
+    val leaving: Boolean by derivedStateOf {
+        closing || (!holding && (sheetOffset().takeUnless { it.isNaN() } ?: 0f) > SLIDE_SETTLED_PX && laidOut)
+    }
 
     private fun travel(): Float =
         dock.sheetTravel.takeIf { it > 0f } ?: (windowInfo?.containerSize?.height ?: 0).toFloat()
@@ -326,6 +342,12 @@ class PlayerSheetMotion(
         if (!holding) closeFrom = from
         held = from
         settle = scope.launch {
+            // A motion cover's frame, if there is one to wait for: a couple of frames, spent where the player is
+            // rather than on the way.
+            withTimeoutOrNull(FLIGHT_WAIT_MS) {
+                withFrameNanos { }
+                snapshotFlow { dock.flightReady() }.first { it }
+            }
             slide(from = from, to = travel(), velocity = velocity.coerceAtLeast(0f))
             dismissQuietly()
         }
@@ -423,24 +445,41 @@ class PlayerSheetMotion(
         // Measured off Apple Music frame by frame: opening is a critically damped spring of about 0.33 s
         // (61% at 117 ms, 88% at 200 ms); a close runs faster, about 0.2 s, carrying the finger's speed.
         val stiffness = if (to < from) OPEN_STIFFNESS else CLOSE_STIFFNESS
-        animate(
-            initialValue = from,
-            targetValue = to,
-            initialVelocity = velocity,
+        val spring = TargetBasedAnimation(
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = stiffness,
                 visibilityThreshold = SLIDE_SETTLED_PX,
             ),
-        ) { value, _ ->
-            held = value.coerceIn(0f, travel)
+            typeConverter = Float.VectorConverter,
+            initialValue = from,
+            targetValue = to,
+            initialVelocity = velocity,
+        )
+        // The system's animation scale, which `animate` would have applied: 0 is no animation at all.
+        val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+        // On a clock of its own, that no single frame moves by more than [LONGEST_STEP_NANOS]. The first frames of a
+        // close are the heaviest, and by the wall clock the one after a stall jumped a third of the way home: the
+        // player and the page, each in its own window, then stood that far apart for as long as one lagged the other.
+        var played = 0L
+        var last = withFrameNanos { it }
+        while (scale > 0f && !spring.isFinishedFromNanos(played)) {
+            withFrameNanos { now ->
+                played += ((now - last).coerceIn(0L, LONGEST_STEP_NANOS) / scale).toLong()
+                last = now
+                held = spring.getValueFromNanos(played).coerceIn(0f, travel)
+            }
         }
+        held = to.coerceIn(0f, travel)
     }
 
     companion object {
         /** Apple Music's player: opening ω ≈ 18 rad/s, closing ω ≈ 23 rad/s, both critically damped. */
         private const val OPEN_STIFFNESS = 324f
         private const val CLOSE_STIFFNESS = 520f
+
+        /** A frame and a half at 60 Hz. */
+        private const val LONGEST_STEP_NANOS = 25_000_000L
     }
 
     /** Gone — with the window's own exit animation already off (see [quietWindow]). */

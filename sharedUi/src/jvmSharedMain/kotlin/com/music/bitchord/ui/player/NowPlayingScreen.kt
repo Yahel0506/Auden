@@ -373,6 +373,8 @@ private fun PlayerMeshBackdrop(
     )
     val panelsNow by rememberUpdatedState(panels)
     val mesh = key(trackKey) { rememberArtworkMesh(imageUrl, canvasFrame(), ART_PX) }
+    val dock = LocalPlayerDock.current
+    if (dock != null && mesh != null) SideEffect { dock.playerTint = mesh.top }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
     // Glides to a clip's edge as the clip fades in, and is put straight where
@@ -562,10 +564,6 @@ private const val DOCK_FADE_LEAD = 0.15f
 
 /** The least the faded player is drawn at while docking — see the player's fade. */
 private const val DOCK_FADE_FLOOR = 1f / 255f
-
-/** How much of the morph the player takes to become opaque inside the growing surface. */
-private const val MORPH_FADE_SPAN = 0.4f
-private const val MORPH_FADE_FROM = 0.02f
 
 /**
  * What one frame of docking into the mini player worked out — see
@@ -2240,7 +2238,10 @@ fun NowPlayingScreen(
     // it was costing frames of exactly the movement the eye is on. Paused for
     // the trip, as for the collapse into the lyrics or the queue; a paused
     // clip keeps its last frame, so nothing blinks.
-    val dockMoving by remember { derivedStateOf { docking() } }
+    //
+    // From just before it moves, where that is known: the clip's frame is what flies, and read once the player was on
+    // its way, the clip stood full size in the shrinking card until the frame came and then jumped to the bar.
+    val dockMoving by remember { derivedStateOf { docking() || dock?.leaving?.invoke() == true } }
     // The rest of the player gets out of the way a little ahead of the artwork,
     // so the cover lands on the bar rather than on a ghost of the player.
     val dockFade: () -> Float = {
@@ -2249,8 +2250,7 @@ fun NowPlayingScreen(
             // player itself only comes through it at the end — and leaves first on the way down.
             // As Apple Music's: the card is the player, in the player's colours, almost the whole way; only
             // at about the bar's own size does it turn back into the bar's glass.
-            val f = ((dockT() - MORPH_FADE_FROM) / MORPH_FADE_SPAN).coerceIn(0f, 1f)
-            f * f * (3f - 2f * f)
+            morphPlayerShare(dockT())
         } else {
             ((dockT() - DOCK_FADE_LEAD) / (1f - DOCK_FADE_LEAD)).coerceIn(0f, 1f)
         }
@@ -2312,6 +2312,18 @@ fun NowPlayingScreen(
         }
     }
     val onClipResumed: () -> Unit = { CanvasStills.fresh = false }
+    if (dock != null) {
+        val clipShown by rememberUpdatedState(stillClip != null)
+        val clipUrl by rememberUpdatedState(stillUrl)
+        val clipRendered by rememberUpdatedState(canvasRenderedState)
+        DisposableEffect(dock) {
+            dock.flightReady = {
+                !clipShown || !clipRendered.value ||
+                    (CanvasStills.fresh && CanvasStills.current?.url == clipUrl)
+            }
+            onDispose { dock.flightReady = { true } }
+        }
+    }
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
 

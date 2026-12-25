@@ -7,17 +7,23 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE
 import com.music.bitchord.ui.player.PlayerDock
+import com.music.bitchord.ui.player.morphPlayerShare
 import kotlin.math.roundToInt
 
 /*
@@ -30,10 +36,12 @@ import kotlin.math.roundToInt
 private const val LINES_SPAN = 0.14f
 
 /**
- * How much of the morph the stretched material lasts under the player: until the player over it is opaque (its fade in
- * NowPlayingScreen, 0.02 + 0.4). Whole until then, so the card is never see-through; undrawn after, as nobody sees it.
+ * How much of the morph the stretched material lasts under the player. Undrawn after, as nobody sees it, but well past
+ * where the player is opaque ([MORPH_PLAYER_OPAQUE]): on the way down the material takes a couple of frames to be there
+ * again, and a frame of a close is up to a fifth of the way. Back only as the player began to fade, the card was
+ * see-through until it came.
  */
-private const val MATERIAL_SPAN = 0.42f
+private const val MATERIAL_SPAN = MORPH_PLAYER_OPAQUE + 0.3f
 
 /** How soon the transport is gone. */
 private const val TRANSPORT_SPAN = 0.25f
@@ -90,6 +98,14 @@ internal fun Modifier.morphStretch(dock: PlayerDock?, covered: Boolean): Modifie
             }
         }
     }
+
+/** The player's colour coming up in the stretched material itself, as the player does over it. See [PlayerDock.playerTint]. */
+internal fun Modifier.morphTint(dock: PlayerDock?, shape: Shape): Modifier = if (dock == null) this else drawBehind {
+    if (dock.morphCard() == null) return@drawBehind
+    val tint = dock.playerTint
+    val share = morphPlayerShare(dock.openFraction())
+    if (tint.isSpecified && share > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), tint, alpha = share)
+}
 
 /** The mini player's title and artist in the morph: they ride the card's top edge and give way to the player. */
 internal fun Modifier.morphLines(dock: PlayerDock?): Modifier = if (dock == null) this else graphicsLayer {

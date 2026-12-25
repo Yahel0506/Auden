@@ -480,7 +480,8 @@ fun MiniPlayer(
                         )
                     },
                 )
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape),
+                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape)
+                .morphTint(dock, morphShape),
         )
         Row(
             modifier = Modifier

@@ -6154,7 +6154,8 @@ private fun BitChordApp(
                 // the sheet is M3's own.
                 if (!reducePlayerMotion) {
                     playerDock.fractionOverride = playerSheetMotion::morphFraction
-                    playerDock.placementOverride = playerSheetMotion::morphPlacement
+                    playerDock.placementOverride = { playerSheetMotion.morphPlacement() }
+                    playerDock.leaving = { playerSheetMotion.leaving }
                     playerDock.morphing = { playerSheetMotion.holding }
                     playerSheetMotion.miniTop = { playerDock.miniContainerOnScreen()?.top }
                     playerDock.morphCard = card@{
@@ -6166,19 +6167,23 @@ private fun BitChordApp(
                         // player stands is worked out, not read off its box: this is asked for from the page's window,
                         // which may be laid out before the player's is this frame.
                         val window = box.findRootCoordinates().positionOnScreen()
-                        val origin = Offset(window.x, window.y + (playerSheetMotion.morphPlacement() ?: 0f))
-                        morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, t)
+                        // No bigger than where the player over it is opaque: the page's window can be a frame behind
+                        // the player's, and a surface still following it there showed round the player's edge.
+                        val k = t.coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE)
+                        val origin = Offset(window.x, window.y + (playerSheetMotion.morphPlacement(k) ?: 0f))
+                        morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, k)
                             .translate(origin.x, origin.y)
                     }
                     playerDock.morphCorner = {
                         val bar = playerDock.miniContainerOnScreen()
-                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction())
+                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction().coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE))
                     }
                 }
                 onDispose {
                     playerDock.fractionOverride = null
                     playerDock.placementOverride = null
                     playerDock.morphing = { false }
+                    playerDock.leaving = { false }
                     playerDock.morphCard = { null }
                     playerDock.sheetOffset = null
                     playerSheetMotion.onSheetGone()

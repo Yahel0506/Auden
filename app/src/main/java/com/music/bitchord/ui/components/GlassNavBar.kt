@@ -615,7 +615,8 @@ private fun GlassNowPlaying(
             Modifier
                 .matchParentSize()
                 .morphStretch(dock, covered)
-                .then(glass(morphShape)),
+                .then(glass(morphShape))
+                .morphTint(dock, morphShape),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,

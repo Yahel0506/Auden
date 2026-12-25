@@ -102,6 +102,21 @@ class ArtworkMesh internal constructor(
 ) {
     /** The same mesh blurred further, for the lyrics and the queue to stand on — made once, when first wanted. */
     internal val soft: ImageBitmap by lazy { image.boxBlurred(MESH_SOFT_PASSES) }
+
+    /** The one colour of the player's top, which is all of it that shows as it closes down to the mini player. */
+    internal val top: Color by lazy {
+        val pixels = cover.argbPixels().let { it.copyOf((it.size / 4).coerceAtLeast(1)) }
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        for (pixel in pixels) {
+            r += pixel shr 16 and 0xFF
+            g += pixel shr 8 and 0xFF
+            b += pixel and 0xFF
+        }
+        val count = pixels.size.coerceAtLeast(1)
+        Color((r / count).toInt(), (g / count).toInt(), (b / count).toInt())
+    }
 }
 
 private const val MESH_SOFT_PASSES = 3

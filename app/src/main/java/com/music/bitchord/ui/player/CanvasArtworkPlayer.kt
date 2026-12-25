@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
@@ -329,7 +330,7 @@ internal fun AndroidCanvasArtworkPlayer(
         // From where a still of this clip was taken, if there is one, so the
         // first frame painted is that still and takes over from it unseen.
         val startAt = currentStartPositionMs
-        gate.holdingStill = startAt > 0L
+        gate.holdingStill = startAt > 0L || revealInstantly
         player.setMediaItem(item.build(), startAt)
         player.prepare()
     }
@@ -619,16 +620,6 @@ internal fun AndroidCanvasArtworkPlayer(
         update = { frame ->
             val view = frame.getChildAt(0) as TextureView
             val applied = frame.applied
-            // Set on the view itself. A Compose alpha layer over a TextureView
-            // is not reliably composited, and this is the same fade either way.
-            view.alpha = if (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect <= 0f) {
-                0f
-            } else {
-                // Called here, in the view's update, so a fade driven by the
-                // player's collapse re-runs this block rather than
-                // recomposing the player around it.
-                alpha * presentationAlpha()
-            }
             // Only when something they are made of has changed. The fade above
             // re-runs this block on every frame of a collapse or of the player
             // closing into the mini player, and each pass built a fresh matrix,
@@ -646,7 +637,27 @@ internal fun AndroidCanvasArtworkPlayer(
                 frame.fadeEndPx = bottomFadeEndPx
             }
         },
-        modifier = modifier.onSizeChanged { bounds = it },
+        modifier = modifier
+            .onSizeChanged { bounds = it }
+            // Set on the view itself. A Compose alpha layer over a TextureView
+            // is not reliably composited, and this is the same fade either way.
+            //
+            // And here in the draw, not in the view's update above: that is
+            // posted, and lands a frame or more after the state it follows. The
+            // sleeve that takes over from the clip, and hands back to it, goes by
+            // the same state in its own draw, so for those frames of a close the
+            // artwork was on screen twice, and for one at the end of an open not
+            // at all. The view's alpha is a property of its render node: it holds
+            // for the very frame being drawn.
+            .drawWithContent {
+                val shown = if (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect <= 0f) {
+                    0f
+                } else {
+                    alpha * presentationAlpha()
+                }
+                textureView?.let { if (it.alpha != shown) it.alpha = shown }
+                drawContent()
+            },
     )
 }
 

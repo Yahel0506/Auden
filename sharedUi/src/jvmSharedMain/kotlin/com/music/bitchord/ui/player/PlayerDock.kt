@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -118,6 +119,24 @@ class PlayerDock {
     var morphCard: () -> Rect? by mutableStateOf({ null })
     var morphCorner: () -> Float by mutableStateOf({ 0f })
 
+    /**
+     * Whether the player is about to go, or is being pulled down: known before the morph starts, so that what has to be
+     * ready for it (a motion cover stopped, and its frame in hand to fly) is.
+     */
+    var leaving: () -> Boolean by mutableStateOf({ false })
+
+    /** Whether the artwork can fly: a motion cover's frame takes a moment to be read off it. Set by the player. */
+    var flightReady: () -> Boolean by mutableStateOf({ true })
+        internal set
+
+    /**
+     * What colour the player is, on the whole. The mini player's glass takes it on as it is stretched to the card: the
+     * player comes up over it in a window of its own, which the page's can be a frame ahead of or behind, and a glass
+     * left with its own colour showed through as a flash in every one of those frames.
+     */
+    var playerTint: Color by mutableStateOf(Color.Unspecified)
+        internal set
+
     /** Reported by the mini player's cover whenever it is placed. */
     fun reportMiniArt(coordinates: LayoutCoordinates, corner: Dp) {
         miniArt = coordinates
@@ -185,6 +204,20 @@ class PlayerDock {
     // changed.
     private val coversMiniArtState = derivedStateOf { attached && openFraction() > 0f }
 }
+
+/**
+ * How much of the morph's card is the player's, at [t] of it: none on the mini player, all of it from
+ * [MORPH_PLAYER_OPAQUE] on. The player fades by this, and the glass under it takes its colour by it.
+ */
+fun morphPlayerShare(t: Float): Float {
+    val x = ((t - MORPH_FADE_FROM) / (MORPH_PLAYER_OPAQUE - MORPH_FADE_FROM)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+private const val MORPH_FADE_FROM = 0.02f
+
+/** Where in the morph the player is opaque, and hides whatever is under it. */
+const val MORPH_PLAYER_OPAQUE = 0.28f
 
 /** The [PlayerDock] around the player, if its host has a mini player to dock into. */
 val LocalPlayerDock = staticCompositionLocalOf<PlayerDock?> { null }
