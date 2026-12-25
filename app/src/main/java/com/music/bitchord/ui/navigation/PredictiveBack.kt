@@ -11,6 +11,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animate
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.CoverTravel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
@@ -72,10 +75,25 @@ internal fun PredictivePageBack(
         predictiveBackInFlight = seekable
         var committed = false
         var last = 0f
+        // Back into its card: the page is not scrubbed but dragged, whole, over the page below, and flies once let go.
+        val from = (now as? AppDestination.Release)?.browseId
+        val mayFly = seekable && CoverTravel.closes(from, to.key, AppSettings.reduceAnimation.value)
+        var flight: Boolean? = null
+        if (mayFly) CoverTravel.drag = 0f
         try {
             progress.collect { event ->
                 last = event.progress
-                if (seekable) state.seekTo(event.progress, to)
+                if (mayFly && flight == null) {
+                    // Composes the page underneath, which is also when the transition is chosen: it may be another one.
+                    state.seekTo(0f, to)
+                    withFrameNanos { }
+                    flight = CoverTravel.activePage == from?.removePrefix("VL")
+                }
+                if (flight == true) {
+                    CoverTravel.drag = event.progress
+                } else if (seekable) {
+                    state.seekTo(event.progress, to)
+                }
             }
             committed = true
             onBack()
@@ -92,7 +110,17 @@ internal fun PredictivePageBack(
             // Let go before the edge. This coroutine is already cancelled, so the way back has to run outside it or
             // it never runs at all and the two pages are left half-way, both on screen and both reachable.
             // Only if the step was not taken: once it has been, the page area is on its way to the page it opens.
-            if (seekable && !committed) withContext(NonCancellable) { state.settleBack(last, to, state.currentState) }
+            if (seekable && !committed) withContext(NonCancellable) {
+                if (flight == true) {
+                    animate(CoverTravel.drag, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 300f)) { value, _ ->
+                        CoverTravel.drag = value
+                    }
+                    // What is on top, rather than the state's idea of where it was: they differ if a flight was caught half-way.
+                    state.snapTo(now)
+                } else {
+                    state.settleBack(last, to, state.currentState)
+                }
+            }
             throw e
         } finally {
             predictiveBackInFlight = false

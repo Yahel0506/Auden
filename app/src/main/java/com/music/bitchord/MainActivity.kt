@@ -1,8 +1,7 @@
-@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
-
 package com.music.bitchord
 
 import com.music.bitchord.ui.components.continuous
+import com.music.bitchord.ui.components.CoverTravelSlot
 import com.music.bitchord.ui.components.SquirclePillShape
 import android.Manifest
 import android.content.Context
@@ -3769,10 +3768,9 @@ private fun BitChordApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                // The cover of a list travels from the card it is opened from to the head of its page.
-                // What the glass over the page samples is recorded here, around the cover in flight and not only the pages:
-                // the cover is drawn in this layout's overlay, and recorded below it the bars would not see it.
-                androidx.compose.animation.SharedTransitionLayout(
+                // A list's page flies out of the card it is opened from: see [CoverTravel].
+                // What the glass over the page samples is recorded here, around the pages.
+                com.music.bitchord.ui.components.CoverTravelArea(
                     Modifier
                         .hazeSource(hazeState)
                         .then(
@@ -3806,9 +3804,10 @@ private fun BitChordApp(
                         val initial = initialState
                         val target = targetState
                         val owner = sheetOwnerKey
+                        var move: com.music.bitchord.ui.components.CoverMove? = null
                         // A screen opened from the account sheet is stacked on the page the sheet stands on, as a screen
                         // is in any app: it slides in from the right over it, and slides out again to leave it as it was.
-                        if (showAccountSheet && owner != null && initial.key == owner && target.key != owner) {
+                        val transform = if (showAccountSheet && owner != null && initial.key == owner && target.key != owner) {
                             // The platform's push: the new screen in from the right, the one under it carried a third of
                             // the way off to the left at the same pace.
                             (slideInHorizontally(StackPushSpec) { it } togetherWith slideOutHorizontally(StackPushSpec) { -it / 3 })
@@ -3855,6 +3854,9 @@ private fun BitChordApp(
                                 (slideOutHorizontally(tween(200)) { if (forward) -it / 8 else it / 8 } + fadeOut(tween(200)))
                         } else if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
+                        } else if (planCoverFlight(initial, target).also { move = it } != null) {
+                            // The page brings its own motion: see [CoverTravelSlot].
+                            coverFlightTransform(move)
                         } else if (com.music.bitchord.ui.navigation.predictiveBackInFlight) {
                             // A back gesture scrubs this: the page on top slides off over the one under it.
                             (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
@@ -3863,6 +3865,8 @@ private fun BitChordApp(
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
                         }
+                        if (move == null) com.music.bitchord.ui.components.CoverTravel.ground()
+                        transform
                     },
                     modifier = if (glassActive) {
                         // Every page's scroll passes through here, so the glass bar collapses on all of them without
@@ -4889,6 +4893,7 @@ private fun BitChordApp(
                         destination.isPushedFolder(pushedFolder)
                     val slotSettings = destination.isSettingsPage()
                     val slotGrouped = lightTheme && pageRoute.isSettingsRoute()
+                    CoverTravelSlot((destination as? AppDestination.Release)?.browseId) {
                     Box(
                         if (slotStacked) {
                             Modifier
@@ -4931,20 +4936,14 @@ private fun BitChordApp(
                             LocalPlayingBarsMotion provides barsMotion,
                             com.music.bitchord.ui.components.LocalNowPlayingList provides nowPlayingList,
                             com.music.bitchord.ui.components.LocalOfflineBlocked provides offlineBlocked,
-                            com.music.bitchord.ui.components.LocalCoverTransition provides
-                                com.music.bitchord.ui.components.CoverTransitionScopes(this@SharedTransitionLayout, this@AnimatedContent),
-                            com.music.bitchord.ui.components.LocalCoverClaims provides
-                                remember { com.music.bitchord.ui.components.CoverClaims() },
                         ) {
-                            if (destination is AppDestination.Tab) {
-                                pageContent()
-                            } else {
-                                pageKeysSeen += key
-                                pageStates.SaveableStateProvider(key, pageContent)
-                            }
+                            // A tab's is never dropped: its rows are found where they were left, with the card a page goes back to.
+                            if (destination !is AppDestination.Tab) pageKeysSeen += key
+                            pageStates.SaveableStateProvider(key, pageContent)
                         }
                         if (key == sheetOwnerKey && sheetInSlot) accountSheetHost()
                       }
+                    }
                     }
                 }
                 }
@@ -8682,6 +8681,23 @@ private fun AppDestination.isSettingsPage(): Boolean {
     val route = (this as? AppDestination.Route)?.entry?.route
     return route.isSettingsRoute() || route.isLibrarySectionRoute()
 }
+
+/** The flight between a list's card and its page, if this step is one. */
+private fun planCoverFlight(from: AppDestination, to: AppDestination) = com.music.bitchord.ui.components.CoverTravel.plan(
+    from.key, (from as? AppDestination.Release)?.browseId,
+    to.key, (to as? AppDestination.Release)?.browseId,
+    AppSettings.reduceAnimation.value,
+)
+
+/** Nothing moves by itself in a flight; the page on top is the one travelling. */
+private fun coverFlightTransform(move: com.music.bitchord.ui.components.CoverMove?) =
+    (EnterTransition.None togetherWith ExitTransition.None).apply {
+        targetContentZIndex = if (move == com.music.bitchord.ui.components.CoverMove.OPEN) {
+            com.music.bitchord.ui.navigation.pushZ()
+        } else {
+            com.music.bitchord.ui.navigation.backZ()
+        }
+    }
 
 /** Where a destination stands in the back stack: a tab or a release is under every route, which stand in the order opened. */
 private fun AppDestination.stackOrder(): Long = when (this) {

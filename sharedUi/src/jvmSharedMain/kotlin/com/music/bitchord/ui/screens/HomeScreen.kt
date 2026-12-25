@@ -75,7 +75,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
-import com.music.bitchord.ui.components.cardCoverSharedElement
+import com.music.bitchord.ui.components.cardCover
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1115,7 +1115,7 @@ internal fun ShelfCard(
             com.music.bitchord.ui.components.folderCoverStyle(item.browseId) != null -> FolderCover(
                 browseId = item.browseId,
                 modifier = Modifier
-                    .cardCoverSharedElement(item.browseId, coverSection, coverToken)
+                    .cardCover(item.browseId, coverSection, coverToken, 12.dp, framed = false)
                     .fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
             )
             else -> {
@@ -1125,7 +1125,11 @@ internal fun ShelfCard(
                 ) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(12.dp)
                 Box(
                     modifier = Modifier
-                        .cardCoverSharedElement(item.browseId, coverSection, coverToken)
+                        .cardCover(
+                            item.browseId, coverSection, coverToken,
+                            if (coverShape == androidx.compose.foundation.shape.CircleShape) Dp.Infinity else 12.dp,
+                            live = topPick != null,
+                        )
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(coverShape)
@@ -1133,8 +1137,9 @@ internal fun ShelfCard(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     if (topPick != null) {
-                        // Held still, as the first frame of the cover's video: a scene drawn live can't travel with the shared cover.
-                        MixCoverCard(topPick.kind, topPick.images, topPick.title, Modifier.fillMaxSize(), page = true)
+                        // The same video its page has, which goes on playing as the page flies out of it.
+                        MixCoverCard(topPick.kind, topPick.images, topPick.title, Modifier.fillMaxSize(), page = true,
+                            coverKey = item.browseId?.let { com.music.bitchord.ui.components.cardCoverKey(it, coverSection) })
                     } else {
                         AsyncImage(
                             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),

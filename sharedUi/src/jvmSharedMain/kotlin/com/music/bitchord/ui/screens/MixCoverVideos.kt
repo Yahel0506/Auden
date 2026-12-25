@@ -18,8 +18,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import com.music.bitchord.ui.components.LocalCoverTransition
+import com.music.bitchord.ui.components.CoverTransitionTarget
+import com.music.bitchord.ui.components.CoverTravel
+import com.music.bitchord.ui.components.LocalCoverMotion
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
@@ -65,6 +68,16 @@ fun installMixCoverVideos(videos: MixCoverVideos) {
 
 val LocalMixCoverVideos = staticCompositionLocalOf { installedVideos }
 
+/** How far down its tall card, in widths, the square its page shows starts: with the scene in the middle of it — see [MixCoverArt]. */
+internal fun mixCardShift(kind: TopPickKind): Float = when {
+    kind == TopPickKind.GENRE_MIX -> 0.62f * 4f / 3f - 0.78f
+    kind.isArtistCover() -> 0f
+    else -> 0.40f * 4f / 3f - 0.5f
+}
+
+/** A tall card's height, in widths. */
+const val MIX_CARD_HEIGHT = 4f / 3f
+
 /** One cover's whole cycle, in ms: how long its video is. Zero for a cover that holds still. */
 fun mixCoverPeriodMs(kind: TopPickKind): Int = when (kind) {
     TopPickKind.ONE_YEAR_AGO -> 0
@@ -86,17 +99,9 @@ fun rememberMixCoverPoster(url: String?): ImageBitmap? {
 }
 
 /**
- * Whether a cover is travelling between pages. A video's surface takes no part in that move — it stays where the page was
- * — so it is only mounted when nothing is moving, and the picture of its first frame is what travels.
- */
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
-@Composable
-fun coverIsTravelling(): Boolean = LocalCoverTransition.current?.shared?.isTransitionActive ?: false
-
-/**
- * A cover's scene held still, for where there is no video yet. The scene is a lens over layers, which a shared cover
- * can't carry across pages (it lands in a corner, at the wrong size): so it is read once into a picture when the page is
- * at rest, and that picture is what travels. [onShot] is handed each picture as it is read.
+ * A cover's scene held still, for where there is no video yet. The scene is a lens over a dozen layers, costly to draw
+ * while a page moves: so it is read once into a picture when the page is at rest, and that picture is what travels.
+ * [onShot] is handed each picture as it is read.
  */
 @Composable
 fun TravellingScene(
@@ -113,7 +118,7 @@ fun TravellingScene(
     // of it is all a cover that holds still needs. Entering a page and leaving it were most of their cost in these.
     var shot by remember(key) { mutableStateOf(SceneShots.get(key)) }
     var final by remember(key) { mutableStateOf(SceneShots.get(key) != null) }
-    val travelling = coverIsTravelling()
+    val travelling = LocalCoverMotion.current.underway
     val report by androidx.compose.runtime.rememberUpdatedState(onShot)
     LaunchedEffect(layer, travelling, key) {
         if (final) {
@@ -198,12 +203,16 @@ private fun ImageBitmap.hasPicture(): Boolean {
  * moving as still. Until there is a video, the cover held still on the scene's first frame.
  */
 @Composable
-internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String, modifier: Modifier = Modifier, page: Boolean = false) {
+internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String, modifier: Modifier = Modifier, page: Boolean = false, coverKey: String? = null) {
     val url = if (mixCoverPeriodMs(kind) > 0 && LocalArtworkImages.current) {
         LocalMixCoverVideos.current.urlFor(kind, images, label, page)
     } else null
     val poster = rememberMixCoverPoster(url)
-    val travelling = coverIsTravelling()
+    // The card a page is flying out of or into goes on playing all the way; the others don't start a player meanwhile.
+    val underway = LocalCoverMotion.current.underway
+    val touched = coverKey != null && CoverTransitionTarget.key == coverKey
+    var mounted by remember { mutableStateOf(!underway || touched) }
+    LaunchedEffect(underway, touched) { if (!underway || touched) mounted = true }
     val canvas = remember(url) { url?.let { CanvasArtwork(url = it) } }
     Box(modifier.background(Color.Black)) {
         if (poster != null) {
@@ -211,14 +220,21 @@ internal fun MixCoverCard(kind: TopPickKind, images: List<String>, label: String
         } else {
             TravellingScene(kind, images, label, page, Modifier.fillMaxSize())
         }
-        if (canvas != null && !travelling && LocalMixCoverVideos.current.playing) {
+        if (canvas != null && mounted && LocalMixCoverVideos.current.playing) {
+            if (coverKey != null) DisposableEffect(coverKey) {
+                CoverTravel.reportCardVideo(coverKey, false)
+                onDispose { CoverTravel.reportCardVideo(coverKey, null) }
+            }
             CanvasArtworkPlayer(
                 canvas = canvas,
                 isPlaying = true,
                 modifier = Modifier.fillMaxSize(),
                 revealInstantly = true,
                 // Only held while Home isn't being looked at; a scroll is no reason to stop a video.
-                pausedForTransition = !LocalArtworkMotion.current,
+                pausedForTransition = !LocalArtworkMotion.current && !(underway && touched),
+                offerPosition = { head -> coverKey?.let { CoverTravel.offerCardHead(it, head) } },
+                syncTo = { coverKey?.let { CoverTravel.startFromPage(it, mixCoverPeriodMs(kind)) } ?: 0L },
+                onCoverChanged = { cover -> coverKey?.let { CoverTravel.reportCardVideo(it, cover >= 0.99f) } },
             )
         }
         // The caption's shade, on the card; the page and the grid have their title elsewhere.

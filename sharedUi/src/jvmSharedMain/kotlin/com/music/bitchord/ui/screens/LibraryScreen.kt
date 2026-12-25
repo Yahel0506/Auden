@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
-import com.music.bitchord.ui.components.cardCoverSharedElement
+import com.music.bitchord.ui.components.cardCover
 import com.music.bitchord.sharedui.resources.library_search
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -695,7 +695,7 @@ private fun LibraryListRow(
             }
             Box(
                 Modifier
-                    .cardCoverSharedElement(item.browseId, "list", coverToken)
+                    .cardCover(item.browseId, "list", coverToken, if (shape == androidx.compose.foundation.shape.CircleShape) androidx.compose.ui.unit.Dp.Infinity else 8.dp)
                     .size(LIST_COVER_SIZE)
                     .clip(shape)
                     .thumbnailBorder(shape)

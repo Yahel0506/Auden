@@ -108,6 +108,16 @@ import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.components.CoverTransitionTarget
+import com.music.bitchord.ui.components.LocalCoverMotion
+import com.music.bitchord.ui.components.cardCover
+import com.music.bitchord.ui.components.cardCoverKey
+import com.music.bitchord.ui.components.cardLayer
+import com.music.bitchord.ui.components.rememberCoverToken
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import com.music.bitchord.ui.components.rememberBlurredBackdrop
 import com.music.bitchord.ui.components.ShelfRow
 import com.music.bitchord.ui.components.SectionHeaderSkeleton
@@ -141,6 +151,9 @@ private const val TOP_PICK_FRACTION = 0.60f
 
 /** Held back on a tablet, so a card doesn't blow up into a poster. */
 private val TOP_PICK_MAX_WIDTH = 280.dp
+
+/** The row's name among the places a list's card can stand. */
+private const val TOP_PICKS_SECTION = "toppicks"
 
 private val TopPickShape = RoundedCornerShape(12.dp)
 
@@ -326,17 +339,32 @@ private fun TopPickCard(
 ) {
     val text = cardText(pick, listenerName)
     val longPress = onLongPress?.let { { it(pick) } }
+    // A card with a page of its own is what that page flies out of, as any list's card is.
+    val pageId = pick.browseId?.takeIf { pick.kind.isGeneratedList || pick.kind == TopPickKind.LATEST_RELEASE }
+    val coverKey = pageId?.let { cardCoverKey(it, TOP_PICKS_SECTION) }
+    val coverToken = rememberCoverToken()
     Box(
         modifier = modifier
             .aspectRatio(TOP_PICK_RATIO)
+            .cardCover(
+                pageId, TOP_PICKS_SECTION, coverToken, 12.dp, live = true,
+                shift = if (pick.kind.isGeneratedList) mixCardShift(pick.kind) else 0f,
+            )
+            .pointerInput(coverKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    coverKey?.let { CoverTransitionTarget.key = it }
+                }
+            }
             .clip(TopPickShape)
             .thumbnailBorder(TopPickShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
             .contextClick(longPress),
     ) {
-        val eyebrowColor: Color
-        val branded: Boolean
+        var eyebrowColor = PhotoEyebrow
+        var branded = false
+        Box(Modifier.fillMaxSize().cardLayer(coverKey)) {
         when (pick.kind) {
             TopPickKind.PERSONAL_STATION -> {
                 PersonalStationArt(Modifier.fillMaxSize())
@@ -376,7 +404,7 @@ private fun TopPickCard(
             }
             TopPickKind.IN_LOOP, TopPickKind.GENRE_MIX, TopPickKind.NEW_FOR_YOU, TopPickKind.BECAUSE_YOU_LIKE,
             TopPickKind.REDISCOVER, TopPickKind.LIKES_MIX, TopPickKind.DEEP_CUTS, TopPickKind.ONE_YEAR_AGO -> {
-                MixCoverCard(pick.kind, pick.images, pick.title, Modifier.fillMaxSize())
+                MixCoverCard(pick.kind, pick.images, pick.title, Modifier.fillMaxSize(), coverKey = coverKey)
                 eyebrowColor = pick.kind.mixEyebrow(pick.title)
                 branded = true
             }
@@ -405,6 +433,8 @@ private fun TopPickCard(
                 branded = false
             }
         }
+        }
+        Box(Modifier.fillMaxSize().cardLayer(coverKey, chrome = true)) {
         if (branded) {
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
@@ -440,6 +470,7 @@ private fun TopPickCard(
                     modifier = Modifier.size(28.dp),
                 )
             }
+        }
         }
     }
 }
@@ -617,6 +648,8 @@ private fun CardMotion(
         }
     }
     if (!mounted) return
+    // Its page flying out of this card is not a reason to stop either.
+    val travelling = LocalCoverMotion.current.underway && CoverTransitionTarget.key == cardCoverKey(source.key.toString(), TOP_PICKS_SECTION)
     // Only paused for a scroll or for Now Playing passing over: neither is worth
     // fetching, decoding and fading the clip back in for. Read here, so it is
     // this card alone that recomposes as a scroll starts and ends.
@@ -626,7 +659,7 @@ private fun CardMotion(
         modifier = modifier,
         bottomFade = bottomFade,
         onCoverChanged = onCover,
-        pausedForTransition = !motion || scrolling(),
+        pausedForTransition = (!motion && !travelling) || scrolling(),
     )
 }
 

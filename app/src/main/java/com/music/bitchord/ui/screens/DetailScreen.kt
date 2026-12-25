@@ -8,7 +8,8 @@ import com.music.bitchord.sharedui.resources.ytmusic_logo
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
 import com.music.bitchord.R
-import com.music.bitchord.ui.components.coverSharedElement
+import com.music.bitchord.ui.components.LocalCoverMotion
+import com.music.bitchord.ui.components.pageCover
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -79,6 +80,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +97,7 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.geometry.Offset
@@ -128,7 +131,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.compose.AsyncImagePainter
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import coil3.request.transformations
 import androidx.compose.runtime.mutableIntStateOf
 import com.music.bitchord.download.Downloads
@@ -413,6 +418,9 @@ fun DetailScreen(
      */
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
 ) {
+    val artwork = rememberSteadyArtwork(page.browseId, page.thumbnailUrl)
+    @Suppress("NAME_SHADOWING")
+    val page = remember(page, artwork) { if (page.thumbnailUrl == artwork) page else page.copy(thumbnailUrl = artwork) }
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.
@@ -1059,6 +1067,7 @@ private fun ReleaseHeader(
     // A recent Top Pick can carry the song thumbnail it was last opened from; its generated cover still belongs to the list.
     val mixCover = mixKind != null
     val bleed = fullBleed && ((page.thumbnailUrl != null && !artFailed) || folderCover || mixCover)
+    val motion = LocalCoverMotion.current
 
     Column(
         modifier = Modifier
@@ -1070,7 +1079,6 @@ private fun ReleaseHeader(
         if (bleed) {
             Box(
                 Modifier
-                    .coverSharedElement(page.browseId)
                     .fillMaxWidth()
                     // Laid out shorter than it draws, so the title rides up into
                     // the dissolve rather than starting under a band of page
@@ -1080,7 +1088,9 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f),
+                    .aspectRatio(1f)
+                    // After the ratio, so that a flight measures the whole square and not the shortened layout.
+                    .pageCover(page.browseId),
             ) {
                 val dissolve = Modifier
                     .matchParentSize()
@@ -1090,12 +1100,13 @@ private fun ReleaseHeader(
                     .drawWithContent {
                         drawContent()
                         // The player banner's dissolve, along smootherstep so
-                        // neither end of it shows as a line.
+                        // neither end of it shows as a line. Less of it near the card.
+                        val foot = motion.foot()
                         drawRect(
                             brush = Brush.verticalGradient(
                                 colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                                     val t = i / FADE_CURVE_STOPS.toFloat()
-                                    t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                    t to Color.Black.copy(alpha = 1f - smootherStep(t) * foot)
                                 },
                                 startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
                                 endY = size.height,
@@ -1104,16 +1115,15 @@ private fun ReleaseHeader(
                         )
                     }
                 if (mixCover && mixKind != null) {
-                    CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), dissolve, onMixFrame, bottomFade = FULL_BLEED_FADE_FRACTION)
+                    CapturedMixCover(page.browseId, mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), dissolve, onMixFrame, bottomFade = FULL_BLEED_FADE_FRACTION)
                 } else if (folderCover) {
                     FolderCover(browseId = page.browseId, modifier = dissolve)
                 } else {
-                    AsyncImage(
-                        model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        onState = { artFailed = it is AsyncImagePainter.State.Error },
+                    SleevePicture(
+                        url = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                        cardUrl = page.thumbnailUrl.artworkAt(CARD_ART_PX),
                         modifier = dissolve.background(palette.elevated),
+                        onState = { artFailed = it is AsyncImagePainter.State.Error },
                     )
                 }
                 // Beside the still rather than inside its layer: a clip's
@@ -1123,14 +1133,15 @@ private fun ReleaseHeader(
                         canvas = clip,
                         isPlaying = true,
                         bottomFade = FULL_BLEED_FADE_FRACTION,
+                        presentationAlpha = { motion.videoAlpha() },
                         modifier = Modifier.matchParentSize(),
                     )
                 }
             }
         } else Box(
             Modifier
-                .coverSharedElement(page.browseId)
                 .size(sleeveSize)
+                .pageCover(page.browseId)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
                 .background(palette.elevated)
                 .thumbnailBorder(SLEEVE_SHAPE),
@@ -1154,16 +1165,15 @@ private fun ReleaseHeader(
                 }
             }
             // A list Auden made draws its own cover below; its still picture under a turning one would show through.
-            if (mixKind == null) AsyncImage(
-                model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                onState = { artFailed = it is AsyncImagePainter.State.Error },
+            if (mixKind == null) SleevePicture(
+                url = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                cardUrl = page.thumbnailUrl.artworkAt(CARD_ART_PX),
                 modifier = Modifier.matchParentSize(),
+                onState = { artFailed = it is AsyncImagePainter.State.Error },
             )
             // One of the lists Auden makes each day: the same moving cover its card on Home has.
             if (mixKind != null) {
-                CapturedMixCover(mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), Modifier.matchParentSize(), onMixFrame)
+                CapturedMixCover(page.browseId, mixKind, mix?.images.orEmpty(), mix?.title.orEmpty(), Modifier.matchParentSize(), onMixFrame)
             }
             // Animated cover art, inside the same frame. Always running:
             // unlike the player's sleeve there is no transport here to follow,
@@ -1172,6 +1182,7 @@ private fun ReleaseHeader(
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
+                    presentationAlpha = { motion.videoAlpha() },
                     modifier = Modifier.matchParentSize(),
                 )
             }
@@ -1180,7 +1191,10 @@ private fun ReleaseHeader(
         Spacer(Modifier.height(20.dp))
         val nowPlaying = com.music.bitchord.ui.components.LocalNowPlayingList.current
         Row(
-            modifier = Modifier.padding(horizontal = HEADER_GUTTER),
+            modifier = Modifier
+                // It rides up over the sleeve's foot, which on the card has nothing written on it.
+                .graphicsLayer { alpha = motion.headline() }
+                .padding(horizontal = HEADER_GUTTER),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -1666,7 +1680,9 @@ private fun ArtistHeader(
     appleArt: AppleArtistArt?,
     signature: ArtistSignature?,
 ) {
-    Box(Modifier.fillMaxWidth()) {
+    val motion = LocalCoverMotion.current
+    // All of it is written over the photograph, which on the card has nothing on it.
+    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = motion.headline() }) {
         Spacer(Modifier.fillMaxWidth().height(artHeight + HEADER_DROP - ARTIST_HEADER_LIFT))
         val logoUrl = appleArt?.logoUrl
         // Secondary provider: drawn only when Apple has no title logo.
@@ -1823,6 +1839,7 @@ private fun PageBackground(
     val softenFoot = canvas == null && !reduceDynamicBlur &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
+    val motion = LocalCoverMotion.current
 
     Box(modifier.clipToBounds()) {
         Box(
@@ -1836,16 +1853,17 @@ private fun PageBackground(
             // no Compose mask, so it dissolves itself.
             Box(
                 Modifier
-                    .coverSharedElement(page.browseId)
                     .matchParentSize()
+                    .pageCover(page.browseId)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
+                        val foot = motion.foot()
                         drawRect(
                             brush = Brush.verticalGradient(
                                 colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                                     val t = i / FADE_CURVE_STOPS.toFloat()
-                                    t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                    t to Color.Black.copy(alpha = 1f - smootherStep(t) * foot)
                                 },
                                 startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
                                 endY = size.height,
@@ -1854,10 +1872,9 @@ private fun PageBackground(
                         )
                     },
             ) {
-                AsyncImage(
-                    model = art,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                SleevePicture(
+                    url = art,
+                    cardUrl = page.thumbnailUrl.artworkAt(CARD_ART_PX),
                     modifier = Modifier
                         .matchParentSize()
                         .background(palette.elevated),
@@ -1873,7 +1890,11 @@ private fun PageBackground(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .matchParentSize()
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .graphicsLayer {
+                                compositingStrategy = CompositingStrategy.Offscreen
+                                // The card's cover has no soft foot either.
+                                alpha = motion.foot()
+                            }
                             .drawWithContent {
                                 drawContent()
                                 drawRect(SOFT_FOOT_MASK, blendMode = BlendMode.DstIn)
@@ -1895,10 +1916,77 @@ private fun PageBackground(
                     refreshFrameEveryMs = 250L.takeIf { foreground && headerVisible && !reduceDynamicBlur },
                     frameCapturePx = 64.takeIf { foreground && headerVisible } ?: 0,
                     bottomFade = FULL_BLEED_FADE_FRACTION,
+                    presentationAlpha = { motion.videoAlpha() },
                     modifier = Modifier.matchParentSize(),
                 )
             }
         }
+    }
+}
+
+/**
+ * The page's cover address, changed only when the change can't be seen. A list of the library works its own cover out as it
+ * loads, a moment after it opened with its card's: that waits for the page to land, and for the new picture to be in memory.
+ */
+@Composable
+private fun rememberSteadyArtwork(browseId: String, url: String?): String? {
+    val context = LocalPlatformContext.current
+    val flying = LocalCoverMotion.current.flying
+    var shown by remember(browseId) { mutableStateOf(url) }
+    LaunchedEffect(browseId, url, flying) {
+        if (flying || url == shown) return@LaunchedEffect
+        if (url != null && shown != null) {
+            coil3.SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url.artworkAt(HEADER_ART_PX)).build())
+        }
+        shown = url
+    }
+    return shown
+}
+
+/**
+ * A page's sleeve picture. Until it has loaded there is always something under it: the picture it replaces, the copy its
+ * card holds, or the card's cover itself, so a page flying out of the card has its picture from the first frame. No
+ * crossfade: it would show the page's colour between the two.
+ */
+@Composable
+private fun SleevePicture(
+    url: String?,
+    cardUrl: String?,
+    modifier: Modifier,
+    onState: (AsyncImagePainter.State) -> Unit = {},
+) {
+    val context = LocalPlatformContext.current
+    val motion = LocalCoverMotion.current
+    var loaded by remember(url) { mutableStateOf(false) }
+    var last by remember { mutableStateOf<androidx.compose.ui.graphics.painter.Painter?>(null) }
+    val sharp = remember(url) { ImageRequest.Builder(context).data(url).crossfade(false).build() }
+    // From the caches alone: a page opened from no card has nothing to fetch twice.
+    val held = remember(cardUrl) {
+        ImageRequest.Builder(context).data(cardUrl)
+            .placeholderMemoryCacheKey(cardUrl)
+            .networkCachePolicy(CachePolicy.DISABLED)
+            .crossfade(false)
+            .build()
+    }
+    Box(modifier) {
+        val before = last
+        if (!loaded && before != null) {
+            androidx.compose.foundation.Image(before, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        } else if (!loaded) {
+            Spacer(Modifier.matchParentSize().drawBehind { motion.drawCard(this) })
+            AsyncImage(model = held, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        }
+        AsyncImage(
+            model = sharp,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onState = {
+                loaded = it is AsyncImagePainter.State.Success
+                if (it is AsyncImagePainter.State.Success) last = it.painter
+                onState(it)
+            },
+            modifier = Modifier.matchParentSize(),
+        )
     }
 }
 
@@ -3094,6 +3182,7 @@ private fun List<Song>.playtime(): String? {
  */
 @Composable
 private fun CapturedMixCover(
+    pageId: String,
     kind: com.music.bitchord.data.model.TopPickKind,
     images: List<String>,
     label: String,
@@ -3101,59 +3190,86 @@ private fun CapturedMixCover(
     onFrame: (ImageBitmap) -> Unit,
     bottomFade: Float = 0f,
 ) {
+    // Opened from its tall card, the page goes on with that card's picture, and shows the square of it that has the scene.
+    val shift = remember(pageId) { com.music.bitchord.ui.components.CoverTravel.tallCover(pageId) }
+    val square = shift == null
+    val placed = if (shift == null) Modifier.fillMaxSize() else Modifier.layout { measurable, constraints ->
+        val w = constraints.maxWidth
+        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, (w * com.music.bitchord.ui.screens.MIX_CARD_HEIGHT).roundToInt()))
+        layout(w, constraints.maxHeight) { placeable.place(0, -(w * shift).roundToInt()) }
+    }
     val url = if (com.music.bitchord.ui.screens.mixCoverPeriodMs(kind) > 0 && com.music.bitchord.ui.screens.LocalArtworkImages.current) {
-        com.music.bitchord.ui.screens.LocalMixCoverVideos.current.urlFor(kind, images, label, page = true)
+        com.music.bitchord.ui.screens.LocalMixCoverVideos.current.urlFor(kind, images, label, page = square)
     } else null
     val current by androidx.compose.runtime.rememberUpdatedState(onFrame)
     if (url != null) {
         val canvas = remember(url) { CanvasArtwork(url = url) }
         val poster = com.music.bitchord.ui.screens.rememberMixCoverPoster(url)
-        val travelling = com.music.bitchord.ui.screens.coverIsTravelling()
+        val motion = LocalCoverMotion.current
         // The page's colours come from the video's first frame, once it has been read.
         LaunchedEffect(poster) {
             poster?.let {
-                val small = android.graphics.Bitmap.createScaledBitmap(it.asAndroidBitmap(), FOLDER_MESH_PX, FOLDER_MESH_PX, true)
+                val small = android.graphics.Bitmap.createScaledBitmap(it.asAndroidBitmap().sleeveSquare(shift), FOLDER_MESH_PX, FOLDER_MESH_PX, true)
                 current(small.asImageBitmap())
             }
         }
-        // Once the video is drawing, the still goes: under a cover that turns, it would show through as a faded copy.
+        // While the video is drawing the still is gone: under a cover that turns, it would show through as a faded copy. It is
+        // back the moment the video is not, which a surface or a decoder taken away can do at any time.
         var videoShowing by remember(url) { mutableStateOf(false) }
-        // The clip has taken the cover over a moment after the page settles; its own report is not relied on alone.
-        LaunchedEffect(url, travelling) {
-            if (!travelling) {
-                kotlinx.coroutines.delay(600)
-                videoShowing = true
-            }
+        // The video plays all through a flight, from where the card's was; the card is carried over it until it shows.
+        DisposableEffect(pageId, url) {
+            com.music.bitchord.ui.components.CoverTravel.reportPageVideo(pageId, false)
+            onDispose { com.music.bitchord.ui.components.CoverTravel.reportPageVideo(pageId, null) }
         }
-        Box(Modifier.fillMaxSize()) {
-            // What travels between pages is this picture; the video comes in over it once the page is at rest.
+        // Whole at the card, as the still is. In steps: each one is a new effect on the video's view.
+        val foot by remember(motion) { androidx.compose.runtime.derivedStateOf { (motion.foot() * 20f).roundToInt() / 20f } }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val side = constraints.maxWidth.toFloat()
+            // A tall picture is whole at the card, and ends where the square does once in place.
+            val fadeEnd = if (shift == null) side else {
+                val tall = side * com.music.bitchord.ui.screens.MIX_CARD_HEIGHT
+                tall + (side * (1f + shift) - tall) * foot
+            }
+            val fade = if (fadeEnd > 0f) bottomFade * side * (foot * 2f).coerceAtMost(1f) / fadeEnd else 0f
             if (!videoShowing) {
                 if (poster != null) {
-                    androidx.compose.foundation.Image(poster, null, modifier, contentScale = ContentScale.Crop)
+                    Box(modifier) { androidx.compose.foundation.Image(poster, null, placed, contentScale = ContentScale.Crop) }
                 } else {
-                    com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier)
+                    Box(modifier) { com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = square, modifier = placed) }
                 }
             }
-            if (!travelling) {
-                CanvasArtworkPlayer(
-                    canvas = canvas,
-                    isPlaying = true,
-                    modifier = Modifier.matchParentSize(),
-                    revealInstantly = true,
-                    bottomFade = bottomFade,
-                    onCoverChanged = { if (it >= 0.99f) videoShowing = true },
-                )
-            }
+            CanvasArtworkPlayer(
+                canvas = canvas,
+                isPlaying = true,
+                modifier = placed,
+                revealInstantly = true,
+                bottomFade = fade,
+                bottomFadeEndPx = fadeEnd.takeIf { bottomFade > 0f },
+                offerPosition = { com.music.bitchord.ui.components.CoverTravel.offerPageHead(pageId, it) },
+                syncTo = {
+                    com.music.bitchord.ui.components.CoverTravel.startFromCard(pageId, com.music.bitchord.ui.screens.mixCoverPeriodMs(kind))
+                },
+                onCoverChanged = {
+                    videoShowing = it >= 0.99f
+                    com.music.bitchord.ui.components.CoverTravel.reportPageVideo(pageId, videoShowing)
+                },
+            )
         }
         return
     }
     // No video yet: the cover held still, read into a picture that travels and that the page's colours come from.
-    com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = true, modifier = modifier) {
+    Box(modifier) { com.music.bitchord.ui.screens.TravellingScene(kind, images, label, page = square, modifier = placed) {
         runCatching {
             val soft = it.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-            current(android.graphics.Bitmap.createScaledBitmap(soft, FOLDER_MESH_PX, FOLDER_MESH_PX, true).asImageBitmap())
+            current(android.graphics.Bitmap.createScaledBitmap(soft.sleeveSquare(shift), FOLDER_MESH_PX, FOLDER_MESH_PX, true).asImageBitmap())
         }
-    }
+    } }
+}
+
+/** The square of a tall card's picture that its page shows; any other picture as it is. */
+private fun android.graphics.Bitmap.sleeveSquare(shift: Float?): android.graphics.Bitmap {
+    if (shift == null || height <= width) return this
+    return android.graphics.Bitmap.createBitmap(this, 0, (width * shift).roundToInt().coerceIn(0, height - width), width, width)
 }
 
 /**

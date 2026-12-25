@@ -41,10 +41,14 @@ import com.music.bitchord.ui.graphics.fadingEdges
 fun Modifier.thumbnailBorder(shape: Shape): Modifier = composed {
     this.border(
         width = 1.dp,
-        color = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.15f),
+        color = thumbnailBorderColor(),
         shape = shape
     )
 }
+
+@Composable
+internal fun thumbnailBorderColor(): Color =
+    if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.15f)
 
 /**
  * A song title with the catalogue-standard explicit badge before it, so the

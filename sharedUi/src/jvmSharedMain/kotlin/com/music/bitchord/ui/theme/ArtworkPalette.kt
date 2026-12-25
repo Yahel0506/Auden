@@ -108,7 +108,10 @@ fun rememberArtworkPalette(
     // Always asked, so the composable call is unconditional; handed nothing to
     // read when the colours are already in hand.
     val decoded = rememberArtworkSeed(if (keyColors == null) imageUrl else null, artPx)
-    val seed = keyColors?.toSeed() ?: decoded
+    // A cover that changes its address keeps its colours until the new ones are read, rather than flashing the theme's.
+    val held = remember { arrayOfNulls<Seed>(1) }
+    val seed = keyColors?.toSeed() ?: decoded ?: held[0].takeIf { imageUrl != null }
+    androidx.compose.runtime.SideEffect { held[0] = seed }
     // Whether the colours were there from the first frame. If they were, there
     // is nothing to crossfade *from* and animating would only put a delay in
     // front of a surface that could already be right.
