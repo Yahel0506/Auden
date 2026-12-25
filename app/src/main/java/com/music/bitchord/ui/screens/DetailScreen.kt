@@ -1153,12 +1153,14 @@ private fun ReleaseHeader(
                 // Beside the still rather than inside its layer: a clip's
                 // TextureView takes no Compose mask, so it dissolves itself.
                 canvas?.let { clip ->
+                    val arrival = rememberClipArrival(clip.url)
                     CanvasArtworkPlayer(
                         canvas = clip,
                         isPlaying = true,
+                        onRenderedChanged = { arrival.rendered = it },
                         bottomFade = FULL_BLEED_FADE_FRACTION,
-                        presentationAlpha = { motion.videoAlpha() },
-                        modifier = Modifier.matchParentSize(),
+                        presentationAlpha = { motion.videoAlpha() * arrival.amount.value },
+                        modifier = Modifier.matchParentSize().clipRise(arrival),
                     )
                 }
             }
@@ -1203,11 +1205,13 @@ private fun ReleaseHeader(
             // unlike the player's sleeve there is no transport here to follow,
             // and the page is only up while it's being read.
             canvas?.let { clip ->
+                val arrival = rememberClipArrival(clip.url)
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
-                    presentationAlpha = { motion.videoAlpha() },
-                    modifier = Modifier.matchParentSize(),
+                    onRenderedChanged = { arrival.rendered = it },
+                    presentationAlpha = { motion.videoAlpha() * arrival.amount.value },
+                    modifier = Modifier.matchParentSize().clipRise(arrival),
                 )
             }
         }
@@ -1842,6 +1846,30 @@ private fun ArtistHeader(
     }
 }
 
+/** A moving cover's entrance over the still one. */
+private class ClipArrival(start: Float) {
+    val amount = Animatable(start)
+    var rendered by mutableStateOf(false)
+}
+
+/** Brings the clip at [url] in as a photograph is, once it has a frame to show and the page has opened. */
+@Composable
+private fun rememberClipArrival(url: String): ClipArrival {
+    val pageEntrance = LocalPageEntrance.current
+    val group = "video:$url"
+    val arrival = remember(url, pageEntrance) { ClipArrival(if (pageEntrance?.plays(group) == true) 0f else 1f) }
+    LaunchedEffect(arrival, arrival.rendered) {
+        if (!arrival.rendered || arrival.amount.value >= 1f) return@LaunchedEffect
+        pageEntrance?.awaitTurn(group, 0)
+        arrival.amount.enterAsPhoto()
+    }
+    return arrival
+}
+
+/** Only the slide: a clip's fade is set on its own view, which takes no alpha from a layer over it. */
+private fun Modifier.clipRise(arrival: ClipArrival): Modifier =
+    graphicsLayer { translationY = (1f - arrival.amount.value.coerceIn(0f, 1f)) * PHOTO_RISE.toPx() }
+
 /** One of the photographs an artist's page goes through: in place from the start when [first], or coming in once [loaded]. */
 private class HeroPhoto(val url: String?, val first: Boolean) {
     val arrival = Animatable(if (first) 1f else 0f)
@@ -1993,17 +2021,21 @@ private fun PageBackground(
             // Above the still art. Always running: unlike the player's sleeve there is no transport here to
             // follow, and the page is only up while it's being read.
             canvas?.let { clip ->
+                val arrival = rememberClipArrival(clip.url)
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
-                    onRenderedChanged = onCanvasRenderedChanged,
+                    onRenderedChanged = {
+                        arrival.rendered = it
+                        onCanvasRenderedChanged(it)
+                    },
                     onCoverChanged = { clipCover = it.coerceIn(0f, 1f) },
                     onFrameCaptured = onCanvasFrameCaptured,
                     refreshFrameEveryMs = 250L.takeIf { foreground && headerVisible && !reduceDynamicBlur },
                     frameCapturePx = 64.takeIf { foreground && headerVisible } ?: 0,
                     bottomFade = FULL_BLEED_FADE_FRACTION,
-                    presentationAlpha = { motion.videoAlpha() },
-                    modifier = Modifier.matchParentSize(),
+                    presentationAlpha = { motion.videoAlpha() * arrival.amount.value },
+                    modifier = Modifier.matchParentSize().clipRise(arrival),
                 )
             }
         }
