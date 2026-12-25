@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -248,6 +250,17 @@ private val ART_TITLE_GAP = 20.dp
  * Only the toggle, which travels end to end, ever spends all of it.
  */
 private const val QUEUE_TRAVEL_MS = 420
+/**
+ * How far along its collapse the sleeve is when the lyrics or the queue start to arrive: a little short of the end,
+ * so that they come in moving with it rather than after it.
+ */
+private const val PANEL_ENTER_AT = 0.65f
+/** How far below their place the lyrics and the queue come up from. */
+private val PANEL_RISE = 40.dp
+/** The lyrics' and the queue's short fade, coming and going; how far to the side each waits while the other is up. */
+private const val PANEL_FADE_IN_MS = 200
+private const val PANEL_FADE_OUT_MS = 160
+private val PANEL_SHIFT = 36.dp
 /**
  * How far up the sleeve has to have been dragged for a release to carry on
  * opening the queue rather than falling back, as a share of the sleeve's travel.
@@ -1283,17 +1296,6 @@ fun NowPlayingScreen(
     val gapShare = freedHeight / ((if (lyricStripGone) 1 else 2) + 1 + (if (hideVolumeBar) 1 else 2))
     val lyricSlotShare = gapShare * (if (lyricStripGone) 1 else 2)
     val queueSlide = remember { mutableFloatStateOf(0f) }
-    // The hand-over between the lyrics and the queue: the arriving panel fades in.
-    // Plain state, set to 0 in the very tap that hands over: set from an effect it was one frame late, and the
-    // arriving panel showed whole for that frame before it faded in — a flash.
-    val panelSwap = remember { mutableFloatStateOf(1f) }
-    var panelSwapKick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(panelSwapKick) {
-        if (panelSwapKick == 0) return@LaunchedEffect
-        animate(0f, 1f, animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)) { v, _ ->
-            panelSwap.floatValue = v
-        }
-    }
     // Where the queue's gap for the song's row has scrolled to — see [InlineQueue]'s `probe`.
     val queueProbe = remember { QueueScrollProbe() }
     // How far the song's row follows the queue's gap, eased on its own: coming over from the lyrics the queue's own
@@ -1355,15 +1357,18 @@ fun NowPlayingScreen(
         // the queue can then dismiss it without this effect firing again.
         if (queueOpen) queueControlsOpen = true
     }
+    // How collapsed the sleeve is, whichever surface asked for it — one 420ms
+    // ease for the queue and the lyrics both.
+    val animatedCollapse = animateFloatAsState(
+        targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "sleeveCollapse",
+    )
     // Change the panel and its controls in the same snapshot. Driving the
     // controls from a LaunchedEffect left one composed frame where lyrics were
     // open but the half-player was not, so every trip into lyrics briefly
     // started an exit animation and reversed it on the following frame.
     val openLyrics: () -> Unit = {
-        if (queueOpen && !lyricsOpen) {
-            panelSwap.floatValue = 0f
-            panelSwapKick++
-        }
         lyricsControlsOpen = true
         lyricsOpen = true
         queueOpen = false
@@ -1378,10 +1383,10 @@ fun NowPlayingScreen(
     val toggleQueue: () -> Unit = toggle@{
         if (djMode) return@toggle
         val opening = !queueOpen
-        if (opening && lyricsOpen) {
-            queueSlide.floatValue = 1f
-            panelSwap.floatValue = 0f
-            panelSwapKick++
+        // The queue's own value takes over the sleeve from wherever it is, so that turning back part-way through a
+        // move carries on from there. Still travelling on the queue's value, it is left as it is.
+        if (opening && (lyricsOpen || queueSlide.floatValue <= 0.001f)) {
+            queueSlide.floatValue = animatedCollapse.value
         }
         // With the queue rather than after it, for the reason [openLyrics]
         // gives: left to the effect above, it was a second recomposition of
@@ -1581,7 +1586,12 @@ fun NowPlayingScreen(
                 durationMillis = (QUEUE_TRAVEL_MS * abs(target - from)).roundToInt(),
                 easing = FastOutSlowInEasing,
             ),
-        ) { value, _ -> queueSlide.floatValue = value }
+        ) { value, _ ->
+            // A run that has been overtaken gets one more frame before recomposition cancels it. Back to the queue
+            // from the lyrics, that frame wrote over the 1 the tap had just set, and the sleeve travelled again from
+            // nearly full size.
+            if (queueOpen == (target == 1f)) queueSlide.floatValue = value
+        }
     }
 
     // Horizontal swipes anywhere on the player slide the row of songs under the
@@ -1641,13 +1651,6 @@ fun NowPlayingScreen(
             lyricsControlsOpen = false
         }
     }
-    // How collapsed the sleeve is, whichever surface asked for it — one 420ms
-    // ease for the queue and the lyrics both.
-    val animatedCollapse = animateFloatAsState(
-        targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        label = "sleeveCollapse",
-    )
     // A queue tap/drag already owns a 420ms progress value. Reusing it avoids
     // driving this large layout from two independent animations on every frame.
     // Lyrics retain the ordinary collapse animation; switching queue -> lyrics
@@ -1670,6 +1673,7 @@ fun NowPlayingScreen(
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
     val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
+    val panelDue by remember { derivedStateOf { p() >= PANEL_ENTER_AT } }
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
     // Whether the sleeve has finished getting out of the way, and how far the
@@ -1697,17 +1701,70 @@ fun NowPlayingScreen(
     // read here, [collapseDone] recomposed this whole screen on the first frame
     // of every close — a sleeve already moving, and the heaviest pass this
     // player has, landing on its second frame.
-    val panelFade = remember {
-        // Already up for a player opened onto a panel, as the animated value
-        // this replaces started at its first target.
-        Animatable(if (Snapshot.withoutReadObservation { collapseDone }) 1f else 0f)
+    val reducePanelMotion by rememberUpdatedState(
+        PlayerSettings.reduceAnimation.collectAsStateWithLifecycle().value,
+    )
+    // How much of each panel is there. Each fades from wherever it is towards where it belongs, so the two cross when
+    // one hands over to the other, and turning back part-way simply turns the fade round.
+    val lyricsPresence = remember {
+        // Already up for a player opened onto a panel.
+        Animatable(if (Snapshot.withoutReadObservation { lyricsOpen && panelDue }) 1f else 0f)
+    }
+    val queuePresence = remember {
+        Animatable(if (Snapshot.withoutReadObservation { queueOpen && panelDue }) 1f else 0f)
     }
     LaunchedEffect(Unit) {
-        snapshotFlow { collapseDone }.collectLatest { settled ->
-            panelFade.animateTo(
-                if (settled) 1f else 0f,
-                tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        snapshotFlow { lyricsOpen && panelDue }.collectLatest { due ->
+            lyricsPresence.animateTo(
+                if (due) 1f else 0f,
+                tween(if (due) PANEL_FADE_IN_MS else PANEL_FADE_OUT_MS, easing = FastOutSlowInEasing),
             )
+        }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(queueDragging, !lyricsOpen && queueOpen && queueShowing, panelDue) }
+            .collectLatest { (dragging, wanted, arrived) ->
+                // Under a finger the list's alpha is the finger's, kept by the collector below.
+                if (dragging) return@collectLatest
+                // One the drag already showed stays up while the sleeve finishes its way.
+                val due = wanted && (arrived || queuePresence.value > 0f)
+                queuePresence.animateTo(
+                    if (due) 1f else 0f,
+                    tween(if (due) PANEL_FADE_IN_MS else PANEL_FADE_OUT_MS, easing = FastOutSlowInEasing),
+                )
+            }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (queueDragging) ((queueSlide.floatValue - 0.45f) / 0.55f).coerceIn(0f, 1f) else null }
+            .collect { held -> if (held != null) queuePresence.snapTo(held) }
+    }
+    val lyricsFading by remember { derivedStateOf { lyricsPresence.value > 0f } }
+    val queueFading by remember { derivedStateOf { queuePresence.value > 0f } }
+    // Which side the panels are on, 0 the lyrics and 1 the queue: the sideways half of a hand-over. A spring, so a
+    // change of mind keeps both the place and the speed. Put straight there when no panel is up to be seen moving.
+    val panelSide = remember { Animatable(if (Snapshot.withoutReadObservation { queueOpen }) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (lyricsOpen) 0f else if (queueOpen) 1f else null }.collectLatest { side ->
+            if (side == null) return@collectLatest
+            if (reducePanelMotion || (!lyricsFading && !queueFading)) {
+                panelSide.snapTo(side)
+            } else {
+                panelSide.animateTo(side, spring(dampingRatio = 1f, stiffness = 300f))
+            }
+        }
+    }
+    // The arriving panel's way up from the main screen, on the app's one spring. Set back below only once nothing
+    // is there to be seen.
+    val panelRise = remember {
+        Animatable(if (Snapshot.withoutReadObservation { panelDue }) 1f else 0f)
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { panelDue to (lyricsFading || queueFading) }.collectLatest { (due, seen) ->
+            when {
+                due && reducePanelMotion -> panelRise.snapTo(1f)
+                due -> panelRise.animateTo(1f, spring(dampingRatio = 1f, stiffness = 300f))
+                !seen -> panelRise.snapTo(0f)
+            }
         }
     }
     // The hand-over between the lyrics and the queue: whichever panel arrives fades in and rises into place, rather
@@ -3563,6 +3620,17 @@ fun NowPlayingScreen(
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
 
+                        // How far below its place a panel is drawn: its own way up, and never less than what keeps
+                        // its top edge under the sleeve and the song's row while they are still on their way to the
+                        // header. Read in layer blocks, so it costs no recomposition.
+                        fun Density.panelDrop(): Float {
+                            val header = HEADER_HEIGHT.toPx()
+                            val rise = (1f - panelRise.value) * PANEL_RISE.toPx()
+                            if (p() >= 1f) return rise
+                            val row = regularTitleTop().toPx() - lerp(0.dp, (HEADER_HEIGHT - THUMB_SIZE) / 2, p()).toPx()
+                            return maxOf(rise, sleeveRect().bottom - header, row)
+                        }
+
                         // The sleeve proper — card, banner and thumbnail in turn, see
                         // [sleeveRect]. Separate from the slot below, which keeps the
                         // card's place for the stats line and the gestures: a banner
@@ -4241,8 +4309,10 @@ fun NowPlayingScreen(
                         // [lyricsOpen] asked first: a close has already hidden the
                         // panel, and doesn't then listen for the sleeve leaving the
                         // header — which is its first frame of moving.
-                        val lyricsPanelVisible = lyricsOpen && collapseDone
-                        if (lyricsPanelVisible || playerPrewarmStage >= 2) {
+                        val lyricsPanelVisible = lyricsOpen && panelDue
+                        // Still drawn on its way out, though no longer the screen.
+                        val lyricsDrawn = lyricsPanelVisible || lyricsFading
+                        if (lyricsDrawn || playerPrewarmStage >= 2) {
                                 LyricsTranslationMotion(
                                     trigger = lyricsTranslation.transition,
                                     reduceMotion = lyricsTranslation.reduceMotion,
@@ -4255,18 +4325,18 @@ fun NowPlayingScreen(
                                         // Keep the prepared list measured but completely
                                         // outside hit-testing/drawing until it is needed.
                                         .offset {
-                                            if (lyricsPanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
+                                            if (lyricsDrawn) IntOffset.Zero else IntOffset(100_000, 0)
                                         }
-                                        // Arrives after the sleeve has finished collapsing
-                                        // into the header rather than during — see
-                                        // [collapseDone]. Fading lyrics in over a sleeve
-                                        // still mid-collapse doubled the same movement in
-                                        // two places on screen at once, and composing them
-                                        // there was what made the collapse stutter.
+                                        // Comes up as the sleeve finishes collapsing into the
+                                        // header, under it all the way — see [panelDrop]. Cut to
+                                        // its place, so that it rises without reaching over the
+                                        // controls below.
+                                        .clipToBounds()
                                         .graphicsLayer {
-                                            alpha = if (lyricsPanelVisible) panelFade.value * panelSwap.floatValue else 0f
-                                            // Pushed in from the left, towards the right.
-                                            translationX = if (lyricsPanelVisible) -(1f - panelSwap.floatValue) * 36.dp.toPx() else 0f
+                                            alpha = lyricsPresence.value
+                                            // Out to the left as the queue comes in, and back from there.
+                                            translationX = -panelSide.value * PANEL_SHIFT.toPx()
+                                            translationY = if (lyricsDrawn) panelDrop() else 0f
                                         }
                                         .then(pickSource),
                                 ) { particleProgress ->
@@ -4369,36 +4439,32 @@ fun NowPlayingScreen(
                         // than a frame later when the sleeve first moves: listening
                         // for that frame was a recomposition on it.
                         val queuePanelVisible = !lyricsOpen &&
-                            (queueDragging || (queueOpen && queueShowing && collapseDone))
-                        if (queuePanelVisible || playerPrewarmStage >= 3) {
+                            (queueDragging || (queueOpen && queueShowing && panelDue))
+                        val queueDrawn = queuePanelVisible || queueFading
+                        if (queueDrawn || playerPrewarmStage >= 3) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .offset {
-                                        if (queuePanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
+                                        if (queueDrawn) IntOffset.Zero else IntOffset(100_000, 0)
                                     }
+                                    .clipToBounds()
                                     .graphicsLayer {
                                         // Not an offscreen layer while it fades: the mode pills' blend would then see no
                                         // backdrop to tint from, and draw plain until the fade ended.
                                         compositingStrategy = CompositingStrategy.ModulateAlpha
-                                        alpha = if (!queuePanelVisible) {
-                                            0f
-                                        } else if (queueDragging) {
+                                        alpha = if (queueDragging) {
                                             ((queueSlide.floatValue - 0.45f) / 0.55f).coerceIn(0f, 1f)
                                         } else {
-                                            panelFade.value * panelSwap.floatValue
+                                            queuePresence.value
                                         }
-                                        // Pushed in from the right, towards the left.
-                                        translationX = if (queuePanelVisible && !queueDragging) (1f - panelSwap.floatValue) * 36.dp.toPx() else 0f
-                                        translationY = if (queuePanelVisible) {
-                                            (1f - queueSlide.floatValue) * 26.dp.toPx()
-                                        } else {
-                                            0f
-                                        }
+                                        // Out to the right as the lyrics come in, and back from there.
+                                        translationX = if (queueDragging) 0f else (1f - panelSide.value) * PANEL_SHIFT.toPx()
+                                        translationY = if (queueDrawn) panelDrop() else 0f
                                     },
                             ) {
                                 InlineQueue(
-                                    shown = queuePanelVisible,
+                                    shown = queueDrawn,
                                     probe = queueProbe,
                                     headerHeight = HEADER_HEIGHT,
                                     queue = queue,
