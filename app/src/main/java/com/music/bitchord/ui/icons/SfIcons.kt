@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
 import com.composables.sfsymbols.SfSymbols
+import com.composables.sfsymbols.monochrome.SFCheckmarkCircleFill
 import com.composables.sfsymbols.monochrome.SFHandDraw
 import com.composables.sfsymbols.monochrome.SFWind
 import com.composables.sfsymbols.monochrome.SFCrop
@@ -269,6 +270,7 @@ object SfIcons {
     val Bug: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLadybug) }
     val Close: ImageVector by lazy { bold(SfSymbols.Monochrome.SFXmark) }
     val Downloaded: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCheckmarkCircle) }
+    val DownloadedFill: ImageVector by lazy { SfSymbols.Monochrome.SFCheckmarkCircleFill }
     val Heart: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeart) }
     val HeartFill: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeartFill) }
     val Info: ImageVector by lazy { bold(SfSymbols.Monochrome.SFInfoCircle) }

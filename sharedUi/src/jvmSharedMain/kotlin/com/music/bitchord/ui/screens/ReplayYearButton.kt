@@ -66,7 +66,7 @@ class ReplayYearBadge(
 )
 
 /**
- * `REPLAY'26 ▶`, beside the wordmark on Home.
+ * `REWIND'26 ▶`, beside the wordmark on Home.
  *
  * ## The letters
  *
@@ -87,7 +87,7 @@ class ReplayYearBadge(
 @Composable
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
+    val glyphs = remember(badge.year) { "REWIND'" + (badge.year % 100).toString().padStart(2, '0') }
     val fill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
 
     // Time into the roll-in and the roll-out, in ms.

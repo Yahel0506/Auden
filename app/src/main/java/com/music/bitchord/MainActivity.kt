@@ -404,6 +404,7 @@ import com.music.bitchord.ui.components.AudioOutputMenu
 import com.music.bitchord.ui.components.AudioOutputMenuWidth
 import com.music.bitchord.ui.player.AudioOutputAction
 import com.music.bitchord.ui.player.AudioOutputMenuState
+import com.music.bitchord.ui.player.LyricsProviderMenuState
 import com.music.bitchord.ui.player.NowPlayingScreen
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorOption
 import com.music.bitchord.ui.screens.playereditor.PlayerEditorScreen
@@ -1338,6 +1339,8 @@ private fun BitChordApp(
     var djMenuUp by remember { mutableStateOf(false) }
     // The audio output menu hung off the player's output button — see [AudioOutputMenu].
     val audioOutputMenu = remember { AudioOutputMenuState() }
+    // The lyrics provider alert asked for by the player's button — see [LyricsProviderAlert].
+    val lyricsProviderMenu = remember { LyricsProviderMenuState() }
     var djMenuAnchor by remember { mutableStateOf<Rect?>(null) }
     // A hold on that button turns the player into the DJ's, spreading from the button's corner:
     // [djReveal] counts the holds, [djRevealing] says the old player is still wanted underneath,
@@ -1880,6 +1883,7 @@ private fun BitChordApp(
                 replayListState.firstVisibleItemScrollOffset > 24
         }
     }
+    val replayTopEdge = remember { com.music.bitchord.ui.replay.ReplayTopEdge() }
 
     // AnimatedContent keeps the outgoing page composed during its fade. A
     // single state remembered from only the *current* detail id is therefore
@@ -1933,7 +1937,7 @@ private fun BitChordApp(
     val libraryLabel = stringResource(R.string.library)
     val searchLabel = stringResource(R.string.search)
     val historyLabel = stringResource(R.string.history)
-    val replayLabel = stringResource(R.string.replay)
+    val replayLabel = stringResource(R.string.auden_stats)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
@@ -3555,6 +3559,7 @@ private fun BitChordApp(
                 navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
             },
             audioOutputMenu = audioOutputMenu,
+            lyricsProviderMenu = lyricsProviderMenu,
             onClearQueue = {
                 // Keep what's playing and context/autoplay; drop user-queued tracks.
                 controller?.clearQueueWithUndo()
@@ -3978,6 +3983,7 @@ private fun BitChordApp(
                                 viewModel = viewModel,
                                 contentPadding = listPadding,
                                 listState = replayListState,
+                                topEdge = replayTopEdge,
                                 landingPage = replayLandingPage,
                             )
                         } else if (pageRoute == AppRoute.Discord) {
@@ -4981,10 +4987,13 @@ private fun BitChordApp(
                 val artistListState = detail
                     ?.takeIf { isDetailVisible && (it.type == BrowseType.ARTIST || it.type == BrowseType.PLAYLIST || it.type == BrowseType.ALBUM) }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
+                // Replay's heading too, over its glow. A page opened off it has no route, so this is Replay itself on show.
+                val onReplay = route == AppRoute.Replay
                 // The four main tabs carry their title in the list, level with the account pill: the top fade
                 // is held off until that list scrolls, so the title is crisp at rest.
                 val tabHeadingList = when {
                     route == AppRoute.Dj -> djListState
+                    onReplay -> replayListState
                     route == null && detail == null -> when (selectedTab) {
                         TAB_HOME -> homeListState
                         TAB_EXPLORE -> exploreListState
@@ -4993,37 +5002,16 @@ private fun BitChordApp(
                     }
                     else -> null
                 }
-                val headerListState = artistListState ?: tabHeadingList
-                val fadeStart = if (artistListState != null) TOP_FADE_START else 0f
-                val fadeRamp = if (artistListState != null) TOP_FADE_RAMP else 1f
-                val topFadeAlpha by remember(headerListState, fadeStart, fadeRamp) {
-                    derivedStateOf {
-                        val list = headerListState ?: return@derivedStateOf 1f
-                        if (list.firstVisibleItemIndex > 0) return@derivedStateOf 1f
-                        val header = list.layoutInfo.visibleItemsInfo
-                            .firstOrNull { it.index == 0 }?.size?.toFloat()
-                            ?: return@derivedStateOf 0f
-                        ((list.firstVisibleItemScrollOffset - header * fadeStart) /
-                            (header * fadeRamp)).coerceIn(0f, 1f)
-                    }
-                }
-                if (reduceDynamicBlur || !glassActive) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                }
+                TopScrollEdge(
+                    header = artistListState ?: tabHeadingList,
+                    overArtwork = artistListState != null,
+                    // Only over Replay is there a glow to match.
+                    glow = replayTopEdge.takeIf { onReplay },
+                    hazeState = hazeState,
+                    blurred = !reduceDynamicBlur && glassActive,
+                    pageColor = chromePageColor,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
 
                 // The tabs' pinned titles, above the scroll-edge blur and under the bar's own controls.
                 // Fades out as another page is pushed over the tab: the tab itself lingers under the transition, and its
@@ -5067,7 +5055,7 @@ private fun BitChordApp(
                         is AppRoute.PlayerEditor -> stringResource(R.string.edit_player)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
-                        AppRoute.Replay -> stringResource(R.string.replay)
+                        AppRoute.Replay -> stringResource(R.string.auden_stats)
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
@@ -5087,7 +5075,7 @@ private fun BitChordApp(
                     // the field takes that space — so its bar title is always up.
                     scrolled = {
                         when {
-                            // The page leads with its own large "Replay", so the bar
+                            // The page leads with its own large "Auden Stats", so the bar
                             // stays out of the way until that has been scrolled off.
                             route == AppRoute.Replay -> replayScrolled
                             // The DJ's page leads with its own large title, like a tab's page.
@@ -5729,6 +5717,7 @@ private fun BitChordApp(
                 MixViewRequest.open = false
                 showLyricsSources = false
                 audioOutputMenu.open = false
+                lyricsProviderMenu.open = false
                 djMenuUp = false
             }
         }
@@ -6336,8 +6325,9 @@ private fun BitChordApp(
                     // the player. Not under "reduce dynamic blur": the panel
                     // is opaque then.
                     val songInfoUp = com.music.bitchord.ui.components.SongInfoRequest.pending != null
+                    val playerAlertUp = songInfoUp || lyricsProviderMenu.open
                     val playerMenuUp = (songActions != null && songMenuOrigin == null && menuFromPlayer) || djMenuUp ||
-                        audioOutputMenu.open || songInfoUp
+                        audioOutputMenu.open || playerAlertUp
                     // Taken as the output menu opens, like the ⋯'s (see onOpenMenu), for its glass to blur.
                     LaunchedEffect(audioOutputMenu.open) {
                         if (audioOutputMenu.open && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) {
@@ -6390,18 +6380,22 @@ private fun BitChordApp(
                             onDismiss = { audioOutputMenu.open = false },
                         )
                     }
-                    // The song's information, as an alert over the player: drawn in this window, the one above it, and
-                    // over the still of the player taken as it opens, as the menus above are.
-                    LaunchedEffect(songInfoUp) {
-                        if (songInfoUp && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                    // The song's information and the lyrics provider chooser, as alerts over the player: drawn in this
+                    // window, the one above it, and over the still of the player taken as it opens, as the menus above are.
+                    LaunchedEffect(playerAlertUp) {
+                        if (playerAlertUp && !AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
                     }
                     val infoFrost = if (!playerLiveCanvas && !reduceDynamicBlur && isGlassSupported()) {
                         remember(playerBackdrop) { com.music.bitchord.ui.player.BackdropPlayerFrost(playerBackdrop) }
                     } else {
                         null
                     }
-                    CompositionLocalProvider(com.music.bitchord.ui.player.LocalPlayerFrost provides infoFrost) {
-                        com.music.bitchord.ui.components.SongInfoAlert(hazeState)
+                    CompositionLocalProvider(
+                        com.music.bitchord.ui.player.LocalPlayerFrost provides infoFrost,
+                        // Over a live canvas there is no still: the glass samples the player live, not the page.
+                        LocalAppBackdrop provides if (playerLiveCanvas) livePlayerBackdrop else LocalAppBackdrop.current,
+                    ) {
+                        PlayerAlerts(hazeState, lyricsProviderMenu, playerSong, lyricsSource, viewModel)
                     }
                     // The DJ's: the same glass, hung off the DJ's button.
                     IosMenuPopover(
@@ -6571,7 +6565,7 @@ private fun BitChordApp(
             }
             // The song's information, from a page. Raised, the player is a sheet in a window of its own that nothing
             // drawn here can be over, and the sheet draws it itself (above).
-            if (!playerRaised) com.music.bitchord.ui.components.SongInfoAlert(hazeState)
+            if (!playerRaised) PlayerAlerts(hazeState, lyricsProviderMenu, player.song, lyricsSource, viewModel)
             // A closed menu forgets where it was held and what it hung off, so
             // whatever opens it next starts from nothing.
             LaunchedEffect(songActions == null) {
@@ -8728,6 +8722,74 @@ private val StackPushSpec = tween<androidx.compose.ui.unit.IntOffset>(
     durationMillis = 340,
     easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
 )
+
+/**
+ * The scroll edge at the top of the page: the blur, or the flat fade where there is none. Held off while [header], the
+ * list whose first item is the page's heading, is at rest; always there without one. A function of its own because
+ * [BitChordApp] is at the size the class file format allows a method.
+ */
+@Composable
+private fun TopScrollEdge(
+    header: LazyListState?,
+    overArtwork: Boolean,
+    glow: com.music.bitchord.ui.replay.ReplayTopEdge?,
+    hazeState: HazeState,
+    blurred: Boolean,
+    pageColor: Color,
+    modifier: Modifier,
+) {
+    val fadeStart = if (overArtwork) TOP_FADE_START else 0f
+    val fadeRamp = if (overArtwork) TOP_FADE_RAMP else 1f
+    val fade by remember(header, fadeStart, fadeRamp) {
+        derivedStateOf {
+            val list = header ?: return@derivedStateOf 1f
+            if (list.firstVisibleItemIndex > 0) return@derivedStateOf 1f
+            val height = list.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.index == 0 }?.size?.toFloat()
+                ?: return@derivedStateOf 0f
+            ((list.firstVisibleItemScrollOffset - height * fadeStart) / (height * fadeRamp)).coerceIn(0f, 1f)
+        }
+    }
+    if (blurred) {
+        val shows by remember(header, fadeStart, fadeRamp) { derivedStateOf { fade > 0f } }
+        TopFadeBlur(
+            hazeState = hazeState,
+            pageColor = { glow?.color?.invoke() ?: pageColor },
+            live = glow != null && shows,
+            modifier = modifier.graphicsLayer { alpha = fade },
+        )
+    } else {
+        BottomFadeScrim(
+            pageColor = pageColor,
+            modifier = modifier
+                .rotate(180f)
+                // A flat colour would paint over the glow, so there it waits for the glow to leave.
+                .graphicsLayer { alpha = fade * (glow?.left?.invoke() ?: 1f) },
+        )
+    }
+}
+
+/** The alerts asked for from the player: in its own window while it is raised, over the page otherwise. */
+@Composable
+private fun PlayerAlerts(
+    hazeState: HazeState,
+    lyricsProviderMenu: LyricsProviderMenuState,
+    song: Song?,
+    lyricsSource: com.music.bitchord.data.lyrics.LyricsSource?,
+    viewModel: MainViewModel,
+) {
+    val providerStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
+    com.music.bitchord.ui.components.SongInfoAlert(hazeState)
+    com.music.bitchord.ui.components.LyricsProviderAlert(
+        hazeState = hazeState,
+        state = lyricsProviderMenu,
+        songTitle = song?.title.orEmpty(),
+        songKey = song?.videoId,
+        currentSource = lyricsSource,
+        states = providerStates,
+        onSelect = viewModel::selectLyricsProvider,
+    )
+}
 
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()

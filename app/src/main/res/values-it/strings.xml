@@ -178,7 +178,6 @@
     <string name="spatial_audio_subtitle">Amplia le tracce stereo per un ascolto più immersivo</string>
     <string name="spatial_audio_atmos_subtitle">In pausa per questo brano: il Dolby Atmos è già spaziale</string>
     <string name="animated_cover_cellular">Riproduci copertina animata con dati mobili</string>
-    <string name="replay">Riepilogo Replay</string>
     <string name="replay_subtitle">I tuoi brani, artisti, album e generi più ascoltati</string>
     <string name="work_out_genres">Rileva i generi</string>
     <string name="export_data">Esporta dati</string>
@@ -548,7 +547,8 @@
         <item quantity="other">%1$d minuti</item>
     </plurals>
     <string name="biggest_day_note">Il tuo giorno più intenso è stato %1$s con %2$s di ascolto.</string>
-    <string name="close_replay">Chiudi Replay</string>
+    <string name="close_stats">Chiudi Auden Stats</string>
+    <string name="close_rewind">Chiudi Auden Rewind</string>
     <string name="couldnt_draw_picture">Impossibile creare l\'immagine</string>
     <string name="default_replay_holder">Ascoltatore Auden</string>
     <string name="different_albums">Album diversi</string>
@@ -571,7 +571,7 @@
     <string name="minutes_listened">Minuti ascoltati</string>
     <string name="minutes_short">%1$d min</string>
     <string name="not_enough_listening">Non hai ancora ascoltato abbastanza</string>
-    <string name="not_enough_this_month">Ascolta qualche altro brano questo mese per sbloccare il tuo Replay.</string>
+    <string name="not_enough_this_month">Ascolta qualche altro brano questo mese per sbloccare Auden Stats.</string>
     <string name="pinned">Fissato</string>
     <string name="replay_across"> su </string>
     <string name="replay_album_end"> ha catturato la tua attenzione.</string>
@@ -580,15 +580,15 @@
     <string name="replay_artist_end"> è tornato più e più volte.</string>
     <string name="replay_artist_focus">Un artista</string>
     <string name="replay_artist_start">Per tutto il mese, </string>
-    <string name="replay_empty_description">Ascolta ancora un po\' e Auden trasformerà la tua cronologia in un Replay.</string>
+    <string name="replay_empty_description">Ascolta ancora un po\' e la tua cronologia comparirà in Auden Stats.</string>
     <string name="replay_genre_end"> hanno definito il tuo stile.</string>
     <string name="replay_genre_focus">I tuoi generi</string>
     <string name="replay_genre_start">Insieme, </string>
     <string name="replay_habits_middle"> da </string>
     <string name="replay_habits_start">Hai esplorato </string>
     <string name="replay_hours_across">%1$s ore</string>
-    <string name="replay_intro_end"> è pronto.</string>
-    <string name="replay_intro_start">Il tuo </string>
+    <string name="replay_intro_end"> sono pronte.</string>
+    <string name="replay_intro_start">Le tue </string>
     <string name="replay_minutes_end"> con la musica.</string>
     <string name="replay_minutes_start">Hai passato </string>
     <string name="replay_minutes_value">%1$s</string>
@@ -605,9 +605,11 @@
     <string name="replay_summary_start">Il tuo ascolto ha avuto un </string>
     <string name="saved">Salvato</string>
     <string name="saved_bang">Salvato!</string>
-    <string name="share_my_replay">Condividi il mio Replay</string>
+    <string name="share_my_stats">Condividi le mie Auden Stats</string>
+    <string name="share_my_rewind">Condividi il mio Auden Rewind</string>
     <string name="share_your_lyrics">Invia la tua scheda di testo</string>
-    <string name="share_your_replay">Condividi il tuo Replay</string>
+    <string name="share_your_stats">Condividi le tue Auden Stats</string>
+    <string name="share_your_rewind">Condividi il tuo Auden Rewind</string>
     <string name="tap_share_for_picture">Tocca Condividi per creare un\'immagine</string>
     <string name="top_album">Album più ascoltato</string>
     <string name="top_artist">Artista più ascoltato</string>
@@ -617,7 +619,8 @@
     <string name="your_biggest_day">Il tuo giorno più intenso: %1$s</string>
     <string name="your_listening_experience">La tua esperienza di ascolto</string>
     <string name="your_lyrics_card">La tua scheda di testo</string>
-    <string name="your_replay">Il tuo Replay</string>
+    <string name="your_stats">Le tue Auden Stats</string>
+    <string name="your_rewind">Il tuo Auden Rewind</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s artista</item>
         <item quantity="other">%1$s artisti</item>
@@ -694,7 +697,7 @@
     <string name="song_cache_large_subtitle">Mantiene fino a %1$s di audio scaricato sul disco. Questo può occupare una quota significativa dello spazio libero.</string>
     <string name="song_cache_limit_subtitle">Mantiene l\'audio scaricato sul disco per ricerca istantanea e replay</string>
     <string name="replay_genres_enabled_subtitle">Chiede a Last.fm i generi di un artista. Viene inviato solo il nome dell\'artista.</string>
-    <string name="replay_genres_disabled_subtitle">Il grafico dei generi del Replay resta nascosto finché questa opzione è disattivata</string>
+    <string name="replay_genres_disabled_subtitle">Il grafico dei generi di Auden Stats resta nascosto finché questa opzione è disattivata</string>
     <string name="swipe_plays_next">Scorrere un brano lo riproduce come successivo</string>
     <string name="swipe_adds_to_queue">Quando disattivato, scorrere aggiunge il brano alla fine della coda</string>
     <string name="import_backup_warning">Questo sostituisce impostazioni, cronologia di ascolto, playlist e libreria locale di questo dispositivo con il contenuto del file. Esporta prima i dati attuali se vuoi conservarli.</string>
@@ -711,7 +714,6 @@
         <item quantity="other">%1$d mesi di ascolto</item>
     </plurals>
     <string name="no_local_albums">Niente qui appartiene ancora a un album o playlist. Scarica un album o una playlist completa e apparirà qui.</string>
-    <string name="play_your_replay">Riproduci il tuo Replay</string>
     <string name="this_month">Questo mese</string>
     <string name="this_year">Quest\'anno</string>
     <string name="all_time">Sempre</string>
@@ -1272,7 +1274,7 @@
     <string name="app_icon_default">Predefinita</string>
     <string name="show_queue_history">Mostra cronologia della coda</string>
     <string name="show_queue_history_subtitle">Mostra fino a 25 brani riprodotti sopra «In riproduzione» nella coda</string>
-    <string name="not_enough_this_week">Ascolta ancora qualche brano questa settimana per sbloccare il tuo Replay.</string>
+    <string name="not_enough_this_week">Ascolta ancora qualche brano questa settimana per sbloccare Auden Stats.</string>
     <string name="replay_artist_start_week">Per tutta la settimana, </string>
     <string name="replay_songs_end_week"> hanno riempito la tua settimana.</string>
     <string name="replay_summary_end_week">settimana</string>
@@ -1961,7 +1963,6 @@
     <string name="settings_block_effects">Effetti leggeri</string>
     <string name="settings_block_song_cache">Cache dei brani</string>
     <string name="settings_block_image_cache">Immagini</string>
-    <string name="settings_block_replay">Riepilogo Replay</string>
     <string name="settings_block_backup">Copia di sicurezza</string>
     <string name="settings_block_advanced">Avanzate</string>
     <string name="settings_block_watch">Orologio</string>
@@ -1978,7 +1979,6 @@
     <string name="settings_cat_language_sub">Lingua dell\'app</string>
     <string name="settings_cat_performance_sub">Frequenza di aggiornamento ed effetti leggeri</string>
     <string name="settings_cat_storage_sub">Cache dei brani e immagini</string>
-    <string name="settings_cat_data_sub">Replay e backup</string>
     <string name="settings_cat_misc_sub">Opzioni avanzate e smartwatch</string>
     <string name="lyrics_preview_1">Stringimi nell\'ultimo chiarore</string>
     <string name="lyrics_preview_2">Ogni luce si affievolisce</string>
@@ -2084,7 +2084,6 @@
     <string name="auden_settings">Impostazioni Auden</string>
     <string name="about_this_version">Informazioni su questa versione</string>
     <string name="show_library_stats">Banner statistiche nella raccolta</string>
-    <string name="show_library_stats_subtitle">Riepilogo Replay in cima alla raccolta</string>
     <string name="edit_pinned">Modifica elementi fissati</string>
     <string name="edit_sections">Modifica sezioni</string>
     <string name="profile_default_name">Io</string>
@@ -2254,7 +2253,6 @@
     <string name="replay_milestone_artists">Artisti scoperti</string>
     <string name="replay_milestone_reached">Raggiunto il %1$s</string>
     <string name="replay_milestone_next">Prossimo: %1$s</string>
-    <string name="replay_playlist_title">Riepilogo Replay %1$s</string>
     <string name="replay_playlist_songs">%1$s brani · %2$s</string>
     <string name="replay_play_playlist">Riproduci</string>
     <string name="replay_save_playlist">Salva come playlist</string>
@@ -2546,17 +2544,17 @@
     <string name="drive_device_synced">Sincronizzato il %1$s</string>
     <string name="drive_devices_checking">Ricerca dei dispositivi…</string>
     <string name="drive_devices_failed">Impossibile caricare i dispositivi: %1$s</string>
-    <string name="drive_devices_footer">L\'ascolto di tutti i dispositivi si somma in Replay. Tocca un dispositivo per eliminarne il backup.</string>
+    <string name="drive_devices_footer">L\'ascolto di tutti i dispositivi si somma in Auden Stats. Tocca un dispositivo per eliminarne il backup.</string>
     <string name="drive_devices_header">Dispositivi</string>
     <string name="drive_devices_none">Ancora nessun dispositivo in questo account</string>
     <string name="drive_devices_none_other">Ancora nessun altro dispositivo in questo account</string>
     <string name="drive_devices_title">Backup o ripristino come</string>
     <string name="drive_forked_notice">Un altro telefono è stato ripristinato come questo dispositivo, quindi questo telefono ora si sincronizza come %1$s.</string>
     <string name="drive_new_device">Backup come nuovo dispositivo</string>
-    <string name="drive_new_device_footer">L\'ascolto di questo telefono resta un dispositivo a sé. Quello degli altri tuoi dispositivi si aggiunge in Replay.</string>
+    <string name="drive_new_device_footer">L\'ascolto di questo telefono resta un dispositivo a sé. Quello degli altri tuoi dispositivi si aggiunge in Auden Stats.</string>
     <string name="drive_remove_confirm_title">Eliminare il backup di %1$s?</string>
-    <string name="drive_remove_confirm_body">Il suo backup viene eliminato da Google Drive e il suo ascolto esce da Replay su tutti i tuoi dispositivi. Non si può annullare.</string>
-    <string name="drive_delete_mine_body">Il backup di questo telefono viene eliminato da Google Drive e la sincronizzazione automatica viene disattivata. Replay su questo telefono conserva tutto, e Sincronizza ora avvia un nuovo backup.</string>
+    <string name="drive_remove_confirm_body">Il suo backup viene eliminato da Google Drive e il suo ascolto esce da Auden Stats su tutti i tuoi dispositivi. Non si può annullare.</string>
+    <string name="drive_delete_mine_body">Il backup di questo telefono viene eliminato da Google Drive e la sincronizzazione automatica viene disattivata. Auden Stats su questo telefono conservano tutto, e Sincronizza ora avvia un nuovo backup.</string>
     <string name="drive_rename">Rinomina</string>
     <string name="drive_rename_title">Rinomina questo telefono</string>
     <string name="drive_rename_message">Gli altri tuoi dispositivi mostreranno questo telefono con questo nome.</string>
@@ -2577,8 +2575,8 @@
     <string name="drive_this_phone_subtitle">Il dispositivo con cui questo telefono esegue il backup</string>
     <string name="drive_restore_confirm_title">Ripristinare come %1$s?</string>
     <string name="drive_restore_confirm_body">Questo telefono diventa %1$s. La sua cronologia di ascolto e le sue impostazioni sostituiscono quelle di questo telefono, che da ora si sincronizza come %1$s. Gli accessi non sono inclusi.</string>
-    <string name="drive_disconnect_confirm_body">La sincronizzazione si ferma. Tutto ciò che è su Drive viene mantenuto e l\'ascolto degli altri dispositivi viene rimosso da Replay su questo telefono finché non ti ricolleghi.</string>
-    <string name="drive_backup_row_subtitle">Backup e sincronizzazione di Replay tra i tuoi dispositivi</string>
+    <string name="drive_disconnect_confirm_body">La sincronizzazione si ferma. Tutto ciò che è su Drive viene mantenuto e l\'ascolto degli altri dispositivi viene rimosso da Auden Stats su questo telefono finché non ti ricolleghi.</string>
+    <string name="drive_backup_row_subtitle">Backup e sincronizzazione di Auden Stats tra i tuoi dispositivi</string>
     <string name="drive_over_cellular">Sincronizza con dati mobili</string>
     <string name="drive_over_cellular_subtitle">Se disattivato, le sincronizzazioni automatiche attendono il Wi-Fi</string>
     <string name="automix_art_transition">Transizione copertina</string>
@@ -2587,7 +2585,7 @@
     <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
     <string name="show_best_part">Pulsante Parte migliore</string>
     <string name="show_best_part_subtitle">Un pulsante sulla copertina che salta alla parte del brano più riascoltata</string>
-    <string name="replay_year_open">Apri il tuo Replay %1$s</string>
+    <string name="replay_year_open">Apri Auden Rewind %1$s</string>
     <string name="replay_year_building">Stiamo preparando il tuo anno…</string>
     <string name="replay_year_opener_start">Il tuo</string>
     <string name="replay_year_opener_end">su Auden</string>

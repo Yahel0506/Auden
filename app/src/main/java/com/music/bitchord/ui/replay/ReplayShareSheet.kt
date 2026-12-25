@@ -104,7 +104,7 @@ fun ReplayShareSheet(
             .padding(bottom = 20.dp),
     ) {
         Text(
-            text = stringResource(R.string.share_my_replay),
+            text = stringResource(R.string.share_my_stats),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.W800,
             color = MaterialTheme.colorScheme.onBackground,
@@ -137,7 +137,7 @@ fun ReplayShareSheet(
             when {
                 image != null -> Image(
                     bitmap = image.asImageBitmap(),
-                    contentDescription = stringResource(R.string.your_replay),
+                    contentDescription = stringResource(R.string.your_stats),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -189,7 +189,7 @@ fun ReplayShareSheet(
                 scope.launch {
                     val uri = cacheForSharing(context, image) ?: return@launch
                     context.startActivity(
-                        Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
+                        Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_stats)),
                     )
                     onDismiss()
                 }
@@ -339,7 +339,7 @@ internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
 internal suspend fun cacheForSharing(
     context: Context,
     bitmap: Bitmap,
-    fileName: String = "replay.png",
+    fileName: String = "auden-stats.png",
 ): Uri? = withContext(Dispatchers.IO) {
     runCatching {
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
@@ -364,7 +364,7 @@ internal suspend fun saveToGallery(
     context: Context,
     bitmap: Bitmap,
     label: String,
-    prefix: String = "auden-replay",
+    prefix: String = "auden-stats",
 ): Boolean = withContext(Dispatchers.IO) {
     val name = "$prefix-${label.replace(' ', '-').lowercase(Locale.ROOT)}.png"
     runCatching {

@@ -375,7 +375,7 @@ private fun StoryChrome(
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
             Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.close_replay),
+                contentDescription = stringResource(R.string.close_stats),
                 tint = Color.White,
                 modifier = Modifier
                     .size(30.dp)
@@ -400,17 +400,12 @@ private fun StoryChrome(
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                // "Replay'26" for a year, which is the shape everyone knows this
-                // by. A month or "All time" has no two-digit form and is spelt
-                // out rather than truncated into nonsense.
-                text = if (label.length == 4 && label.all { it.isDigit() }) {
-                    "Replay ${label.takeLast(2)}"
-                } else {
-                    "Replay · $label"
-                },
+                text = "${stringResource(R.string.auden_stats)} · $label",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.W700,
                 color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             // The mark and the word together, the way the card carries it.
@@ -497,7 +492,7 @@ private fun StoryPage(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.IosShare,
-                    contentDescription = stringResource(R.string.share_my_replay),
+                    contentDescription = stringResource(R.string.share_my_stats),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),
                 )

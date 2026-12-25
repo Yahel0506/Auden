@@ -195,7 +195,6 @@
     <string name="spatial_audio_subtitle">Breddar stereospår för en mer immersiv känsla</string>
     <string name="spatial_audio_atmos_subtitle">Pausad för det här spåret — Dolby Atmos är redan spatialt</string>
     <string name="animated_cover_cellular">Spela animerat omslag över mobilnät</string>
-    <string name="replay">Replay</string>
     <string name="replay_subtitle">Dina topplåtar, artister, album och genrer</string>
     <string name="work_out_genres">Räkna ut genrer</string>
     <string name="export_data">Exportera data</string>
@@ -677,7 +676,8 @@
             <item quantity="other">%1$d minuter</item>
         </plurals>
     <string name="biggest_day_note">Din största dag var %1$s med %2$s lyssning.</string>
-    <string name="close_replay">Stäng Replay</string>
+    <string name="close_stats">Stäng Auden Stats</string>
+    <string name="close_rewind">Stäng Auden Rewind</string>
     <string name="couldnt_draw_picture">Kunde inte skapa bilden</string>
     <string name="different_albums">Olika album</string>
     <string name="genres_pending">Genrer visas när din lyssningshistorik växer</string>
@@ -697,8 +697,8 @@
     <string name="minutes_listened">Minuter lyssnade</string>
     <string name="minutes_short">%1$d min</string>
     <string name="not_enough_listening">Inte tillräckligt med lyssning ännu</string>
-    <string name="not_enough_this_month">Spela några fler låtar den här månaden för att låsa upp din Replay.</string>
-    <string name="not_enough_this_week">Spela några fler låtar den här veckan för att låsa upp din Replay.</string>
+    <string name="not_enough_this_month">Spela några fler låtar den här månaden för att låsa upp Auden Stats.</string>
+    <string name="not_enough_this_week">Spela några fler låtar den här veckan för att låsa upp Auden Stats.</string>
     <string name="pinned">Fäst</string>
     <string name="replay_across">Över </string>
     <string name="replay_album_end"> höll din uppmärksamhet.</string>
@@ -714,8 +714,8 @@
     <string name="replay_habits_middle"> från </string>
     <string name="replay_habits_start">Du utforskade </string>
     <string name="replay_hours_across">%1$s timmar</string>
-    <string name="replay_intro_end"> är klar.</string>
-    <string name="replay_intro_start">Din </string>
+    <string name="replay_intro_end"> är klara.</string>
+    <string name="replay_intro_start">Dina </string>
     <string name="replay_minutes_end"> med musik.</string>
     <string name="replay_minutes_start">Du tillbringade </string>
     <string name="replay_minutes_value">%1$s</string>
@@ -734,9 +734,11 @@
     <string name="replay_summary_end_week">vecka</string>
     <string name="saved">Sparad</string>
     <string name="saved_bang">Sparad!</string>
-    <string name="share_my_replay">Dela min Replay</string>
+    <string name="share_my_stats">Dela mina Auden Stats</string>
+    <string name="share_my_rewind">Dela min Auden Rewind</string>
     <string name="share_your_lyrics">Skicka ditt textkort</string>
-    <string name="share_your_replay">Dela din Replay</string>
+    <string name="share_your_stats">Dela dina Auden Stats</string>
+    <string name="share_your_rewind">Dela din Auden Rewind</string>
     <string name="tap_share_for_picture">Tryck på Dela för att skapa en bild.</string>
     <string name="top_album">Toppalbum</string>
     <string name="top_artist">Toppartist</string>
@@ -746,7 +748,8 @@
     <string name="your_biggest_day">Din största dag: %1$s</string>
     <string name="your_listening_experience">Din lyssningsupplevelse</string>
     <string name="your_lyrics_card">Ditt textkort</string>
-    <string name="your_replay">Din Replay</string>
+    <string name="your_stats">Dina Auden Stats</string>
+    <string name="your_rewind">Din Auden Rewind</string>
     <plurals name="replay_artist_count">
             <item quantity="one">%1$s artist</item>
             <item quantity="other">%1$s artister</item>
@@ -825,7 +828,7 @@
     <string name="no_lyrics_sources_enabled">Inga. Text kommer inte att hämtas.</string>
     <string name="song_cache_large_subtitle">Behåller upp till %1$s nedladdat ljud på disken. Det kan ta en märkbar del av ditt lediga utrymme.</string>
     <string name="song_cache_limit_subtitle">Behåller nedladdat ljud på disken för omedelbar sökning och omspelning</string>
-    <string name="replay_genres_disabled_subtitle">Replay-genrediagrammet förblir dolt medan detta är av</string>
+    <string name="replay_genres_disabled_subtitle">Genrediagrammet i Auden Stats förblir dolt medan detta är av</string>
     <string name="swipe_plays_next">Att svepa en låt spelar den härnäst</string>
     <string name="swipe_adds_to_queue">När avstängt lägger svep till låten i slutet av kön</string>
     <string name="youtube_music_account">YouTube Music-konto</string>
@@ -841,7 +844,6 @@
             <item quantity="other">%1$d månader av lyssning</item>
         </plurals>
     <string name="no_local_albums">Inget här tillhör ett album eller en spellista ännu. Ladda ner ett komplett album eller en spellista så visas det här.</string>
-    <string name="play_your_replay">Spela din Replay</string>
     <string name="this_month">Den här månaden</string>
     <string name="replay_this_week">Den här veckan</string>
     <string name="replay_period_weekly">Veckovis</string>
@@ -1166,7 +1168,7 @@
     <string name="drive_backup_footer">Säkerhetskopior sparas i en dold appmapp i din Google Drive och räknas mot ditt Drive-lagringsutrymme. Lösenord och inloggningar tas aldrig med. Ta bort den genom att öppna Drive → Inställningar → Hantera appar.</string>
     <string name="drive_backup_never">Aldrig</string>
     <string name="drive_backup_restoring">Återställer…</string>
-    <string name="drive_backup_row_subtitle">Säkerhetskopiera och synka Replay mellan dina enheter</string>
+    <string name="drive_backup_row_subtitle">Säkerhetskopiera och synka Auden Stats mellan dina enheter</string>
     <string name="drive_backup_title">Säkerhetskopiering till Google Drive</string>
     <string name="drive_backup_unavailable">Säkerhetskopiering till Google Drive kräver Google Play-tjänster, som den här enheten inte har.</string>
     <string name="drive_choose_device">Välj den här telefonens enhet</string>
@@ -1174,27 +1176,27 @@
     <string name="drive_connect">Anslut Google Drive</string>
     <string name="drive_connect_failed">Det gick inte att ansluta: %1$s</string>
     <string name="drive_connect_subtitle">Välj ett konto på den här telefonen att säkerhetskopiera till</string>
-    <string name="drive_delete_mine_body">Den här telefonens säkerhetskopia tas bort från Google Drive och automatisk synkning stängs av. Replay på den här telefonen behåller allt, och Synka nu startar en ny säkerhetskopia.</string>
+    <string name="drive_delete_mine_body">Den här telefonens säkerhetskopia tas bort från Google Drive och automatisk synkning stängs av. Auden Stats på den här telefonen behåller allt, och Synka nu startar en ny säkerhetskopia.</string>
     <string name="drive_device_not_set">Välj enhet</string>
     <string name="drive_devices_checking">Letar efter enheter…</string>
     <string name="drive_devices_failed">Det gick inte att läsa in enheter: %1$s</string>
-    <string name="drive_devices_footer">Lyssning från alla enheter läggs ihop i Replay. Tryck på en enhet för att ta bort dess säkerhetskopia.</string>
+    <string name="drive_devices_footer">Lyssning från alla enheter läggs ihop i Auden Stats. Tryck på en enhet för att ta bort dess säkerhetskopia.</string>
     <string name="drive_devices_header">Enheter</string>
     <string name="drive_devices_none">Inga enheter på det här kontot än</string>
     <string name="drive_devices_none_other">Inga andra enheter på det här kontot än</string>
     <string name="drive_devices_title">Säkerhetskopiera eller återställ som</string>
     <string name="drive_device_synced">Synkad %1$s</string>
-    <string name="drive_disconnect_confirm_body">Synkningen stoppas. Allt som redan finns i din Drive behålls, och dina andra enheters lyssning tas bort från Replay på den här telefonen tills du ansluter igen.</string>
+    <string name="drive_disconnect_confirm_body">Synkningen stoppas. Allt som redan finns i din Drive behålls, och dina andra enheters lyssning tas bort från Auden Stats på den här telefonen tills du ansluter igen.</string>
     <string name="drive_disconnect_confirm_title">Koppla från Google Drive?</string>
     <string name="drive_forked_notice">En annan telefon återställdes som den här enheten, så den här telefonen synkas nu som %1$s.</string>
     <string name="drive_frequency_daily">Dagligen</string>
     <string name="drive_frequency_monthly">Varje månad</string>
     <string name="drive_frequency_weekly">Varje vecka</string>
     <string name="drive_new_device">Säkerhetskopiera som en ny enhet</string>
-    <string name="drive_new_device_footer">Behåller den här telefonens lyssning som en egen enhet. Dina andra enheters lyssning läggs till i Replay bredvid den.</string>
+    <string name="drive_new_device_footer">Behåller den här telefonens lyssning som en egen enhet. Dina andra enheters lyssning läggs till i Auden Stats bredvid den.</string>
     <string name="drive_over_cellular">Synka via mobildata</string>
     <string name="drive_over_cellular_subtitle">När det är av väntar automatiska synkningar på Wi-Fi</string>
-    <string name="drive_remove_confirm_body">Dess säkerhetskopia tas bort från Google Drive och dess lyssning försvinner från Replay på alla dina enheter. Det här kan inte ångras.</string>
+    <string name="drive_remove_confirm_body">Dess säkerhetskopia tas bort från Google Drive och dess lyssning försvinner från Auden Stats på alla dina enheter. Det här kan inte ångras.</string>
     <string name="drive_remove_confirm_title">Ta bort säkerhetskopian av %1$s?</string>
     <string name="drive_rename">Byt namn</string>
     <string name="drive_rename_message">Dina andra enheter visar den här telefonen med det här namnet.</string>
@@ -1261,7 +1263,7 @@
     <string name="queue_selected_count">%1$d markerade</string>
     <string name="queue_playlist_added">Lade till %1$d av %2$d låtar</string>
     <string name="queue_playlist_partial">%1$s (%2$d inkompatibla, %3$d fanns redan, %4$d misslyckades)</string>
-    <string name="replay_year_open">Öppna din Replay %1$s</string>
+    <string name="replay_year_open">Öppna Auden Rewind %1$s</string>
     <string name="replay_year_building">Sammanställer ditt år…</string>
     <string name="replay_year_opener_start">Ditt</string>
     <string name="replay_year_opener_detail">Låt oss se tillbaka på vad du har spelat.</string>
@@ -1417,7 +1419,7 @@
     <string name="default_replay_holder">Auden-lyssnare</string>
     <string name="lyrics_share_story">Gör det till en berättelse</string>
     <string name="lyrics_share_story_revert">Tillbaka till kortet</string>
-    <string name="replay_empty_description">Lyssna lite mer så förvandlar Auden din historik till en Replay.</string>
+    <string name="replay_empty_description">Lyssna lite mer så visas din historik i Auden Stats.</string>
     <string name="webdav_description">Peka Auden mot en WebDAV-musikmapp – din Nextcloud Music-mapp eller valfri server som talar WebDAV.</string>
     <string name="smb_description">Peka Auden mot en delad musikmapp – en NAS eller en Windows-resurs som talar SMB.</string>
     <string name="confirm_delete">Bekräfta borttagning</string>
@@ -1973,7 +1975,6 @@
     <string name="settings_block_effects">Lättare effekter</string>
     <string name="settings_block_song_cache">Låtcache</string>
     <string name="settings_block_image_cache">Bilder</string>
-    <string name="settings_block_replay">Replay</string>
     <string name="settings_block_backup">Säkerhetskopiering</string>
     <string name="settings_block_advanced">Avancerat</string>
     <string name="settings_block_watch">Smartklocka</string>
@@ -1990,7 +1991,6 @@
     <string name="settings_cat_language_sub">Appens språk</string>
     <string name="settings_cat_performance_sub">Uppdateringsfrekvens och lättare effekter</string>
     <string name="settings_cat_storage_sub">Låtcache och bilder</string>
-    <string name="settings_cat_data_sub">Replay och säkerhetskopior</string>
     <string name="settings_cat_misc_sub">Avancerade alternativ och smartklocka</string>
     <string name="lyrics_preview_1">Håll mig kvar i eftersken</string>
     <string name="lyrics_preview_2">Varje ljus dämpas ner</string>
@@ -2096,7 +2096,6 @@
     <string name="auden_settings">Auden-inställningar</string>
     <string name="about_this_version">Om den här versionen</string>
     <string name="show_library_stats">Statistikbanderoll i Biblioteket</string>
-    <string name="show_library_stats_subtitle">Din Replay-rubrik överst i Biblioteket</string>
     <string name="edit_pinned">Redigera fastnålade</string>
     <string name="edit_sections">Redigera sektioner</string>
     <string name="profile_default_name">Jag</string>
@@ -2267,7 +2266,6 @@
     <string name="replay_milestone_artists">Upptäckta artister</string>
     <string name="replay_milestone_reached">Nåddes %1$s</string>
     <string name="replay_milestone_next">Nästa: %1$s</string>
-    <string name="replay_playlist_title">Replay %1$s</string>
     <string name="replay_playlist_songs">%1$s låtar · %2$s</string>
     <string name="replay_play_playlist">Spela</string>
     <string name="replay_save_playlist">Spara som spellista</string>

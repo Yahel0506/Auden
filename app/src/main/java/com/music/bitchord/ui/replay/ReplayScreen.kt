@@ -1,5 +1,15 @@
 package com.music.bitchord.ui.replay
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.components.continuous
 import androidx.compose.ui.graphics.drawscope.scale
@@ -116,6 +126,42 @@ private val ReplayRed = Color(0xFFFF3B30)
 private val ReplayOrange = Color(0xFFFF8A00)
 private val ReplayYellow = Color(0xFFFFC31A)
 
+/** What [ReplayGlow] shows at the top edge of the screen, for the app's scroll edge up there. Both are read only when called. */
+class ReplayTopEdge {
+    /** The colour there right now. */
+    var color: (() -> Color)? by mutableStateOf(null)
+
+    /** How far the glow is through leaving it: 0 while there is still colour, 1 once only the page's background is left. */
+    var left: (() -> Float)? by mutableStateOf(null)
+}
+
+/** One of the glows of the wash: where its middle is at phase t, in widths and heights of the wash, its radius in widths, and its alpha. */
+private class WashGlow(val x: (Float) -> Float, val y: (Float) -> Float, val radius: Float, val alpha: Float)
+
+private val WashGlows = listOf(
+    WashGlow({ 0.15f + 0.32f * sin(it) }, { 0.18f + 0.12f * cos(it * 2f) }, 1.1f, 0.95f),
+    WashGlow({ 0.70f + 0.28f * cos(it + 1.3f) }, { 0.08f + 0.12f * sin(it + 0.7f) }, 1.0f, 0.95f),
+    WashGlow({ 0.95f + 0.25f * sin(it * 2f + 2.4f) }, { 0.30f + 0.14f * cos(it + 2.0f) }, 0.9f, 0.9f),
+)
+
+/** Where down the wash, in its heights, it starts melting into the background. */
+private const val WASH_MELT = 0.55f
+
+/** The colour the wash has at [at], composited by hand as it is drawn. */
+private fun washColorAt(at: Offset, size: Size, t: Float, colors: List<Color>, strength: Float, background: Color): Color {
+    var result = background
+    WashGlows.forEachIndexed { i, glow ->
+        val middle = Offset(size.width * glow.x(t), size.height * glow.y(t))
+        val d = (at - middle).getDistance() / (size.width * glow.radius)
+        val peak = glow.alpha * strength
+        // The stops of the gradient, a, a/2 and nothing, lie on one straight line.
+        val alpha = peak * (1f - d).coerceAtLeast(0f)
+        result = colors[i].copy(alpha = alpha).compositeOver(result)
+    }
+    val melt = ((at.y / size.height - WASH_MELT) / (1f - WASH_MELT)).coerceIn(0f, 1f)
+    return background.copy(alpha = melt).compositeOver(result)
+}
+
 /**
  * The Replay page, in the shape of Apple Music's: a slow red-orange-yellow
  * glow that melts into the page, a big sentence about the minutes, then the
@@ -141,6 +187,7 @@ fun ReplayScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     landingPage: ReplayStoryPage = ReplayStoryPage.INTRO,
+    topEdge: ReplayTopEdge? = null,
 ) {
     val summary = state.summary
     val dark = isDarkMode()
@@ -159,7 +206,7 @@ fun ReplayScreen(
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ReplayGlow(listState, summary?.artists?.firstOrNull()?.let { ArtistFacts.imageFor(it.title) ?: it.artworkUrl }, dark)
+        ReplayGlow(listState, summary?.artists?.firstOrNull()?.let { ArtistFacts.imageFor(it.title) ?: it.artworkUrl }, dark, topEdge)
 
         LazyColumn(
             state = listState,
@@ -284,7 +331,7 @@ fun ReplayKindMenuHost() {
  * reduced motion.
  */
 @Composable
-private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: Boolean) {
+private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: Boolean, topEdge: ReplayTopEdge?) {
     val context = LocalContext.current
     val appReduce by AppSettings.reduceAnimation.collectAsState()
     val systemOff = remember(context) {
@@ -333,37 +380,55 @@ private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: B
         val t = phase.value
         val w = size.width
         val h = size.height
-        glow(c0, w * (0.15f + 0.32f * sin(t)), h * (0.18f + 0.12f * cos(t * 2f)), w * 1.1f, 0.95f)
-        glow(c1, w * (0.70f + 0.28f * cos(t + 1.3f)), h * (0.08f + 0.12f * sin(t + 0.7f)), w * 1.0f, 0.95f)
-        glow(c2, w * (0.95f + 0.25f * sin(t * 2f + 2.4f)), h * (0.30f + 0.14f * cos(t + 2.0f)), w * 0.9f, 0.9f)
-        drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to background))
+        val colors = listOf(c0, c1, c2)
+        WashGlows.forEachIndexed { i, it -> glow(colors[i], w * it.x(t), h * it.y(t), w * it.radius, it.alpha) }
+        drawRect(Brush.verticalGradient(WASH_MELT to Color.Transparent, 1f to background))
     }
     Box(Modifier.fillMaxSize()) {
         // The start of the page: a warm wash that belongs to the page's own first screen. It is fixed to the top of the
         // content, so it goes up with it as it scrolls (no fading, no jumping) and is there again whenever the page is at
         // the top. Where it has got to is the sum of everything scrolled past, from the sizes the items had when seen.
         val itemSizes = remember { HashMap<Int, Int>() }
+        // Null when something above was never seen, which is a long way down.
+        fun goneUp(): Float? {
+            listState.layoutInfo.visibleItemsInfo.forEach { itemSizes[it.index] = it.size }
+            var above = listState.firstVisibleItemScrollOffset.toFloat()
+            for (i in 0 until listState.firstVisibleItemIndex) above += itemSizes[i] ?: return null
+            return above
+        }
+        var washSize by remember { mutableStateOf(IntSize.Zero) }
+        DisposableEffect(topEdge, listState, phase, background, strength) {
+            val color = {
+                val above = goneUp()
+                val size = washSize.toSize()
+                if (above == null || size.isEmpty()) background
+                else washColorAt(Offset(size.width / 2f, above), size, phase.value, listOf(c0, c1, c2), strength, background)
+            }
+            val left = {
+                val above = goneUp()
+                val height = washSize.height
+                if (above == null || height == 0) 1f
+                else ((above / height - WASH_MELT) / (1f - WASH_MELT)).coerceIn(0f, 1f)
+            }
+            topEdge?.color = color
+            topEdge?.left = left
+            onDispose {
+                // Only its own: another opening of the page may have taken over.
+                if (topEdge?.color === color) topEdge?.color = null
+                if (topEdge?.left === left) topEdge?.left = null
+            }
+        }
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(620.dp)
-                .graphicsLayer {
-                    val info = listState.layoutInfo
-                    info.visibleItemsInfo.forEach { itemSizes[it.index] = it.size }
-                    val index = listState.firstVisibleItemIndex
-                    var above = listState.firstVisibleItemScrollOffset.toFloat()
-                    var known = true
-                    for (i in 0 until index) {
-                        val size = itemSizes[i]
-                        if (size == null) { known = false; break }
-                        above += size
-                    }
-                    translationY = if (known) -above else -size.height
-                }
+                .onSizeChanged { washSize = it }
+                .graphicsLayer { translationY = -(goneUp() ?: size.height) }
                 .drawBehind { wash() },
         )
         // The end of the page: the same glow, fixed to the bottom of the content, which comes up with it as the end of the
-        // page does and is at the bottom of the screen once the page is at its end.
+        // page does and is at the bottom of the screen once the page is at its end. It never begins above where the start one
+        // ends: on a short page, or an empty one, its melt into the background would cut the start one in a hard line.
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -383,6 +448,12 @@ private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: B
                         var remaining = ((last.offset + last.size) - info.viewportEndOffset).toFloat()
                         for (i in last.index + 1 until info.totalItemsCount) remaining += itemSizes[i]?.toFloat() ?: average
                         remaining.coerceIn(0f, size.height)
+                    }
+                    val above = goneUp()
+                    if (above != null) {
+                        val page = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+                        translationY = maxOf(translationY, (size.height - above) - (page - size.height))
+                            .coerceIn(0f, size.height)
                     }
                 }
                 .drawBehind {
@@ -404,14 +475,36 @@ private fun Heading(
 ) {
     val textColor = if (dark) Color.White else Color.Black
     Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-        Spacer(Modifier.height(24.dp))
+        // The first line of the title. 24dp as a floor keeps the row under it where [ReplayKindMenuHost] expects the pill.
+        Box(Modifier.heightIn(min = 24.dp).clearAndSetSemantics {}, contentAlignment = Alignment.BottomStart) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(width = 14.dp, height = 16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Auden",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.W700,
+                    color = textColor,
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val title = stringResource(R.string.auden_stats)
             Text(
-                text = stringResource(R.string.replay),
+                "Stats",
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.W800,
                 color = textColor,
-                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                modifier = Modifier.weight(1f).clearAndSetSemantics {
+                    contentDescription = title
+                    heading()
+                },
             )
             KindPill(state.period, onOpenMenu, dark)
             Spacer(Modifier.width(10.dp))
@@ -423,7 +516,7 @@ private fun Heading(
                     .clickable(onClick = onShare),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.IosShare, stringResource(R.string.share_my_replay), tint = textColor, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.IosShare, stringResource(R.string.share_my_stats), tint = textColor, modifier = Modifier.size(20.dp))
             }
         }
         if (state.period != ReplayPeriod.ALL_TIME) {
@@ -839,7 +932,7 @@ private fun ClosingCard(
                 },
         ) {
             Text(
-                stringResource(R.string.replay), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.W800,
+                stringResource(R.string.auden_stats), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.W800,
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 26.dp, top = 28.dp),
             )
             Text(

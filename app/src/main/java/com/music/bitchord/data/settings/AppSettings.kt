@@ -22,6 +22,7 @@ import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
+import dev.auden.library.lyrics.LyricsFavorites
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
@@ -778,6 +779,9 @@ object AppSettings {
      */
     val prioritizeSyllableSync = MutableStateFlow(false)
 
+    /** Song key (videoId) to the provider marked as that song's favourite. See [LyricsFavorites]. */
+    val lyricsFavorites = MutableStateFlow<Map<String, LyricsSource>>(emptyMap())
+
     /**
      * Disk budget for cached audio. [AudioCache][com.music.bitchord.playback.AudioCache] evicts past it.
      * [UNLIMITED_CACHE_LIMIT_BYTES] means no ceiling of the app's own.
@@ -1369,6 +1373,7 @@ object AppSettings {
         lyricsDownloadExtras.value = (prefs.getString(KEY_LYRICS_DOWNLOAD_EXTRAS, null) ?: "")
             .split(',').mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }.toSet()
         lyricsSourceOrder.value = readLyricsSourceOrder()
+        lyricsFavorites.value = LyricsFavorites.decode(prefs.getString(KEY_LYRICS_FAVORITES, null))
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
@@ -2149,6 +2154,14 @@ object AppSettings {
         val saved = stored.split(",")
             .mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }
         return LyricsSource.ordered(saved)
+    }
+
+    /** Marks [source] as the favourite of the song [songKey], or removes its favourite when null. */
+    fun setLyricsFavorite(songKey: String, source: LyricsSource?) {
+        val favorites = lyricsFavorites.value
+        val next = if (source == null) favorites - songKey else favorites + (songKey to source)
+        lyricsFavorites.value = next
+        prefs.edit().putString(KEY_LYRICS_FAVORITES, LyricsFavorites.encode(next)).apply()
     }
 
     fun setPrioritizeSyllableSync(value: Boolean) {
@@ -3028,6 +3041,7 @@ object AppSettings {
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
+    private const val KEY_LYRICS_FAVORITES = "lyrics_favorites"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"

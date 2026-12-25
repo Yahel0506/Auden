@@ -28,6 +28,7 @@ import com.music.bitchord.data.model.isMatchMissing
 import com.music.bitchord.data.model.isMatchPending
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.lyrics.LyricsArtifactFormat
+import dev.auden.library.lyrics.LyricsFavorites
 import dev.auden.library.lyrics.LyricsFetcher
 import dev.auden.library.lyrics.LyricsStore
 import com.music.bitchord.data.settings.AppSettings
@@ -1556,8 +1557,8 @@ object Downloads {
                 // HLS has no tag container, but its private offline package has
                 // sidecars for exactly the same lyrics and full-resolution cover.
                 if (route.taggable && (route.offlineHls != null || MediaTagger.carriesTags(route.extension))) {
-                    lyrics = async { LyricsTag.forTrack(track) }
-                    lyricsArtifact = async { fetchLyrics(song, track) }
+                    lyrics = async { LyricsTag.forTrack(context, track, song.videoId) }
+                    lyricsArtifact = async { fetchLyrics(context, song, track) }
                     artwork = async { MediaTagger.artworkFor(context, track) }
                 }
 
@@ -1728,7 +1729,7 @@ object Downloads {
             }
 
             val track = runCatching { YtMusicRepository.resolveAudio(song) }.getOrDefault(song)
-            val artifact = fetchLyrics(song, track)
+            val artifact = fetchLyrics(context, song, track)
 
             if (artifact == null) {
                 updateLyricsState(id, LyricsDownloadState.UNAVAILABLE)
@@ -1803,7 +1804,7 @@ object Downloads {
         }
     }
 
-    private suspend fun fetchLyrics(asked: Song, track: Song): LyricsArtifact? {
+    private suspend fun fetchLyrics(context: Context, asked: Song, track: Song): LyricsArtifact? {
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
         } else {
@@ -1819,7 +1820,10 @@ object Downloads {
             return null
         }
 
-        val result = withTimeoutOrNull(LYRICS_LOOKUP_MS) {
+        // The song's favourite provider first, on time of its own, so a slow one leaves the usual lookup all of its.
+        val result = LyricsFavorites.lyrics(
+            context, asked.videoId, track.title, track.artist, durationMs, track.albumName,
+        ) ?: withTimeoutOrNull(LYRICS_LOOKUP_MS) {
             try {
                 LyricsRepository.lyrics(
                     videoId = asked.videoId,

@@ -170,7 +170,6 @@
     <string name="spatial_audio_subtitle">Mở rộng âm trường stereo cho cảm giác đắm chìm hơn</string>
     <string name="spatial_audio_atmos_subtitle">Tạm dừng ở bản nhạc này — Dolby Atmos vốn đã có âm thanh không gian</string>
     <string name="animated_cover_cellular">Phát ảnh bìa động qua dữ liệu di động</string>
-    <string name="replay">Tổng kết nghe nhạc</string>
     <string name="replay_subtitle">Bài hát, nghệ sĩ, album và thể loại hàng đầu của bạn</string>
     <string name="work_out_genres">Phân tích thể loại</string>
     <string name="export_data">Xuất dữ liệu</string>
@@ -541,7 +540,8 @@
         <item quantity="other">%1$d phút</item>
     </plurals>
     <string name="biggest_day_note">Ngày bạn nghe nhiều nhất là %1$s với %2$s thời gian nghe.</string>
-    <string name="close_replay">Đóng Replay</string>
+    <string name="close_stats">Đóng Auden Stats</string>
+    <string name="close_rewind">Đóng Auden Rewind</string>
     <string name="couldnt_draw_picture">Không thể tạo hình ảnh</string>
     <string name="default_replay_holder">Người nghe Auden</string>
     <string name="different_albums">Album khác nhau</string>
@@ -564,7 +564,7 @@
     <string name="minutes_listened">Số phút đã nghe</string>
     <string name="minutes_short">%1$d phút</string>
     <string name="not_enough_listening">Chưa có đủ dữ liệu nghe nhạc</string>
-    <string name="not_enough_this_month">Hãy nghe thêm vài bài hát trong tháng này để mở khóa Replay của bạn.</string>
+    <string name="not_enough_this_month">Hãy nghe thêm vài bài hát trong tháng này để mở khóa Auden Stats.</string>
     <string name="pinned">Đã ghim</string>
     <string name="replay_across"> trên </string>
     <string name="replay_album_end"> đã thu hút sự chú ý của bạn.</string>
@@ -573,15 +573,15 @@
     <string name="replay_artist_end"> liên tục quay trở lại.</string>
     <string name="replay_artist_focus">Một nghệ sĩ</string>
     <string name="replay_artist_start">Suốt cả tháng, </string>
-    <string name="replay_empty_description">Hãy nghe thêm một chút và Auden sẽ biến lịch sử nghe của bạn thành bản tóm tắt Replay.</string>
+    <string name="replay_empty_description">Hãy nghe thêm một chút và lịch sử nghe của bạn sẽ xuất hiện trong Auden Stats.</string>
     <string name="replay_genre_end"> đã định hình gu âm nhạc của bạn.</string>
     <string name="replay_genre_focus">Thể loại của bạn</string>
     <string name="replay_genre_start">Cùng nhau, </string>
     <string name="replay_habits_middle"> từ </string>
     <string name="replay_habits_start">Bạn đã khám phá </string>
     <string name="replay_hours_across">%1$s giờ</string>
-    <string name="replay_intro_end"> đã sẵn sàng.</string>
-    <string name="replay_intro_start">Bản tóm tắt </string>
+    <string name="replay_intro_end"> của bạn đã sẵn sàng.</string>
+    <string name="replay_intro_start"></string>
     <string name="replay_minutes_end"> cho âm nhạc.</string>
     <string name="replay_minutes_start">Bạn đã dành </string>
     <string name="replay_minutes_value">%1$s</string>
@@ -598,9 +598,11 @@
     <string name="replay_summary_start">Gu âm nhạc của bạn mang phong cách </string>
     <string name="saved">Đã lưu</string>
     <string name="saved_bang">Đã lưu!</string>
-    <string name="share_my_replay">Chia sẻ Replay của tôi</string>
+    <string name="share_my_stats">Chia sẻ Auden Stats của tôi</string>
+    <string name="share_my_rewind">Chia sẻ Auden Rewind của tôi</string>
     <string name="share_your_lyrics">Gửi thẻ lời bài hát</string>
-    <string name="share_your_replay">Chia sẻ Replay của bạn</string>
+    <string name="share_your_stats">Chia sẻ Auden Stats của bạn</string>
+    <string name="share_your_rewind">Chia sẻ Auden Rewind của bạn</string>
     <string name="tap_share_for_picture">Nhấn Chia sẻ để tạo hình ảnh</string>
     <string name="top_album">Album hàng đầu</string>
     <string name="top_artist">Nghệ sĩ hàng đầu</string>
@@ -610,7 +612,8 @@
     <string name="your_biggest_day">Ngày nghe nhiều nhất: %1$s</string>
     <string name="your_listening_experience">Trải nghiệm nghe nhạc của bạn</string>
     <string name="your_lyrics_card">Thẻ lời bài hát của bạn</string>
-    <string name="your_replay">Auden Replay của bạn</string>
+    <string name="your_stats">Auden Stats của bạn</string>
+    <string name="your_rewind">Auden Rewind của bạn</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s nghệ sĩ</item>
         <item quantity="other">%1$s nghệ sĩ</item>
@@ -692,7 +695,7 @@
     <string name="song_cache_large_subtitle">Lưu tối đa %1$s âm thanh đã tải trên ổ đĩa. Tùy chọn này có thể chiếm dung lượng đáng kể trong bộ nhớ trống của bạn.</string>
     <string name="song_cache_limit_subtitle">Lưu trữ âm thanh đã tải trên đĩa để tua nhanh và phát lại tức thì</string>
     <string name="replay_genres_enabled_subtitle">Hỏi Last.fm về thể loại của nghệ sĩ. Chỉ tên nghệ sĩ được gửi đi.</string>
-    <string name="replay_genres_disabled_subtitle">Biểu đồ thể loại Replay sẽ ẩn khi tắt tùy chọn này</string>
+    <string name="replay_genres_disabled_subtitle">Biểu đồ thể loại Auden Stats sẽ ẩn khi tắt tùy chọn này</string>
     <string name="swipe_plays_next">Vuốt bài hát để phát tiếp theo</string>
     <string name="swipe_adds_to_queue">Khi tắt, vuốt sẽ thêm bài hát vào cuối hàng đợi</string>
     <string name="import_backup_warning">Thao tác này sẽ thay thế cài đặt, lịch sử nghe, danh sách phát và thư viện nhạc cục bộ trên thiết bị bằng nội dung của tệp. Hãy xuất dữ liệu hiện tại trước nếu bạn muốn giữ lại.</string>
@@ -709,7 +712,6 @@
         <item quantity="other">%1$d tháng nghe nhạc</item>
     </plurals>
     <string name="no_local_albums">Chưa có mục nào ở đây thuộc về một album hoặc danh sách phát. Tải xuống toàn bộ album hoặc danh sách phát và nội dung sẽ xuất hiện ở đây.</string>
-    <string name="play_your_replay">Phát Replay của bạn</string>
     <string name="this_month">Tháng này</string>
     <string name="this_year">Năm nay</string>
     <string name="all_time">Tất cả thời gian</string>
@@ -1273,7 +1275,7 @@
     <string name="app_icon_default">Mặc định</string>
     <string name="show_queue_history">Hiện lịch sử hàng đợi</string>
     <string name="show_queue_history_subtitle">Hiện tối đa 25 bài đã phát phía trên “Đang phát” trong hàng đợi</string>
-    <string name="not_enough_this_week">Hãy nghe thêm vài bài trong tuần này để mở khóa Replay của bạn.</string>
+    <string name="not_enough_this_week">Hãy nghe thêm vài bài trong tuần này để mở khóa Auden Stats.</string>
     <string name="replay_artist_start_week">Suốt cả tuần, </string>
     <string name="replay_songs_end_week"> đã lấp đầy tuần của bạn.</string>
     <string name="replay_summary_end_week">tuần</string>
@@ -2195,7 +2197,6 @@
     <string name="settings_block_effects">Hiệu ứng nhẹ hơn</string>
     <string name="settings_block_song_cache">Bộ nhớ đệm bài hát</string>
     <string name="settings_block_image_cache">Hình ảnh</string>
-    <string name="settings_block_replay">Tổng kết nghe nhạc</string>
     <string name="settings_block_backup">Bản sao lưu</string>
     <string name="settings_block_advanced">Nâng cao</string>
     <string name="settings_block_watch">Đồng hồ thông minh</string>
@@ -2212,7 +2213,6 @@
     <string name="settings_cat_language_sub">Ngôn ngữ của ứng dụng</string>
     <string name="settings_cat_performance_sub">Tần số làm mới và hiệu ứng nhẹ hơn</string>
     <string name="settings_cat_storage_sub">Bộ nhớ đệm bài hát và hình ảnh</string>
-    <string name="settings_cat_data_sub">Tổng kết nghe nhạc và bản sao lưu</string>
     <string name="settings_cat_misc_sub">Tùy chọn nâng cao và đồng hồ thông minh</string>
     <string name="flow_src_yt_link_sub">Qua liên kết hoặc từ danh sách phát của bạn</string>
     <string name="flow_src_yt_link_only_sub">Qua liên kết</string>
@@ -2345,7 +2345,6 @@
     <string name="replay_milestone_artists">Nghệ sĩ đã khám phá</string>
     <string name="replay_milestone_reached">Đạt được vào %1$s</string>
     <string name="replay_milestone_next">Tiếp theo: %1$s</string>
-    <string name="replay_playlist_title">Tổng kết %1$s</string>
     <string name="replay_playlist_songs">%1$s bài hát · %2$s</string>
     <string name="replay_play_playlist">Phát</string>
     <string name="replay_save_playlist">Lưu thành danh sách phát</string>
@@ -2442,7 +2441,6 @@
     <string name="auden_settings">Cài đặt Auden</string>
     <string name="about_this_version">Thông tin phiên bản này</string>
     <string name="show_library_stats">Biểu ngữ thống kê trong Thư viện</string>
-    <string name="show_library_stats_subtitle">Tiêu đề Replay của bạn ở đầu Thư viện</string>
     <string name="edit_pinned">Sửa mục đã ghim</string>
     <string name="edit_sections">Sửa các mục</string>
     <string name="profile_default_name">Tôi</string>
@@ -2546,17 +2544,17 @@
     <string name="drive_device_synced">Đã đồng bộ %1$s</string>
     <string name="drive_devices_checking">Đang tìm thiết bị…</string>
     <string name="drive_devices_failed">Không thể tải thiết bị: %1$s</string>
-    <string name="drive_devices_footer">Lượt nghe từ mọi thiết bị được cộng dồn trong Replay. Nhấn vào một thiết bị để xóa bản sao lưu của thiết bị đó.</string>
+    <string name="drive_devices_footer">Lượt nghe từ mọi thiết bị được cộng dồn trong Auden Stats. Nhấn vào một thiết bị để xóa bản sao lưu của thiết bị đó.</string>
     <string name="drive_devices_header">Thiết bị</string>
     <string name="drive_devices_none">Tài khoản này chưa có thiết bị nào</string>
     <string name="drive_devices_none_other">Tài khoản này chưa có thiết bị nào khác</string>
     <string name="drive_devices_title">Sao lưu hoặc khôi phục thành</string>
     <string name="drive_forked_notice">Một điện thoại khác đã được khôi phục thành thiết bị này, nên điện thoại này giờ đồng bộ dưới tên %1$s.</string>
     <string name="drive_new_device">Sao lưu thành thiết bị mới</string>
-    <string name="drive_new_device_footer">Lượt nghe của điện thoại này được giữ là một thiết bị riêng. Lượt nghe của các thiết bị khác được cộng vào trong Replay.</string>
+    <string name="drive_new_device_footer">Lượt nghe của điện thoại này được giữ là một thiết bị riêng. Lượt nghe của các thiết bị khác được cộng vào trong Auden Stats.</string>
     <string name="drive_remove_confirm_title">Xóa bản sao lưu của %1$s?</string>
-    <string name="drive_remove_confirm_body">Bản sao lưu của thiết bị sẽ bị xóa khỏi Google Drive và lượt nghe của nó biến mất khỏi Replay trên mọi thiết bị. Không thể hoàn tác.</string>
-    <string name="drive_delete_mine_body">Bản sao lưu của điện thoại này sẽ bị xóa khỏi Google Drive và tính năng tự động đồng bộ sẽ tắt. Replay trên điện thoại này vẫn giữ mọi thứ, và Đồng bộ ngay sẽ bắt đầu bản sao lưu mới.</string>
+    <string name="drive_remove_confirm_body">Bản sao lưu của thiết bị sẽ bị xóa khỏi Google Drive và lượt nghe của nó biến mất khỏi Auden Stats trên mọi thiết bị. Không thể hoàn tác.</string>
+    <string name="drive_delete_mine_body">Bản sao lưu của điện thoại này sẽ bị xóa khỏi Google Drive và tính năng tự động đồng bộ sẽ tắt. Auden Stats trên điện thoại này vẫn giữ mọi thứ, và Đồng bộ ngay sẽ bắt đầu bản sao lưu mới.</string>
     <string name="drive_rename">Đổi tên</string>
     <string name="drive_rename_title">Đổi tên điện thoại này</string>
     <string name="drive_rename_message">Các thiết bị khác sẽ hiển thị điện thoại này bằng tên này.</string>
@@ -2577,8 +2575,8 @@
     <string name="drive_this_phone_subtitle">Thiết bị mà điện thoại này sao lưu dưới tên</string>
     <string name="drive_restore_confirm_title">Khôi phục thành %1$s?</string>
     <string name="drive_restore_confirm_body">Điện thoại này sẽ trở thành %1$s. Lịch sử nghe và cài đặt của thiết bị đó thay thế của điện thoại này, và từ giờ điện thoại này đồng bộ dưới tên %1$s. Không bao gồm thông tin đăng nhập.</string>
-    <string name="drive_disconnect_confirm_body">Đồng bộ sẽ dừng. Mọi thứ trong Drive vẫn được giữ, và lượt nghe của các thiết bị khác bị gỡ khỏi Replay trên điện thoại này cho đến khi bạn kết nối lại.</string>
-    <string name="drive_backup_row_subtitle">Sao lưu và đồng bộ Replay trên mọi thiết bị</string>
+    <string name="drive_disconnect_confirm_body">Đồng bộ sẽ dừng. Mọi thứ trong Drive vẫn được giữ, và lượt nghe của các thiết bị khác bị gỡ khỏi Auden Stats trên điện thoại này cho đến khi bạn kết nối lại.</string>
+    <string name="drive_backup_row_subtitle">Sao lưu và đồng bộ Auden Stats trên mọi thiết bị</string>
     <string name="drive_over_cellular">Đồng bộ qua dữ liệu di động</string>
     <string name="drive_over_cellular_subtitle">Khi tắt, đồng bộ tự động sẽ chờ Wi-Fi</string>
     <string name="automix_art_transition">Chuyển ảnh bìa</string>
@@ -2587,7 +2585,7 @@
     <string name="automix_mini_art_transition_subtitle">Hiển thị hiệu ứng chuyển ảnh bìa trên trình phát mini khi dùng AutoMix.</string>
     <string name="show_best_part">Nút Đoạn hay nhất</string>
     <string name="show_best_part_subtitle">Nút trên ảnh bìa để nhảy tới đoạn được nghe lại nhiều nhất của bài hát</string>
-    <string name="replay_year_open">Mở Replay %1$s của bạn</string>
+    <string name="replay_year_open">Mở Auden Rewind %1$s</string>
     <string name="replay_year_building">Đang tổng hợp năm của bạn…</string>
     <string name="replay_year_opener_start">Năm</string>
     <string name="replay_year_opener_end">của bạn trên Auden</string>

@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 // translation arrives exactly as they do in there.
 
 /**
- * The lyric sheet with its provider line and its romanization and translation
+ * The lyric sheet with its provider button and its romanization and translation
  * toggles — the landscape player's lyrics pane, without the player around it.
  *
  * [position] is read only by the panel itself, for the same reason the player
@@ -60,9 +60,6 @@ fun LyricsSidePanel(
     val lyricsTranslation = rememberLyricsTranslation(
         trackId = song.videoId,
         lyrics = lyrics,
-        lyricsSource = lyricsSource,
-        lyricsUnavailable = lyricsUnavailable,
-        loadingText = lyricsLoadingText,
         haptics = haptics,
     )
     // The provider drawer frosts this column, not the page beside it.
@@ -78,8 +75,7 @@ fun LyricsSidePanel(
                 } else {
                     lyricsLoadingText
                 },
-                status = lyricsTranslation.status,
-                onStatusClick = { showLyricsProviders = true },
+                providerButton = { LyricsProviderButton({ showLyricsProviders = true }) },
                 romanizationToggle = {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,

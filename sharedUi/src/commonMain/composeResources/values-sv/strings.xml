@@ -51,7 +51,6 @@
     <string name="lossless">Förlustfri</string>
     <string name="lyrics_already_in_language">Den här låttexten är redan på %1$s</string>
     <string name="lyrics_already_romanized">Den här låttexten använder redan latinska tecken</string>
-    <string name="lyrics_by">Låttext från %1$s</string>
     <string-array name="lyrics_intro_lines">
             <item>Takten landar</item>
             <item>Låten börjar</item>
@@ -90,10 +89,7 @@
     <string name="lyrics_provider_not_fetched">Tryck för att hämta</string>
     <string name="lyrics_provider_not_found">Låttext hittades inte</string>
     <string name="lyrics_romanization_unavailable">Romanisering är inte tillgänglig för den här låttexten</string>
-    <string name="lyrics_romanized">Romaniserat uttal</string>
-    <string name="lyrics_saved_with_download">Låttexten sparades med den här nedladdningen</string>
     <string name="lyrics_share_pick_limit">Kortet är fullt</string>
-    <string name="lyrics_translated_to">Översatt till %1$s</string>
     <string name="lyrics_translation_unavailable">Översättning är inte tillgänglig just nu</string>
     <string name="medium_quality">Medelkvalitet</string>
     <string name="mono">Mono</string>
@@ -101,7 +97,6 @@
     <string name="next_from">Nästa från: %1$s</string>
     <string name="next_in_queue">Nästa i kön</string>
     <string name="no_lyrics_for_track">Ingen låttext för det här spåret</string>
-    <string name="no_lyrics_found">Ingen låttext hittades</string>
     <string name="now_playing">Spelas nu</string>
     <string name="previously_played">Tidigare spelade</string>
     <string name="open_lyrics">Låttext</string>
@@ -117,13 +112,11 @@
     <string name="repeat_off">Upprepa av</string>
     <string name="repeat_one">Upprepa en</string>
     <string name="romanize_lyrics">Romanisera låttext</string>
-    <string name="romanizing_lyrics">Romaniserar låttext…</string>
     <string name="show_original_lyrics">Visa ursprunglig låttext</string>
     <string name="shuffle_off">Blanda av</string>
     <string name="shuffle_on">Blanda på</string>
     <string name="stereo">Stereo</string>
     <string name="translate_lyrics">Översätt låttext</string>
-    <string name="translating_lyrics_to">Översätter till %1$s…</string>
     <string name="up_next">Härnäst</string>
     <string name="upgrading_quality">Uppgraderar kvalitet</string>
     <string name="waiting">väntar</string>
@@ -199,7 +192,6 @@
     <string name="sign_in">Logga in</string>
     <string name="sign_in_youtube_music">Logga in på YouTube Music</string>
     <string name="subscriptions">Prenumerationer</string>
-    <string name="your_replay">Din Replay</string>
     <string name="your_listening_experience">Din lyssningsupplevelse</string>
     <string name="member_since">Medlem sedan</string>
     <string name="import_spotify">Importera från Spotify</string>

@@ -98,7 +98,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
             .padding(bottom = 20.dp),
     ) {
         Text(
-            text = stringResource(R.string.share_my_replay),
+            text = stringResource(R.string.share_my_rewind),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.W800,
             color = MaterialTheme.colorScheme.onBackground,
@@ -124,7 +124,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
             if (drawn != null) {
                 Image(
                     bitmap = drawn.asImageBitmap(),
-                    contentDescription = stringResource(R.string.your_replay),
+                    contentDescription = stringResource(R.string.your_rewind),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -158,7 +158,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
                 busy = true
                 scope.launch {
                     try {
-                        saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}")
+                        saved = saveToGallery(context, image, "${year.year}-${slide.name.lowercase()}", prefix = "auden-rewind")
                         if (!saved) Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
                     } finally {
                         busy = false
@@ -180,14 +180,14 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, holder: String, onD
                         val uri = cacheForSharing(
                             context,
                             image,
-                            fileName = "replay-year-${year.year}-${slide.name.lowercase()}.png",
+                            fileName = "auden-rewind-${year.year}-${slide.name.lowercase()}.png",
                         ) ?: run {
                             Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()
                             return@launch
                         }
                         try {
                             context.startActivity(
-                                Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
+                                Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_rewind)),
                             )
                         } catch (_: ActivityNotFoundException) {
                             Toast.makeText(context, R.string.something_went_wrong, Toast.LENGTH_SHORT).show()

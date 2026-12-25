@@ -60,7 +60,7 @@ val LocalReplayBannerBackground = compositionLocalOf<(@Composable (Modifier, Boo
 
 /**
  * The year story's way in, at the very top of Home while it is on offer: a card of the drops on black, the year in
- * large type where the eye lands, and `REPLAY` small above it. Dark in either theme, like the clip it is made on.
+ * large type where the eye lands, and `REWIND` small above it. Dark in either theme, like the clip it is made on.
  */
 @Composable
 fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, motion: Boolean = true) {
@@ -96,13 +96,13 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
         contentAlignment = Alignment.Center,
     ) {
         LocalReplayBannerBackground.current?.invoke(Modifier.matchParentSize(), motion)
-        // The year as large as the card lets it be; REPLAY, bold, centred over it.
+        // The year as large as the card lets it be; REWIND, bold, centred over it.
         val yearSize = (maxWidth.value * 0.35f).coerceAtMost(132f).sp
-        // Lowered so the words, not their line boxes, sit in the middle: the same gap from REPLAY to the top edge as from
+        // Lowered so the words, not their line boxes, sit in the middle: the same gap from REWIND to the top edge as from
         // the year to the bottom one.
         Column(Modifier.offset(y = 19.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "REPLAY",
+                text = "REWIND",
                 style = MaterialTheme.typography.labelLarge,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.W900,

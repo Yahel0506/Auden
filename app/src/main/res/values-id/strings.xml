@@ -147,7 +147,6 @@
     <string name="spatial_audio_subtitle">Melebarkan trek stereo untuk pengalaman yang lebih imersif</string>
     <string name="spatial_audio_atmos_subtitle">Dijeda untuk lagu ini — Dolby Atmos sudah spasial</string>
     <string name="animated_cover_cellular">Putar sampul animasi lewat data seluler</string>
-    <string name="replay">Putar ulang</string>
     <string name="replay_subtitle">Lagu, artis, album, dan genre teratas Anda</string>
     <string name="work_out_genres">Hitung genre</string>
     <string name="export_data">Ekspor data</string>
@@ -503,7 +502,8 @@
         <item quantity="other">%1$d menit</item>
     </plurals>
     <string name="biggest_day_note">Hari terbesar Anda adalah %1$s dengan %2$s waktu mendengarkan.</string>
-    <string name="close_replay">Tutup Replay</string>
+    <string name="close_stats">Tutup Auden Stats</string>
+    <string name="close_rewind">Tutup Auden Rewind</string>
     <string name="couldnt_draw_picture">Tidak dapat membuat gambar</string>
     <string name="default_replay_holder">Pendengar Auden</string>
     <string name="different_albums">Album yang berbeda</string>
@@ -526,7 +526,7 @@
     <string name="minutes_listened">Menit yang didengarkan</string>
     <string name="minutes_short">%1$d mnt</string>
     <string name="not_enough_listening">Belum cukup riwayat mendengarkan</string>
-    <string name="not_enough_this_month">Putar beberapa lagu lagi bulan ini untuk membuka Replay Anda.</string>
+    <string name="not_enough_this_month">Putar beberapa lagu lagi bulan ini untuk membuka Auden Stats.</string>
     <string name="pinned">Disematkan</string>
     <string name="replay_across"> di seluruh </string>
     <string name="replay_album_end"> menyita perhatian Anda.</string>
@@ -535,7 +535,7 @@
     <string name="replay_artist_end"> terus Anda dengarkan.</string>
     <string name="replay_artist_focus">Satu artis</string>
     <string name="replay_artist_start">Sepanjang bulan ini, </string>
-    <string name="replay_empty_description">Dengarkan sedikit lebih banyak dan Auden akan mengubah riwayat Anda menjadi Replay.</string>
+    <string name="replay_empty_description">Dengarkan sedikit lebih banyak dan riwayat Anda akan muncul di Auden Stats.</string>
     <string name="replay_genre_end"> membentuk selera musik Anda.</string>
     <string name="replay_genre_focus">Genre Anda</string>
     <string name="replay_genre_start">Bersama-sama, </string>
@@ -543,7 +543,7 @@
     <string name="replay_habits_start">Anda menjelajahi </string>
     <string name="replay_hours_across">%1$s jam</string>
     <string name="replay_intro_end"> Anda sudah siap.</string>
-    <string name="replay_intro_start">Replay </string>
+    <string name="replay_intro_start"></string>
     <string name="replay_minutes_end"> bersama musik.</string>
     <string name="replay_minutes_start">Anda menghabiskan </string>
     <string name="replay_minutes_value">%1$s</string>
@@ -560,9 +560,11 @@
     <string name="replay_summary_start">Riwayat mendengarkan Anda memiliki </string>
     <string name="saved">Disimpan</string>
     <string name="saved_bang">Tersimpan!</string>
-    <string name="share_my_replay">Bagikan Replay saya</string>
+    <string name="share_my_stats">Bagikan Auden Stats saya</string>
+    <string name="share_my_rewind">Bagikan Auden Rewind saya</string>
     <string name="share_your_lyrics">Kirim kartu lirikmu</string>
-    <string name="share_your_replay">Bagikan Replay Anda</string>
+    <string name="share_your_stats">Bagikan Auden Stats Anda</string>
+    <string name="share_your_rewind">Bagikan Auden Rewind Anda</string>
     <string name="tap_share_for_picture">Ketuk Bagikan untuk membuat gambar</string>
     <string name="top_album">Album teratas</string>
     <string name="top_artist">Artis teratas</string>
@@ -572,7 +574,8 @@
     <string name="your_biggest_day">Hari terbesar Anda: %1$s</string>
     <string name="your_listening_experience">Pengalaman mendengarkan Anda</string>
     <string name="your_lyrics_card">Kartu lirikmu</string>
-    <string name="your_replay">Replay Anda</string>
+    <string name="your_stats">Auden Stats Anda</string>
+    <string name="your_rewind">Auden Rewind Anda</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s artis</item>
         <item quantity="other">%1$s artis</item>
@@ -648,7 +651,7 @@
     <string name="song_cache_large_subtitle">Menyimpan hingga %1$s audio yang diunduh di disk. Ini dapat memakan porsi ruang kosong yang cukup besar.</string>
     <string name="song_cache_limit_subtitle">Menyimpan audio yang diunduh di disk untuk pencarian posisi dan pemutaran ulang instan</string>
     <string name="replay_genres_enabled_subtitle">Meminta genre artis dari Last.fm. Hanya nama artis yang dikirim.</string>
-    <string name="replay_genres_disabled_subtitle">Grafik genre Replay tetap tersembunyi selama ini nonaktif</string>
+    <string name="replay_genres_disabled_subtitle">Grafik genre Auden Stats tetap tersembunyi selama ini nonaktif</string>
     <string name="swipe_plays_next">Menggeser lagu memutarnya berikutnya</string>
     <string name="swipe_adds_to_queue">Saat dinonaktifkan, menggeser menambahkan lagu ke akhir antrean</string>
     <string name="import_backup_warning">File akan mengganti setelan, riwayat mendengarkan, playlist, dan koleksi lokal di perangkat ini. Ekspor data saat ini terlebih dulu jika ingin menyimpannya.</string>
@@ -665,7 +668,6 @@
         <item quantity="other">%1$d bulan mendengarkan</item>
     </plurals>
     <string name="no_local_albums">Belum ada yang termasuk album atau playlist di sini. Unduh album atau playlist lengkap dan akan muncul di sini.</string>
-    <string name="play_your_replay">Putar Replay Anda</string>
     <string name="this_month">Bulan ini</string>
     <string name="this_year">Tahun ini</string>
     <string name="all_time">Sepanjang waktu</string>
@@ -1333,7 +1335,7 @@
     <string name="app_icon_default">Bawaan</string>
     <string name="show_queue_history">Tampilkan riwayat antrean</string>
     <string name="show_queue_history_subtitle">Menampilkan hingga 25 lagu yang sudah diputar di atas “Sedang diputar” di antrean</string>
-    <string name="not_enough_this_week">Putar beberapa lagu lagi minggu ini untuk membuka Replay Anda.</string>
+    <string name="not_enough_this_week">Putar beberapa lagu lagi minggu ini untuk membuka Auden Stats.</string>
     <string name="replay_artist_start_week">Sepanjang minggu ini, </string>
     <string name="replay_songs_end_week"> mengisi minggu Anda.</string>
     <string name="replay_summary_end_week">minggu</string>
@@ -2024,7 +2026,6 @@
     <string name="settings_block_effects">Efek yang lebih ringan</string>
     <string name="settings_block_song_cache">Cache lagu</string>
     <string name="settings_block_image_cache">Gambar</string>
-    <string name="settings_block_replay">Putar ulang</string>
     <string name="settings_block_backup">Cadangan</string>
     <string name="settings_block_advanced">Lanjutan</string>
     <string name="settings_block_watch">Jam tangan pintar</string>
@@ -2041,7 +2042,6 @@
     <string name="settings_cat_language_sub">Bahasa aplikasi</string>
     <string name="settings_cat_performance_sub">Kecepatan refresh dan efek ringan</string>
     <string name="settings_cat_storage_sub">Cache lagu dan gambar</string>
-    <string name="settings_cat_data_sub">Putar ulang dan cadangan</string>
     <string name="settings_cat_misc_sub">Opsi lanjutan dan jam tangan pintar</string>
     <string name="lyrics_preview_1">Dekap aku dalam cahaya senja</string>
     <string name="lyrics_preview_2">Setiap cahaya mulai meredup</string>
@@ -2147,7 +2147,6 @@
     <string name="auden_settings">Setelan Auden</string>
     <string name="about_this_version">Tentang versi ini</string>
     <string name="show_library_stats">Banner statistik di Koleksi</string>
-    <string name="show_library_stats_subtitle">Rangkuman Replay Anda di bagian atas Koleksi</string>
     <string name="edit_pinned">Edit sematan</string>
     <string name="edit_sections">Edit bagian</string>
     <string name="profile_default_name">Saya</string>
@@ -2317,7 +2316,6 @@
     <string name="replay_milestone_artists">Artis ditemukan</string>
     <string name="replay_milestone_reached">Diraih pada %1$s</string>
     <string name="replay_milestone_next">Berikutnya: %1$s</string>
-    <string name="replay_playlist_title">Putar ulang %1$s</string>
     <string name="replay_playlist_songs">%1$s lagu · %2$s</string>
     <string name="replay_play_playlist">Putar</string>
     <string name="replay_save_playlist">Simpan sebagai playlist</string>
@@ -2606,17 +2604,17 @@
     <string name="drive_device_synced">Disinkronkan %1$s</string>
     <string name="drive_devices_checking">Mencari perangkat…</string>
     <string name="drive_devices_failed">Tidak dapat memuat perangkat: %1$s</string>
-    <string name="drive_devices_footer">Riwayat dengar dari setiap perangkat dijumlahkan di Replay. Ketuk perangkat untuk menghapus cadangannya.</string>
+    <string name="drive_devices_footer">Riwayat dengar dari setiap perangkat dijumlahkan di Auden Stats. Ketuk perangkat untuk menghapus cadangannya.</string>
     <string name="drive_devices_header">Perangkat</string>
     <string name="drive_devices_none">Belum ada perangkat di akun ini</string>
     <string name="drive_devices_none_other">Belum ada perangkat lain di akun ini</string>
     <string name="drive_devices_title">Cadangkan atau pulihkan sebagai</string>
     <string name="drive_forked_notice">Ponsel lain dipulihkan sebagai perangkat ini, jadi ponsel ini sekarang disinkronkan sebagai %1$s.</string>
     <string name="drive_new_device">Cadangkan sebagai perangkat baru</string>
-    <string name="drive_new_device_footer">Riwayat dengar ponsel ini tetap menjadi perangkatnya sendiri. Riwayat perangkat Anda yang lain ditambahkan di Replay.</string>
+    <string name="drive_new_device_footer">Riwayat dengar ponsel ini tetap menjadi perangkatnya sendiri. Riwayat perangkat Anda yang lain ditambahkan di Auden Stats.</string>
     <string name="drive_remove_confirm_title">Hapus cadangan %1$s?</string>
-    <string name="drive_remove_confirm_body">Cadangannya dihapus dari Google Drive dan riwayat dengarnya hilang dari Replay di semua perangkat Anda. Tindakan ini tidak dapat diurungkan.</string>
-    <string name="drive_delete_mine_body">Cadangan ponsel ini dihapus dari Google Drive dan sinkronisasi otomatis dimatikan. Replay di ponsel ini tetap menyimpan semuanya, dan Sinkronkan sekarang memulai cadangan baru.</string>
+    <string name="drive_remove_confirm_body">Cadangannya dihapus dari Google Drive dan riwayat dengarnya hilang dari Auden Stats di semua perangkat Anda. Tindakan ini tidak dapat diurungkan.</string>
+    <string name="drive_delete_mine_body">Cadangan ponsel ini dihapus dari Google Drive dan sinkronisasi otomatis dimatikan. Auden Stats di ponsel ini tetap menyimpan semuanya, dan Sinkronkan sekarang memulai cadangan baru.</string>
     <string name="drive_rename">Ganti nama</string>
     <string name="drive_rename_title">Ganti nama ponsel ini</string>
     <string name="drive_rename_message">Perangkat Anda yang lain akan menampilkan ponsel ini dengan nama ini.</string>
@@ -2637,8 +2635,8 @@
     <string name="drive_this_phone_subtitle">Perangkat yang digunakan ponsel ini untuk mencadangkan</string>
     <string name="drive_restore_confirm_title">Pulihkan sebagai %1$s?</string>
     <string name="drive_restore_confirm_body">Ponsel ini menjadi %1$s. Riwayat dengar dan pengaturannya menggantikan milik ponsel ini, dan mulai sekarang ponsel ini disinkronkan sebagai %1$s. Info masuk tidak disertakan.</string>
-    <string name="drive_disconnect_confirm_body">Sinkronisasi berhenti. Semua yang sudah ada di Drive tetap disimpan, dan riwayat perangkat Anda yang lain dihapus dari Replay di ponsel ini sampai Anda terhubung lagi.</string>
-    <string name="drive_backup_row_subtitle">Cadangkan dan sinkronkan Replay di semua perangkat Anda</string>
+    <string name="drive_disconnect_confirm_body">Sinkronisasi berhenti. Semua yang sudah ada di Drive tetap disimpan, dan riwayat perangkat Anda yang lain dihapus dari Auden Stats di ponsel ini sampai Anda terhubung lagi.</string>
+    <string name="drive_backup_row_subtitle">Cadangkan dan sinkronkan Auden Stats di semua perangkat Anda</string>
     <string name="drive_over_cellular">Sinkronkan lewat data seluler</string>
     <string name="drive_over_cellular_subtitle">Jika nonaktif, sinkronisasi otomatis menunggu Wi-Fi</string>
     <string name="automix_art_transition">Transisi sampul</string>
@@ -2647,7 +2645,7 @@
     <string name="automix_mini_art_transition_subtitle">Menampilkan transisi sampul di pemutar mini selama AutoMix.</string>
     <string name="show_best_part">Tombol Bagian Terbaik</string>
     <string name="show_best_part_subtitle">Tombol pada sampul yang melompat ke bagian lagu yang paling sering diputar ulang</string>
-    <string name="replay_year_open">Buka Replay %1$s kamu</string>
+    <string name="replay_year_open">Buka Auden Rewind %1$s</string>
     <string name="replay_year_building">Menyusun tahunmu…</string>
     <string name="replay_year_opener_start">Tahun</string>
     <string name="replay_year_opener_end">kamu di Auden</string>

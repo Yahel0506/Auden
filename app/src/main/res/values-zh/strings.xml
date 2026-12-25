@@ -147,7 +147,6 @@
     <string name="spatial_audio_subtitle">拓宽立体声音轨，带来更沉浸的体验</string>
     <string name="spatial_audio_atmos_subtitle">此曲目已暂停 — Dolby Atmos 本身就是空间音频</string>
     <string name="animated_cover_cellular">在移动数据下播放动态封面</string>
-    <string name="replay">回顾</string>
     <string name="replay_subtitle">你的热门歌曲、艺人、专辑和流派</string>
     <string name="work_out_genres">推算流派</string>
     <string name="export_data">导出数据</string>
@@ -503,7 +502,8 @@
         <item quantity="other">%1$d 分钟</item>
     </plurals>
     <string name="biggest_day_note">你收听最多的一天是 %1$s，共收听了 %2$s。</string>
-    <string name="close_replay">关闭 Replay</string>
+    <string name="close_stats">关闭 Auden Stats</string>
+    <string name="close_rewind">关闭 Auden Rewind</string>
     <string name="couldnt_draw_picture">无法生成图片</string>
     <string name="default_replay_holder">Auden 听众</string>
     <string name="different_albums">不同专辑</string>
@@ -526,7 +526,7 @@
     <string name="minutes_listened">收听分钟数</string>
     <string name="minutes_short">%1$d 分钟</string>
     <string name="not_enough_listening">收听记录还不够多</string>
-    <string name="not_enough_this_month">本月再多播放几首歌曲即可解锁你的 Replay。</string>
+    <string name="not_enough_this_month">本月再多播放几首歌曲即可解锁 Auden Stats。</string>
     <string name="pinned">已固定</string>
     <string name="replay_across">跨越</string>
     <string name="replay_album_end">占据了你的关注。</string>
@@ -535,7 +535,7 @@
     <string name="replay_artist_end">让你一听再听。</string>
     <string name="replay_artist_focus">同一位艺人</string>
     <string name="replay_artist_start">整月里，</string>
-    <string name="replay_empty_description">再多听一会儿，Auden 就会把你的收听记录变成一份 Replay。</string>
+    <string name="replay_empty_description">再多听一会儿，你的收听记录就会出现在 Auden Stats 中。</string>
     <string name="replay_genre_end">塑造了你的听感。</string>
     <string name="replay_genre_focus">你的流派</string>
     <string name="replay_genre_start">总的来说，</string>
@@ -560,9 +560,11 @@
     <string name="replay_summary_start">你的收听呈现出 </string>
     <string name="saved">已保存</string>
     <string name="saved_bang">已保存！</string>
-    <string name="share_my_replay">分享我的 Replay</string>
+    <string name="share_my_stats">分享我的 Auden Stats</string>
+    <string name="share_my_rewind">分享我的 Auden Rewind</string>
     <string name="share_your_lyrics">发送歌词卡片</string>
-    <string name="share_your_replay">分享你的 Replay</string>
+    <string name="share_your_stats">分享你的 Auden Stats</string>
+    <string name="share_your_rewind">分享你的 Auden Rewind</string>
     <string name="tap_share_for_picture">点按分享以生成图片</string>
     <string name="top_album">热门专辑</string>
     <string name="top_artist">热门艺人</string>
@@ -572,7 +574,8 @@
     <string name="your_biggest_day">你收听最多的一天：%1$s</string>
     <string name="your_listening_experience">你的收听体验</string>
     <string name="your_lyrics_card">你的歌词卡片</string>
-    <string name="your_replay">你的 Replay</string>
+    <string name="your_stats">你的 Auden Stats</string>
+    <string name="your_rewind">你的 Auden Rewind</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s 位艺人</item>
         <item quantity="other">%1$s 位艺人</item>
@@ -648,7 +651,7 @@
     <string name="song_cache_large_subtitle">最多在磁盘上保留 %1$s 的已下载音频，这可能会占用较多可用空间。</string>
     <string name="song_cache_limit_subtitle">将已下载的音频保留在磁盘上，以便即时跳转和重播</string>
     <string name="replay_genres_enabled_subtitle">向 Last.fm 请求艺人的流派信息，仅会发送艺人名称。</string>
-    <string name="replay_genres_disabled_subtitle">关闭此项时，Replay 的流派图表将保持隐藏</string>
+    <string name="replay_genres_disabled_subtitle">关闭此项时，Auden Stats 的流派图表将保持隐藏</string>
     <string name="swipe_plays_next">滑动歌曲后将其设为下一首播放</string>
     <string name="swipe_adds_to_queue">关闭后，滑动会将歌曲添加到播放队列末尾</string>
     <string name="import_backup_warning">此操作会将此设备上的设置、聆听记录、播放列表和本地媒体库替换为文件中的内容。如需保留当前数据，请先导出。</string>
@@ -665,7 +668,6 @@
         <item quantity="other">%1$d 个月的收听记录</item>
     </plurals>
     <string name="no_local_albums">这里还没有任何属于专辑或播放列表的内容。下载完整的专辑或播放列表后，它们会显示在这里。</string>
-    <string name="play_your_replay">播放你的 Replay</string>
     <string name="this_month">本月</string>
     <string name="this_year">今年</string>
     <string name="all_time">全部时间</string>
@@ -1327,7 +1329,7 @@
     <string name="app_icon_default">默认</string>
     <string name="show_queue_history">显示队列历史</string>
     <string name="show_queue_history_subtitle">在队列中“正在播放”上方显示最多 25 首已播放的歌曲</string>
-    <string name="not_enough_this_week">本周再多播放几首歌曲即可解锁你的 Replay。</string>
+    <string name="not_enough_this_week">本周再多播放几首歌曲即可解锁 Auden Stats。</string>
     <string name="replay_artist_start_week">整周里，</string>
     <string name="replay_songs_end_week"> 填满了你的这一周。</string>
     <string name="replay_summary_end_week">周</string>
@@ -1936,7 +1938,6 @@
     <string name="settings_block_effects">轻量效果</string>
     <string name="settings_block_song_cache">歌曲缓存</string>
     <string name="settings_block_image_cache">图片</string>
-    <string name="settings_block_replay">回顾</string>
     <string name="settings_block_backup">备份</string>
     <string name="settings_block_advanced">高级</string>
     <string name="settings_block_watch">智能手表</string>
@@ -1952,7 +1953,6 @@
     <string name="settings_cat_language_sub">应用语言</string>
     <string name="settings_cat_performance_sub">刷新率与轻量效果</string>
     <string name="settings_cat_storage_sub">歌曲与图片缓存</string>
-    <string name="settings_cat_data_sub">回顾与备份</string>
     <string name="settings_cat_misc_sub">高级选项与智能手表</string>
     <string name="lyrics_preview_1">在余晖中拥抱我</string>
     <string name="lyrics_preview_2">每一盏灯都渐渐暗下</string>
@@ -2173,7 +2173,6 @@
     <string name="auden_settings">Auden 设置</string>
     <string name="about_this_version">关于此版本</string>
     <string name="show_library_stats">在媒体库中显示统计横幅</string>
-    <string name="show_library_stats_subtitle">媒体库顶部的年度回顾摘要</string>
     <string name="edit_pinned">编辑置顶内容</string>
     <string name="edit_sections">编辑版块</string>
     <string name="profile_default_name">我</string>
@@ -2330,7 +2329,6 @@
     <string name="replay_milestone_artists">发现的艺人</string>
     <string name="replay_milestone_reached">达成于 %1$s</string>
     <string name="replay_milestone_next">下一个：%1$s</string>
-    <string name="replay_playlist_title">%1$s 回顾</string>
     <string name="replay_playlist_songs">%1$s 首歌曲 · %2$s</string>
     <string name="replay_save_playlist">保存为播放列表</string>
     <string name="replay_playlist_saved">已将“%1$s”保存到媒体库</string>
@@ -2606,17 +2604,17 @@
     <string name="drive_device_synced">同步于 %1$s</string>
     <string name="drive_devices_checking">正在查找设备…</string>
     <string name="drive_devices_failed">无法加载设备：%1$s</string>
-    <string name="drive_devices_footer">所有设备的收听记录会在 Replay 中合计。点按设备可删除其备份。</string>
+    <string name="drive_devices_footer">所有设备的收听记录会在 Auden Stats 中合计。点按设备可删除其备份。</string>
     <string name="drive_devices_header">设备</string>
     <string name="drive_devices_none">此账号中还没有设备</string>
     <string name="drive_devices_none_other">此账号中还没有其他设备</string>
     <string name="drive_devices_title">备份或恢复为</string>
     <string name="drive_forked_notice">另一部手机已恢复为此设备，因此此手机现在以 %1$s 的身份同步。</string>
     <string name="drive_new_device">作为新设备备份</string>
-    <string name="drive_new_device_footer">此手机的收听记录将作为独立设备保存，你其他设备的收听记录会在 Replay 中一并合计。</string>
+    <string name="drive_new_device_footer">此手机的收听记录将作为独立设备保存，你其他设备的收听记录会在 Auden Stats 中一并合计。</string>
     <string name="drive_remove_confirm_title">要删除 %1$s 的备份吗？</string>
-    <string name="drive_remove_confirm_body">它的备份将从 Google 云端硬盘中删除，其收听记录也会从你所有设备的 Replay 中移除。此操作无法撤消。</string>
-    <string name="drive_delete_mine_body">这部手机的备份将从 Google 云端硬盘中删除，并关闭自动同步。这部手机上的 Replay 会保留所有记录，点按“立即同步”即可创建新的备份。</string>
+    <string name="drive_remove_confirm_body">它的备份将从 Google 云端硬盘中删除，其收听记录也会从你所有设备的 Auden Stats 中移除。此操作无法撤消。</string>
+    <string name="drive_delete_mine_body">这部手机的备份将从 Google 云端硬盘中删除，并关闭自动同步。这部手机上的 Auden Stats 会保留所有记录，点按“立即同步”即可创建新的备份。</string>
     <string name="drive_rename">重命名</string>
     <string name="drive_rename_title">重命名此手机</string>
     <string name="drive_rename_message">你的其他设备将以此名称显示此手机。</string>
@@ -2637,8 +2635,8 @@
     <string name="drive_this_phone_subtitle">此手机备份所用的设备</string>
     <string name="drive_restore_confirm_title">要恢复为 %1$s 吗？</string>
     <string name="drive_restore_confirm_body">此手机将成为 %1$s。该设备的收听记录和设置会替换此手机上的，此后此手机将以 %1$s 的身份同步。不包含登录信息。</string>
-    <string name="drive_disconnect_confirm_body">同步将停止。云端硬盘中的内容会保留，在重新连接之前，此手机的 Replay 将不再包含你其他设备的收听记录。</string>
-    <string name="drive_backup_row_subtitle">在你的所有设备间备份并同步 Replay</string>
+    <string name="drive_disconnect_confirm_body">同步将停止。云端硬盘中的内容会保留，在重新连接之前，此手机的 Auden Stats 将不再包含你其他设备的收听记录。</string>
+    <string name="drive_backup_row_subtitle">在你的所有设备间备份并同步 Auden Stats</string>
     <string name="drive_over_cellular">使用移动数据同步</string>
     <string name="drive_over_cellular_subtitle">关闭时，自动同步会等待 Wi-Fi</string>
     <string name="automix_art_transition">封面过渡</string>
@@ -2647,7 +2645,7 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix 期间在迷你播放器中显示封面过渡。</string>
     <string name="show_best_part">精彩片段按钮</string>
     <string name="show_best_part_subtitle">封面上的按钮，可跳转到歌曲中被重复播放最多的部分</string>
-    <string name="replay_year_open">打开你的 %1$s 年度回顾</string>
+    <string name="replay_year_open">打开 Auden Rewind %1$s</string>
     <string name="replay_year_building">正在生成你的年度回顾…</string>
     <string name="replay_year_opener_start">你在 Auden 的</string>
     <string name="replay_year_opener_end">年</string>

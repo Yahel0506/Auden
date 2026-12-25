@@ -49,7 +49,6 @@
     <string name="lossless">Sans perte</string>
     <string name="lyrics_already_in_language">Ces paroles sont déjà en %1$s</string>
     <string name="lyrics_already_romanized">Ces paroles utilisent déjà l\'alphabet latin</string>
-    <string name="lyrics_by">Paroles de %1$s</string>
     <string-array name="lyrics_intro_lines">
         <item>Le beat arrive</item>
         <item>La chanson démarre</item>
@@ -88,10 +87,7 @@
     <string name="lyrics_provider_not_fetched">Touche pour récupérer</string>
     <string name="lyrics_provider_not_found">Paroles introuvables</string>
     <string name="lyrics_romanization_unavailable">La romanisation n\'est pas disponible pour ces paroles</string>
-    <string name="lyrics_romanized">Prononciation romanisée</string>
-    <string name="lyrics_saved_with_download">Paroles enregistrées avec ce téléchargement</string>
     <string name="lyrics_share_pick_limit">La carte est pleine</string>
-    <string name="lyrics_translated_to">Traduit en %1$s</string>
     <string name="lyrics_translation_unavailable">La traduction est indisponible pour le moment</string>
     <string name="medium_quality">Qualité moyenne</string>
     <string name="mono">Mono</string>
@@ -99,7 +95,6 @@
     <string name="next_from">À suivre depuis : %1$s</string>
     <string name="next_in_queue">Suivant dans la file d\'attente</string>
     <string name="no_lyrics_for_track">Aucune parole pour ce titre</string>
-    <string name="no_lyrics_found">Aucune parole trouvée</string>
     <string name="now_playing">Lecture en cours</string>
     <string name="open_lyrics">Paroles</string>
     <string name="pause">Pause</string>
@@ -114,13 +109,11 @@
     <string name="repeat_off">Répétition désactivée</string>
     <string name="repeat_one">Répéter une chanson</string>
     <string name="romanize_lyrics">Romaniser les paroles</string>
-    <string name="romanizing_lyrics">Romanisation des paroles…</string>
     <string name="show_original_lyrics">Afficher les paroles originales</string>
     <string name="shuffle_off">Lecture aléatoire désactivée</string>
     <string name="shuffle_on">Lecture aléatoire activée</string>
     <string name="stereo">Stéréo</string>
     <string name="translate_lyrics">Traduire les paroles</string>
-    <string name="translating_lyrics_to">Traduction en %1$s…</string>
     <string name="up_next">À suivre</string>
     <string name="upgrading_quality">Amélioration de la qualité</string>
     <string name="waiting">en attente</string>
@@ -189,7 +182,6 @@
     <string name="sign_in">Se connecter</string>
     <string name="sign_in_youtube_music">Se connecter à YouTube Music</string>
     <string name="subscriptions">Abonnements</string>
-    <string name="your_replay">Votre Replay</string>
     <string name="your_listening_experience">Votre expérience d\'écoute</string>
     <string name="default_replay_holder">Auditeur Auden</string>
     <string name="member_since">Membre depuis</string>

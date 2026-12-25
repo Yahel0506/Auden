@@ -92,11 +92,15 @@ internal open class ReplayPoster(
 
     protected fun art(row: ReplayRow) = row.artworkUrl?.let(covers::get)
 
+    /** What these pictures belong to; the year's are drawn by the same hand under another name. */
+    protected open val product: Int get() = R.string.auden_stats
+
     /** What the picture is of, and of when; whose it is, on the other side. */
     protected fun header(title: String) {
-        val replay = string(R.string.replay)
+        val product = string(product)
         val period = summary.localizedLabel(context)
-        val under = if (title == replay) period else "$replay · $period"
+        // Under the name of the thing itself only the period; under any other title, which thing it belongs to.
+        val under = if (title == product) period else "$product · $period"
         val name = type.text(38f, INK_SOFT)
         val nameW = if (holder.isBlank()) 0f else name.measureText(holder).coerceAtMost(SHARE_CONTENT_W * 0.36f)
         if (nameW > 0f) canvas.line(holder, name, SHARE_RIGHT, HEADER, nameW + 1f, Paint.Align.RIGHT)
@@ -108,7 +112,7 @@ internal open class ReplayPoster(
     // ── The whole of it ─────────────────────────────────────────────────────
 
     fun everything() {
-        header(string(R.string.replay))
+        header(string(product))
         val minutes = formatMinutes(summary.totalMs)
         canvas.line(minutes, fitted(minutes, type.display(212f), SHARE_CONTENT_W), SHARE_MARGIN - 8f, 480f, SHARE_CONTENT_W + 16f)
         canvas.line(string(R.string.minutes_listened), type.title(46f), SHARE_MARGIN, 570f, SHARE_CONTENT_W)
@@ -205,7 +209,7 @@ internal open class ReplayPoster(
     }
 
     fun intro() {
-        header(string(R.string.replay))
+        header(string(product))
         fan(380f)
         val said = summary.storyHeadline(context, ReplayStoryPage.INTRO).joinToString("") { it.text }
             .replace(Regex("\\s+"), " ").trim()
@@ -220,7 +224,7 @@ internal open class ReplayPoster(
     }
 
     fun minutes() {
-        header(string(R.string.replay))
+        header(string(product))
         fan(380f)
         val minutes = formatMinutes(summary.totalMs)
         val figure = fitted(minutes, type.display(272f), SHARE_CONTENT_W)

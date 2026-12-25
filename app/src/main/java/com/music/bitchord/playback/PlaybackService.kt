@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import com.music.bitchord.data.TelemetryProvenance
+import dev.auden.library.lyrics.LyricsFavorites
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.util.Log
@@ -8253,6 +8254,16 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
+            // Only a change to the favourite of the song that is playing reloads it.
+            var previous = AppSettings.lyricsFavorites.value
+            AppSettings.lyricsFavorites.collect { favorites ->
+                val playing = player?.currentMediaItem?.toSong()?.videoId
+                val changed = playing != null && previous[playing] != favorites[playing]
+                previous = favorites
+                if (changed) loadLyricsForCurrentTrack()
+            }
+        }
+        scope.launch {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
@@ -8977,23 +8988,38 @@ class PlaybackService : MediaLibraryService() {
 
         serviceLyricsJob?.cancel()
         serviceLyricsJob = scope.launch(Dispatchers.IO) {
-            val localUri = currentSong.localUri
-            val embedded = localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
-            // The file's plain words don't end the lookup: a source may have
-            // them synced, which is all a lock-screen line can follow.
-            var lines: List<LyricLine>? = embedded?.takeIf(EmbeddedLyrics::isSynced)
+            // The song's favourite provider comes before the lyrics in its file.
+            var lines: List<LyricLine>? = if (AppSettings.lyricsSources.value.isEmpty()) {
+                null
+            } else {
+                LyricsFavorites.lyrics(
+                    this@PlaybackService,
+                    currentSong.videoId,
+                    currentSong.title,
+                    currentSong.artist,
+                    trackDurationMs,
+                    currentSong.albumName,
+                )?.lines?.takeIf(EmbeddedLyrics::isSynced)
+            }
             if (lines == null) {
-                val found = LyricsRepository.lyrics(
-                    videoId = currentSong.videoId,
-                    title = currentSong.title,
-                    artist = currentSong.artist,
-                    durationMs = trackDurationMs,
-                    album = currentSong.albumName,
-                    sources = AppSettings.lyricsSources.value,
-                    order = AppSettings.lyricsSourceOrder.value,
-                    prioritizeSyllableSync = AppSettings.prioritizeSyllableSync.value,
-                )
-                lines = found?.lines?.takeIf(EmbeddedLyrics::isSynced) ?: embedded ?: found?.lines
+                val localUri = currentSong.localUri
+                val embedded = localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
+                // The file's plain words don't end the lookup: a source may have
+                // them synced, which is all a lock-screen line can follow.
+                lines = embedded?.takeIf(EmbeddedLyrics::isSynced)
+                if (lines == null) {
+                    val found = LyricsRepository.lyrics(
+                        videoId = currentSong.videoId,
+                        title = currentSong.title,
+                        artist = currentSong.artist,
+                        durationMs = trackDurationMs,
+                        album = currentSong.albumName,
+                        sources = AppSettings.lyricsSources.value,
+                        order = AppSettings.lyricsSourceOrder.value,
+                        prioritizeSyllableSync = AppSettings.prioritizeSyllableSync.value,
+                    )
+                    lines = found?.lines?.takeIf(EmbeddedLyrics::isSynced) ?: embedded ?: found?.lines
+                }
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines

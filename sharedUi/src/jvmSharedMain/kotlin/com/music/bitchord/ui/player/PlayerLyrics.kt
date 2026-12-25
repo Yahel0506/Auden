@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -118,7 +119,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -134,7 +134,6 @@ import com.music.bitchord.data.lyrics.isGeniusSectionHeader
 import com.music.bitchord.data.lyrics.GrowingWord
 import com.music.bitchord.data.lyrics.LyricAlignment
 import com.music.bitchord.data.lyrics.LyricLine
-import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.Haptics
@@ -532,55 +531,6 @@ private data class TranslationParticle(
     val radius: Float,
     val delay: Float,
 )
-
-/**
- * Source/status caption, with the provider chooser hung off the caption itself.
- *
- * The provider's name is the one line here that names something the reader can
- * act on — it is a choice, not a fact — so it is the line that opens the
- * chooser, underlined the way the other actions are.
- *
- * The link is absent where it has nothing to open: a line that only says the
- * lookup is still running is a fact, and one that says there are no lyrics is a
- * finding rather than a choice.
- */
-@Composable
-internal fun LyricsStatusWithChange(
-    status: String,
-    /** Present when [status] names something the reader can switch away from. */
-    onStatusClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = rememberHaptics()
-    Row(
-        modifier = modifier.additiveChrome(LocalPlayerChrome.current),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = status,
-            style = MaterialTheme.typography.titleMedium,
-            color = chromeWhite(0.55f),
-            textDecoration = if (onStatusClick != null) TextDecoration.Underline else null,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .then(
-                    if (onStatusClick != null) {
-                        Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            haptics.play(Haptic.Select)
-                            onStatusClick()
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
-    }
-}
 
 internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
     (positionMs - offsetMs.toLong()).coerceAtLeast(0L)
@@ -1532,6 +1482,39 @@ internal fun TranslationToggleButton(
                 modifier = Modifier.size(19.dp),
             )
         }
+    }
+}
+
+/** Opens the lyrics provider chooser. Sits with the toggles, but has no state of its own to light. */
+@Composable
+internal fun LyricsProviderButton(
+    onClick: () -> Unit,
+    /** False only while the button is fading out: it looks the same, and takes no touches. */
+    enabled: Boolean = true,
+) {
+    val haptics = rememberHaptics()
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .additiveChrome(LocalPlayerChrome.current)
+            .background(Color.White.copy(alpha = 0.18f))
+            .clickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.SwapHoriz,
+            contentDescription = stringResource(Res.string.choose_lyrics_provider),
+            tint = chromeWhite(0.78f),
+            modifier = Modifier.size(19.dp),
+        )
     }
 }
 
@@ -3099,8 +3082,6 @@ internal class LyricsTranslationUi(
     /** Bumped on every switch between versions — the particle motion's trigger. */
     val transition: Int,
     val reduceMotion: Boolean,
-    /** The line naming the lyrics' source, or what the translation is doing. */
-    val status: String,
     val toggleTranslation: () -> Unit,
     val toggleRomanization: () -> Unit,
 )
@@ -3114,10 +3095,6 @@ internal class LyricsTranslationUi(
 internal fun rememberLyricsTranslation(
     trackId: String,
     lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
-    lyricsUnavailable: Boolean,
-    /** What the status line says while the lyrics are still being looked up. */
-    loadingText: String,
     haptics: Haptics,
 ): LyricsTranslationUi {
     val reduceTranslationMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -3292,30 +3269,6 @@ internal fun rememberLyricsTranslation(
             }
         }
     }
-    // The one line that sits above the scrubber while the lyrics are open: which
-    // of the providers the timings came from, or what the translation is doing.
-    // Worked out once for both layouts — the portrait player puts it over its
-    // half-player, the landscape one under its lyric column — so the two can
-    // never disagree about what it says.
-    val status = when {
-        translationState is LyricsTranslationUiState.Loading ->
-            stringResource(Res.string.translating_lyrics_to, translationLanguageName)
-        romanizationState is LyricsTranslationUiState.Loading ->
-            stringResource(Res.string.romanizing_lyrics)
-        showingTranslation ->
-            stringResource(Res.string.lyrics_translated_to, translationLanguageName)
-        showingRomanization ->
-            stringResource(Res.string.lyrics_romanized)
-        translationState is LyricsTranslationUiState.SameLanguage ->
-            stringResource(Res.string.lyrics_already_in_language, translationLanguageName)
-        romanizationState is LyricsTranslationUiState.SameLanguage ->
-            stringResource(Res.string.lyrics_already_romanized)
-        lyricsSource != null -> stringResource(Res.string.lyrics_by, lyricsSource.label)
-        lyricsUnavailable -> stringResource(Res.string.no_lyrics_found)
-        lyrics.isNullOrEmpty() -> loadingText
-        else -> stringResource(Res.string.lyrics_saved_with_download)
-    }
-
     return LyricsTranslationUi(
         displayedLyrics = displayedLyrics,
         subLines = lyricsSubLines,
@@ -3325,7 +3278,6 @@ internal fun rememberLyricsTranslation(
         showingRomanization = showingRomanization,
         transition = translationTransition,
         reduceMotion = reduceTranslationMotion,
-        status = status,
         toggleTranslation = toggleTranslation,
         toggleRomanization = toggleRomanization,
     )

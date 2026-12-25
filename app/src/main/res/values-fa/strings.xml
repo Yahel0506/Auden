@@ -195,7 +195,6 @@
     <string name="spatial_audio_subtitle">قطعات استریو را برای حس فراگیرتر گسترده‌تر می‌کند</string>
     <string name="spatial_audio_atmos_subtitle">برای این قطعه متوقف شد — دالبی اتموس از قبل فضایی است</string>
     <string name="animated_cover_cellular">پخش جلد متحرک از طریق دادهٔ همراه</string>
-    <string name="replay">بازپخش</string>
     <string name="replay_subtitle">برترین آهنگ‌ها، هنرمندان، آلبوم‌ها و سبک‌های شما</string>
     <string name="work_out_genres">شناسایی سبک‌ها</string>
     <string name="export_data">خروجی گرفتن از داده‌ها</string>
@@ -677,7 +676,8 @@
             <item quantity="other">%1$d دقیقه</item>
         </plurals>
     <string name="biggest_day_note">پرشنودترین روز شما %1$s با %2$s گوش دادن بود.</string>
-    <string name="close_replay">بستن بازپخش</string>
+    <string name="close_stats">بستن Auden Stats</string>
+    <string name="close_rewind">بستن Auden Rewind</string>
     <string name="couldnt_draw_picture">ساخت تصویر ممکن نشد</string>
     <string name="different_albums">آلبوم‌های مختلف</string>
     <string name="genres_pending">سبک‌ها با رشد تاریخچهٔ شنیداری شما ظاهر می‌شوند</string>
@@ -697,8 +697,8 @@
     <string name="minutes_listened">دقیقهٔ گوش‌داده‌شده</string>
     <string name="minutes_short">%1$d دقیقه</string>
     <string name="not_enough_listening">هنوز به اندازهٔ کافی گوش نداده‌اید</string>
-    <string name="not_enough_this_month">این ماه چند آهنگ دیگر پخش کنید تا بازپخش شما باز شود.</string>
-    <string name="not_enough_this_week">این هفته چند آهنگ دیگر پخش کنید تا بازپخش شما باز شود.</string>
+    <string name="not_enough_this_month">این ماه چند آهنگ دیگر پخش کنید تا Auden Stats باز شود.</string>
+    <string name="not_enough_this_week">این هفته چند آهنگ دیگر پخش کنید تا Auden Stats باز شود.</string>
     <string name="pinned">سنجاق‌شده</string>
     <string name="replay_across">در میان </string>
     <string name="replay_album_end"> توجه شما را به خود جلب کرد.</string>
@@ -734,9 +734,11 @@
     <string name="replay_summary_end_week">هفته</string>
     <string name="saved">ذخیره شد</string>
     <string name="saved_bang">ذخیره شد!</string>
-    <string name="share_my_replay">اشتراک‌گذاری بازپخش من</string>
+    <string name="share_my_stats">اشتراک‌گذاری Auden Stats من</string>
+    <string name="share_my_rewind">اشتراک‌گذاری Auden Rewind من</string>
     <string name="share_your_lyrics">ارسال کارت متن آهنگ</string>
-    <string name="share_your_replay">اشتراک‌گذاری بازپخش شما</string>
+    <string name="share_your_stats">اشتراک‌گذاری Auden Stats شما</string>
+    <string name="share_your_rewind">اشتراک‌گذاری Auden Rewind شما</string>
     <string name="tap_share_for_picture">برای ساخت تصویر روی «اشتراک‌گذاری» ضربه بزنید.</string>
     <string name="top_album">برترین آلبوم</string>
     <string name="top_artist">برترین هنرمند</string>
@@ -746,7 +748,8 @@
     <string name="your_biggest_day">پرشنودترین روز شما: %1$s</string>
     <string name="your_listening_experience">تجربهٔ شنیداری شما</string>
     <string name="your_lyrics_card">کارت متن آهنگ شما</string>
-    <string name="your_replay">بازپخش شما</string>
+    <string name="your_stats">Auden Stats شما</string>
+    <string name="your_rewind">Auden Rewind شما</string>
     <plurals name="replay_artist_count">
             <item quantity="one">%1$s هنرمند</item>
             <item quantity="other">%1$s هنرمند</item>
@@ -825,7 +828,7 @@
     <string name="no_lyrics_sources_enabled">هیچ‌کدام. متن آهنگ دریافت نخواهد شد.</string>
     <string name="song_cache_large_subtitle">تا %1$s از فایل‌های صوتی دانلودشده را روی حافظه نگه می‌دارد. این مقدار می‌تواند بخش قابل‌توجهی از فضای آزاد شما را اشغال کند.</string>
     <string name="song_cache_limit_subtitle">فایل‌های صوتی دانلودشده را برای جابه‌جایی سریع و پخش مجدد روی حافظه نگه می‌دارد</string>
-    <string name="replay_genres_disabled_subtitle">نمودار سبک‌های بازپخش تا زمانی که این گزینه خاموش است پنهان می‌ماند</string>
+    <string name="replay_genres_disabled_subtitle">نمودار سبک‌های Auden Stats تا زمانی که این گزینه خاموش است پنهان می‌ماند</string>
     <string name="swipe_plays_next">کشیدن آهنگ آن را بعدی پخش می‌کند</string>
     <string name="swipe_adds_to_queue">وقتی غیرفعال باشد، کشیدن آهنگ را به انتهای صف اضافه می‌کند</string>
     <string name="youtube_music_account">حساب یوتیوب موزیک</string>
@@ -841,7 +844,6 @@
             <item quantity="other">%1$d ماه شنیدن</item>
         </plurals>
     <string name="no_local_albums">هنوز چیزی در اینجا متعلق به یک آلبوم یا لیست پخش نیست. یک آلبوم یا لیست پخش کامل را دانلود کنید تا اینجا نمایش داده شود.</string>
-    <string name="play_your_replay">پخش بازپخش شما</string>
     <string name="this_month">این ماه</string>
     <string name="replay_this_week">این هفته</string>
     <string name="replay_period_weekly">هفتگی</string>
@@ -1167,7 +1169,7 @@
     <string name="drive_backup_footer">پشتیبان‌ها در یک پوشهٔ پنهان برنامه در گوگل درایو شما نگهداری می‌شوند و از فضای Drive شما حساب می‌شوند. گذرواژه‌ها و اطلاعات ورود هرگز شامل نمی‌شوند. برای حذف آن، Drive ← تنظیمات ← مدیریت برنامه‌ها را باز کنید.</string>
     <string name="drive_backup_never">هرگز</string>
     <string name="drive_backup_restoring">در حال بازیابی…</string>
-    <string name="drive_backup_row_subtitle">پشتیبان‌گیری و همگام‌سازی بازپخش بین دستگاه‌هایتان</string>
+    <string name="drive_backup_row_subtitle">پشتیبان‌گیری و همگام‌سازی Auden Stats بین دستگاه‌هایتان</string>
     <string name="drive_backup_title">پشتیبان‌گیری گوگل درایو</string>
     <string name="drive_backup_unavailable">پشتیبان‌گیری گوگل درایو نیازمند خدمات گوگل پلی است که این دستگاه ندارد.</string>
     <string name="drive_choose_device">انتخاب دستگاه این گوشی</string>
@@ -1175,27 +1177,27 @@
     <string name="drive_connect">اتصال به گوگل درایو</string>
     <string name="drive_connect_failed">اتصال برقرار نشد: %1$s</string>
     <string name="drive_connect_subtitle">حسابی را روی این گوشی برای پشتیبان‌گیری انتخاب کنید</string>
-    <string name="drive_delete_mine_body">پشتیبان این گوشی از گوگل درایو حذف و همگام‌سازی خودکار خاموش می‌شود. بازپخش روی این گوشی همه‌چیز را حفظ می‌کند و «همگام‌سازی اکنون» پشتیبان جدیدی می‌سازد.</string>
+    <string name="drive_delete_mine_body">پشتیبان این گوشی از گوگل درایو حذف و همگام‌سازی خودکار خاموش می‌شود. Auden Stats روی این گوشی همه‌چیز را حفظ می‌کند و «همگام‌سازی اکنون» پشتیبان جدیدی می‌سازد.</string>
     <string name="drive_device_not_set">انتخاب دستگاه</string>
     <string name="drive_devices_checking">در حال جست‌وجوی دستگاه‌ها…</string>
     <string name="drive_devices_failed">بارگذاری دستگاه‌ها ممکن نشد: %1$s</string>
-    <string name="drive_devices_footer">شنیده‌های همهٔ دستگاه‌ها در بازپخش با هم جمع می‌شوند. برای حذف پشتیبان یک دستگاه، روی آن ضربه بزنید.</string>
+    <string name="drive_devices_footer">شنیده‌های همهٔ دستگاه‌ها در Auden Stats با هم جمع می‌شوند. برای حذف پشتیبان یک دستگاه، روی آن ضربه بزنید.</string>
     <string name="drive_devices_header">دستگاه‌ها</string>
     <string name="drive_devices_none">هنوز دستگاهی در این حساب نیست</string>
     <string name="drive_devices_none_other">هنوز دستگاه دیگری در این حساب نیست</string>
     <string name="drive_devices_title">پشتیبان‌گیری یا بازیابی به‌عنوان</string>
     <string name="drive_device_synced">همگام‌شده %1$s</string>
-    <string name="drive_disconnect_confirm_body">همگام‌سازی متوقف می‌شود. هر آنچه از قبل در Drive شما هست نگه داشته می‌شود و شنیده‌های سایر دستگاه‌هایتان تا زمانی که دوباره متصل شوید از بازپخش این گوشی حذف می‌شوند.</string>
+    <string name="drive_disconnect_confirm_body">همگام‌سازی متوقف می‌شود. هر آنچه از قبل در Drive شما هست نگه داشته می‌شود و شنیده‌های سایر دستگاه‌هایتان تا زمانی که دوباره متصل شوید از Auden Stats این گوشی حذف می‌شوند.</string>
     <string name="drive_disconnect_confirm_title">قطع اتصال گوگل درایو؟</string>
     <string name="drive_forked_notice">گوشی دیگری به‌عنوان این دستگاه بازیابی کرد، بنابراین این گوشی اکنون با نام %1$s همگام‌سازی می‌شود.</string>
     <string name="drive_frequency_daily">روزانه</string>
     <string name="drive_frequency_monthly">ماهانه</string>
     <string name="drive_frequency_weekly">هفتگی</string>
     <string name="drive_new_device">پشتیبان‌گیری به‌عنوان دستگاه جدید</string>
-    <string name="drive_new_device_footer">شنیده‌های این گوشی را به‌عنوان دستگاه مستقل خودش نگه می‌دارد. شنیده‌های سایر دستگاه‌هایتان در کنار آن به بازپخش اضافه می‌شوند.</string>
+    <string name="drive_new_device_footer">شنیده‌های این گوشی را به‌عنوان دستگاه مستقل خودش نگه می‌دارد. شنیده‌های سایر دستگاه‌هایتان در کنار آن به Auden Stats اضافه می‌شوند.</string>
     <string name="drive_over_cellular">همگام‌سازی با دادهٔ همراه</string>
     <string name="drive_over_cellular_subtitle">هنگام خاموش بودن، همگام‌سازی خودکار منتظر وای‌فای می‌ماند</string>
-    <string name="drive_remove_confirm_body">پشتیبان آن از گوگل درایو حذف می‌شود و شنیده‌هایش از بازپخش روی همهٔ دستگاه‌های شما پاک می‌شود. این کار قابل بازگشت نیست.</string>
+    <string name="drive_remove_confirm_body">پشتیبان آن از گوگل درایو حذف می‌شود و شنیده‌هایش از Auden Stats روی همهٔ دستگاه‌های شما پاک می‌شود. این کار قابل بازگشت نیست.</string>
     <string name="drive_remove_confirm_title">پشتیبان %1$s حذف شود؟</string>
     <string name="drive_rename">تغییر نام</string>
     <string name="drive_rename_message">سایر دستگاه‌های شما این گوشی را با این نام می‌بینند.</string>
@@ -1262,7 +1264,7 @@
     <string name="queue_selected_count">%1$d مورد انتخاب شد</string>
     <string name="queue_playlist_added">%1$d از %2$d آهنگ اضافه شد</string>
     <string name="queue_playlist_partial">%1$s (%2$d ناسازگار، %3$d از قبل موجود، %4$d ناموفق)</string>
-    <string name="replay_year_open">باز کردن بازپخش %1$s شما</string>
+    <string name="replay_year_open">باز کردن Auden Rewind %1$s</string>
     <string name="replay_year_building">در حال ساخت سال شما…</string>
     <string name="replay_year_opener_start">سال</string>
     <string name="replay_year_opener_detail">بیایید نگاهی به آنچه پخش کردید بیندازیم.</string>
@@ -1418,7 +1420,7 @@
     <string name="default_replay_holder">شنونده Auden</string>
     <string name="lyrics_share_story">تبدیل به داستان</string>
     <string name="lyrics_share_story_revert">بازگشت به کارت</string>
-    <string name="replay_empty_description">کمی بیشتر گوش کنید تا Auden تاریخچه شما را به Replay تبدیل کند.</string>
+    <string name="replay_empty_description">کمی بیشتر گوش کنید تا تاریخچه شما در Auden Stats نمایش داده شود.</string>
     <string name="webdav_description">Auden را به یک پوشه موسیقی WebDAV هدایت کنید — پوشه Nextcloud Music یا هر سروری که WebDAV پشتیبانی کند.</string>
     <string name="smb_description">Auden را به یک پوشه موسیقی اشتراکی هدایت کنید — NAS یا اشتراک ویندوز با پشتیبانی SMB.</string>
     <string name="confirm_delete">تأیید حذف</string>
@@ -1973,7 +1975,6 @@
     <string name="settings_block_effects">جلوه‌های سبک‌تر</string>
     <string name="settings_block_song_cache">حافظه پنهان آهنگ‌ها</string>
     <string name="settings_block_image_cache">تصاویر</string>
-    <string name="settings_block_replay">Replay</string>
     <string name="settings_block_backup">پشتیبان‌گیری</string>
     <string name="settings_block_advanced">پیشرفته</string>
     <string name="settings_block_watch">ساعت هوشمند</string>
@@ -1990,7 +1991,6 @@
     <string name="settings_cat_language_sub">زبان برنامه</string>
     <string name="settings_cat_performance_sub">نرخ نوسازی و جلوه‌های سبک‌تر</string>
     <string name="settings_cat_storage_sub">حافظه پنهان آهنگ‌ها و تصاویر</string>
-    <string name="settings_cat_data_sub">Replay و پشتیبان‌ها</string>
     <string name="settings_cat_misc_sub">گزینه‌های پیشرفته و ساعت هوشمند</string>
     <string name="lyrics_preview_1">در روشنایی آرام شب بمان</string>
     <string name="lyrics_preview_2">چراغ‌ها یکی‌یکی خاموش می‌شوند</string>
@@ -2096,7 +2096,6 @@
     <string name="auden_settings">تنظیمات Auden</string>
     <string name="about_this_version">درباره این نسخه</string>
     <string name="show_library_stats">بنر آمار در کتابخانه</string>
-    <string name="show_library_stats_subtitle">عنوان Replay شما در بالای کتابخانه</string>
     <string name="edit_pinned">ویرایش سنجاق‌شده‌ها</string>
     <string name="edit_sections">ویرایش بخش‌ها</string>
     <string name="profile_default_name">من</string>
@@ -2267,7 +2266,6 @@
     <string name="replay_milestone_artists">هنرمندان کشف‌شده</string>
     <string name="replay_milestone_reached">در %1$s به آن رسیدید</string>
     <string name="replay_milestone_next">بعدی: %1$s</string>
-    <string name="replay_playlist_title">Replay %1$s</string>
     <string name="replay_playlist_songs">%1$s آهنگ · %2$s</string>
     <string name="replay_play_playlist">پخش</string>
     <string name="replay_save_playlist">ذخیره به‌عنوان لیست پخش</string>

@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.components
 
 import com.music.bitchord.R
+import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.data.scrobbling.ResonanceManager
 
 import androidx.compose.foundation.background
@@ -1208,7 +1209,8 @@ private fun AlertScaffoldBody(
     val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val motion = rememberPopupMotion()
 
-    PopupBox(motion = motion, onDismiss = onDismiss) {
+    // Over the player, nothing dragged on the alert or its scrim may reach the sheet the player is in.
+    PopupBox(motion = motion, onDismiss = onDismiss, modifier = Modifier.containSheetGestures()) {
         if (blurBackdrop && frosted && !reduceDynamicBlur) {
             // The screen behind, softly blurred, arriving with the scrim.
             Box(

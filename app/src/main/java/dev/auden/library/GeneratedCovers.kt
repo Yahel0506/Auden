@@ -65,7 +65,7 @@ object GeneratedCovers {
 
     /**
      * Replay's: the banner its playlist is opened from on the Replay page, as it is there — the warm gradient tinted by
-     * the top artist's photograph, "Replay", the year (or ∞) huge, the period and the top artists under it.
+     * the top artist's photograph, "Auden Stats", the year (or ∞) huge, the period and the top artists under it.
      */
     fun replayRecipe(big: String, periodLabel: String?, artists: String, artistPhoto: String?) =
         Recipe(Layout.REPLAY, listOfNotNull(artistPhoto), big, listOf(periodLabel.orEmpty(), artists))
@@ -73,9 +73,12 @@ object GeneratedCovers {
     /** A DJ session's: the sleeves of its first songs. */
     fun sessionRecipe(songCovers: List<String>) = Recipe(Layout.WALL, songCovers)
 
-    fun coverKey(recipe: Recipe): String =
-        MessageDigest.getInstance("SHA-1").digest((recipe.layout.name + "|" + recipe.label + "|" + recipe.lines.joinToString("|") + "|" + recipe.images.joinToString("\n")).toByteArray())
+    fun coverKey(recipe: Recipe): String {
+        // The banner has the feature's name drawn on it, so a cover drawn under another name has to be drawn again.
+        val layout = if (recipe.layout == Layout.REPLAY) "${recipe.layout.name}|Auden Stats" else recipe.layout.name
+        return MessageDigest.getInstance("SHA-1").digest((layout + "|" + recipe.label + "|" + recipe.lines.joinToString("|") + "|" + recipe.images.joinToString("\n")).toByteArray())
             .joinToString("") { "%02x".format(it) }.take(16)
+    }
 
     /**
      * Gives [playlistId] the cover [recipe] describes, unless it already wears it. Returns the cover's address, or null
@@ -108,7 +111,7 @@ object GeneratedCovers {
         val pics = recipe.images.map { load(context, it) }
         if (recipe.layout == Layout.REPLAY) {
             val out = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
-            replay(Canvas(out), SIDE.toFloat(), pics.firstOrNull(), context.getString(com.music.bitchord.R.string.replay), recipe.label, recipe.lines.getOrNull(0).orEmpty(), recipe.lines.getOrNull(1).orEmpty())
+            replay(Canvas(out), SIDE.toFloat(), pics.firstOrNull(), context.getString(com.music.bitchord.R.string.auden_stats), recipe.label, recipe.lines.getOrNull(0).orEmpty(), recipe.lines.getOrNull(1).orEmpty())
             return out
         }
         val first = pics.firstOrNull { it != null } ?: return null

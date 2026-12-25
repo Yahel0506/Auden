@@ -126,13 +126,16 @@ private fun runs(vararg parts: Pair<String, Boolean>): List<HeadlineRun> =
 
 /** The sentence at the top of [page]. */
 fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<HeadlineRun> = when (page) {
-    ReplayStoryPage.INTRO -> runs(
-        context.getString(R.string.replay_intro_start) to false,
-        " " to false,
-        "Replay" to true,
-        " " to false,
-        context.getString(R.string.replay_intro_end) to false,
-    )
+    ReplayStoryPage.INTRO -> {
+        // Some languages put nothing before the name, or nothing after it.
+        val start = context.getString(R.string.replay_intro_start)
+        val end = context.getString(R.string.replay_intro_end)
+        listOfNotNull(
+            HeadlineRun("$start ", false).takeIf { start.isNotBlank() },
+            HeadlineRun(context.getString(R.string.auden_stats), true),
+            HeadlineRun(" $end", false).takeIf { end.isNotBlank() },
+        )
+    }
     ReplayStoryPage.MINUTES -> runs(
         context.getString(R.string.replay_minutes_start) to false,
         " " to false,

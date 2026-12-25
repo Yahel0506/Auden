@@ -38,6 +38,7 @@ import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,7 +58,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -809,6 +809,16 @@ private fun Modifier.blockAllInput(): Modifier = pointerInput(Unit) {
     }
 }
 
+/** [blockAllInput] while [menu] is open. Read as each touch arrives, so opening it recomposes nothing. */
+private fun Modifier.blockInputUnder(menu: LyricsProviderMenuState): Modifier = pointerInput(menu) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (menu.open) event.changes.forEach { it.consume() }
+        }
+    }
+}
+
 /**
  * The parts of the phone player an editor can point at, as reported through
  * [NowPlayingScreen]'s `onZoneBounds`.
@@ -987,6 +997,11 @@ fun NowPlayingScreen(
      * instead of this player's own drawer. Null leaves the drawer.
      */
     audioOutputMenu: AudioOutputMenuState? = null,
+    /**
+     * The host's lyrics provider alert, when it draws one: the provider button opens it instead of this
+     * player's own drawer. Null leaves the drawer.
+     */
+    lyricsProviderMenu: LyricsProviderMenuState? = null,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
@@ -1102,6 +1117,9 @@ fun NowPlayingScreen(
         } else {
             showAudioOutput = true
         }
+    }
+    val openLyricsProviders: () -> Unit = {
+        if (lyricsProviderMenu != null) lyricsProviderMenu.open = true else showLyricsProviders = true
     }
     // Listening in a party whose host has taken the controls: the transport
     // keeps only play/pause, which from here moves this device alone.
@@ -1244,11 +1262,10 @@ fun NowPlayingScreen(
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
     // How far the lyric slot has given its height to the controls (0 = the slot as it is, 1 =
-    // gone). Out while the lyrics panel is open, which needs the slot for its source label.
+    // gone).
     // The slot loses exactly what the gaps below gain, so the controls' block never changes
     // height and the title above it stays where it is, mid-animation as well.
     val lyricSlotGone by animateFloatAsState(
-        // Stays gone with the lyrics open too: the source label is drawn over what is left of the slot, upward.
         targetValue = if (hideMiniLyrics) 1f else 0f,
         animationSpec = tween(durationMillis = 220),
         label = "lyricSlotGone",
@@ -1388,9 +1405,6 @@ fun NowPlayingScreen(
     val lyricsTranslation = rememberLyricsTranslation(
         trackId = song.videoId,
         lyrics = lyrics,
-        lyricsSource = lyricsSource,
-        lyricsUnavailable = lyricsUnavailable,
-        loadingText = lyricsLoadingText,
         haptics = haptics,
     )
     // The drawer holding the finished card, set the moment Share is confirmed.
@@ -1414,8 +1428,8 @@ fun NowPlayingScreen(
     val overlayOpen = remember {
         derivedStateOf {
             currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
-                showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen ||
-                MixViewRequest.open
+                showLyricsProviders || lyricsProviderMenu?.open == true || showListenTogetherMembers ||
+                lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
         }
     }
     val lyricsShareEnabled = lyricsShareAvailable
@@ -2290,7 +2304,8 @@ fun NowPlayingScreen(
     FrostedPlayerFrame(
         modifier = modifier
             .then(if (zones.enabled) Modifier.onGloballyPositioned { zones.setRoot(it) } else Modifier)
-            .then(if (previewMode) Modifier.blockAllInput() else Modifier),
+            .then(if (previewMode) Modifier.blockAllInput() else Modifier)
+            .then(if (lyricsProviderMenu != null) Modifier.blockInputUnder(lyricsProviderMenu) else Modifier),
         // Off where a music video is the backdrop: it can go bright under the
         // controls. On over a Canvas: the controls only show with its dim and
         // glass deck up, so the glyphs blend into the blurred, darkened clip.
@@ -2591,8 +2606,7 @@ fun NowPlayingScreen(
                             } else {
                                 lyricsLoadingText
                             },
-                            status = lyricsTranslation.status,
-                            onStatusClick = { showLyricsProviders = true },
+                            providerButton = { LyricsProviderButton(openLyricsProviders) },
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
@@ -2873,7 +2887,7 @@ fun NowPlayingScreen(
                 // only a modest floor rather than an opaque status-bar surface.
                 val playerSubviewOpen = lyricsOpen || queueOpen || lyricsOffsetOpen ||
                     showAudioPipeline || showCast || showAudioOutput || showVideoQuality || showLyricsProviders ||
-                    lyricsShare != null
+                    lyricsProviderMenu?.open == true || lyricsShare != null
                 val topGradientAlpha = if (playerSubviewOpen) {
                     maxOf(artworkStatusScrimAlpha, SUBVIEW_STATUS_SCRIM_MIN_ALPHA)
                 } else {
@@ -4277,13 +4291,15 @@ fun NowPlayingScreen(
                                 label = "translateFade",
                             )
                             if (translateFade > 0.01f && !lyricPicker.picking) {
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        // Clear of the source label, which rises over the panel's foot when the mini lyric is off.
+                                        // Breathing room over the scrubber where the mini lyric's slot is gone.
                                         .padding(bottom = if (hideMiniLyrics) 10.dp else 0.dp)
                                         .graphicsLayer { alpha = translateFade },
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
+                                    LyricsProviderButton(openLyricsProviders, enabled = translateShown)
                                     RomanizationToggleButton(
                                         state = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
@@ -4294,7 +4310,7 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
-                                        // Clear of the source label, which rises over the panel's foot when the mini lyric is off.
+                                        // Breathing room over the scrubber where the mini lyric's slot is gone.
                                         .padding(bottom = if (hideMiniLyrics) 10.dp else 0.dp)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
@@ -4464,12 +4480,11 @@ fun NowPlayingScreen(
                     //
                     // Switched off in Settings it goes entirely, rather than sitting
                     // there saying no lyrics were found: none were looked for. It is
-                    // accompanied by a dedicated lyrics button in the bottom row. Its
-                    // one-line slot remains, invisibly, so opening lyrics cannot grow
-                    // the half-player merely to make room for the source label.
+                    // accompanied by a dedicated lyrics button in the bottom row. With
+                    // the lyrics open the slot stays, empty, so no control moves.
                     // One fixed slot for whichever line fills it. They were each
                     // left to their own height — the sung line a 20sp box, the
-                    // loading, "not available", status and blank lines titleMedium's
+                    // loading, "not available" and blank lines titleMedium's
                     // 24sp, taller again in Devanagari or Thai — so every track change
                     // (sung line → loading line) grew the deck and shrank the sleeve.
                     Box(
@@ -4516,19 +4531,6 @@ fun NowPlayingScreen(
                             maxLines = 1,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .offset(y = 6.dp)
-                                .padding(vertical = 4.dp),
-                        )
-                    }
-                    if (lyricsOpen) {
-                        LyricsStatusWithChange(
-                            status = lyricsTranslation.status,
-                            onStatusClick = { showLyricsProviders = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // Where the slot is gone the label is taller than it and rises over the title's gap, so the
-                                // controls keep their height.
-                                .then(if (hideMiniLyrics) Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true) else Modifier)
                                 .offset(y = 6.dp)
                                 .padding(vertical = 4.dp),
                         )

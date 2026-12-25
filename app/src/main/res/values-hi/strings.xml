@@ -147,7 +147,6 @@
     <string name="spatial_audio_subtitle">ज़्यादा इमर्सिव अनुभव के लिए स्टीरियो ट्रैक को चौड़ा करता है</string>
     <string name="spatial_audio_atmos_subtitle">इस ट्रैक के लिए रुका हुआ — Dolby Atmos पहले से ही स्पेशियल है</string>
     <string name="animated_cover_cellular">मोबाइल डेटा पर एनिमेटेड कवर चलाएं</string>
-    <string name="replay">रिप्ले</string>
     <string name="replay_subtitle">आपके टॉप गाने, कलाकार, एल्बम और शैलियां</string>
     <string name="work_out_genres">शैलियों का पता लगाएं</string>
     <string name="export_data">डेटा एक्सपोर्ट करें</string>
@@ -503,7 +502,8 @@
         <item quantity="other">%1$d मिनट</item>
     </plurals>
     <string name="biggest_day_note">आपका सबसे बड़ा दिन %1$s था, जिसमें %2$s सुना गया।</string>
-    <string name="close_replay">Replay बंद करें</string>
+    <string name="close_stats">Auden Stats बंद करें</string>
+    <string name="close_rewind">Auden Rewind बंद करें</string>
     <string name="couldnt_draw_picture">तस्वीर नहीं बन सकी</string>
     <string name="default_replay_holder">Auden श्रोता</string>
     <string name="different_albums">अलग-अलग एल्बम</string>
@@ -526,7 +526,7 @@
     <string name="minutes_listened">सुने गए मिनट</string>
     <string name="minutes_short">%1$d मि.</string>
     <string name="not_enough_listening">अभी पर्याप्त सुनना नहीं हुआ</string>
-    <string name="not_enough_this_month">अपना Replay अनलॉक करने के लिए इस महीने कुछ और गाने चलाएं।</string>
+    <string name="not_enough_this_month">Auden Stats अनलॉक करने के लिए इस महीने कुछ और गाने चलाएं।</string>
     <string name="pinned">पिन किया गया</string>
     <string name="replay_across"> में </string>
     <string name="replay_album_end"> ने आपका ध्यान खींचा।</string>
@@ -535,15 +535,15 @@
     <string name="replay_artist_end"> बार-बार सुना गया।</string>
     <string name="replay_artist_focus">एक कलाकार</string>
     <string name="replay_artist_start">पूरे महीने, </string>
-    <string name="replay_empty_description">थोड़ा और सुनें और Auden आपके इतिहास को एक Replay में बदल देगा।</string>
+    <string name="replay_empty_description">थोड़ा और सुनें और आपका इतिहास Auden Stats में दिखने लगेगा।</string>
     <string name="replay_genre_end"> ने आपकी पसंद को आकार दिया।</string>
     <string name="replay_genre_focus">आपकी शैलियां</string>
     <string name="replay_genre_start">मिलकर, </string>
     <string name="replay_habits_middle"> में से </string>
     <string name="replay_habits_start">आपने एक्सप्लोर किया </string>
     <string name="replay_hours_across">%1$s घंटे</string>
-    <string name="replay_intro_end"> तैयार है।</string>
-    <string name="replay_intro_start">आपका </string>
+    <string name="replay_intro_end"> तैयार हैं।</string>
+    <string name="replay_intro_start">आपके </string>
     <string name="replay_minutes_end"> संगीत के साथ बिताए।</string>
     <string name="replay_minutes_start">आपने बिताए </string>
     <string name="replay_minutes_value">%1$s</string>
@@ -560,9 +560,11 @@
     <string name="replay_summary_start">आपके सुनने में एक </string>
     <string name="saved">सेव किया गया</string>
     <string name="saved_bang">सहेजा गया!</string>
-    <string name="share_my_replay">मेरा Replay शेयर करें</string>
+    <string name="share_my_stats">मेरे Auden Stats शेयर करें</string>
+    <string name="share_my_rewind">मेरा Auden Rewind शेयर करें</string>
     <string name="share_your_lyrics">शब्द कार्ड भेजें</string>
-    <string name="share_your_replay">अपना Replay शेयर करें</string>
+    <string name="share_your_stats">अपने Auden Stats शेयर करें</string>
+    <string name="share_your_rewind">अपना Auden Rewind शेयर करें</string>
     <string name="tap_share_for_picture">तस्वीर बनाने के लिए शेयर पर टैप करें</string>
     <string name="top_album">टॉप एल्बम</string>
     <string name="top_artist">टॉप कलाकार</string>
@@ -572,7 +574,8 @@
     <string name="your_biggest_day">आपका सबसे बड़ा दिन: %1$s</string>
     <string name="your_listening_experience">आपका सुनने का अनुभव</string>
     <string name="your_lyrics_card">आपका शब्द कार्ड</string>
-    <string name="your_replay">आपका Replay</string>
+    <string name="your_stats">आपके Auden Stats</string>
+    <string name="your_rewind">आपका Auden Rewind</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s कलाकार</item>
         <item quantity="other">%1$s कलाकार</item>
@@ -648,7 +651,7 @@
     <string name="song_cache_large_subtitle">डिस्क पर %1$s तक डाउनलोड किया गया ऑडियो रखता है। इससे आपकी खाली जगह का एक बड़ा हिस्सा इस्तेमाल हो सकता है।</string>
     <string name="song_cache_limit_subtitle">तुरंत सीक करने और दोबारा सुनने के लिए डाउनलोड किया गया ऑडियो डिस्क पर रखता है</string>
     <string name="replay_genres_enabled_subtitle">किसी कलाकार की शैलियों के लिए Last.fm से पूछता है। केवल कलाकार का नाम भेजा जाता है।</string>
-    <string name="replay_genres_disabled_subtitle">यह बंद रहने पर Replay शैली चार्ट छिपा रहता है</string>
+    <string name="replay_genres_disabled_subtitle">यह बंद रहने पर Auden Stats का शैली चार्ट छिपा रहता है</string>
     <string name="swipe_plays_next">किसी गाने को स्वाइप करने पर वह आगे चलता है</string>
     <string name="swipe_adds_to_queue">बंद होने पर, स्वाइप करने से गाना कतार के आखिर में जुड़ जाता है</string>
     <string name="import_backup_warning">इससे इस डिवाइस की सेटिंग, सुनने का इतिहास, प्लेलिस्ट और स्थानीय लाइब्रेरी फ़ाइल की सामग्री से बदल जाएँगी। मौजूदा डेटा रखना चाहते हैं तो पहले उसे एक्सपोर्ट कर लें।</string>
@@ -665,7 +668,6 @@
         <item quantity="other">%1$d महीनों का सुनना</item>
     </plurals>
     <string name="no_local_albums">यहां अभी तक कुछ भी किसी एल्बम या प्लेलिस्ट का हिस्सा नहीं है। पूरा एल्बम या प्लेलिस्ट डाउनलोड करें और यह यहां दिखेगा।</string>
-    <string name="play_your_replay">अपना Replay चलाएं</string>
     <string name="this_month">इस महीने</string>
     <string name="this_year">इस साल</string>
     <string name="all_time">अब तक</string>
@@ -1333,7 +1335,7 @@
     <string name="app_icon_default">डिफ़ॉल्ट</string>
     <string name="show_queue_history">कतार का इतिहास दिखाएँ</string>
     <string name="show_queue_history_subtitle">कतार में “अभी चल रहा है” के ऊपर पहले चले 25 तक गाने दिखाएँ</string>
-    <string name="not_enough_this_week">अपना Replay अनलॉक करने के लिए इस हफ़्ते कुछ और गाने सुनें।</string>
+    <string name="not_enough_this_week">Auden Stats अनलॉक करने के लिए इस हफ़्ते कुछ और गाने सुनें।</string>
     <string name="replay_artist_start_week">पूरे हफ़्ते, </string>
     <string name="replay_songs_end_week"> ने आपका हफ़्ता भर दिया।</string>
     <string name="replay_summary_end_week">हफ़्ता</string>
@@ -2008,7 +2010,6 @@
     <string name="settings_block_effects">हल्के इफ़ेक्ट</string>
     <string name="settings_block_song_cache">गानों का कैश</string>
     <string name="settings_block_image_cache">तस्वीरें</string>
-    <string name="settings_block_replay">रिप्ले</string>
     <string name="settings_block_backup">बैकअप</string>
     <string name="settings_block_advanced">उन्नत</string>
     <string name="settings_block_watch">स्मार्टवॉच</string>
@@ -2025,7 +2026,6 @@
     <string name="settings_cat_language_sub">ऐप की भाषा</string>
     <string name="settings_cat_performance_sub">रिफ़्रेश रेट और हल्के इफ़ेक्ट</string>
     <string name="settings_cat_storage_sub">गानों और तस्वीरों का कैश</string>
-    <string name="settings_cat_data_sub">रिप्ले और बैकअप</string>
     <string name="settings_cat_misc_sub">उन्नत विकल्प और स्मार्टवॉच</string>
     <string name="lyrics_preview_1">साँझ की आख़िरी चमक में मुझे थाम लो</string>
     <string name="lyrics_preview_2">हर रोशनी धीमी पड़ रही है</string>
@@ -2257,7 +2257,6 @@
     <string name="auden_settings">Auden सेटिंग</string>
     <string name="about_this_version">इस संस्करण के बारे में</string>
     <string name="show_library_stats">लाइब्रेरी में आँकड़ों का बैनर</string>
-    <string name="show_library_stats_subtitle">लाइब्रेरी के शीर्ष पर आपका Replay शीर्षक</string>
     <string name="edit_pinned">पिन किए गए आइटम बदलें</string>
     <string name="edit_sections">सेक्शन संपादित करें</string>
     <string name="profile_default_name">मैं</string>
@@ -2319,7 +2318,6 @@
     <string name="replay_milestone_artists">खोजे गए कलाकार</string>
     <string name="replay_milestone_reached">%1$s को हासिल किया</string>
     <string name="replay_milestone_next">अगला: %1$s</string>
-    <string name="replay_playlist_title">रीकैप %1$s</string>
     <string name="replay_playlist_songs">%1$s गाने · %2$s</string>
     <string name="replay_save_playlist">प्लेलिस्ट के रूप में सहेजें</string>
     <string name="replay_playlist_saved">“%1$s” आपकी लाइब्रेरी में सहेजा गया</string>
@@ -2607,17 +2605,17 @@
     <string name="drive_device_synced">%1$s को सिंक हुआ</string>
     <string name="drive_devices_checking">डिवाइस खोजे जा रहे हैं…</string>
     <string name="drive_devices_failed">डिवाइस लोड नहीं हो सके: %1$s</string>
-    <string name="drive_devices_footer">हर डिवाइस की सुनने की हिस्ट्री Replay में जुड़ती है। किसी डिवाइस का बैकअप मिटाने के लिए उस पर टैप करें।</string>
+    <string name="drive_devices_footer">हर डिवाइस की सुनने की हिस्ट्री Auden Stats में जुड़ती है। किसी डिवाइस का बैकअप मिटाने के लिए उस पर टैप करें।</string>
     <string name="drive_devices_header">डिवाइस</string>
     <string name="drive_devices_none">इस खाते में अभी कोई डिवाइस नहीं है</string>
     <string name="drive_devices_none_other">इस खाते में अभी कोई दूसरा डिवाइस नहीं है</string>
     <string name="drive_devices_title">इस रूप में बैकअप या बहाल करें</string>
     <string name="drive_forked_notice">किसी दूसरे फ़ोन को इस डिवाइस के रूप में बहाल किया गया, इसलिए यह फ़ोन अब %1$s के रूप में सिंक होता है।</string>
     <string name="drive_new_device">नए डिवाइस के रूप में बैकअप लें</string>
-    <string name="drive_new_device_footer">इस फ़ोन की सुनने की हिस्ट्री अपने अलग डिवाइस के रूप में रहती है। आपके दूसरे डिवाइस की हिस्ट्री Replay में इसके साथ जुड़ती है।</string>
+    <string name="drive_new_device_footer">इस फ़ोन की सुनने की हिस्ट्री अपने अलग डिवाइस के रूप में रहती है। आपके दूसरे डिवाइस की हिस्ट्री Auden Stats में इसके साथ जुड़ती है।</string>
     <string name="drive_remove_confirm_title">%1$s का बैकअप मिटाएँ?</string>
-    <string name="drive_remove_confirm_body">इसका बैकअप Google Drive से हटा दिया जाएगा और इसकी सुनने की हिस्ट्री आपके सभी डिवाइस पर Replay से हट जाएगी। इसे पूर्ववत नहीं किया जा सकता।</string>
-    <string name="drive_delete_mine_body">इस फ़ोन का बैकअप Google Drive से मिटा दिया जाएगा और ऑटो सिंक बंद हो जाएगा। इस फ़ोन पर Replay में सब कुछ रहेगा, और अभी सिंक करें से नया बैकअप शुरू होगा।</string>
+    <string name="drive_remove_confirm_body">इसका बैकअप Google Drive से हटा दिया जाएगा और इसकी सुनने की हिस्ट्री आपके सभी डिवाइस पर Auden Stats से हट जाएगी। इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="drive_delete_mine_body">इस फ़ोन का बैकअप Google Drive से मिटा दिया जाएगा और ऑटो सिंक बंद हो जाएगा। इस फ़ोन पर Auden Stats में सब कुछ रहेगा, और अभी सिंक करें से नया बैकअप शुरू होगा।</string>
     <string name="drive_rename">नाम बदलें</string>
     <string name="drive_rename_title">इस फ़ोन का नाम बदलें</string>
     <string name="drive_rename_message">आपके दूसरे डिवाइस इस फ़ोन को इसी नाम से दिखाएँगे।</string>
@@ -2638,8 +2636,8 @@
     <string name="drive_this_phone_subtitle">वह डिवाइस जिसके रूप में यह फ़ोन बैकअप लेता है</string>
     <string name="drive_restore_confirm_title">%1$s के रूप में बहाल करें?</string>
     <string name="drive_restore_confirm_body">यह फ़ोन %1$s बन जाएगा। उसकी सुनने की हिस्ट्री और सेटिंग्स इस फ़ोन की जगह ले लेंगी, और अब से यह फ़ोन %1$s के रूप में सिंक होगा। साइन-इन शामिल नहीं हैं।</string>
-    <string name="drive_disconnect_confirm_body">सिंक रुक जाएगा। आपकी Drive में मौजूद सब कुछ बना रहेगा, और फिर से कनेक्ट करने तक इस फ़ोन पर Replay से आपके दूसरे डिवाइस की हिस्ट्री हट जाएगी।</string>
-    <string name="drive_backup_row_subtitle">अपने सभी डिवाइस पर Replay का बैकअप और सिंक करें</string>
+    <string name="drive_disconnect_confirm_body">सिंक रुक जाएगा। आपकी Drive में मौजूद सब कुछ बना रहेगा, और फिर से कनेक्ट करने तक इस फ़ोन पर Auden Stats से आपके दूसरे डिवाइस की हिस्ट्री हट जाएगी।</string>
+    <string name="drive_backup_row_subtitle">अपने सभी डिवाइस पर Auden Stats का बैकअप और सिंक करें</string>
     <string name="drive_over_cellular">मोबाइल डेटा पर सिंक करें</string>
     <string name="drive_over_cellular_subtitle">बंद होने पर, ऑटो सिंक Wi-Fi का इंतज़ार करते हैं</string>
     <string name="automix_art_transition">आर्ट ट्रांज़िशन</string>
@@ -2648,7 +2646,7 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix के दौरान मिनी-प्लेयर में आर्टवर्क ट्रांज़िशन दिखाता है।</string>
     <string name="show_best_part">बेस्ट पार्ट बटन</string>
     <string name="show_best_part_subtitle">आर्टवर्क पर एक बटन जो गाने के उस हिस्से पर ले जाता है जिसे लोग सबसे ज़्यादा दोबारा सुनते हैं</string>
-    <string name="replay_year_open">अपना Replay %1$s खोलें</string>
+    <string name="replay_year_open">Auden Rewind %1$s खोलें</string>
     <string name="replay_year_building">आपका साल तैयार हो रहा है…</string>
     <string name="replay_year_opener_start">Auden पर आपका</string>
     <string name="replay_year_opener_end"></string>

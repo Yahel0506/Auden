@@ -147,7 +147,6 @@
     <string name="spatial_audio_subtitle">よりイマーシブな体験のためにステレオトラックを広げます</string>
     <string name="spatial_audio_atmos_subtitle">この曲では一時停止中 — Dolby Atmosはすでに空間オーディオです</string>
     <string name="animated_cover_cellular">モバイルデータでアニメーションカバーを再生</string>
-    <string name="replay">リプレイ</string>
     <string name="replay_subtitle">よく聴いた曲、アーティスト、アルバム、ジャンル</string>
     <string name="work_out_genres">ジャンルを推定</string>
     <string name="export_data">データをエクスポート</string>
@@ -503,7 +502,8 @@
         <item quantity="other">%1$d分</item>
     </plurals>
     <string name="biggest_day_note">最も聴いた日は%1$sで、%2$sの再生時間でした。</string>
-    <string name="close_replay">Replayを閉じる</string>
+    <string name="close_stats">Auden Statsを閉じる</string>
+    <string name="close_rewind">Auden Rewindを閉じる</string>
     <string name="couldnt_draw_picture">画像を作成できませんでした</string>
     <string name="default_replay_holder">Audenリスナー</string>
     <string name="different_albums">さまざまなアルバム</string>
@@ -526,7 +526,7 @@
     <string name="minutes_listened">再生時間（分）</string>
     <string name="minutes_short">%1$d分</string>
     <string name="not_enough_listening">再生履歴がまだ十分ではありません</string>
-    <string name="not_enough_this_month">今月もう少し曲を再生するとReplayが解放されます。</string>
+    <string name="not_enough_this_month">今月もう少し曲を再生するとAuden Statsが解放されます。</string>
     <string name="pinned">ピン留め済み</string>
     <string name="replay_across">にわたって</string>
     <string name="replay_album_end">があなたの心を掴みました。</string>
@@ -535,7 +535,7 @@
     <string name="replay_artist_end">に何度も戻ってきました。</string>
     <string name="replay_artist_focus">1組のアーティスト</string>
     <string name="replay_artist_start">今月はずっと、</string>
-    <string name="replay_empty_description">もう少し聴くと、Audenがあなたの履歴からReplayを作成します。</string>
+    <string name="replay_empty_description">もう少し聴くと、あなたの履歴がAuden Statsに表示されます。</string>
     <string name="replay_genre_end">があなたのサウンドを形作りました。</string>
     <string name="replay_genre_focus">あなたのジャンル</string>
     <string name="replay_genre_start">合わせて、</string>
@@ -560,9 +560,11 @@
     <string name="replay_summary_start">あなたの再生スタイルは</string>
     <string name="saved">保存済み</string>
     <string name="saved_bang">保存しました！</string>
-    <string name="share_my_replay">自分のReplayを共有</string>
+    <string name="share_my_stats">自分のAuden Statsを共有</string>
+    <string name="share_my_rewind">自分のAuden Rewindを共有</string>
     <string name="share_your_lyrics">歌詞カードを送る</string>
-    <string name="share_your_replay">あなたのReplayを共有</string>
+    <string name="share_your_stats">あなたのAuden Statsを共有</string>
+    <string name="share_your_rewind">あなたのAuden Rewindを共有</string>
     <string name="tap_share_for_picture">共有をタップして画像を作成</string>
     <string name="top_album">トップアルバム</string>
     <string name="top_artist">トップアーティスト</string>
@@ -572,7 +574,8 @@
     <string name="your_biggest_day">最も聴いた日：%1$s</string>
     <string name="your_listening_experience">あなたの再生体験</string>
     <string name="your_lyrics_card">歌詞カード</string>
-    <string name="your_replay">あなたのReplay</string>
+    <string name="your_stats">あなたのAuden Stats</string>
+    <string name="your_rewind">あなたのAuden Rewind</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s人のアーティスト</item>
         <item quantity="other">%1$s組のアーティスト</item>
@@ -648,7 +651,7 @@
     <string name="song_cache_large_subtitle">ダウンロードした音声を最大%1$sまでディスクに保持します。空き容量をかなり使用することがあります。</string>
     <string name="song_cache_limit_subtitle">即座にシークや再生ができるよう、ダウンロードした音声をディスクに保持します</string>
     <string name="replay_genres_enabled_subtitle">Last.fmにアーティストのジャンルを問い合わせます。送信されるのはアーティスト名のみです。</string>
-    <string name="replay_genres_disabled_subtitle">オフの間はReplayのジャンルグラフが表示されません</string>
+    <string name="replay_genres_disabled_subtitle">オフの間はAuden Statsのジャンルグラフが表示されません</string>
     <string name="swipe_plays_next">曲をスワイプすると次に再生します</string>
     <string name="swipe_adds_to_queue">オフにすると、スワイプした曲は再生キューの末尾に追加されます</string>
     <string name="import_backup_warning">このデバイスの設定、再生履歴、プレイリスト、ローカルライブラリがファイルの内容で置き換わります。現在のデータを残す場合は、先にエクスポートしてください。</string>
@@ -665,7 +668,6 @@
         <item quantity="other">%1$dか月の再生履歴</item>
     </plurals>
     <string name="no_local_albums">ここにはまだアルバムやプレイリストに属するものがありません。完全なアルバムやプレイリストをダウンロードするとここに表示されます。</string>
-    <string name="play_your_replay">あなたのReplayを再生</string>
     <string name="this_month">今月</string>
     <string name="this_year">今年</string>
     <string name="all_time">すべての期間</string>
@@ -1334,7 +1336,7 @@
     <string name="app_icon_default">デフォルト</string>
     <string name="show_queue_history">キューの履歴を表示</string>
     <string name="show_queue_history_subtitle">キューの「再生中」の上に、再生済みの曲を最大25曲表示します</string>
-    <string name="not_enough_this_week">今週もう少し曲を再生するとReplayが解放されます。</string>
+    <string name="not_enough_this_week">今週もう少し曲を再生するとAuden Statsが解放されます。</string>
     <string name="replay_artist_start_week">今週はずっと、</string>
     <string name="replay_songs_end_week">があなたの1週間を彩りました。</string>
     <string name="replay_summary_end_week">週</string>
@@ -2054,7 +2056,6 @@
     <string name="playlist_description">説明</string>
     <string name="settings_general">一般</string>
     <string name="settings_block_image_cache">画像</string>
-    <string name="settings_block_replay">リプレイ</string>
     <string name="accent_orange">オレンジ</string>
     <string name="accent_magenta">マゼンタ</string>
     <string name="accent_violet">バイオレット</string>
@@ -2385,7 +2386,6 @@
     <string name="settings_cat_language_sub">アプリの表示言語</string>
     <string name="settings_cat_performance_sub">リフレッシュレートと軽量エフェクト</string>
     <string name="settings_cat_storage_sub">曲のキャッシュと画像</string>
-    <string name="settings_cat_data_sub">リプレイとバックアップ</string>
     <string name="settings_cat_misc_sub">詳細設定とスマートウォッチ</string>
     <string name="lyrics_preview_1">余韻の中で抱きしめて</string>
     <string name="lyrics_preview_2">あらゆる光が静かに薄れていく</string>
@@ -2443,7 +2443,6 @@
     <string name="auden_settings">Audenの設定</string>
     <string name="about_this_version">このバージョンについて</string>
     <string name="show_library_stats">ライブラリの統計バナー</string>
-    <string name="show_library_stats_subtitle">ライブラリ上部にリプレイの概要を表示</string>
     <string name="edit_pinned">ピン留めを編集</string>
     <string name="edit_sections">セクションを編集</string>
     <string name="profile_default_name">マイページ</string>
@@ -2537,7 +2536,6 @@
     <string name="replay_milestone_songs">再生した曲数</string>
     <string name="replay_milestone_reached">%1$sに達成</string>
     <string name="replay_milestone_next">次の目標：%1$s</string>
-    <string name="replay_playlist_title">リプレイ %1$s</string>
     <string name="replay_playlist_songs">%1$s曲 · %2$s</string>
     <string name="replay_save_playlist">プレイリストとして保存</string>
     <string name="replay_playlist_saved">「%1$s」をライブラリに保存しました</string>
@@ -2607,17 +2605,17 @@
     <string name="drive_device_synced">%1$s に同期</string>
     <string name="drive_devices_checking">デバイスを検索中…</string>
     <string name="drive_devices_failed">デバイスを読み込めませんでした: %1$s</string>
-    <string name="drive_devices_footer">すべてのデバイスの再生履歴が Replay で合算されます。デバイスをタップするとそのバックアップを削除できます。</string>
+    <string name="drive_devices_footer">すべてのデバイスの再生履歴が Auden Stats で合算されます。デバイスをタップするとそのバックアップを削除できます。</string>
     <string name="drive_devices_header">デバイス</string>
     <string name="drive_devices_none">このアカウントにはまだデバイスがありません</string>
     <string name="drive_devices_none_other">このアカウントには他のデバイスがまだありません</string>
     <string name="drive_devices_title">バックアップまたは復元</string>
     <string name="drive_forked_notice">別のスマートフォンがこのデバイスとして復元されたため、このスマートフォンは %1$s として同期されるようになりました。</string>
     <string name="drive_new_device">新しいデバイスとしてバックアップ</string>
-    <string name="drive_new_device_footer">このスマートフォンの再生履歴は独自のデバイスとして保持され、他のデバイスの履歴が Replay で合算されます。</string>
+    <string name="drive_new_device_footer">このスマートフォンの再生履歴は独自のデバイスとして保持され、他のデバイスの履歴が Auden Stats で合算されます。</string>
     <string name="drive_remove_confirm_title">%1$s のバックアップを削除しますか？</string>
-    <string name="drive_remove_confirm_body">バックアップが Google ドライブから削除され、すべてのデバイスの Replay からその再生履歴が消えます。元に戻すことはできません。</string>
-    <string name="drive_delete_mine_body">このスマートフォンのバックアップが Google ドライブから削除され、自動同期がオフになります。このスマートフォンの Replay はすべて残り、「今すぐ同期」で新しいバックアップを開始できます。</string>
+    <string name="drive_remove_confirm_body">バックアップが Google ドライブから削除され、すべてのデバイスの Auden Stats からその再生履歴が消えます。元に戻すことはできません。</string>
+    <string name="drive_delete_mine_body">このスマートフォンのバックアップが Google ドライブから削除され、自動同期がオフになります。このスマートフォンの Auden Stats はすべて残り、「今すぐ同期」で新しいバックアップを開始できます。</string>
     <string name="drive_rename">名前を変更</string>
     <string name="drive_rename_title">このスマートフォンの名前を変更</string>
     <string name="drive_rename_message">他のデバイスではこのスマートフォンがこの名前で表示されます。</string>
@@ -2638,8 +2636,8 @@
     <string name="drive_this_phone_subtitle">このスマートフォンのバックアップ先デバイス</string>
     <string name="drive_restore_confirm_title">%1$s として復元しますか？</string>
     <string name="drive_restore_confirm_body">このスマートフォンは %1$s になります。その再生履歴と設定がこのスマートフォンのものに置き換わり、今後は %1$s として同期されます。ログイン情報は含まれません。</string>
-    <string name="drive_disconnect_confirm_body">同期は停止します。ドライブにあるデータは残り、再接続するまでこのスマートフォンの Replay から他のデバイスの再生履歴が除かれます。</string>
-    <string name="drive_backup_row_subtitle">Replay をすべてのデバイスでバックアップ・同期</string>
+    <string name="drive_disconnect_confirm_body">同期は停止します。ドライブにあるデータは残り、再接続するまでこのスマートフォンの Auden Stats から他のデバイスの再生履歴が除かれます。</string>
+    <string name="drive_backup_row_subtitle">Auden Stats をすべてのデバイスでバックアップ・同期</string>
     <string name="drive_over_cellular">モバイルデータで同期</string>
     <string name="drive_over_cellular_subtitle">オフの場合、自動同期は Wi-Fi 接続を待ちます</string>
     <string name="automix_art_transition">アートワークのトランジション</string>
@@ -2648,7 +2646,7 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix中にミニプレーヤーでアートワークのトランジションを表示します。</string>
     <string name="show_best_part">ベストパートボタン</string>
     <string name="show_best_part_subtitle">曲の中で最もリピートされている部分にジャンプするアートワーク上のボタン</string>
-    <string name="replay_year_open">%1$sのReplayを開く</string>
+    <string name="replay_year_open">Auden Rewind %1$sを開く</string>
     <string name="replay_year_building">あなたの1年をまとめています…</string>
     <string name="replay_year_opener_start">Audenでの</string>
     <string name="replay_year_opener_end">年</string>

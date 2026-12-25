@@ -49,7 +49,6 @@
     <string name="lossless">無損</string>
     <string name="lyrics_already_in_language">歌詞已經是%1$s</string>
     <string name="lyrics_already_romanized">這些歌詞已經是拉丁字母</string>
-    <string name="lyrics_by">歌詞來自 %1$s</string>
     <string-array name="lyrics_intro_lines">
         <item>節奏落地啦</item>
         <item>歌曲開始啦</item>
@@ -88,10 +87,7 @@
     <string name="lyrics_provider_not_fetched">點按以獲取</string>
     <string name="lyrics_provider_not_found">未找到歌詞</string>
     <string name="lyrics_romanization_unavailable">這些歌詞無法轉換為羅馬音</string>
-    <string name="lyrics_romanized">羅馬音發音</string>
-    <string name="lyrics_saved_with_download">歌詞已隨此次下載儲存</string>
     <string name="lyrics_share_pick_limit">卡片已滿</string>
-    <string name="lyrics_translated_to">已翻譯為%1$s</string>
     <string name="lyrics_translation_unavailable">翻譯目前不可用</string>
     <string name="medium_quality">中等音質</string>
     <string name="mono">單聲道</string>
@@ -99,7 +95,6 @@
     <string name="next_from">接下來來自：%1$s</string>
     <string name="next_in_queue">佇列中的下一首</string>
     <string name="no_lyrics_for_track">此曲目沒有歌詞</string>
-    <string name="no_lyrics_found">未找到歌詞</string>
     <string name="now_playing">正在播放</string>
     <string name="open_lyrics">歌詞</string>
     <string name="pause">暫停</string>
@@ -114,13 +109,11 @@
     <string name="repeat_off">迴圈已關閉</string>
     <string name="repeat_one">單曲迴圈</string>
     <string name="romanize_lyrics">羅馬音歌詞</string>
-    <string name="romanizing_lyrics">正在轉換為羅馬音…</string>
     <string name="show_original_lyrics">顯示原歌詞</string>
     <string name="shuffle_off">隨機播放已關閉</string>
     <string name="shuffle_on">隨機播放已開啟</string>
     <string name="stereo">立體聲</string>
     <string name="translate_lyrics">翻譯歌詞</string>
-    <string name="translating_lyrics_to">正在翻譯為%1$s…</string>
     <string name="up_next">接下來播放</string>
     <string name="upgrading_quality">正在升級音質</string>
     <string name="waiting">等待中</string>
@@ -189,7 +182,6 @@
     <string name="sign_in">登入</string>
     <string name="sign_in_youtube_music">登入 YouTube Music</string>
     <string name="subscriptions">訂閱</string>
-    <string name="your_replay">你的 Replay</string>
     <string name="your_listening_experience">你的收聽體驗</string>
     <string name="default_replay_holder">Auden 聽眾</string>
     <string name="member_since">加入時間</string>

@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -493,20 +494,19 @@ internal fun LandscapeCredits(
 
 /**
  * The landscape player's right column with the lyrics open: the sheet, and
- * under it the romanize / source / translate bar.
+ * under it the provider / romanize / translate bar.
  *
- * The bar is where the portrait player's status line and its two floating
- * toggles went. There the line sits over the scrubber and the toggles float
- * over the foot of the words; here there is no scrubber beside the lyrics, and
- * the bar gives all three a place of their own that costs the sheet no lines.
+ * The bar is where the portrait player's floating buttons went. There they
+ * float over the foot of the words; here it gives them a place of their own,
+ * the provider button beside Romanize rather than above it, which would take
+ * lines from the sheet.
  */
 @Composable
 internal fun LandscapeLyricsPane(
     hasLyrics: Boolean,
     /** Shown in place of the sheet while there are no lines to draw. */
     placeholder: String,
-    status: String,
-    onStatusClick: () -> Unit,
+    providerButton: @Composable () -> Unit,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below. */
@@ -539,9 +539,7 @@ internal fun LandscapeLyricsPane(
             }
         }
         // While a pick is open the row below gives way to the bar: the two
-        // toggles in it would redraw the very lines the pick is indexing, and
-        // the status line is the one thing the bar's own Cancel and Share sit
-        // where.
+        // toggles in it would redraw the very lines the pick is indexing.
         if (picking) {
             Box(Modifier.fillMaxWidth()) { pickBar() }
         } else {
@@ -551,20 +549,11 @@ internal fun LandscapeLyricsPane(
                 .padding(top = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Fixed slots either side whether or not the toggles are drawn, so
-            // the status line stays centred as lyrics arrive.
-            Box(Modifier.size(34.dp)) { if (hasLyrics) romanizationToggle() }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                LyricsStatusWithChange(
-                    status = status,
-                    onStatusClick = onStatusClick,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                providerButton()
+                if (hasLyrics) romanizationToggle()
             }
+            Spacer(Modifier.weight(1f))
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
         }
         }

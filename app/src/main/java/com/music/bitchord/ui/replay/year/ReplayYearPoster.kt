@@ -138,6 +138,7 @@ private class YearPoster(
     covers: Map<String, Bitmap?>,
 ) : ReplayPoster(context, canvas, type, year.data.summary, holder, covers) {
     private val locale = Locale.getDefault()
+    override val product get() = R.string.auden_rewind
 
     private fun plural(id: Int, count: Long): String =
         context.resources.getQuantityString(id, count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
@@ -196,7 +197,7 @@ private class YearPoster(
     }
 
     private fun tease(title: Int, detail: Int) {
-        header(string(R.string.replay))
+        header(string(product))
         say(
             buildList {
                 lines(string(title), type.display(124f), 0f)
@@ -208,7 +209,7 @@ private class YearPoster(
     // ── Cards ───────────────────────────────────────────────────────────────
 
     private fun opener() {
-        header(string(R.string.replay))
+        header(string(product))
         fan(FAN_TOP)
         say(
             buildList {
@@ -221,7 +222,7 @@ private class YearPoster(
     }
 
     private fun yearMinutes() {
-        header(string(R.string.replay))
+        header(string(product))
         fan(FAN_TOP)
         val minutes = year.data.summary.minutes
         val days = minutes / 1_440.0
@@ -243,7 +244,7 @@ private class YearPoster(
     }
 
     private fun busiestDay() {
-        header(string(R.string.replay))
+        header(string(product))
         val summary = year.data.summary
         val date = summary.busiestDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return
         fun capital(text: String) = text.replaceFirstChar { it.titlecase(locale) }
@@ -266,7 +267,7 @@ private class YearPoster(
 
     private fun busiestSong() {
         val song = year.data.busiestDaySong ?: return
-        header(string(R.string.replay))
+        header(string(product))
         picture(song.thumbnailUrl?.let(covers::get), circular = false, over = string(R.string.replay_year_busiest_song_start)) {
             lines(song.title, type.display(84f), 0f, most = 2)
             lines(song.artist, type.text(46f), 72f, most = 1)
@@ -274,7 +275,7 @@ private class YearPoster(
     }
 
     private fun clock() {
-        header(string(R.string.replay))
+        header(string(product))
         val peak = year.data.summary.peakHour ?: return
         val chart = 560f
         say(
@@ -289,7 +290,7 @@ private class YearPoster(
     }
 
     private fun personality() {
-        header(string(R.string.replay))
+        header(string(product))
         val (title, detail) = when (year.personality ?: return) {
             ListeningPersonality.NIGHT_OWL -> R.string.replay_year_night_owl to R.string.replay_year_night_owl_detail
             ListeningPersonality.EARLY_BIRD -> R.string.replay_year_early_bird to R.string.replay_year_early_bird_detail
@@ -307,7 +308,7 @@ private class YearPoster(
     }
 
     private fun songTease() {
-        header(string(R.string.replay))
+        header(string(product))
         val songs = year.data.summary.distinctSongs.toLong()
         say(
             buildList {
@@ -320,7 +321,7 @@ private class YearPoster(
     }
 
     private fun discovery() {
-        header(string(R.string.replay))
+        header(string(product))
         val summary = year.data.summary
         say(
             buildList {

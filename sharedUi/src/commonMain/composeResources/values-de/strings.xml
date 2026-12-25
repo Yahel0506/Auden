@@ -49,7 +49,6 @@
     <string name="lossless">Verlustfrei</string>
     <string name="lyrics_already_in_language">Dieser Songtext ist bereits auf %1$s</string>
     <string name="lyrics_already_romanized">Dieser Songtext verwendet bereits lateinische Schrift</string>
-    <string name="lyrics_by">Songtexte von %1$s</string>
     <string-array name="lyrics_intro_lines">
         <item>Der Beat setzt ein</item>
         <item>Der Song startet</item>
@@ -88,10 +87,7 @@
     <string name="lyrics_provider_not_fetched">Zum Laden tippen</string>
     <string name="lyrics_provider_not_found">Kein Songtext gefunden</string>
     <string name="lyrics_romanization_unavailable">Für diesen Songtext ist keine Romanisierung verfügbar</string>
-    <string name="lyrics_romanized">Romanisierte Aussprache</string>
-    <string name="lyrics_saved_with_download">Songtexte mit diesem Download gespeichert</string>
     <string name="lyrics_share_pick_limit">Karte ist voll</string>
-    <string name="lyrics_translated_to">Ins %1$s übersetzt</string>
     <string name="lyrics_translation_unavailable">Die Übersetzung ist derzeit nicht verfügbar</string>
     <string name="medium_quality">Mittlere Qualität</string>
     <string name="mono">Mono</string>
@@ -99,7 +95,6 @@
     <string name="next_from">Als Nächstes aus: %1$s</string>
     <string name="next_in_queue">Als Nächstes in der Warteschlange</string>
     <string name="no_lyrics_for_track">Keine Songtexte für diesen Titel</string>
-    <string name="no_lyrics_found">Keine Songtexte gefunden</string>
     <string name="now_playing">Wird wiedergegeben</string>
     <string name="open_lyrics">Songtexte</string>
     <string name="pause">Pause</string>
@@ -114,13 +109,11 @@
     <string name="repeat_off">Wiederholung aus</string>
     <string name="repeat_one">Einzeltitel wiederholen</string>
     <string name="romanize_lyrics">Songtext romanisieren</string>
-    <string name="romanizing_lyrics">Songtext wird romanisiert…</string>
     <string name="show_original_lyrics">Originaltext anzeigen</string>
     <string name="shuffle_off">Zufallswiedergabe aus</string>
     <string name="shuffle_on">Zufallswiedergabe an</string>
     <string name="stereo">Stereo</string>
     <string name="translate_lyrics">Songtext übersetzen</string>
-    <string name="translating_lyrics_to">Wird ins %1$s übersetzt…</string>
     <string name="up_next">Als Nächstes</string>
     <string name="upgrading_quality">Qualität wird hochgestuft</string>
     <string name="waiting">wartet</string>
@@ -189,7 +182,6 @@
     <string name="sign_in">Anmelden</string>
     <string name="sign_in_youtube_music">Bei YouTube Music anmelden</string>
     <string name="subscriptions">Abos</string>
-    <string name="your_replay">Dein Replay</string>
     <string name="your_listening_experience">Dein Hörerlebnis</string>
     <string name="default_replay_holder">Auden-Hörer</string>
     <string name="member_since">Mitglied seit</string>

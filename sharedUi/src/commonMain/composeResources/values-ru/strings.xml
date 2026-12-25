@@ -49,7 +49,6 @@
     <string name="lossless">Без потерь</string>
     <string name="lyrics_already_in_language">Текст уже на языке %1$s</string>
     <string name="lyrics_already_romanized">Этот текст уже написан латиницей</string>
-    <string name="lyrics_by">Текст песни: %1$s</string>
     <string-array name="lyrics_intro_lines">
         <item>Бит набирает обороты</item>
         <item>Песня начинается</item>
@@ -88,10 +87,7 @@
     <string name="lyrics_provider_not_fetched">Нажмите, чтобы загрузить</string>
     <string name="lyrics_provider_not_found">Текст не найден</string>
     <string name="lyrics_romanization_unavailable">Транслитерация недоступна для этого текста</string>
-    <string name="lyrics_romanized">Произношение латиницей</string>
-    <string name="lyrics_saved_with_download">Текст сохранён вместе с этой загрузкой</string>
     <string name="lyrics_share_pick_limit">Карточка заполнена</string>
-    <string name="lyrics_translated_to">Переведено на %1$s</string>
     <string name="lyrics_translation_unavailable">Перевод сейчас недоступен</string>
     <string name="medium_quality">Среднее качество</string>
     <string name="mono">Моно</string>
@@ -99,7 +95,6 @@
     <string name="next_from">Далее из: %1$s</string>
     <string name="next_in_queue">Следующая в очереди</string>
     <string name="no_lyrics_for_track">Для этого трека нет текста</string>
-    <string name="no_lyrics_found">Текст не найден</string>
     <string name="now_playing">Сейчас играет</string>
     <string name="open_lyrics">Тексты песен</string>
     <string name="pause">Пауза</string>
@@ -114,13 +109,11 @@
     <string name="repeat_off">Повтор выключен</string>
     <string name="repeat_one">Повтор одной песни</string>
     <string name="romanize_lyrics">Транслитерировать текст</string>
-    <string name="romanizing_lyrics">Транслитерация текста…</string>
     <string name="show_original_lyrics">Показать оригинал</string>
     <string name="shuffle_off">Перемешивание выключено</string>
     <string name="shuffle_on">Перемешивание включено</string>
     <string name="stereo">Стерео</string>
     <string name="translate_lyrics">Перевести текст</string>
-    <string name="translating_lyrics_to">Перевод на %1$s…</string>
     <string name="up_next">Далее</string>
     <string name="upgrading_quality">Улучшение качества</string>
     <string name="waiting">ожидание</string>
@@ -189,7 +182,6 @@
     <string name="sign_in">Войти</string>
     <string name="sign_in_youtube_music">Войти в YouTube Music</string>
     <string name="subscriptions">Подписки</string>
-    <string name="your_replay">Ваш Replay</string>
     <string name="your_listening_experience">Ваш опыт прослушивания</string>
     <string name="default_replay_holder">Слушатель Auden</string>
     <string name="member_since">Участник с</string>

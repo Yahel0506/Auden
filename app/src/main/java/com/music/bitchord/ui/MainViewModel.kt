@@ -492,6 +492,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (currentLyricsRequest?.videoId == key) {
                     refreshStoredProviders(key)
                     val chosen = dev.auden.library.lyrics.LyricsStore.active(getApplication(), key)
+                    // The song's favourite is up: a change of its timing must not swap it for another stored variant.
+                    val favorite = AppSettings.lyricsFavorites.value[key]
+                    if (favorite != null && selectedLyricsSource == favorite &&
+                        chosen != null && chosen.provider != favorite
+                    ) {
+                        return@collect
+                    }
                     if (chosen != null) {
                         selectedLyricsSource = chosen.provider
                         showLyricsResult(chosen.result)
@@ -599,11 +606,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         _lyricsChecked.value = false
         lyricsJob = viewModelScope.launch {
+            // The song's favourite provider comes before everything else.
+            val favorite = AppSettings.lyricsFavorites.value[videoId]?.takeIf { sources.isNotEmpty() }
+            var askedFavorite = false
+            // Without the duration it cannot be asked yet: what the device has goes up, and the next call looks again.
+            var retryForFavorite = false
+            if (favorite != null) {
+                val kept = dev.auden.library.lyrics.LyricsStore.variants(getApplication(), videoId)
+                    .firstOrNull { it.provider == favorite }
+                if (kept != null) {
+                    selectedLyricsSource = favorite
+                    showLyricsResult(kept.result)
+                    return@launch
+                }
+                if (!dev.auden.offline.OfflineMode.isOffline) {
+                    if (durationMs > 0L) {
+                        selectedLyricsSource = favorite
+                        val result = LyricsRepository.lyrics(
+                            videoId, title, artist, durationMs, album,
+                            sources = setOf(favorite),
+                            order = listOf(favorite),
+                            prioritizeSyllableSync = false,
+                            onSourceStarted = { source -> providerStarted(generation, source) },
+                            onSourceResult = { source, result ->
+                                providerFinished(generation, source, result)
+                            },
+                            onSourceCancelled = { source -> providerCancelled(generation, source) },
+                        )
+                        if (result != null) {
+                            // The listener may have tapped another provider meanwhile.
+                            val selected = selectedLyricsSource?.let(lyricsProviderResults::get) ?: result
+                            _lyrics.value = selected.lines
+                            _lyricsSource.value = selected.source
+                            _lyricsChecked.value = true
+                            return@launch
+                        }
+                        askedFavorite = true
+                        if (selectedLyricsSource == favorite) selectedLyricsSource = null
+                    } else {
+                        retryForFavorite = true
+                    }
+                }
+            }
+
             // 0. The variant the listener chose for this song, kept on the device: no network, and
             // it wins over everything below because it was picked on purpose.
             dev.auden.library.lyrics.LyricsStore.active(getApplication(), videoId)?.let { chosen ->
                 selectedLyricsSource = chosen.provider
                 showLyricsResult(chosen.result)
+                if (retryForFavorite) lyricsFor = null
                 return@launch
             }
 
@@ -630,6 +681,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _lyrics.value = localSidecar.lines
                     _lyricsSource.value = localSidecar.source
                     _lyricsChecked.value = true
+                    if (retryForFavorite) lyricsFor = null
                     return@launch
                 }
             }
@@ -645,6 +697,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // not which of the eight services they came from months ago.
                     _lyricsSource.value = null
                     _lyricsChecked.value = true
+                    if (retryForFavorite) lyricsFor = null
                     return@launch
                 }
             }
@@ -666,7 +719,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val found = LyricsRepository.lyrics(
-                videoId, title, artist, durationMs, album, sources,
+                videoId, title, artist, durationMs, album,
+                // A favourite that just had nothing is not asked a second time.
+                if (favorite != null && askedFavorite) sources - favorite else sources,
                 AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
                 onSourceStarted = { source -> providerStarted(generation, source) },
                 onSourceResult = { source, result ->

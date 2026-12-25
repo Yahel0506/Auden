@@ -2186,11 +2186,11 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.settings_block_replay),
+            header = stringResource(R.string.auden_stats),
             dividerStart = ROW_INSET,
         ) {
             val workOutGenresTitle = stringResource(R.string.work_out_genres)
-            row(workOutGenresTitle, "genre", "replay") {
+            row(workOutGenresTitle, "genre", "replay", "stats") {
                 SettingsRow(
                     title = workOutGenresTitle,
                     subtitle = if (replayGenres) {

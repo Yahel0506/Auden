@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -68,7 +73,13 @@ private val FootFade = Brush.verticalGradient(
  *
  * [pageColor] is what shows where the blur has nothing to sample: past the top
  * of the screen. Haze lays it under the blurred content, so along the top edge
- * the frosting settles into the page's own colour rather than into black.
+ * the frosting settles into the page's own colour rather than into black. It is
+ * asked for inside Haze's own block, so a colour that moves redraws the strip
+ * without recomposing anything.
+ *
+ * [live] redraws the strip every frame, for a page whose picture moves in layers
+ * of its own: nothing else damages the strip then, and it keeps what it sampled
+ * first. Haze 1.3.1 has no switch for this.
  *
  * Sampled at a third and scaled back up. At full resolution this strip was the
  * most expensive thing drawn on a feed — around 5ms of GPU time a frame against
@@ -79,9 +90,14 @@ private val FootFade = Brush.verticalGradient(
 @Composable
 fun TopFadeBlur(
     hazeState: HazeState,
-    pageColor: Color,
+    pageColor: () -> Color,
     modifier: Modifier = Modifier,
+    live: Boolean = false,
 ) {
+    var frame by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(live) {
+        while (live) withFrameNanos { frame = it }
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -92,11 +108,13 @@ fun TopFadeBlur(
             // fades out instead, handing over to the page underneath.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
+                // Read only to be drawn again with it, Haze's part included.
+                if (live) frame
                 drawContent()
                 drawRect(FootFade, blendMode = BlendMode.DstIn)
             }
             .hazeEffect(state = hazeState) {
-                backgroundColor = pageColor
+                backgroundColor = pageColor()
                 tints = emptyList()
                 blurRadius = BLUR_MAX
                 noiseFactor = 0f

@@ -1,5 +1,6 @@
 package com.music.bitchord.download
 
+import android.content.Context
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.toEnhancedLrc
@@ -7,6 +8,7 @@ import com.music.bitchord.data.lyrics.toLrc
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.settings.AppSettings
+import dev.auden.library.lyrics.LyricsFavorites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -55,7 +57,7 @@ internal object LyricsTag {
      */
     internal class Embeddable(val plain: String, val enhanced: String?)
 
-    suspend fun forTrack(track: Song): Embeddable? {
+    suspend fun forTrack(context: Context, track: Song, songKey: String): Embeddable? {
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
         } else {
@@ -76,7 +78,10 @@ internal object LyricsTag {
 
         val found = try {
             withTimeoutOrNull(LOOKUP_MS) {
-                LyricsRepository.lyrics(
+                // [songKey] is the song as it was asked for, which is what a favourite is filed under.
+                LyricsFavorites.lyrics(
+                    context, songKey, track.title, track.artist, durationMs, track.albumName,
+                ) ?: LyricsRepository.lyrics(
                     videoId = track.videoId,
                     title = track.title,
                     artist = track.artist,

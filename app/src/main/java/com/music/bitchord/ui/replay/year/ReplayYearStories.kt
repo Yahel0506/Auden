@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.replay.year
 
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.flow.first
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -313,7 +314,7 @@ fun ReplayYearStories(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.IosShare,
-                        contentDescription = stringResource(R.string.share_my_replay),
+                        contentDescription = stringResource(R.string.share_my_rewind),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )
@@ -451,10 +452,12 @@ private fun YearChrome(
                 if (nowPlaying == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Replay ${year % 100}",
+                            text = "${stringResource(R.string.auden_rewind)} ${(year % 100).toString().padStart(2, '0')}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.W700,
                             color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
@@ -514,7 +517,7 @@ private fun YearChrome(
             Spacer(Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.close_replay),
+                contentDescription = stringResource(R.string.close_rewind),
                 tint = Color.White,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClose).padding(5.dp),
             )
