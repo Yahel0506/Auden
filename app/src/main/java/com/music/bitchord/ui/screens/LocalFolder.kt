@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.EnteringRow
+import com.music.bitchord.ui.components.entrance
 import com.music.bitchord.R
 import com.music.bitchord.data.LocalGroup
 import com.music.bitchord.data.LocalGroups
@@ -246,7 +248,7 @@ internal fun LazyListScope.localFolderItems(
     if (folder.libraryTabs) {
         item(key = "folder-identify") {
             com.music.bitchord.ui.components.IdentifyBanner(
-                Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+                Modifier.entrance("songs", 4).padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
             )
         }
     }
@@ -256,7 +258,7 @@ internal fun LazyListScope.localFolderItems(
             options = tabs.map { it.label() },
             selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
             onSelect = { state.tab = tabs[it] },
-            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+            modifier = Modifier.entrance("songs", 4).padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
         )
     }
 
@@ -333,6 +335,7 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             itemsIndexed(songs, key = { index, song -> "song-${song.videoId}-$index" }) { index, song ->
+                EnteringRow("songs", 5 + index) {
                 // The first row has its line above it too, like every other.
                 if (index == 0) FolderDivider(palette, first = true)
                 SongRow(
@@ -356,6 +359,7 @@ internal fun LazyListScope.localFolderItems(
                     },
                 )
                 if (index < songs.lastIndex) FolderDivider(palette)
+                }
             }
         }
 
@@ -364,16 +368,20 @@ internal fun LazyListScope.localFolderItems(
                 ArtistGridCard(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            itemsIndexed(groups, key = { _, group -> group.browseId }) { index, group ->
+                EnteringRow("songs", 5 + index) {
                 ArtistRow(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
                 FolderDivider(palette)
+                }
             }
         }
 
         LocalFolderTab.GENRES -> {
-            items(groups, key = { it.browseId }) { group ->
+            itemsIndexed(groups, key = { _, group -> group.browseId }) { index, group ->
+                EnteringRow("songs", 5 + index) {
                 CollectionRow(group, Icons.Rounded.Category, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
                 FolderDivider(palette)
+                }
             }
         }
 
@@ -388,7 +396,8 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            itemsIndexed(groups, key = { _, group -> group.browseId }) { index, group ->
+                EnteringRow("songs", 5 + index) {
                 AlbumRow(
                     group = group,
                     palette = palette,
@@ -397,6 +406,7 @@ internal fun LazyListScope.localFolderItems(
                     onLongPress = { groupHold(group) },
                 )
                 FolderDivider(palette)
+                }
             }
         }
     }
@@ -463,6 +473,7 @@ private fun <T> LazyListScope.gridRows(
     items(rows.size, key = { "grid-$it-${key(rows[it].first())}" }) { row ->
         Row(
             modifier = Modifier
+                .entrance("songs", 5 + row * columns)
                 .fillMaxWidth()
                 .padding(horizontal = PAGE_GUTTER)
                 .padding(bottom = 16.dp),

@@ -84,7 +84,7 @@ internal data class CardSpot(
 )
 
 /** A page's sleeve, in that page's own coordinates, before the flight moves it. */
-internal data class SleeveSpot(val owner: Any, val rect: Rect)
+internal data class SleeveSpot(val owner: Any, val rect: Rect, val another: Boolean = false)
 
 /**
  * The flight of a page out of its card and back. No element is shared: the page itself travels, placed so that its own
@@ -308,15 +308,18 @@ object CoverTravel {
         if (running) cardGone = true else card = null
     }
 
-    internal fun placeSleeve(page: String, owner: Any, coords: LayoutCoordinates) {
+    internal fun placeSleeve(page: String, owner: Any, coords: LayoutCoordinates, another: Boolean) {
         val host = pageCoords[page]?.takeIf { it.isAttached } ?: return
         if (!coords.isAttached) {
             dropSleeve(page, owner)
             return
         }
-        val spot = SleeveSpot(owner, host.localBoundingBoxOf(coords, clipBounds = false))
+        val spot = SleeveSpot(owner, host.localBoundingBoxOf(coords, clipBounds = false), another)
         if (sleeves[page] != spot) sleeves[page] = spot
     }
+
+    /** The page's sleeve shows another picture than its card does. */
+    internal fun sleeveDiffers(page: String): Boolean = sleeves[page]?.another == true
 
     internal fun dropSleeve(page: String, owner: Any) {
         if (sleeves[page]?.owner === owner) sleeves.remove(page)
@@ -377,12 +380,15 @@ fun Modifier.cardLayer(key: String?, chrome: Boolean = false): Modifier {
     }
 }
 
-/** The sleeve of a page — a release's cover, an artist's photograph — which lies on the card's cover as the page flies. */
+/**
+ * The sleeve of a page — a release's cover, an artist's photograph — which lies on the card's cover as the page flies. With
+ * [another] it can be showing a picture the card doesn't have, and turns into the card's on the way back.
+ */
 @Composable
-fun Modifier.pageCover(id: String?): Modifier {
+fun Modifier.pageCover(id: String?, another: Boolean = false): Modifier {
     if (id == null) return this
     val page = id.removePrefix("VL")
     val token = remember(page) { Any() }
     DisposableEffect(page, token) { onDispose { CoverTravel.dropSleeve(page, token) } }
-    return onGloballyPositioned { CoverTravel.placeSleeve(page, token, it) }
+    return onGloballyPositioned { CoverTravel.placeSleeve(page, token, it, another) }
 }

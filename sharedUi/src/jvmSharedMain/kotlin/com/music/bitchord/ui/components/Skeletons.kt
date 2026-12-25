@@ -147,7 +147,7 @@ fun LazyListScope.songListSkeleton(
     alpha: Float = 1f,
 ) {
     items(count, key = { "$keyPrefix:$it" }) { index ->
-        Box(Modifier.graphicsLayer { this.alpha = alpha }) {
+        Box(Modifier.entrance("skeleton", 5 + index).graphicsLayer { this.alpha = alpha }) {
             SongRowSkeleton(index = index, circular = circular)
         }
     }
@@ -290,13 +290,13 @@ private fun DetailActionsSkeleton(isArtist: Boolean) {
 fun LazyListScope.detailSkeleton(isArtist: Boolean) {
     if (isArtist) {
         item(key = "skeleton:detail:actions") {
-            Column(Modifier.graphicsLayer { alpha = 0.4f }) {
+            Column(Modifier.entrance("skeleton", 2).graphicsLayer { alpha = 0.4f }) {
                 DetailActionsSkeleton(isArtist = true)
                 Spacer(Modifier.height(22.dp))
             }
         }
         item(key = "skeleton:detail:top") {
-            Column(Modifier.graphicsLayer { alpha = 0.4f }) {
+            Column(Modifier.entrance("skeleton", 4).graphicsLayer { alpha = 0.4f }) {
                 SectionHeaderSkeleton()
                 // Top songs page four at a time — see [trackColumnWidth] for how
                 // wide a page lands.
@@ -317,14 +317,14 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
             }
         }
         item(key = "skeleton:detail:sections") {
-            Box(Modifier.graphicsLayer { alpha = 0.4f }) {
+            Box(Modifier.entrance("skeleton", 9).graphicsLayer { alpha = 0.4f }) {
                 ShelfSkeleton(index = 2, cardCorner = 10.dp)
             }
         }
         return
     }
     item(key = "skeleton:detail:actions") {
-        Column(Modifier.graphicsLayer { alpha = 0.4f }) {
+        Column(Modifier.entrance("skeleton", 3).graphicsLayer { alpha = 0.4f }) {
             DetailActionsSkeleton(isArtist = false)
             Spacer(Modifier.height(20.dp))
         }

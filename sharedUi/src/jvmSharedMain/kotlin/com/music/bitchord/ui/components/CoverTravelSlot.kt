@@ -58,6 +58,9 @@ import kotlinx.coroutines.flow.first
 
 private const val FLIGHT_MS = 380
 
+/** How far through the flight the page looks landed. */
+private const val ARRIVED_AT = 0.78f
+
 /** How far through the flight the page starts to come out of the cover. */
 private const val REVEAL_AT = 0.28f
 
@@ -100,6 +103,10 @@ class CoverMotion internal constructor(
     internal val compacting: Boolean
         get() = !opening && flying && page != null && CoverTravel.mode(page) == FlightMode.COVER &&
             CoverTravel.cardFor(page)?.shift != null
+
+    /** The page is open: in place to the eye, the very end of a flight being too slow to see. */
+    internal val arrived: Boolean
+        get() = settled || (flying && !closing && time() >= ARRIVED_AT)
 
     internal val heading: EnterExitState? get() = transition?.targetState
 
@@ -212,6 +219,9 @@ private fun TravellingPage(id: String, motion: CoverMotion, content: @Composable
                 drawContent()
                 if (CoverTravel.cardFor(id)?.live == true && CoverTravel.mode(id) == FlightMode.COVER) {
                     carryCard(id, pose(id, size, e, motion.time(), opening), 1f - handover.value, motion)
+                } else if (!opening && CoverTravel.sleeveDiffers(id) && CoverTravel.mode(id) == FlightMode.COVER) {
+                    // The card's own picture is all there is by the time the page lands on it.
+                    carryCard(id, pose(id, size, e, motion.time(), opening), smoothstep((0.85f - motion.time()) / 0.6f), motion)
                 }
                 val frame = 1f - smoothstep(motion.time() / 0.4f)
                 if (frame > 0f && CoverTravel.cardFor(id)?.framed == true) {

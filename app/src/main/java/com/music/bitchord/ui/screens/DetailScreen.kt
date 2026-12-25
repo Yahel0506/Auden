@@ -1,6 +1,14 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.components.SquirclePillShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.text.appendInlineContent
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.spotify_logo
@@ -8,7 +16,14 @@ import com.music.bitchord.sharedui.resources.ytmusic_logo
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
 import com.music.bitchord.R
+import com.music.bitchord.ui.components.EnteringRow
 import com.music.bitchord.ui.components.LocalCoverMotion
+import com.music.bitchord.ui.components.LocalPageEntrance
+import com.music.bitchord.ui.components.PHOTO_RISE
+import com.music.bitchord.ui.components.enterAsPhoto
+import com.music.bitchord.ui.components.entrance
+import com.music.bitchord.ui.components.rememberPageEntrance
+import com.music.bitchord.ui.components.risen
 import com.music.bitchord.ui.components.pageCover
 
 import androidx.compose.animation.AnimatedContent
@@ -601,6 +616,10 @@ fun DetailScreen(
         }
     }
 
+    // What is on the page comes in one after another as it finishes opening, and what loads later as it arrives.
+    val still by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val pageEntrance = rememberPageEntrance(page.browseId, listState)
+    CompositionLocalProvider(LocalPageEntrance provides pageEntrance.takeUnless { still }) {
     AnimatedContent(
         targetState = activeShelf,
         transitionSpec = {
@@ -729,14 +748,14 @@ fun DetailScreen(
 
             if (songs.isNotEmpty() && isArtist) {
                 item(key = "actions") {
-                    ActionRow(
+                    EnteringRow("actions", 2) { ActionRow(
                         onPlay = { onPlayAll?.invoke(songs) ?: onSongClick(songs, 0) },
                         onShuffle = { onShuffle(songs) },
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
                         playColor = appleArt?.keyColor?.let { Color(it) },
-                    )
+                    ) }
                 }
             }
 
@@ -744,7 +763,7 @@ fun DetailScreen(
             val topRelease = if (isArtist) page.sections.topRelease() else null
             if (topRelease != null) {
                 item(key = "top-release") {
-                    TopReleaseCard(
+                    EnteringRow("top-release", 3) { TopReleaseCard(
                         item = topRelease,
                         palette = palette,
                         onClick = { onSectionItemClick(topRelease) },
@@ -753,7 +772,7 @@ fun DetailScreen(
                         onToggleSaved = onToggleReleaseLibrary?.let { toggle ->
                             topRelease.browseId?.let { id -> { toggle(id) } }
                         },
-                    )
+                    ) }
                 }
             }
 
@@ -776,7 +795,7 @@ fun DetailScreen(
                 if (!showAbout) return
                 item(key = "about") {
                     // Clear of the last shelf above it.
-                    Box(Modifier.padding(top = if (isArtist) 28.dp else 0.dp)) {
+                    Box(Modifier.entrance("about", if (isArtist) 12 else 4).padding(top = if (isArtist) 28.dp else 0.dp)) {
                     AboutSection(
                         title = stringResource(
                             when {
@@ -839,11 +858,11 @@ fun DetailScreen(
                     item {
                         val top = state.data.take(MAX_ARTIST_SONGS)
                         val isCurrentRow = playingRowMatcher(top, currentSong)
-                        SectionHeading(
+                        EnteringRow("songs", 4) { SectionHeading(
                             title = stringResource(if (LocalGroups.isArtist(page.browseId)) R.string.downloaded_songs else R.string.top_songs),
                             palette = palette,
                             horizontalPadding = ARTIST_CONTENT_GUTTER,
-                        )
+                        ) }
                         BoxWithConstraints {
                             val columnWidth = trackColumnWidth(maxWidth)
                             val topSongsState = rememberLazyListState()
@@ -855,8 +874,8 @@ fun DetailScreen(
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
                                     Column(Modifier.width(columnWidth)) {
-                                        column.forEach { song ->
-                                            CompactSongRow(
+                                        column.forEachIndexed { row, song ->
+                                            EnteringRow("songs", 5 + row) { CompactSongRow(
                                                 song = song,
                                                 palette = palette,
                                                 onClick = { onSongClick(top, top.indexOf(song)) },
@@ -864,7 +883,7 @@ fun DetailScreen(
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = isCurrentRow(song),
                                                 isPlaying = isCurrentRow(song) && isPlaying,
-                                            )
+                                            ) }
                                         }
                                     }
                                 }
@@ -888,6 +907,7 @@ fun DetailScreen(
                     ) { position, entry ->
                         val song = entry.value
                         val isCurrent = isCurrentRow(song)
+                        EnteringRow("songs", 5 + position) {
                         // The first row has its line above it too, as every other has: without it the row reads as
                         // sitting lower than the rest.
                         if (position == 0) {
@@ -929,6 +949,7 @@ fun DetailScreen(
                                 color = palette.divider,
                             )
                         }
+                        }
                     }
                 }
             }
@@ -937,13 +958,14 @@ fun DetailScreen(
             // into the list above — see [DetailPage.suggestedSongs].
             if (suggested.isNotEmpty()) {
                 item(key = "suggested-heading") {
-                    SectionHeading(stringResource(R.string.suggested), palette)
+                    EnteringRow("suggested", 5 + matches.size) { SectionHeading(stringResource(R.string.suggested), palette) }
                 }
                 val isSuggestedCurrent = playingRowMatcher(suggested, currentSong)
                 itemsIndexed(
                     suggested,
                     key = { _, song -> "suggested-${song.videoId}" },
                 ) { index, song ->
+                    EnteringRow("suggested", 6 + matches.size + index) {
                     SuggestedSongRow(
                         song = song,
                         palette = palette,
@@ -961,16 +983,17 @@ fun DetailScreen(
                             color = palette.divider,
                         )
                     }
+                    }
                 }
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            itemsIndexed(page.sections) { at, shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
                 }
-                Column(Modifier.padding(top = 22.dp)) {
+                Column(Modifier.entrance("shelves", 9 + at).padding(top = 22.dp)) {
                     SectionHeading(
                         title = shelf.title,
                         palette = palette,
@@ -1008,6 +1031,7 @@ fun DetailScreen(
         onItemLongPress = onSectionItemLongPress,
         contentPadding = contentPadding,
     )
+}
 }
 }
 }
@@ -1194,6 +1218,7 @@ private fun ReleaseHeader(
             modifier = Modifier
                 // It rides up over the sleeve's foot, which on the card has nothing written on it.
                 .graphicsLayer { alpha = motion.headline() }
+                .entrance("title", 0)
                 .padding(horizontal = HEADER_GUTTER),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -1263,6 +1288,7 @@ private fun ReleaseHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
+                    .entrance("credit", 1)
                     .padding(horizontal = HEADER_GUTTER)
                     .let { m ->
                         val id = artist?.artistId
@@ -1284,7 +1310,7 @@ private fun ReleaseHeader(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = HEADER_GUTTER),
+                modifier = Modifier.entrance("meta", 2).padding(horizontal = HEADER_GUTTER),
             )
         }
 
@@ -1300,6 +1326,7 @@ private fun ReleaseHeader(
             val twoButtons = page.browseId.startsWith("local:") && onDownloadList == null && onDownloadAll == null
             Row(
                 modifier = Modifier
+                    .entrance("actions", 3)
                     .widthIn(
                         max = when {
                             twoButtons -> PLAYLIST_PLAY_WIDTH * 2 + RELEASE_ACTION_GAP + HEADER_GUTTER * 2
@@ -1447,7 +1474,7 @@ private fun ReleaseHeader(
                     textAlign = TextAlign.Start,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
+                    modifier = Modifier.entrance("about", 4).fillMaxWidth().padding(horizontal = PAGE_GUTTER),
                 )
             }
         }
@@ -1766,6 +1793,7 @@ private fun ArtistHeader(
                     }
                 },
                 modifier = Modifier
+                    .entrance("logo:$imageUrl", 0, ready = logoShown)
                     .padding(top = 14.dp, bottom = if (isSignature) 6.dp else 20.dp)
                     // Sized from the incoming width in layout rather than through a
                     // BoxWithConstraints, which would subcompose the image.
@@ -1781,12 +1809,21 @@ private fun ArtistHeader(
                 SignedByCaption(
                     name = page.title,
                     palette = palette,
-                    modifier = Modifier.padding(horizontal = HEADER_GUTTER).padding(bottom = 20.dp),
+                    modifier = Modifier.entrance("signed", 2).padding(horizontal = HEADER_GUTTER).padding(bottom = 20.dp),
                 )
             }
             }
         }
-        if (!logoShown) Text(
+        // The name gives way to the logo that rises over it; on a page come back to, the logo is just there.
+        val pageEntrance = LocalPageEntrance.current
+        val giveWay = remember(imageUrl) { imageUrl != null && pageEntrance?.plays("logo:$imageUrl") == true }
+        val name by animateFloatAsState(
+            targetValue = if (logoShown) 0f else 1f,
+            animationSpec = if (giveWay) tween(180) else snap(),
+            label = "artist name",
+        )
+        val nameThere by remember { derivedStateOf { name > 0f } }
+        if (nameThere) Text(
             text = page.title,
             style = MaterialTheme.typography.displayLarge,
             color = palette.onBackground,
@@ -1795,12 +1832,20 @@ private fun ArtistHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .graphicsLayer { alpha = name }
+                .entrance("title", 0)
                 // Bottom is half the top inset — the stats pills (or, absent
                 // those, the action row) sit closer under the name than the
                 // name sits under the artwork.
                 .padding(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
         )
     }
+}
+
+/** One of the photographs an artist's page goes through: in place from the start when [first], or coming in once [loaded]. */
+private class HeroPhoto(val url: String?, val first: Boolean) {
+    val arrival = Animatable(if (first) 1f else 0f)
+    var loaded by mutableStateOf(false)
 }
 
 /**
@@ -1834,12 +1879,25 @@ private fun PageBackground(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val foreground = com.music.bitchord.ui.rememberIsForeground()
     val headerVisible = listState.firstVisibleItemIndex == 0
-    // Not under a canvas: a still blurred over the foot of a moving clip would
-    // freeze the bottom of the video into the wrong picture.
-    val softenFoot = canvas == null && !reduceDynamicBlur &&
+    // It goes as a canvas comes in: a still blurred over the foot of a moving
+    // clip would freeze the bottom of the video into the wrong picture.
+    val softenFoot = !reduceDynamicBlur &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
     val motion = LocalCoverMotion.current
+    // The page's photograph changes as it loads: its card's, YouTube's, then Apple's. Each comes in over the one before.
+    // A page come back to opens with the last of them.
+    val pageEntrance = LocalPageEntrance.current
+    val own = page.thumbnailUrl.artworkAt(HEADER_ART_PX)
+    val target = heroUrl ?: own
+    val photos = remember(page.browseId) {
+        val known = heroUrl != null && pageEntrance?.plays("photo:$heroUrl") != true
+        mutableStateListOf(HeroPhoto(if (known) heroUrl else own, first = true))
+    }
+    LaunchedEffect(photos, target) {
+        if (target != null && photos.last().url != target) photos += HeroPhoto(target, first = false)
+    }
+    // How much of the clip is over the photograph.
+    var clipCover by remember(canvas?.url) { mutableFloatStateOf(0f) }
 
     Box(modifier.clipToBounds()) {
         Box(
@@ -1854,7 +1912,7 @@ private fun PageBackground(
             Box(
                 Modifier
                     .matchParentSize()
-                    .pageCover(page.browseId)
+                    .pageCover(page.browseId, another = true)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
@@ -1872,36 +1930,63 @@ private fun PageBackground(
                         )
                     },
             ) {
-                SleevePicture(
-                    url = art,
-                    cardUrl = page.thumbnailUrl.artworkAt(CARD_ART_PX),
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(palette.elevated),
-                )
-
-                // The same sleeve, blurred and faded in over the lower half, so the picture loses its
-                // detail before it loses its colour. The same request as the sharp copy, so it is a
-                // memory-cache hit and lands on the same frame.
-                if (softenFoot) {
-                    AsyncImage(
-                        model = art,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer {
-                                compositingStrategy = CompositingStrategy.Offscreen
-                                // The card's cover has no soft foot either.
-                                alpha = motion.foot()
-                            }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(SOFT_FOOT_MASK, blendMode = BlendMode.DstIn)
-                            }
-                            // Rectangle keeps the edges clamped to the picture's own colour.
-                            .blur(SOFT_FOOT_BLUR, BlurredEdgeTreatment.Rectangle),
-                    )
+                for (photo in photos) key(photo) {
+                    LaunchedEffect(photo, photo.loaded) {
+                        if (photo.first || !photo.loaded) return@LaunchedEffect
+                        val group = "photo:${photo.url}"
+                        if (pageEntrance?.plays(group) == true) {
+                            pageEntrance.awaitTurn(group, 0)
+                            photo.arrival.enterAsPhoto()
+                        } else {
+                            photo.arrival.snapTo(1f)
+                        }
+                        // Those it covers are done with.
+                        val under = photos.indexOf(photo)
+                        if (under > 0) photos.removeRange(0, under)
+                    }
+                    Box(Modifier.matchParentSize().risen(PHOTO_RISE) { photo.arrival.value }) {
+                        if (photo.first) {
+                            SleevePicture(
+                                url = photo.url,
+                                cardUrl = page.thumbnailUrl.artworkAt(CARD_ART_PX),
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(palette.elevated),
+                            )
+                        } else {
+                            val context = LocalPlatformContext.current
+                            AsyncImage(
+                                model = remember(photo) { ImageRequest.Builder(context).data(photo.url).crossfade(false).build() },
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                onState = { if (it is AsyncImagePainter.State.Success) photo.loaded = true },
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        }
+                        // The same sleeve, blurred and faded in over the lower half, so the picture loses its
+                        // detail before it loses its colour. The same request as the sharp copy, so it is a
+                        // memory-cache hit and lands on the same frame.
+                        if (softenFoot) {
+                            AsyncImage(
+                                model = photo.url,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .graphicsLayer {
+                                        compositingStrategy = CompositingStrategy.Offscreen
+                                        // The card's cover has no soft foot either.
+                                        alpha = motion.foot() * (1f - clipCover)
+                                    }
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(SOFT_FOOT_MASK, blendMode = BlendMode.DstIn)
+                                    }
+                                    // Rectangle keeps the edges clamped to the picture's own colour.
+                                    .blur(SOFT_FOOT_BLUR, BlurredEdgeTreatment.Rectangle),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1912,6 +1997,7 @@ private fun PageBackground(
                     canvas = clip,
                     isPlaying = true,
                     onRenderedChanged = onCanvasRenderedChanged,
+                    onCoverChanged = { clipCover = it.coerceIn(0f, 1f) },
                     onFrameCaptured = onCanvasFrameCaptured,
                     refreshFrameEveryMs = 250L.takeIf { foreground && headerVisible && !reduceDynamicBlur },
                     frameCapturePx = 64.takeIf { foreground && headerVisible } ?: 0,
@@ -2556,7 +2642,7 @@ private fun AboutSignature(
     }
     var loaded by remember(signature.imageUrl) { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+        modifier = Modifier.entrance("ink", 13, ready = loaded).fillMaxWidth().padding(horizontal = horizontalPadding),
         horizontalAlignment = Alignment.Start,
     ) {
         AsyncImage(
