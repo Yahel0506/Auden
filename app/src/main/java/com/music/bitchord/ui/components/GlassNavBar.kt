@@ -287,6 +287,12 @@ fun GlassNavBar(
     val tabFlex = rememberGlassFlex()
     val searchFlex = rememberGlassFlex()
 
+    // Folded, they and the now playing bar between them lie near enough to melt into one another as one swells.
+    val pool = rememberLiquidPool(flows = false)
+    val folded = { compact && fold.value > 0.98f }
+    val tabSlot = rememberLiquidSlot(pool, tabFlex) { !folded() }
+    val searchSlot = rememberLiquidSlot(pool, searchFlex) { !folded() }
+
     Box(
         modifier = modifier
             .windowInsetsPadding(floatingBarInsets)
@@ -302,11 +308,14 @@ fun GlassNavBar(
             }
             .onPlaced { box[0] = it },
     ) {
+        LiquidPoolGlass(pool)
         // The tab bar's glass, from the whole bar into the open tab's circle and back out of it. At rest
         // expanded the bar's own glass is the bar, so this one comes in only as that one goes.
         Box(
             Modifier
                 .placeAt { w, h -> frame(w, h).tab }
+                .liquidSlot(pool, tabSlot)
+                .liquidGlassOf(pool, tabSlot)
                 .graphicsLayer { alpha = now().piecesShown }
                 .glassFlex(tabFlex, pillShape)
                 .then(glassSurface()),
@@ -439,6 +448,8 @@ fun GlassNavBar(
                     val g = frame(w, h)
                     lerp(Rect(g.searchCircle.center, 0f), g.searchCircle, g.searchGlass)
                 }
+                .liquidSlot(pool, searchSlot)
+                .liquidGlassOf(pool, searchSlot)
                 .graphicsLayer { alpha = now().searchGlass.coerceIn(0f, 1f) }
                 .glassFlexTouch(searchFlex)
                 .glassFlex(searchFlex, pillShape)
@@ -487,8 +498,6 @@ fun GlassNavBar(
                         val s = 1f + swell(narrow.value, drop.value) * ACCESSORY_SWELL
                         scaleX = s
                         scaleY = s
-                        // Gone while its menu is up: the bar has become the card on show.
-                        alpha = 1f - PlayerMenuPreview.barGone
                     },
             ) {
                 val inline by remember { derivedStateOf { narrow.value >= 0.5f } }
@@ -509,6 +518,8 @@ fun GlassNavBar(
                     pull = pull,
                     swell = { swell(narrow.value, drop.value) },
                     glass = glassIn,
+                    pool = pool,
+                    folded = folded,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -548,8 +559,11 @@ private fun GlassNowPlaying(
     pull: MiniPlayerPull?,
     swell: () -> Float = { 0f },
     glass: @Composable (CornerBasedShape) -> Modifier = { Modifier },
+    /** What it melts into its neighbours in, while [folded] between them. */
+    pool: LiquidPool,
+    folded: () -> Boolean,
     modifier: Modifier = Modifier,
-) {
+) = MenuBubbleScope { around, inside ->
     val haptics = rememberHaptics()
     val pressSource = remember { MutableInteractionSource() }
     var barBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
@@ -567,6 +581,9 @@ private fun GlassNowPlaying(
     val covered by rememberMorphCovered(dock)
     val transport = Modifier.morphTransport(dock)
     val morphShape = rememberMorphShape(dock)
+    val flex = rememberGlassFlex()
+    val taken = menuBubbleTaken()
+    val slot = rememberLiquidSlot(pool, flex) { !folded() || taken() || dock?.morphCard() != null }
     val glyphSize = if (isInline) 24.dp else EXPANDED_GLYPH_SIZE
 
     Box(
@@ -598,8 +615,12 @@ private fun GlassNowPlaying(
                 onBlocked = onBlockedControl,
             )
             // Swells and lights while touched, and stays so through a long press, like every glass button.
-            .glassPress(SquirclePillShape(), morph = rememberMorphPress(dock))
+            .liquidSlot(pool, slot)
+            .glassFlexTouch(flex)
+            .pooledFlex(pool, slot, flex, rememberMorphPress(dock))
             .then(modifier)
+            .then(around)
+            .heldBubbleAnchor()
             .playerDockContainer(dock)
             .onGloballyPositioned { barBounds = it.boundsInWindow() }
             .combinedClickable(
@@ -614,10 +635,13 @@ private fun GlassNowPlaying(
         Box(
             Modifier
                 .matchParentSize()
+                .liquidGlassOf(pool, slot)
                 .morphStretch(dock, covered)
                 .then(glass(morphShape))
                 .morphTint(dock, morphShape),
         )
+        // All of the bar, so that the picture of what is on it is as large as the glass is.
+        Box(Modifier.fillMaxSize().then(inside), contentAlignment = Alignment.Center) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -766,6 +790,7 @@ private fun GlassNowPlaying(
                 }
               }
             }
+        }
         }
     }
 }

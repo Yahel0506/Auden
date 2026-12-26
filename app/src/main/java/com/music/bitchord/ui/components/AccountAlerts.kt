@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,10 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -926,40 +921,10 @@ fun InfoAlert(
     title: String,
     description: String,
     onDismiss: () -> Unit,
-    /**
-     * Opens the alert in a window of its own, above every other window.
-     *
-     * Needed whenever what prompted it can be on screen in another window: the
-     * full player and the track menu are both bottom-sheet dialogs, and an
-     * alert drawn in the activity's window opens *behind* them — found only
-     * once the player was closed, long after the tap it was answering.
-     */
-    inOwnWindow: Boolean = false,
 ) {
-    if (inOwnWindow) {
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) {
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            // The scaffold draws its own flat scrim; the platform's would double it.
-            SideEffect { window?.setDimAmount(0f) }
-            InfoAlertFrame(hazeState, title, description, onDismiss, frosted = false)
-        }
-    } else {
-        InfoAlertFrame(hazeState, title, description, onDismiss, frosted = true)
-    }
-}
-
-@Composable
-private fun InfoAlertFrame(
-    hazeState: HazeState,
-    title: String,
-    description: String,
-    onDismiss: () -> Unit,
-    frosted: Boolean,
-) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = frosted) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
+        // In the player's sheet, ahead of the sheet's own way back.
+        com.music.bitchord.ui.player.PlayerBackHandler(enabled = true, onBack = animatedExit(onDismiss))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1152,12 +1117,6 @@ fun ConfirmAlert(
 internal fun AlertScaffold(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    /**
-     * False for an alert in a window of its own, where [hazeState] has nothing
-     * to blur — Haze reads only its own window. The card is then the plain
-     * surface the reduced-blur setting uses; see [InfoAlert]'s `inOwnWindow`.
-     */
-    frosted: Boolean = true,
     /** The card's width; a decision with more to say than an OK takes more room. */
     width: androidx.compose.ui.unit.Dp = ALERT_WIDTH,
     /** Softly blurs the screen behind as well as dimming it. */
@@ -1189,7 +1148,7 @@ internal fun AlertScaffold(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        AlertScaffoldBody(hazeState, onDismiss, frosted, width, blurBackdrop, fitScreen, overPlayerLive, content)
+        AlertScaffoldBody(hazeState, onDismiss, width, blurBackdrop, fitScreen, overPlayerLive, content)
     }
 }
 
@@ -1198,7 +1157,6 @@ internal fun AlertScaffold(
 private fun AlertScaffoldBody(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    frosted: Boolean,
     width: androidx.compose.ui.unit.Dp,
     blurBackdrop: Boolean,
     fitScreen: Boolean,
@@ -1207,7 +1165,7 @@ private fun AlertScaffoldBody(
 ) {
     val frost = com.music.bitchord.ui.player.LocalPlayerFrost.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val glass = frosted && !reduceDynamicBlur && isGlassSupported()
+    val glass = !reduceDynamicBlur && isGlassSupported()
     // Over the player the glass is the player's own, over its still; elsewhere the page's.
     val still = (frost as? com.music.bitchord.ui.player.BackdropPlayerFrost)?.backdrop
     val live = glass && still == null && overPlayerLive
@@ -1222,7 +1180,7 @@ private fun AlertScaffoldBody(
             else -> LocalAppBackdrop.current
         },
         frost = if (live) Modifier.liveMenuFrost(hazeState, MenuFrostDark) else null,
-        behind = if (blurBackdrop && frosted && !reduceDynamicBlur) {
+        behind = if (blurBackdrop && !reduceDynamicBlur) {
             // The screen behind, softly blurred, arriving with the scrim.
             Modifier.optimizedHazeEffect(
                 state = hazeState,

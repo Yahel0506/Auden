@@ -32,14 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -187,11 +191,11 @@ private infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
 
 /**
  * The material over what the backdrop recorded. [gain] multiplies its blurs, 1 as designed. With [drops] it is drawn as
- * those two, run together, instead of in the surface's own outline, which is then only the box they move in, [room] pixels
+ * those, run together, instead of in the surface's own outline, which is then only the box they move in, [room] pixels
  * larger all round than where they come to rest.
  */
 internal fun BackdropEffectScope.glassMaterial(
-    dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassDrops? = null, room: Float = 0f,
+    dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassForm? = null, room: Float = 0f,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || size.minDimension < 1f) return
     val tint = GlassMaterial.tintOf(opacity)
@@ -222,18 +226,33 @@ private fun android.graphics.RuntimeShader.setDrops(drops: GlassDrops, margin: F
     setFloatUniform("blend", drops.blend)
 }
 
+/** The same for [POOL]. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float, drops: GlassDrops?): RenderEffect {
+private fun android.graphics.RuntimeShader.setPool(pool: GlassPool, margin: Float = 0f, ovalization: Float = 0f) {
+    setFloatUniform("margin", margin)
+    setFloatUniform("ovalization", ovalization)
+    setFloatUniform("pieces", pool.packed)
+    setFloatUniform("blend", pool.blend)
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float, drops: GlassForm?): RenderEffect {
     val radii = cornerRadii ?: FloatArray(4) { size.minDimension / 2f }
     fun pass(code: GlassPass, uniforms: RuntimeShader.() -> Unit): RenderEffect {
-        val shader = if (drops == null) obtainRuntimeShader(code.name, code.alone) else obtainRuntimeShader(code.dropsName, code.drops)
-        if (drops == null) {
-            shader.setFloatUniform("size", size.width, size.height)
-            shader.setFloatUniform("margin", padding)
-            shader.setFloatUniform("radii", radii)
-            shader.setFloatUniform("ovalization", material.ovalization)
-        } else {
-            shader.asAndroidRuntimeShader().setDrops(drops, padding, material.ovalization)
+        val shader = when (drops) {
+            null -> obtainRuntimeShader(code.name, code.alone)
+            is GlassDrops -> obtainRuntimeShader(code.name + "Drops", code.drops)
+            is GlassPool -> obtainRuntimeShader(code.name + "Pool", code.pool)
+        }
+        when (drops) {
+            null -> {
+                shader.setFloatUniform("size", size.width, size.height)
+                shader.setFloatUniform("margin", padding)
+                shader.setFloatUniform("radii", radii)
+                shader.setFloatUniform("ovalization", material.ovalization)
+            }
+            is GlassDrops -> shader.asAndroidRuntimeShader().setDrops(drops, padding, material.ovalization)
+            is GlassPool -> shader.asAndroidRuntimeShader().setPool(drops, padding, material.ovalization)
         }
         shader.uniforms()
         return RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
@@ -421,11 +440,87 @@ private fun GlassDrops.path(): Path = Path().apply {
     op(this, Path().also { it.addRoundRect(buttonRound) }, PathOperation.Union)
 }
 
-/** One pass of the material: its [body] over the one outline, or over two drops. */
+internal fun GlassPool.path(): Path = Path().apply {
+    rects.forEach { rect ->
+        val round = Path().also { it.addRoundRect(RoundRect(rect, CornerRadius(rect.minDimension / 2f))) }
+        op(this, round, PathOperation.Union)
+    }
+}
+
+/** [glassSideLine] round a pool, with the shadow it stands on. Drawn before its glass. */
+internal fun Modifier.glassPoolEdge(dark: Boolean, pool: () -> GlassPool): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
+    return drawWithCache {
+        val shader = android.graphics.RuntimeShader(POOL + POOL_EDGE_BODY)
+        val brush = ShaderBrush(shader)
+        onDrawBehind {
+            val now = pool()
+            val material = GlassMaterial.resolve(now.side / density, dark, 0.5f)
+            shader.setPool(now)
+            shader.setFloatUniform("spread", cosine(material.sideSpread))
+            shader.setFloatUniform("shadow", 8f * density, 2f * material.shadowRadius * density, material.shadowOpacity)
+            drawRect(brush)
+        }
+    }
+}
+
+/** [solidDrops] for a pool. */
+internal fun Modifier.solidPool(fill: Color, rim: Color, pool: () -> GlassPool): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return drawBehind { drawPath(pool().path(), fill) }
+    return drawWithCache {
+        val shader = android.graphics.RuntimeShader(POOL + SOLID_BODY)
+        val brush = ShaderBrush(shader)
+        onDrawBehind {
+            shader.setPool(pool())
+            shader.setFloatUniform("fill", fill.red, fill.green, fill.blue, fill.alpha)
+            shader.setFloatUniform("rim", rim.red, rim.green, rim.blue, rim.alpha)
+            shader.setFloatUniform("line", 0.5f * density)
+            drawRect(brush)
+        }
+    }
+}
+
+/** The light a finger lights, running through a whole pool from the piece it is on. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal class PoolLight {
+    // One for each light of a frame, kept from one to the next: making one compiles it.
+    private val washes = mutableListOf<android.graphics.RuntimeShader>()
+    private val spots = mutableListOf<android.graphics.RuntimeShader>()
+    private var washed = 0
+    private var spotted = 0
+
+    fun begin() {
+        washed = 0
+        spotted = 0
+    }
+
+    private fun MutableList<android.graphics.RuntimeShader>.at(index: Int, body: String) =
+        getOrElse(index) { android.graphics.RuntimeShader(POOL + body).also(::add) }
+
+    /** Over all of [held], and fading out within [reach] pixels of it. */
+    fun DrawScope.drawWash(pool: GlassPool, held: Rect, strength: Float, reach: Float) {
+        val wash = washes.at(washed++, POOL_WASH_BODY)
+        wash.setPool(pool)
+        wash.setFloatUniform("held", held.center.x, held.center.y, max(0.5f, held.width / 2f), max(0.5f, held.height / 2f))
+        wash.setFloatUniform("wash", strength, reach)
+        drawRect(ShaderBrush(wash), blendMode = ComposeBlendMode.Plus)
+    }
+
+    /** Under the finger, at [at]; [unit] is what [GlassFlex]'s light falls over, in pixels. */
+    fun DrawScope.drawSpot(pool: GlassPool, at: Offset, unit: Float, strength: Float, source: Color) {
+        val spot = spots.at(spotted++, POOL_SPOT_BODY)
+        spot.setPool(pool)
+        spot.setFloatUniform("spot", at.x, at.y, unit, strength)
+        spot.setFloatUniform("source", source.red, source.green, source.blue)
+        drawRect(ShaderBrush(spot), blendMode = ComposeBlendMode.ColorDodge)
+    }
+}
+
+/** One pass of the material: its [body] over the one outline, over two drops, or over a pool. */
 private class GlassPass(val name: String, body: String) {
-    val dropsName = name + "Drops"
     val alone = FIELD + body
     val drops = DROPS + body
+    val pool = POOL + body
 }
 
 private val SEEN by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassSeen", SEEN_BODY) }
@@ -480,19 +575,9 @@ float3 field(float2 coord) {
 float cover(float3 f) { return 1.0; }
 """ + BEVEL
 
-/**
- * The same for two drops, each a rounded rectangle given by its middle and half its size, that run together where they are
- * nearer than `blend`. Nothing else cuts these, so `cover` does.
- */
+/** One drop: a rounded rectangle about the origin, by half its size. Its distance and direction, as `field`'s. */
 @Language("AGSL")
-private const val DROPS = """
-uniform float margin;
-uniform float ovalization;
-uniform float4 panel;
-uniform float4 button;
-uniform float2 corners;
-uniform float blend;
-
+private const val DROP = """
 float3 drop(float2 p, float2 halfSize, float radius) {
     float2 q = abs(p) - (halfSize - radius);
     float2 outside = max(q, float2(0.0));
@@ -510,16 +595,58 @@ float3 drop(float2 p, float2 halfSize, float radius) {
     return float3(reach + min(max(q.x, q.y), 0.0) - radius, normal);
 }
 
+// Two of them run together where they are nearer than `reach`.
+float3 joined(float3 a, float3 b, float reach) {
+    if (reach < 0.5) return a.x <= b.x ? a : b;
+    float t = clamp(0.5 + 0.5 * (b.x - a.x) / reach, 0.0, 1.0);
+    float2 leaning = mix(b.yz, a.yz, t);
+    float len = length(leaning);
+    float2 normal = len > 0.0001 ? leaning / len : (a.x <= b.x ? a.yz : b.yz);
+    return float3(mix(b.x, a.x, t) - reach * t * (1.0 - t), normal);
+}
+"""
+
+/**
+ * The same for two drops, each a rounded rectangle given by its middle and half its size, that run together where they are
+ * nearer than `blend`. Nothing else cuts these, so `cover` does.
+ */
+@Language("AGSL")
+private const val DROPS = """
+uniform float margin;
+uniform float ovalization;
+uniform float4 panel;
+uniform float4 button;
+uniform float2 corners;
+uniform float blend;
+
+""" + DROP + """
 float3 field(float2 coord) {
     float2 p = coord - margin;
     float3 a = drop(p - panel.xy, panel.zw, corners.x);
     float3 b = drop(p - button.xy, button.zw, corners.y);
-    if (blend < 0.5) return a.x <= b.x ? a : b;
-    float t = clamp(0.5 + 0.5 * (b.x - a.x) / blend, 0.0, 1.0);
-    float2 leaning = mix(b.yz, a.yz, t);
-    float len = length(leaning);
-    float2 normal = len > 0.0001 ? leaning / len : (a.x <= b.x ? a.yz : b.yz);
-    return float3(mix(b.x, a.x, t) - blend * t * (1.0 - t), normal);
+    return joined(a, b, blend);
+}
+
+float cover(float3 f) { return clamp(0.5 - f.x, 0.0, 1.0); }
+""" + BEVEL
+
+/** The same for a row of them, as many as there are, all round at their ends. */
+@Language("AGSL")
+private const val POOL = """
+uniform float margin;
+uniform float ovalization;
+uniform float4 pieces[${GlassPool.MOST}];
+uniform float blend;
+""" + DROP + """
+float3 piece(float2 p, float4 at) { return drop(p - at.xy, at.zw, min(at.z, at.w)); }
+
+float3 field(float2 coord) {
+    float2 p = coord - margin;
+    float3 whole = piece(p, pieces[0]);
+    for (int i = 1; i < ${GlassPool.MOST}; i++) {
+        whole = joined(whole, piece(p, pieces[i]), blend);
+    }
+    return whole;
 }
 
 float cover(float3 f) { return clamp(0.5 - f.x, 0.0, 1.0); }
@@ -677,4 +804,44 @@ half4 main(float2 coord) {
     float lobe = pow(clamp((abs(f.y) - spread) / (1.0 - spread), 0.0, 1.0), 1.4);
     float line = clamp(f.x + 0.5, 0.0, 1.0) * clamp(mix(0.85, 1.25, lobe) - f.x + 0.5, 0.0, 1.0);
     return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)));
+}"""
+
+/** The side line, and under it the shadow. `shadow`: how far down it falls, how soft it is, how dark. */
+@Language("AGSL")
+private const val POOL_EDGE_BODY = """
+uniform float spread;
+uniform float3 shadow;
+
+half4 main(float2 coord) {
+    float3 f = field(coord);
+    float outside = clamp(f.x + 0.5, 0.0, 1.0);
+    float lobe = pow(clamp((abs(f.y) - spread) / (1.0 - spread), 0.0, 1.0), 1.4);
+    float line = outside * clamp(mix(0.85, 1.25, lobe) - f.x + 0.5, 0.0, 1.0);
+    float under = field(coord - float2(0.0, shadow.x)).x;
+    float shade = outside * shadow.z * (1.0 - smoothstep(-shadow.y, shadow.y, under));
+    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)) * (1.0 - shade));
+}"""
+
+@Language("AGSL")
+private const val POOL_WASH_BODY = """
+uniform float4 held;
+uniform float2 wash;
+
+half4 main(float2 coord) {
+    float a = wash.x * (1.0 - smoothstep(0.0, wash.y, piece(coord, held).x)) * cover(field(coord));
+    return half4(a, a, a, a);
+}"""
+
+/** The fall of a [GlassFlex] spot. */
+@Language("AGSL")
+private const val POOL_SPOT_BODY = """
+uniform float4 spot;
+uniform float3 source;
+
+half4 main(float2 coord) {
+    float d = length(coord - spot.xy) / max(spot.z, 0.001);
+    if (d >= 1.5) return half4(0.0);
+    float edge = exp(-3.6);
+    float a = 0.393 * (exp(-d * d / 0.625) - edge) / (1.0 - edge) * spot.w * cover(field(coord));
+    return half4(half3(source * a), a);
 }"""

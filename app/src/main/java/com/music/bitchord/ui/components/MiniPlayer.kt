@@ -420,7 +420,7 @@ fun MiniPlayer(
     /** Dragging the bar up into the player. */
     pull: MiniPlayerPull? = null,
     modifier: Modifier = Modifier,
-) {
+) = MenuBubbleScope { around, inside ->
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     // percent rather than a dp figure, so the corner stays exactly half the
@@ -451,6 +451,8 @@ fun MiniPlayer(
                 onBlocked = onBlockedControl,
             )
             .glassPress(shape, morph = rememberMorphPress(dock))
+            .then(around)
+            .heldBubbleAnchor()
             .playerDockContainer(dock)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
@@ -485,6 +487,7 @@ fun MiniPlayer(
         )
         Row(
             modifier = Modifier
+                .then(inside)
                 .fillMaxWidth()
                 .padding(
                     horizontal = ROW_PADDING_HORIZONTAL,

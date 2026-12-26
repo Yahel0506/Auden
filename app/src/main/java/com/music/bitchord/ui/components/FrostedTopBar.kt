@@ -3,7 +3,6 @@ package com.music.bitchord.ui.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -205,6 +205,8 @@ fun FrostedTopBar(
         label = "topBarDivider",
     )
 
+    // The bar's bubbles are one liquid: from one page to the next they run into one another and part again.
+    val pool = rememberLiquidPool(flows = true)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -220,6 +222,7 @@ fun FrostedTopBar(
                 .windowInsetsPadding(stableStatusBarInsets())
                 .height(TopBarContentHeight),
         ) {
+            if (useFloatingChrome) LiquidPoolGlass(pool, backButtonHazeState)
             /* Temporarily hidden: keep the scrolling center-title implementation
              * intact so it can be restored without rebuilding its transitions.
              *
@@ -293,6 +296,7 @@ fun FrostedTopBar(
             if (onBack != null) {
                 if (useFloatingChrome) {
                     ArtworkPageBackButton(
+                        pool = pool,
                         onClick = onBack,
                         hazeState = backButtonHazeState,
                         // The surface edge aligns with the floating navbar. The
@@ -332,96 +336,111 @@ fun FrostedTopBar(
             ) {
                 if (accessory != null) {
                     Box(Modifier.weight(1f)) {
-                        AccessoryPill(content = accessory)
+                        AccessoryPill(pool = pool, content = accessory)
                     }
                     Spacer(Modifier.width(ACCESSORY_GAP))
                 }
                 if (useFloatingChrome) {
-                    ArtworkPageActions(hazeState = backButtonHazeState, content = actions)
+                    ArtworkPageActions(pool, hazeState = backButtonHazeState, content = actions)
                 } else {
                     actions()
                 }
                 if (profile != null) {
                     Spacer(Modifier.width(8.dp))
                     if (useFloatingChrome) {
-                        ArtworkPageActions(hazeState = backButtonHazeState, content = profile)
+                        ArtworkPageActions(pool, hazeState = backButtonHazeState, content = profile)
                     } else {
                         profile()
                     }
                 }
             }
+            if (useFloatingChrome) LiquidPoolGhosts(pool)
         }
         HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
     }
 }
 
 /** Circular floating back affordance, material-matched to the navbar. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun ArtworkPageBackButton(
+    pool: LiquidPool,
     onClick: () -> Unit,
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
 ) {
-    val shape = CircleShape
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val useLiquidGlass = isGlassSupported()
-    val contentColor = if (useLiquidGlass && !reduceDynamicBlur) {
+    val contentColor = if (isGlassSupported() && !reduceDynamicBlur) {
         glassContentColor()
     } else {
         MaterialTheme.colorScheme.onSurface
     }
 
-    // Its touch target held to the circle's own size, as the actions' pill holds theirs: IconButton otherwise lays
-    // its content out at Material's 48dp minimum inside the 44dp glass, a second, larger circle round the glass's own,
-    // and the glass's rim then reads as a frame drawn inside the button.
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE) {
-        IconButton(
-            onClick = onClick,
-            modifier = modifier
-                .size(TOP_CONTROL_SIZE)
-                .then(artworkPageSurface(shape = shape, hazeState = hazeState)),
-        ) {
-            Icon(
-                SfIcons.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = contentColor,
-            )
+    LiquidBubble(pool, CircleShape, hazeState, modifier.size(TOP_CONTROL_SIZE)) {
+        // Its touch target held to the circle's own size, as the actions' pill holds theirs: IconButton otherwise lays
+        // its content out at Material's 48dp minimum inside the 44dp glass, a second, larger circle round the glass's
+        // own, and the glass's rim then reads as a frame drawn inside the button.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE) {
+            IconButton(onClick = onClick, modifier = Modifier.size(TOP_CONTROL_SIZE)) {
+                Icon(
+                    SfIcons.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = contentColor,
+                )
+            }
         }
+    }
+}
+
+/**
+ * One bubble of the bar: its glass, which is [pool]'s while the bubbles are on the move or it melts into the one beside
+ * it, and what is on it.
+ */
+@Composable
+private fun LiquidBubble(
+    pool: LiquidPool,
+    shape: CornerBasedShape,
+    hazeState: HazeState?,
+    modifier: Modifier = Modifier,
+    inside: Modifier = Modifier,
+    away: () -> Boolean = { false },
+    content: @Composable (LiquidSlot) -> Unit,
+) {
+    val flex = rememberGlassFlex()
+    val slot = rememberLiquidSlot(pool, flex, away = away)
+    Box(
+        modifier
+            .liquidSlot(pool, slot)
+            // Before the glass, so the swell of a pressed control takes its glass and its glyph together.
+            .glassFlexTouch(flex)
+            .pooledFlex(pool, slot, flex),
+    ) {
+        Box(Modifier.matchParentSize().liquidGlassOf(pool, slot).then(artworkPageSurface(shape, hazeState)))
+        Box(inside.liquidContent(pool, slot)) { content(slot) }
     }
 }
 
 /** One shared pill for every action at the right of a floating top bar. */
 @Composable
 private fun ArtworkPageActions(
+    pool: LiquidPool,
     hazeState: HazeState?,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) = MenuBubbleScope { around, inside ->
-    ActionsRow(
-        modifier = modifier
-            .then(around)
-            .then(artworkPageSurface(shape = SquirclePillShape(), hazeState = hazeState))
-            .then(inside)
-            // Keep the right edge fixed while a new action opens room to its
-            // left. The surface itself therefore grows instead of jumping to
-            // its new width in a single frame.
-            .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            )
+    // A new action opens room to the left of the others: the right edge is fixed, and the pool stretches the glass there.
+    LiquidBubble(pool, remember { SquirclePillShape() }, hazeState, around, inside, menuBubbleTaken()) { slot ->
+        ActionsRow(
+            slot = slot,
             // One profile target with no inset is a true circle, the back
             // button's size. Once another action exists, Apple's inset opens at
             // both ends. This is layout padding inside the surface, not an
             // outer margin, so BAR_GUTTER remains unchanged.
-            .artworkActionEdgePadding(),
-    ) {
-        // Apple's pill is as tall as its back button, 44pt, where the actions'
-        // own 48dp touch targets stood it 4dp taller than the circle beside it.
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE) {
-            content()
+            modifier = Modifier.artworkActionEdgePadding(),
+        ) {
+            // Apple's pill is as tall as its back button, 44pt, where the actions'
+            // own 48dp touch targets stood it 4dp taller than the circle beside it.
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE) {
+                content()
+            }
         }
     }
 }
@@ -435,10 +454,11 @@ private fun ArtworkPageActions(
  * jumping by a gap's width the frame it appears.
  */
 @Composable
-private fun ActionsRow(modifier: Modifier, content: @Composable () -> Unit) {
+private fun ActionsRow(slot: LiquidSlot, modifier: Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val target = TOP_CONTROL_SIZE.roundToPx()
+        slot.holds(measurables.mapIndexed { index, button -> button to (placeables[index].width >= target * 0.8f) })
         val gap = ACTION_GAP.toPx()
         val gaps = placeables.mapIndexed { index, placeable ->
             if (index == 0) 0 else (gap * (placeable.width.toFloat() / target).coerceIn(0f, 1f)).roundToInt()
@@ -466,16 +486,20 @@ private fun ActionsRow(modifier: Modifier, content: @Composable () -> Unit) {
  * follow the glass setting.
  */
 @Composable
-private fun AccessoryPill(content: @Composable () -> Unit) {
+private fun AccessoryPill(pool: LiquidPool, content: @Composable () -> Unit) {
     val shape = remember { SquirclePillShape() }
+    val fill = MaterialTheme.colorScheme.surfaceVariant
+    val slot = rememberLiquidSlot(pool, flex = null, solid = fill)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(TOP_CONTROL_SIZE)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .liquidSlot(pool, slot),
     ) {
-        CompositionLocalProvider(LocalSearchFieldOnSurface provides true, content = content)
+        Box(Modifier.matchParentSize().liquidGlassOf(pool, slot).background(fill, shape))
+        Box(Modifier.fillMaxSize().liquidContent(pool, slot).clip(shape)) {
+            CompositionLocalProvider(LocalSearchFieldOnSurface provides true, content = content)
+        }
     }
 }
 
@@ -512,8 +536,6 @@ private fun artworkPageSurface(
     val useLiquidGlass = isGlassSupported()
 
     return Modifier
-        // The first of the chain, so the swell of a pressed control takes its glass and its glyph together.
-        .glassPress(shape)
         .then(
             when {
                 // Not clipped first: the glass draws its own drop shadow outside its bounds, the navbar's exactly,

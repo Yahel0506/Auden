@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -435,14 +437,52 @@ fun <T : Any> IosMenuPopover(
     /** False draws the rows plainly rather than added onto the glass; see [LocalMenuAdditive]. */
     additive: Boolean = true,
     content: @Composable (T) -> Unit,
+) = MorphMenu(
+    item = item,
+    anchor = anchor,
+    held = null,
+    onDismiss = onDismiss,
+    backdrop = backdrop,
+    menuWidth = { menuWidth },
+    additive = additive,
+    place = { screen, button, size, top, bottom, margin ->
+        val x = if (centered) {
+            ((screen.width - size.width) / 2).coerceAtLeast(margin)
+        } else {
+            ((button?.right?.roundToInt() ?: (screen.width - margin)) - size.width)
+                .coerceIn(margin, (screen.width - margin - size.width).coerceAtLeast(margin))
+        }
+        val lowest = (bottom - size.height).coerceAtLeast(top)
+        val hangsDown = button != null && button.center.y < screen.height / 2f
+        MorphPlace(
+            IntOffset(x, if (hangsDown) button.top.roundToInt().coerceIn(top, lowest) else lowest),
+            hangs = if (hangsDown) 0f else 1f,
+        )
+    },
+    content = content,
+)
+
+/** The menu itself, made of the button at [anchor] or, where something was [held], of that: see [HeldContextMenu]. */
+@Composable
+internal fun <T : Any> MorphMenu(
+    item: T?,
+    anchor: Rect?,
+    held: HeldItem?,
+    onDismiss: () -> Unit,
+    backdrop: Backdrop,
+    menuWidth: Density.(screen: IntSize) -> Dp,
+    additive: Boolean,
+    place: Density.(screen: IntSize, button: Rect?, size: IntSize, top: Int, bottom: Int, margin: Int) -> MorphPlace,
+    header: (@Composable (T) -> Unit)? = null,
+    content: @Composable (T) -> Unit,
 ) {
-    var last by remember { mutableStateOf<Pair<T, Rect?>?>(null) }
-    val requested = item?.let { it to anchor }
+    var last by remember { mutableStateOf<Triple<T, Rect?, HeldItem?>?>(null) }
+    val requested = item?.let { Triple(it, held?.bounds ?: anchor, held) }
     if (requested != null && requested != last) {
         SideEffect { last = requested }
     }
     val shown = requested ?: last ?: return
-    val (menuItem, menuAnchor) = shown
+    val (menuItem, menuAnchor, menuHeld) = shown
     val open = item != null
 
     val context = LocalContext.current
@@ -459,7 +499,9 @@ fun <T : Any> IosMenuPopover(
     val morph = remember { LiquidMorph() }
     // What the menu is made of leaves its place now, and is drawn here until this is gone: both change hands within a
     // frame. Before the still is taken, so it is not in it either.
-    val source = remember(menuAnchor) { menuAnchor?.let(MenuAnchor::sourceOf) }.takeIf { !reduceMotion }
+    val source = remember(menuAnchor, menuHeld) {
+        if (menuHeld != null) menuHeld.source else menuAnchor?.let(MenuAnchor::sourceOf)
+    }.takeIf { !reduceMotion }
     if (source != null) {
         DisposableEffect(source) {
             MenuAnchor.take(source)
@@ -514,24 +556,17 @@ fun <T : Any> IosMenuPopover(
             val margin = 14.dp.roundToPx()
             val top = insets.getTop(this) + 8.dp.roundToPx()
             val bottom = screen.height - insets.getBottom(this) - 12.dp.roundToPx()
-            val width = menuWidth.roundToPx().coerceAtMost(screen.width - margin * 2).coerceAtLeast(0)
+            val width = menuWidth(screen).roundToPx().coerceAtMost(screen.width - margin * 2).coerceAtLeast(0)
             val size = measure(Constraints(minWidth = width, maxWidth = width, maxHeight = (bottom - top).coerceAtLeast(0)))
-            val x = if (centered) {
-                ((screen.width - width) / 2).coerceAtLeast(margin)
-            } else {
-                ((button?.right?.roundToInt() ?: (screen.width - margin)) - width)
-                    .coerceIn(margin, (screen.width - margin - width).coerceAtLeast(margin))
-            }
-            val lowest = (bottom - size.height).coerceAtLeast(top)
-            val hangsDown = button != null && button.center.y < screen.height / 2f
-            MorphPlace(
-                IntOffset(x, if (hangsDown) button.top.roundToInt().coerceIn(top, lowest) else lowest),
-                hangs = if (hangsDown) 0f else 1f,
-            )
+            place(screen, button, size, top, bottom, margin)
         },
+        header = header?.let { { it(menuItem) } },
     ) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            CompositionLocalProvider(LocalMenuAdditive provides additive) { content(menuItem) }
+        Column(Modifier.padding(top = if (header == null) 8.dp else 0.dp, bottom = 8.dp)) {
+            CompositionLocalProvider(LocalMenuAdditive provides additive) {
+                if (header != null) IosMenuSeparator(colors)
+                content(menuItem)
+            }
         }
     }
 }

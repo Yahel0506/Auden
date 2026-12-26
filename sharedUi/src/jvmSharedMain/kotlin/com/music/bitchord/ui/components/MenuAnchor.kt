@@ -24,9 +24,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.translate
+import kotlin.math.roundToInt
 
 /**
  * Where the ⋮ or ⋯ that opened a menu sits, so the menu can hang off that
@@ -80,6 +82,9 @@ object MenuAnchor {
     internal var taken by mutableStateOf<Any?>(null)
         private set
 
+    /** The bubble a finger came down on last, for a hold on it to turn into a menu: see [heldBubbleAnchor]. */
+    internal var heldBubble: MenuSource? = null
+
     /** Hands [source] over to its menu, which draws it from now on. */
     fun take(source: MenuSource) {
         taken = source.key
@@ -99,7 +104,8 @@ object MenuAnchor {
 }
 
 /**
- * What turns into a menu: the ⋯ that was pressed or, where it shares a bubble of glass with others, that whole bubble.
+ * What turns into a menu: the ⋯ that was pressed or, where it shares a bubble of glass with others, that whole bubble; or
+ * the row, card or bar that was held.
  */
 class MenuSource internal constructor(
     /** The ⋯ itself, in the window. */
@@ -112,6 +118,8 @@ class MenuSource internal constructor(
     private val whole: () -> GraphicsLayer?,
     /** Where the finger came down, in the window. */
     val touch: Offset,
+    /** Whether it is something held in a list — a row, a card — which turns into the menu whole, though it has no glass. */
+    val isCard: Boolean = false,
     private val there: () -> Boolean,
 ) {
     /** Whether it still has a place to go back to. */
@@ -132,7 +140,7 @@ class MenuSource internal constructor(
 }
 
 /** A picture of something, kept only once a menu has asked for it: every row of a list has a ⋮, and few are pressed. */
-private class Picture(private val context: GraphicsContext) : RememberObserver {
+internal class Picture(private val context: GraphicsContext) : RememberObserver {
     var layer: GraphicsLayer? by mutableStateOf(null)
         private set
 
@@ -141,6 +149,14 @@ private class Picture(private val context: GraphicsContext) : RememberObserver {
 
     fun ContentDrawScope.take() {
         prepare().record { this@take.drawContent() }
+    }
+
+    /** The same without the first [left] and the last [right] pixels of it. */
+    fun ContentDrawScope.take(left: Float, right: Float) {
+        val width = (size.width - left - right).roundToInt().coerceAtLeast(1)
+        prepare().record(size = IntSize(width, size.height.roundToInt().coerceAtLeast(1))) {
+            translate(left = -left) { this@take.drawContent() }
+        }
     }
 
     override fun onRemembered() {}
@@ -155,6 +171,14 @@ private class Picture(private val context: GraphicsContext) : RememberObserver {
 private class MenuBubble(val whole: Picture, val glyphs: Picture) {
     var coordinates: LayoutCoordinates? = null
     var bounds by mutableStateOf(Rect.Zero)
+
+    /** This, at [around], as what a menu opened from [button] in it is made of. */
+    fun source(button: Rect, around: Rect, touch: Offset): MenuSource {
+        glyphs.prepare()
+        whole.prepare()
+        bounds = around
+        return MenuSource(button, { bounds }, true, this, { glyphs.layer }, { whole.layer }, touch) { coordinates?.isAttached == true }
+    }
 }
 
 private val LocalMenuBubble = compositionLocalOf<MenuBubble?> { null }
@@ -188,6 +212,13 @@ fun MenuBubbleScope(content: @Composable (around: Modifier, inside: Modifier) ->
     }
 }
 
+/** Whether the bubble this is composed in, inside its [MenuBubbleScope], is a menu now and so not in its place. */
+@Composable
+fun menuBubbleTaken(): () -> Boolean {
+    val bubble = LocalMenuBubble.current
+    return remember(bubble) { { bubble != null && MenuAnchor.taken === bubble } }
+}
+
 /**
  * Marks this — a ⋮ or ⋯ button — as what a menu hangs off and grows out of: it goes to [MenuAnchor] the moment it is
  * pressed, without taking the press from the button's own click.
@@ -209,12 +240,7 @@ fun Modifier.menuAnchor(): Modifier {
                 val around = bubble?.coordinates?.takeIf { it.isAttached }?.boundsInWindow()
                 MenuAnchor.record(
                     if (bubble != null && around != null) {
-                        bubble.glyphs.prepare()
-                        bubble.whole.prepare()
-                        bubble.bounds = around
-                        MenuSource(button, { bubble.bounds }, true, bubble, { bubble.glyphs.layer }, { bubble.whole.layer }, touch) {
-                            bubble.coordinates?.isAttached == true
-                        }
+                        bubble.source(button, around, touch)
                     } else {
                         picture.prepare()
                         MenuSource(button, { button }, false, anchor, { picture.layer }, { picture.layer }, touch) {
@@ -229,40 +255,23 @@ fun Modifier.menuAnchor(): Modifier {
         }
 }
 
-private class AnchorCoordinates {
-    var coordinates: LayoutCoordinates? = null
-}
-
 /**
- * Leaves this — a row's ⋮ — out of the picture a hold takes of its row (see
- * [longPressMenuClickable]): the lifted row is the thing the menu is about,
- * and a ⋮ on it would offer the very menu already open under it.
- *
- * Not just hidden but given no width for as long as the picture is being
- * taken, so what sat beside it — a duration, a download mark — closes up to
- * the row's edge as it would on a row with no ⋮, instead of stopping short
- * of a blank space. It has to be the outermost of the button's modifiers to
- * do that: a fixed size outside it would hold the width open.
+ * For a bubble of glass that opens a menu when it is held, as the mini player does: put on it inside its [MenuBubbleScope],
+ * a hold on it turns the whole of it into the menu (see [LongPressOrigin.heldBubble]).
  */
 @Composable
-fun Modifier.leftOutOfHeldPicture(): Modifier {
-    val position = remember { HeldPosition() }
-    return this
-        .layout { measurable, constraints ->
-            val placeable = measurable.measure(constraints)
-            // Only read while a hold is being captured, and only the held
-            // row's own button is inside what it covers.
-            val capturing = LongPressOrigin.capturing
-            if (capturing != null && position.center?.let(capturing::contains) == true) {
-                layout(0, placeable.height) {}
-            } else {
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-            }
+fun Modifier.heldBubbleAnchor(): Modifier {
+    val bubble = LocalMenuBubble.current ?: return this
+    return pointerInput(bubble) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val placed = bubble.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+            val around = placed.boundsInWindow()
+            MenuAnchor.heldBubble = bubble.source(around, around, placed.localToWindow(down.position))
         }
-        // Kept from the last time it was placed: while collapsed it isn't.
-        .onPlaced { position.center = it.boundsInWindow().center }
+    }
 }
 
-private class HeldPosition {
-    var center: Offset? = null
+private class AnchorCoordinates {
+    var coordinates: LayoutCoordinates? = null
 }

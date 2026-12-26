@@ -10,6 +10,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import com.music.bitchord.ui.components.LiquidPool
+import com.music.bitchord.ui.components.LiquidPoolGlass
+import com.music.bitchord.ui.components.glassFlexTouch
+import com.music.bitchord.ui.components.liquidGlassOf
+import com.music.bitchord.ui.components.liquidSlot
+import com.music.bitchord.ui.components.menuBubbleTaken
+import com.music.bitchord.ui.components.pooledFlex
+import com.music.bitchord.ui.components.rememberGlassFlex
+import com.music.bitchord.ui.components.rememberLiquidPool
+import com.music.bitchord.ui.components.rememberLiquidSlot
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.ui.graphics.drawscope.scale
 import android.provider.Settings
@@ -91,7 +101,6 @@ import com.music.bitchord.ui.components.AppMenu
 import com.music.bitchord.ui.components.LocalAppBackdrop
 import com.music.bitchord.ui.components.MenuBubbleScope
 import com.music.bitchord.ui.components.MenuChoiceRow
-import com.music.bitchord.ui.components.glassPress
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.navGlass
@@ -459,17 +468,18 @@ private fun Heading(
                     heading()
                 },
             )
-            KindPill(state.period, onOpenMenu, dark)
+            // Near enough to melt into one another as one swells under a finger.
+            val pool = rememberLiquidPool(flows = false)
+            Box {
+            LiquidPoolGlass(pool)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            KindPill(pool, state.period, onOpenMenu, dark)
             Spacer(Modifier.width(10.dp))
             // It turns into the alert it opens.
-            MenuBubbleScope { around, inside ->
+            StatsBubble(pool, CircleShape) { inside ->
                 Box(
-                    Modifier
+                    inside
                         .size(STATS_BUTTON)
-                        .then(around)
-                        .glassPress(CircleShape)
-                        .statsGlass(CircleShape)
-                        .then(inside)
                         .menuAnchor()
                         .clip(CircleShape)
                         .clickable(onClick = onShare),
@@ -477,6 +487,8 @@ private fun Heading(
                 ) {
                     Icon(Icons.Rounded.IosShare, stringResource(R.string.share_my_stats), tint = textColor, modifier = Modifier.size(20.dp))
                 }
+            }
+            }
             }
         }
         if (state.period != ReplayPeriod.ALL_TIME) {
@@ -487,18 +499,28 @@ private fun Heading(
     }
 }
 
+/** A button of glass beside the title, which turns into what it opens and melts into the one next to it. */
+@Composable
+private fun StatsBubble(pool: LiquidPool, shape: CornerBasedShape, content: @Composable (inside: Modifier) -> Unit) =
+    MenuBubbleScope { around, inside ->
+        val flex = rememberGlassFlex()
+        val slot = rememberLiquidSlot(pool, flex, away = menuBubbleTaken())
+        Box(Modifier.then(around).liquidSlot(pool, slot).glassFlexTouch(flex).pooledFlex(pool, slot, flex)) {
+            Box(Modifier.matchParentSize().liquidGlassOf(pool, slot).statsGlass(shape))
+            content(inside)
+        }
+    }
+
 /** The pill at the right of the title: which kind of stretch. It turns into the menu to choose it with. */
 @Composable
-private fun KindPill(selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean) = MenuBubbleScope { around, inside ->
+private fun KindPill(
+    pool: LiquidPool, selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean,
+) = StatsBubble(pool, remember { SquirclePillShape() }) { inside ->
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
     val shape = remember { SquirclePillShape() }
     Row(
-        Modifier
-            .then(around)
-            .glassPress(shape)
-            .statsGlass(shape)
-            .then(inside)
+        inside
             .menuAnchor()
             .clip(shape)
             .clickable(onClick = onClick)

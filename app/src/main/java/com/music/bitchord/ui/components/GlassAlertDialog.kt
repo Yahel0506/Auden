@@ -25,6 +25,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Text
 
 /**
  * The app's alert for a window of its own — the place of Material's AlertDialog, in the look of the alerts drawn
@@ -44,6 +47,8 @@ fun GlassAlertDialog(
     text: (@Composable () -> Unit)? = null,
     /** The answer to press in the accent at full strength, not tinted: for a note that wants its first answer seen. */
     solidConfirm: Boolean = false,
+    /** False over something the glass can't see: a plain slab. */
+    glass: Boolean = true,
 ) {
     val motion = rememberAlertMotion()
     val page = LocalView.current
@@ -58,7 +63,7 @@ fun GlassAlertDialog(
             motion = motion,
             onDismiss = onDismissRequest,
             width = ALERT_WIDTH,
-            backdrop = if (reduceDynamicBlur || !isGlassSupported()) null else LocalAppBackdrop.current,
+            backdrop = if (!glass || reduceDynamicBlur || !isGlassSupported()) null else LocalAppBackdrop.current,
             page = page,
             scrim = Color.Transparent,
             modifier = modifier,
@@ -112,5 +117,29 @@ fun GlassAlertDialog(
             ) { it() }
         }
         }
+    }
+}
+
+/** The welcome's own: that a backup replaces what there is, and how bringing it in went. It is over the app and its glass. */
+@Composable
+fun OnboardingBackupAlerts(asking: Boolean, onAsked: () -> Unit, onChooseFile: () -> Unit, status: String?, onStatusSeen: () -> Unit) {
+    if (asking) {
+        GlassAlertDialog(
+            onDismissRequest = onAsked,
+            title = { Text(stringResource(R.string.import_backup_title)) },
+            text = { Text(stringResource(R.string.import_backup_warning)) },
+            confirmButton = { AlertTextButton(onClick = { onAsked(); onChooseFile() }) { Text(stringResource(R.string.choose_file)) } },
+            dismissButton = { AlertTextButton(onClick = onAsked) { Text(stringResource(R.string.cancel)) } },
+            glass = false,
+        )
+    }
+    if (status != null) {
+        GlassAlertDialog(
+            onDismissRequest = onStatusSeen,
+            title = { Text(stringResource(R.string.import_backup_title)) },
+            text = { Text(status) },
+            confirmButton = { AlertTextButton(onClick = onStatusSeen) { Text(stringResource(R.string.done)) } },
+            glass = false,
+        )
     }
 }

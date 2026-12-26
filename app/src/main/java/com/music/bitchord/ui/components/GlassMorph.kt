@@ -18,6 +18,34 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+/** Pieces of glass drawn as one, run together where they are close. */
+internal sealed interface GlassForm {
+    /** The side the glass is as deep as now, and at its largest. */
+    val side: Float
+    val fullSide: Float
+}
+
+/** A row of drops as they are to be drawn: the middle and half the size of each, in pixels, and round at their ends. */
+internal class GlassPool(rects: List<Rect>, val blend: Float, override val side: Float) : GlassForm {
+    override val fullSide: Float get() = side
+    val rects = rects.take(MOST)
+
+    /** For a shader, which is always given [MOST]: those there are none of lie far away. */
+    val packed = FloatArray(MOST * 4).also { all ->
+        for (i in 0 until MOST) {
+            val rect = this.rects.getOrNull(i)
+            all[i * 4] = rect?.center?.x ?: -100_000f
+            all[i * 4 + 1] = rect?.center?.y ?: -100_000f
+            all[i * 4 + 2] = max(0.5f, (rect?.width ?: 0f) / 2f)
+            all[i * 4 + 3] = max(0.5f, (rect?.height ?: 0f) / 2f)
+        }
+    }
+
+    companion object {
+        const val MOST = 6
+    }
+}
+
 /** The two drops as they are to be drawn, in pixels, and how far ([blend]) they reach out for each other. */
 internal data class GlassDrops(
     val panel: Rect,
@@ -26,9 +54,9 @@ internal data class GlassDrops(
     val buttonRadius: Float,
     val blend: Float,
     /** The side the glass is as deep as now, and the open panel's: it deepens as the drop grows. */
-    val side: Float,
-    val fullSide: Float,
-) {
+    override val side: Float,
+    override val fullSide: Float,
+) : GlassForm {
     val panelRound: RoundRect get() = RoundRect(panel, CornerRadius(panelRadius))
     val buttonRound: RoundRect get() = RoundRect(button, CornerRadius(buttonRadius))
 }
@@ -44,6 +72,9 @@ internal data class GlassDrops(
  * It is the button that becomes the panel, not a panel over it. One in a bubble of glass starts as that whole bubble, and
  * ends as it. A bare glyph has no glass to begin with: it rides in the panel's drop, whose glass is there only as far as
  * the drop is larger than the glyph, so nothing is left lying over it when it is back.
+ *
+ * What is held in a list — a row, a card — has a shape of its own and no glass: it is one drop from the start, as large as
+ * the item, that takes the panel's shape as its glass comes in ([place]'s card).
  *
  * Driven by [open] and [close], which run for as long as there is something moving; one can cut the other short, and it
  * goes on from where it was. Everything is in pixels, [density] of them to a dp.
@@ -139,6 +170,10 @@ internal class LiquidMorph(
 
     /** The bubble of glass the button is in; null for one that is only a glyph. */
     private var bubble: Rect? = null
+
+    /** Whether the button is a row or a card, all of which is the panel's drop to begin with. */
+    var isCard = false
+        private set
     private var corner = 0f
 
     /** Where what they are drawn in starts: they are given out from there. */
@@ -166,14 +201,16 @@ internal class LiquidMorph(
     /** Where the panel is to end up and the button it comes from. Moving either carries what is under way along with it. */
     fun place(
         panel: Rect, button: Rect, bubble: Rect?, corner: Float, anchor: Float, density: Float, origin: Offset = Offset.Zero,
+        card: Boolean = false,
     ) {
         if (origin != this.origin) {
             this.origin = origin
             frame++
         }
         if (panel == this.panel && button == this.button && bubble == this.bubble && corner == this.corner &&
-            density == this.density
+            density == this.density && card == isCard
         ) return
+        isCard = card
         this.bubble = bubble
         this.panel = panel
         this.button = button
@@ -195,7 +232,11 @@ internal class LiquidMorph(
     /** Open and still: there is nothing of it but the panel. */
     val isSettled: Boolean get() = !moving && visible
 
-    private fun form(of: PanelForm): Form = when (of) {
+    private fun form(of: PanelForm): Form = if (isCard && of == PanelForm.Button) {
+        Form(button.center, button.size, 1f, CARD_CORNER * density)
+    } else if (isCard && of == PanelForm.Pill) {
+        form(PanelForm.Panel)
+    } else when (of) {
         // A circle half as tall as the button, in its middle: as wide as the panel, scaled down to that.
         PanelForm.Button -> Form(
             button.center,
@@ -209,6 +250,8 @@ internal class LiquidMorph(
     }
 
     private fun form(of: ButtonForm): Form {
+        // There is only the one drop: this is nothing, in the middle of it.
+        if (isCard) return Form(if (of == ButtonForm.Swallowed) panel.center else button.center, Size.Zero, 1f, 0f)
         val bubble = bubble
         val whole = bubble?.size ?: (button.size * 0.5f)
         val side = whole.minDimension
@@ -239,6 +282,7 @@ internal class LiquidMorph(
 
     /** The nudge along the way, in pixels: more for a taller panel, and away from the end the button is at. */
     private fun kick(base: Float): Float {
+        if (isCard) return 0f
         val share = ((panel.height / density - 60f) / 140f).coerceIn(0.5f, 1f)
         return (2f * anchor - 1f) * base * share * density
     }
@@ -319,7 +363,7 @@ internal class LiquidMorph(
     private fun begin() {
         time = 0f
         steps.clear()
-        fusion.aim(FUSION * density, FUSE)
+        fusion.aim(if (isCard) 0f else FUSION * density, FUSE)
         moving = true
     }
 
@@ -350,6 +394,7 @@ internal class LiquidMorph(
         frame++
         // Going back it is over once it is where the button is to the pixel, though the springs would go on a little.
         val back = !opening && steps.isEmpty() && shown.value < 0.004f && panelDrop.landed && buttonDrop.landed &&
+            (!isCard || panelDrop.width.near && panelDrop.height.near) &&
             fusion.value < density
         val home = steps.isEmpty() && panelDrop.rests && buttonDrop.rests && fusion.rests(0.1f) &&
             shown.rests(0.001f) && faded.rests(0.002f)
@@ -401,6 +446,7 @@ internal class LiquidMorph(
         frame
         if (!visible) return 0f
         if (bubble != null) return faded.value.coerceIn(0f, 1f)
+        if (isCard) return (shown.value / CARD_GLASS).coerceIn(0f, 1f) * faded.value.coerceIn(0f, 1f)
         val grown = (panelDrop.rect.minDimension / max(1f, button.height) - 0.5f) / OUTGROWN
         return grown.coerceIn(0f, 1f) * faded.value.coerceIn(0f, 1f)
     }
@@ -409,6 +455,9 @@ internal class LiquidMorph(
     fun glyphs(): Glyphs {
         frame
         if (!visible) return Glyphs(Offset.Zero, 1f, 1f)
+        if (isCard) {
+            return Glyphs(panelDrop.rect.topLeft - button.topLeft, 1f, 1f - (shown.value / CARD_GONE).coerceIn(0f, 1f))
+        }
         val from = bubble
         if (from != null) {
             // They shrink with the bubble's own drop, and are gone by the time it is swallowed.
@@ -428,9 +477,10 @@ internal class LiquidMorph(
             return (bubble ?: button).translate(-origin)
         }
 
-    /** How far the panel's drop is from where the open panel lies, middle to middle. */
+    /** How far the panel's drop is from where the open panel lies, middle to middle; for a card, from corner to corner. */
     fun away(): Offset {
         frame
+        if (isCard) return panelDrop.rect.topLeft - panel.topLeft
         return panelDrop.rect.center - panel.center
     }
 
@@ -453,6 +503,13 @@ internal class LiquidMorph(
 
         /** Over how much of the glyph's height its drop's glass comes in. */
         const val OUTGROWN = 0.9f
+
+        /** A card's own corners, in dp, where its glass has any. */
+        const val CARD_CORNER = 10f
+
+        /** How far on the way its glass is all there, and what was on it all gone. */
+        const val CARD_GLASS = 0.35f
+        const val CARD_GONE = 0.6f
 
         val EJECT = Pull(0.75f, 0.5f)
         val KICK = Pull(1f, 0.2f)

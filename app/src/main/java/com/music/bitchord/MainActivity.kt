@@ -114,7 +114,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
-import androidx.compose.material3.AlertDialog
 import com.music.bitchord.ui.components.alertGlass
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -1044,7 +1043,7 @@ private fun BitChordApp(
     var menuFromHistory by remember { mutableStateOf(false) }
     /**
      * The row or card that was held to open the track menu, or null when it
-     * was opened any other way. Non-null lifts that item into
+     * was opened any other way. Non-null turns that item into
      * [HeldContextMenu]; null hangs the menu off [songMenuAnchor] instead —
      * which is what the ⋮ on the very same row opens.
      */
@@ -1079,12 +1078,11 @@ private fun BitChordApp(
         songMenuAnchor = MenuAnchor.consume()
         songActions = song
     }
-    /** Holding the navigation bar's player: the song's menu, with the song's card lifted on top of it. */
+    /** Holding the navigation bar's player: the song's menu, with the song's card at the top of it. */
     val openPlayerBarMenu: (Song, Rect) -> Unit = { song, bounds ->
         menuFromPlayer = false
-        songMenuOrigin = LongPressOrigin.heldAt(bounds)
+        songMenuOrigin = LongPressOrigin.heldBubble(bounds)
         songMenuAnchor = null
-        com.music.bitchord.ui.components.PlayerMenuPreview.fromPlayerBar = true
         songActions = song
     }
     // Whether the player's album/artist lookup (below, for the current track)
@@ -1115,9 +1113,6 @@ private fun BitChordApp(
     // The picker opened from the Library tab, where there is no track and
     // creating the playlist is the whole errand.
     var creatingPlaylist by remember { mutableStateOf(false) }
-    // The "new playlist" tile, lifted into a menu that asks where the playlist lives (device or YouTube
-    // Music) — only when there is an account to choose; signed out it goes straight to the form.
-    var newPlaylistMenu by remember { mutableStateOf<HeldItem?>(null) }
     // The place picked there; null keeps every option in the form.
     var newPlaylistOptions by remember { mutableStateOf<List<PlaylistPrivacy>?>(null) }
     // The Spotify row whose YouTube Music match is being corrected.
@@ -5690,8 +5685,7 @@ private fun BitChordApp(
         // the menus are below, so a menu opening recomposes only this.
         Isolated {
             val pageMenuUp =
-                (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
-                    (browseActions != null && browseMenuOrigin == null) ||
+                (songActions != null && !(menuFromPlayer && playerRaised)) || browseActions != null ||
                     selectionMenuOpen || LibraryEditing.optionsOpen ||
                     songSortMenuOpen || folderMenuOpen || folderFilterOpen ||
                     com.music.bitchord.ui.components.AppMenu.request != null ||
@@ -6294,7 +6288,8 @@ private fun BitChordApp(
                     // the player. Not under "reduce dynamic blur": the panel
                     // is opaque then.
                     val songInfoUp = com.music.bitchord.ui.components.SongInfoRequest.pending != null
-                    val playerAlertUp = songInfoUp || lyricsProviderMenu.open
+                    val automixOffer by com.music.bitchord.playback.smart.AutomixEngine.offering.collectAsStateWithLifecycle()
+                    val playerAlertUp = songInfoUp || lyricsProviderMenu.open || automixOffer || addonLeftOutOfDownload != null
                     val playerMenuUp = (songActions != null && songMenuOrigin == null && menuFromPlayer) || djMenuUp ||
                         audioOutputMenu.open || playerAlertUp
                     // Taken as the output menu opens, like the ⋯'s (see onOpenMenu), for its glass to blur.
@@ -6365,6 +6360,7 @@ private fun BitChordApp(
                         LocalAppBackdrop provides if (playerLiveCanvas) livePlayerBackdrop else LocalAppBackdrop.current,
                     ) {
                         PlayerAlerts(hazeState, lyricsProviderMenu, playerSong, lyricsSource, viewModel)
+                        SharedAlerts(hazeState, addonLeftOutOfDownload) { addonLeftOutOfDownload = null }
                     }
                     // The DJ's: the same glass, hung off the DJ's button.
                     IosMenuPopover(
@@ -6479,15 +6475,19 @@ private fun BitChordApp(
             HeldContextMenu(
                 item = songActions,
                 held = songMenuOrigin,
-                hazeState = hazeState,
+                backdrop = pageBackdrop,
                 onDismiss = { songActions = null },
-                preview = com.music.bitchord.ui.components.PlayerMenuPreview.preview,
-                // Tapping the lifted track opens its album, as Apple Music's does.
-                onPreviewClick = { song ->
-                    song.albumId?.let { id ->
-                        songActions = null
-                        viewModel.openDetail(id, song.albumName ?: song.title, song.artist, song.thumbnailUrl, BrowseType.ALBUM)
-                    }
+                // Tapping the track at the top opens its album, as Apple Music's does.
+                header = { song ->
+                    com.music.bitchord.ui.components.HeldSongHeader(
+                        song,
+                        song.albumId?.let { id ->
+                            {
+                                songActions = null
+                                viewModel.openDetail(id, song.albumName ?: song.title, song.artist, song.thumbnailUrl, BrowseType.ALBUM)
+                            }
+                        },
+                    )
                 },
             ) { song ->
                 songMenuBody(song)
@@ -6519,7 +6519,6 @@ private fun BitChordApp(
                     songMenuOrigin = null
                     songMenuAnchor = null
                     menuFromHistory = false
-                    com.music.bitchord.ui.components.PlayerMenuPreview.fromPlayerBar = false
                 }
             }
         }
@@ -7462,21 +7461,26 @@ private fun BitChordApp(
             HeldContextMenu(
                 item = browseActions,
                 held = browseMenuOrigin,
-                hazeState = hazeState,
+                backdrop = pageBackdrop,
                 onDismiss = { browseActions = null },
-                // Tapping the lifted card opens it, as a tap on it in the list
+                // Tapping the card at the top opens it, as a tap on it in the list
                 // would have. Not for a Local Music grouping, which has no page.
-                onPreviewClick = { target ->
-                    target.browseId?.let { id ->
-                        browseActions = null
-                        viewModel.openDetail(
-                            browseId = id,
-                            title = target.title,
-                            subtitle = target.subtitle,
-                            thumbnailUrl = target.thumbnailUrl,
-                            type = target.type,
-                        )
-                    }
+                header = { target ->
+                    com.music.bitchord.ui.components.HeldBrowseHeader(
+                        target,
+                        target.browseId?.let { id ->
+                            {
+                                browseActions = null
+                                viewModel.openDetail(
+                                    browseId = id,
+                                    title = target.title,
+                                    subtitle = target.subtitle,
+                                    thumbnailUrl = target.thumbnailUrl,
+                                    type = target.type,
+                                )
+                            }
+                        },
+                    )
                 },
             ) { target ->
                 browseMenuBody(target)
@@ -7519,18 +7523,13 @@ private fun BitChordApp(
         // ---- Welcome (once; under the sign-in WebView it can open) ----
         // There from the first frame, so no way in; on the way out it drops
         // like a dismissed sheet onto the app it was standing in front of.
-        if (confirmOnboardingBackup) {
-            AlertDialog(
-                onDismissRequest = { confirmOnboardingBackup = false },
-                title = { Text(stringResource(R.string.import_backup_title)) },
-                text = { Text(stringResource(R.string.import_backup_warning)) },
-                confirmButton = { TextButton(onClick = { confirmOnboardingBackup = false; onboardingBackupPicker.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(stringResource(R.string.choose_file)) } },
-                dismissButton = { TextButton(onClick = { confirmOnboardingBackup = false }) { Text(stringResource(R.string.cancel)) } },
-            )
-        }
-        onboardingBackupStatus?.let { status ->
-            AlertDialog(onDismissRequest = { onboardingBackupStatus = null }, title = { Text(stringResource(R.string.settings)) }, text = { Text(status) }, confirmButton = { TextButton(onClick = { onboardingBackupStatus = null }) { Text(stringResource(R.string.done)) } })
-        }
+        com.music.bitchord.ui.components.OnboardingBackupAlerts(
+            asking = confirmOnboardingBackup,
+            onAsked = { confirmOnboardingBackup = false },
+            onChooseFile = { onboardingBackupPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
+            status = onboardingBackupStatus,
+            onStatusSeen = { onboardingBackupStatus = null },
+        )
         val spotifyToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
         val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
         val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -7712,15 +7711,6 @@ private fun BitChordApp(
             if (sheetInOverlay) accountSheetHost()
             // The YouTube Music account picker, from Transfer and from Audio quality: over the page as any other.
             if (showAccountSelector) profileAlert()
-            // Automix's engine is not in the APK: switching Automix on anywhere raises this offer (see AutomixEngine).
-            val automixOffer by com.music.bitchord.playback.smart.AutomixEngine.offering.collectAsStateWithLifecycle()
-            if (automixOffer) {
-                com.music.bitchord.ui.components.AutomixEngineAlert(
-                    hazeState = hazeState,
-                    onDismiss = com.music.bitchord.playback.smart.AutomixEngine::dismissOffer,
-                )
-            }
-
             BackHandler(enabled = LibraryEditing.mode != LibraryEditMode.NONE) { LibraryEditing.mode = LibraryEditMode.NONE }
 
             if (showAppLanguage) {
@@ -8194,23 +8184,7 @@ private fun BitChordApp(
                 )
             }
 
-            addonLeftOutOfDownload?.let { (addon, why) ->
-                InfoAlert(
-                    hazeState = hazeState,
-                    title = stringResource(R.string.download_addon_left_out_title, addon),
-                    description = when (why) {
-                        SourceRegistry.DownloadExclusion.DOWNLOADS_NOT_ALLOWED ->
-                            stringResource(R.string.download_addon_not_allowed, addon)
-                        SourceRegistry.DownloadExclusion.NEEDS_LOSSLESS_OUTPUT ->
-                            stringResource(R.string.download_addon_needs_lossless_output, addon)
-                    },
-                    onDismiss = { addonLeftOutOfDownload = null },
-                    // A download can be asked for from the player or from either
-                    // menu, and each is a window of its own over this one. Drawn
-                    // here, the alert opened behind whichever it was.
-                    inOwnWindow = playerRaised || songActions != null || browseActions != null,
-                )
-            }
+            if (!playerRaised) SharedAlerts(hazeState, addonLeftOutOfDownload) { addonLeftOutOfDownload = null }
 
             // The link screen, unlinking and the note about Auden Desktop, which waits its turn behind the rest.
             dev.auden.connect.ui.LinkHost(
@@ -8668,6 +8642,35 @@ private fun PlayerAlerts(
         states = providerStates,
         onSelect = viewModel::selectLyricsProvider,
     )
+}
+
+/**
+ * The alerts that answer something done as well in the player as in a page: Automix's engine, which is not in the APK and is
+ * offered wherever Automix is switched on (see AutomixEngine), and an addon a download went ahead without. Whichever of the
+ * two is on top draws them, the player's sheet being a window of its own.
+ */
+@Composable
+private fun SharedAlerts(hazeState: HazeState, addonLeftOut: Pair<String, SourceRegistry.DownloadExclusion>?, onAddonSeen: () -> Unit) {
+    val automixOffer by com.music.bitchord.playback.smart.AutomixEngine.offering.collectAsStateWithLifecycle()
+    if (automixOffer) {
+        com.music.bitchord.ui.components.AutomixEngineAlert(
+            hazeState = hazeState,
+            onDismiss = com.music.bitchord.playback.smart.AutomixEngine::dismissOffer,
+        )
+    }
+    addonLeftOut?.let { (addon, why) ->
+        InfoAlert(
+            hazeState = hazeState,
+            title = stringResource(R.string.download_addon_left_out_title, addon),
+            description = when (why) {
+                SourceRegistry.DownloadExclusion.DOWNLOADS_NOT_ALLOWED ->
+                    stringResource(R.string.download_addon_not_allowed, addon)
+                SourceRegistry.DownloadExclusion.NEEDS_LOSSLESS_OUTPUT ->
+                    stringResource(R.string.download_addon_needs_lossless_output, addon)
+            },
+            onDismiss = onAddonSeen,
+        )
+    }
 }
 
 @Composable

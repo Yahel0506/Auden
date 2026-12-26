@@ -167,4 +167,34 @@ class LiquidMorphTest {
             morph.settle(check)
         }
     }
+
+    @Test
+    fun aHeldRowOrCardIsThePanelsDropFromTheStart() {
+        for (item in listOf(Rect(16f, 500f, 376f, 560f), Rect(200f, 100f, 360f, 310f))) {
+            val menu = Rect(24f, 200f, 304f, 700f)
+            val morph = LiquidMorph().apply { place(menu, item, null, 33f, 0f, 1f, card = true) }
+            morph.startOpening()
+            // As it lies in its list, with no glass yet and all that is on it.
+            assertRect(item, morph.drops().panel)
+            assertEquals(0f, morph.presence(), 0f)
+            assertEquals(1f, morph.glyphs().alpha, 0f)
+            morph.settle { assertEquals("a second drop", 0f, morph.drops().button.width, 0f) }
+            assertRect(menu, morph.drops().panel)
+            assertEquals(1f, morph.presence(), 0f)
+            assertEquals(1f, morph.scale(), 0f)
+            assertEquals(0f, morph.away().getDistance(), 0.01f)
+            assertEquals(0f, morph.glyphs().alpha, 0f)
+            morph.startClosing()
+            var last = morph.drops().panel
+            var glass = 1f
+            val took = morph.settle {
+                last = morph.drops().panel
+                glass = morph.presence()
+            }
+            assertRect(item, last, within = 1.5f)
+            assertTrue("$glass of it is left", glass < 0.05f)
+            assertTrue("it lingers: $took s", took < 0.75f)
+            assertTrue(!morph.isOut)
+        }
+    }
 }

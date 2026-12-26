@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragHandle
@@ -78,100 +77,78 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 fun LyricsSourcesDialog(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val selected by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val savedOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val prioritizeSyllableSync by AppSettings.prioritizeSyllableSync.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
 
-    val motion = rememberPopupMotion()
-    PopupBox(
-        motion = motion,
-        onDismiss = onDismiss,
-        modifier = modifier,
-        scrim = SCRIM_COLOR,
-    ) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
-                .popupCard(motion)
-                .glassCard(shape)
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ).padding(bottom = ALERT_ACTIONS_BOTTOM),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 19.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.lyrics_sources),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.W600,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.lyrics_sources_order),
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            // Capped and scrolled rather than laid out at full height: there
-            // are enough providers now that the card ran off both ends of a
-            // phone, taking Reset and Done with it. Still a plain Column
-            // inside — the drag measures itself against a fixed row pitch and
-            // a lazy list would recycle the row being dragged out from under
-            // the finger. The cap and its scroll state live inside
-            // [ReorderableSourceList] itself, since the edge auto-scroll needs
-            // both.
-            ReorderableSourceList(
-                order = savedOrder,
-                selected = selected,
-                onReorder = AppSettings::setLyricsSourceOrder,
-                onToggle = { source ->
-                    val checked = source in selected
-                    // The last one standing can't be unchecked — an empty
-                    // list is indistinguishable from switching lyrics off,
-                    // and there is already a switch for that a row above
-                    // this dialog.
-                    if (checked && selected.size <= 1) return@ReorderableSourceList
-                    AppSettings.setLyricsSources(
-                        if (checked) selected - source else selected + source,
-                    )
-                },
+            Text(
+                text = stringResource(R.string.lyrics_sources),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.W600,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
-
-            AlertRule()
-            SyllableSyncToggle(
-                checked = prioritizeSyllableSync,
-                onToggle = { AppSettings.setPrioritizeSyllableSync(!prioritizeSyllableSync) },
+            Text(
+                text = stringResource(R.string.lyrics_sources_order),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
-
-            AlertGap()
-            AlertAction(
-                label = stringResource(R.string.reset_to_default),
-                emphasised = false,
-                onClick = AppSettings::resetLyricsSourceSettings,
-            )
-            AlertGap()
-            AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = animatedExit(onDismiss))
         }
+
+        // Capped and scrolled rather than laid out at full height: there
+        // are enough providers now that the card ran off both ends of a
+        // phone, taking Reset and Done with it. Still a plain Column
+        // inside — the drag measures itself against a fixed row pitch and
+        // a lazy list would recycle the row being dragged out from under
+        // the finger. The cap and its scroll state live inside
+        // [ReorderableSourceList] itself, since the edge auto-scroll needs
+        // both.
+        ReorderableSourceList(
+            order = savedOrder,
+            selected = selected,
+            onReorder = AppSettings::setLyricsSourceOrder,
+            onToggle = { source ->
+                val checked = source in selected
+                // The last one standing can't be unchecked — an empty
+                // list is indistinguishable from switching lyrics off,
+                // and there is already a switch for that a row above
+                // this dialog.
+                if (checked && selected.size <= 1) return@ReorderableSourceList
+                AppSettings.setLyricsSources(
+                    if (checked) selected - source else selected + source,
+                )
+            },
+        )
+
+        AlertRule()
+        SyllableSyncToggle(
+            checked = prioritizeSyllableSync,
+            onToggle = { AppSettings.setPrioritizeSyllableSync(!prioritizeSyllableSync) },
+        )
+
+        AlertGap()
+        AlertAction(
+            label = stringResource(R.string.reset_to_default),
+            emphasised = false,
+            onClick = AppSettings::resetLyricsSourceSettings,
+        )
+        AlertGap()
+        AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = animatedExit(onDismiss))
     }
 }
 

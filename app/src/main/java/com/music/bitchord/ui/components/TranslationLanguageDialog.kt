@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -75,10 +74,8 @@ private val LIST_MAX_HEIGHT = 340.dp
 fun TranslationLanguageDialog(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val selected by AppSettings.translationLanguage.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
     val appLocale = AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault()
     var query by remember { mutableStateOf("") }
 
@@ -102,119 +99,101 @@ fun TranslationLanguageDialog(
         }
     }
 
-    val motion = rememberPopupMotion()
-    PopupBox(
-        motion = motion,
-        onDismiss = onDismiss,
-        modifier = modifier,
-        scrim = SCRIM_COLOR,
-    ) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
-                .popupCard(motion)
-                .glassCard(shape)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ).padding(bottom = ALERT_ACTIONS_BOTTOM),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 19.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.translation_language),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.W600,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.translation_language_description),
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            AlertRule()
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                onSubmit = {},
-                placeholder = stringResource(R.string.search_languages),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            Text(
+                text = stringResource(R.string.translation_language),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.W600,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
-            AlertRule()
+            Text(
+                text = stringResource(R.string.translation_language_description),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+        }
 
-            LazyColumn(modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
-                // Only with an empty field: it is the default rather than a
-                // language, so it has no name to match and filtering it in on a
-                // near-miss would be noise.
-                if (query.isBlank()) {
-                    item {
-                        LanguageChoiceRow(
-                            label = stringResource(R.string.translation_language_app_default),
-                            detail = stringResource(R.string.translation_language_subtitle),
-                            selected = selected.isBlank(),
-                            onClick = {
-                                AppSettings.setTranslationLanguage("")
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
-                items(shown, key = { it.first.code }) { (language, name) ->
-                    AlertRule()
+        AlertRule()
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            onSubmit = {},
+            placeholder = stringResource(R.string.search_languages),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+        )
+        AlertRule()
+
+        LazyColumn(modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
+            // Only with an empty field: it is the default rather than a
+            // language, so it has no name to match and filtering it in on a
+            // near-miss would be noise.
+            if (query.isBlank()) {
+                item {
                     LanguageChoiceRow(
-                        label = name,
-                        // The English name under the localised one, the way a
-                        // source's detail sits under its label. Reading the app
-                        // in German, "Japanisch" is the row you want but
-                        // "Japanese" is what you were going to type.
-                        detail = language.fallbackName.takeIf { !it.equals(name, ignoreCase = true) }
-                            ?: language.code,
-                        selected = selected.equals(language.code, ignoreCase = true),
-                        onClick = {
-                            AppSettings.setTranslationLanguage(language.code)
+                        label = stringResource(R.string.translation_language_app_default),
+                        detail = stringResource(R.string.translation_language_subtitle),
+                        selected = selected.isBlank(),
+                        onClick = animatedExit {
+                            AppSettings.setTranslationLanguage("")
                             onDismiss()
                         },
                     )
                 }
-                if (shown.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.no_languages_match),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 18.dp),
-                        )
-                    }
+            }
+            items(shown, key = { it.first.code }) { (language, name) ->
+                AlertRule()
+                LanguageChoiceRow(
+                    label = name,
+                    // The English name under the localised one, the way a
+                    // source's detail sits under its label. Reading the app
+                    // in German, "Japanisch" is the row you want but
+                    // "Japanese" is what you were going to type.
+                    detail = language.fallbackName.takeIf { !it.equals(name, ignoreCase = true) }
+                        ?: language.code,
+                    selected = selected.equals(language.code, ignoreCase = true),
+                    onClick = animatedExit {
+                        AppSettings.setTranslationLanguage(language.code)
+                        onDismiss()
+                    },
+                )
+            }
+            if (shown.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.no_languages_match),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 18.dp),
+                    )
                 }
             }
-
-            // Pinned under the list rather than scrolling away with it: on a
-            // list this long the way out has to stay where it was put.
-            AlertGap()
-            AlertAction(
-                label = stringResource(R.string.done),
-                emphasised = true,
-                onClick = animatedExit(onDismiss),
-            )
         }
+
+        // Pinned under the list rather than scrolling away with it: on a
+        // list this long the way out has to stay where it was put.
+        AlertGap()
+        AlertAction(
+            label = stringResource(R.string.done),
+            emphasised = true,
+            onClick = animatedExit(onDismiss),
+        )
     }
 }
 

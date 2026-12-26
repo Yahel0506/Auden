@@ -6,8 +6,6 @@
  */
 package com.music.bitchord.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,7 +25,7 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -301,11 +298,32 @@ internal class GlassFlex(private val scope: CoroutineScope, private val kind: Fl
         return FlexTarget(x, y, shiftX.value * x * share, shiftY.value * y * share)
     }
 
+    /** How much it is being touched, 0 to 1: what it melts into its neighbours by. Nothing where it is not to move. */
+    fun heat(): Float {
+        frame
+        return if (still) 0f else wash.value.coerceIn(0f, 1f)
+    }
+
+    /**
+     * The light it is lit with, for glass drawn by another ([LiquidPool]): how strong the one over all of it is, and by
+     * [spot] each one under a finger — where, what it falls over (both in dp) and how strong.
+     */
+    fun lights(spot: (at: Offset, unit: Float, strength: Float) -> Unit): Float {
+        frame
+        val spec = FlexSpec.of(width, height, kind)
+        val across = min(160f, 1.5f * min(width, height))
+        for (one in spots) {
+            val strength = spec.spot * one.opacity.value.coerceIn(0f, 1f)
+            if (strength > 0f && across > 0f) spot(Offset(one.x.value, one.y.value), across * one.scale.value, strength)
+        }
+        return 0.05f * spec.wash * wash.value.coerceIn(0f, 1f)
+    }
+
     /**
      * The light on what is already drawn. It multiplies what it falls on rather than whiten it, so glass over a colour
      * shines in that colour and dark letters stay dark.
      */
-    fun ContentDrawScope.drawLight(dark: Boolean, share: Float, outline: () -> Path) {
+    fun DrawScope.drawLight(dark: Boolean, share: Float, outline: () -> Path) {
         frame
         if (share <= 0f || (wash.value <= 0f && spots.isEmpty())) return
         val spec = FlexSpec.of(width, height, kind)
@@ -337,8 +355,8 @@ internal class GlassFlex(private val scope: CoroutineScope, private val kind: Fl
 private const val SPOT_SPREADS = 50f
 
 /** Dodging by these multiplies what is under them by 4 and by 1.67. */
-private val SPOT_DARK = Color(0.75f, 0.75f, 0.75f)
-private val SPOT_LIGHT = Color(0.4f, 0.4f, 0.4f)
+internal val SPOT_DARK = Color(0.75f, 0.75f, 0.75f)
+internal val SPOT_LIGHT = Color(0.4f, 0.4f, 0.4f)
 
 /** How far the light reaches, in its own diameters, and its fall over that: a disc blurred by half its width. */
 private const val SPOT_REACH = 1.5f
@@ -407,8 +425,11 @@ internal fun Modifier.glassFlexLight(
     shape: Shape,
     morph: MorphPress? = null,
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
+    /** False while something else lights it. */
+    lit: () -> Boolean = { true },
 ): Modifier = drawWithContent {
     drawContent()
+    if (!lit()) return@drawWithContent
     with(flex) {
         drawLight(dark, morph?.share() ?: 1f) {
             morph?.path(size, this@drawWithContent, layoutDirection)
@@ -447,22 +468,4 @@ fun Modifier.glassPress(
 internal fun Modifier.glassPress(shape: Shape, morph: MorphPress?): Modifier {
     val flex = rememberGlassFlex()
     return glassFlexTouch(flex).glassFlex(flex, shape, morph)
-}
-
-/**
- * A card of the app's glass — an alert, a dialog, a menu — as a whole: it answers the finger, stands on its shadow with
- * its edge round it, and what it holds is cut to it. Solid with the blur reduced, or where there is no glass.
- */
-@Composable
-fun Modifier.glassCard(shape: CornerBasedShape, kind: FlexKind = FlexKind.Control): Modifier {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    return glassPress(shape, kind)
-        .then(
-            if (reduceDynamicBlur || !isGlassSupported()) {
-                Modifier.background(MaterialTheme.colorScheme.surface, shape)
-            } else {
-                Modifier.alertGlass(shape)
-            },
-        )
-        .clip(shape)
 }

@@ -10,6 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,32 +38,20 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun AutomixEngineAlert(hazeState: HazeState, onDismiss: () -> Unit) {
-    // In a window of its own: the switch is also in the full player and the track menu, whose sheets would hide it.
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        androidx.compose.runtime.SideEffect { window?.setDimAmount(0f) }
-        AutomixEngineAlertBody(hazeState, onDismiss)
-    }
-}
-
-@OptIn(ExperimentalHazeMaterialsApi::class)
-@Composable
-private fun AutomixEngineAlertBody(hazeState: HazeState, onDismiss: () -> Unit) {
-    val state by AutomixEngine.state.collectAsStateWithLifecycle()
+    val latest by AutomixEngine.state.collectAsStateWithLifecycle()
+    // Everything arrived: nothing left to say, and it goes as it was.
+    val ready = latest == AutomixEngine.State.Ready
+    var state by remember { mutableStateOf(latest) }
+    if (!ready && state != latest) state = latest
     val context = LocalContext.current
     val version = AutomixEngine.version.orEmpty()
     val remaining = remember(state) { AutomixEngine.bytesToFetch() }
 
-    // Everything arrived: nothing left to say.
-    if (state == AutomixEngine.State.Ready) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { onDismiss() }
-        return
-    }
-
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, frosted = false) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
+        val close = animatedExit(onDismiss)
+        LaunchedEffect(ready) { if (ready) close() }
+        // In the player's sheet, ahead of the sheet's own way back.
+        com.music.bitchord.ui.player.PlayerBackHandler(enabled = true, onBack = close)
         Column(
             modifier = Modifier
                 .fillMaxWidth()

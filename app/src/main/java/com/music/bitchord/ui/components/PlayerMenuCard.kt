@@ -12,9 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,27 +24,8 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.icons.SfIcons
 
-/**
- * Whether the song menu now open was held on the navigation bar's player: it then lifts the song's card (see
- * [PlayerMenuCard]) rather than a picture of a row. Read by the one host of that menu; closing the menu puts it back.
- */
-/** True inside the menu held on the player bar, which offers fewer rows. */
+/** True inside the menu held on the player bar, which has the song as a card at its top and offers fewer rows. */
 val LocalPlayerBarMenu = androidx.compose.runtime.compositionLocalOf { false }
-
-object PlayerMenuPreview {
-    var fromPlayerBar by mutableStateOf(false)
-
-    /** True while the menu is up: the bar it was held on is hidden, for it has turned into the card. */
-    var hidesBar by mutableStateOf(false)
-
-    /** How much of the bar has gone, 0 to 1: it gives way to the card as the card gives way to it. */
-    var barGone by mutableStateOf(0f)
-
-    private val card: @Composable (Song) -> Unit = { PlayerMenuCard(it) }
-
-    /** What the song menu lifts: the card while it was held on the player bar, else null (a picture of the held row). */
-    val preview: (@Composable (Song) -> Unit)? get() = if (fromPlayerBar) card else null
-}
 
 /**
  * The song as a small card on top of its menu, in the manner of Apple Music's: the cover, then the title, the artist and

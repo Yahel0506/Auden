@@ -41,7 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * grows a little where it is.
  *
  * Whoever owns the state an alert is shown from takes it away the instant that changes, so every way of closing it goes
- * through [exit]: it plays the way back and only then does what was asked, as [PopupMotion] does for the other popups.
+ * through [exit]: it plays the way back and only then does what was asked.
  */
 @Stable
 internal class AlertMotion(val origin: AlertOrigin?) {

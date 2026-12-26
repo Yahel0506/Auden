@@ -741,7 +741,6 @@ fun RowMoreButton(
 ) {
     Box(
         modifier = modifier
-            .leftOutOfHeldPicture()
             .hangIntoGutter(ROW_MORE_OUTSET)
             .size(36.dp)
             .menuAnchor()

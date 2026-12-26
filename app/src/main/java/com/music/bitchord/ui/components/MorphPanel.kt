@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -141,6 +143,8 @@ internal fun MorphPanel(
     blurs: Boolean = true,
     /** Between the page and the scrim, coming in with it. */
     behind: Modifier = Modifier,
+    /** What is at the top of the panel and never [additive], as a picture can't be. */
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val flex = rememberGlassFlex(kind)
@@ -207,9 +211,11 @@ internal fun MorphPanel(
                         val width = drops.panel.width / scale
                         val height = drops.panel.height / scale
                         clip = true
+                        // A card's drop opens from its corner, everything else's from the middle.
+                        val at = if (morph.isCard) Offset.Zero else Offset((size.width - width) / 2f, (size.height - height) / 2f)
                         this.shape = DropShape(
                             RoundRect(
-                                Rect(Offset((size.width - width) / 2f, (size.height - height) / 2f), Size(width, height)),
+                                Rect(at, Size(width, height)),
                                 CornerRadius(drops.panelRadius / scale),
                             ),
                         )
@@ -221,16 +227,21 @@ internal fun MorphPanel(
                 propagateMinConstraints = true,
             ) {
                 // In a layer of its own: drawn once, full size, and only scaled. It comes into focus as the drop opens.
-                Box(
-                    Modifier.graphicsLayer {
-                        val share = morph.share()
-                        alpha = share
-                        compositingStrategy = CompositingStrategy.Offscreen
-                        if (additive) blendMode = BlendMode.Plus
-                        renderEffect = if (blurs) softened(share) else null
-                    },
-                    propagateMinConstraints = true,
-                ) { content() }
+                fun Modifier.focused(added: Boolean) = graphicsLayer {
+                    val share = morph.share()
+                    alpha = share
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    if (added) blendMode = BlendMode.Plus
+                    renderEffect = if (blurs) softened(share) else null
+                }
+                if (header == null) {
+                    Box(Modifier.focused(additive), propagateMinConstraints = true) { content() }
+                } else {
+                    Column {
+                        Box(Modifier.fillMaxWidth().focused(false)) { header() }
+                        Box(Modifier.fillMaxWidth().focused(additive), propagateMinConstraints = true) { content() }
+                    }
+                }
             }
         },
     ) { measurables, constraints ->
@@ -250,7 +261,7 @@ internal fun MorphPanel(
         val button = when {
             // With no button to come out of, one is imagined in the corner it would have hung from.
             anchor == null -> panelRect.toRect().let { Rect(it.right - 44.dp.toPx(), it.bottom - 44.dp.toPx(), it.right, it.bottom) }
-            bubble != null -> anchor
+            source?.isCard == true -> source.bounds.translate(-overlayOffset)
             else -> anchor.pivot(origin.touch?.minus(overlayOffset), 56.dp.toPx())
         }.roundToIntRect()
         val from = bubble ?: source?.bounds?.translate(-overlayOffset)?.roundToIntRect() ?: button
@@ -279,6 +290,7 @@ internal fun MorphPanel(
             anchor = placed.hangs,
             density = density,
             origin = area.topLeft.toOffset(),
+            card = source?.isCard == true,
         )
 
         // The finger's give, glass, shadow and what is on it together, about the middle of the panel.
@@ -308,6 +320,10 @@ private fun Rect.pivot(touch: Offset?, most: Float): Rect {
     return Rect(Offset(x, center.y), half)
 }
 
+/** The cover at the top of a held item's menu, and how far in from the panel's corner it is. */
+internal val HELD_COVER = 52.dp
+internal val HELD_COVER_INSET = 16.dp
+
 /** How many times wider than tall a row is and a button isn't. */
 private const val WIDE = 2.2f
 
@@ -330,6 +346,23 @@ private fun Modifier.sourceGlyphs(morph: LiquidMorph, source: MenuSource, stand:
             return@drawBehind
         }
         if (glyphs.alpha <= 0f) return@drawBehind
+        if (source.isCard) {
+            // Its cover goes to where the panel's own is, at the top, and is lost in it: a row's stays as large as it is,
+            // a card's shrinks to that.
+            val drops = morph.drops()
+            val share = morph.share()
+            val inset = HELD_COVER_INSET.toPx()
+            val cover = HELD_COVER.toPx()
+            val row = place.width > place.height * 1.5f
+            val size = if (row) 1f else 1f + (cover / max(1f, place.width) - 1f) * share
+            val down = if (row) inset + (cover - place.height) / 2f else inset
+            clipPath(Path().apply { addRoundRect(drops.panelRound) }) {
+                translate(drops.panel.left + inset * share, drops.panel.top + down * share) {
+                    scale(size, pivot = Offset.Zero) { with(source) { drawGlyphs() } }
+                }
+            }
+            return@drawBehind
+        }
         // What is on a row is too long to be carried off whole: it leans after the drop, and is gone.
         val row = !source.isBubble && place.width > place.height * WIDE
         val away = if (row) glyphs.away * 0.2f else glyphs.away
