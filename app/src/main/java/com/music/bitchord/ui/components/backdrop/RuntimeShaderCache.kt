@@ -16,15 +16,21 @@ sealed interface RuntimeShaderCache {
     fun obtainRuntimeShader(key: String, @Language("AGSL") string: String): RuntimeShader
 }
 
+/**
+ * Vendored change: one of each for the whole app. Making one compiles it, and every surface made its own. A shader's
+ * uniforms are copied as it is drawn with or made an effect of, so whoever is given one sets all of them, on the main
+ * thread, right before that.
+ */
+internal object SharedRuntimeShaders {
+
+    private val shaders = java.util.concurrent.ConcurrentHashMap<String, RuntimeShader>()
+
+    fun obtain(@Language("AGSL") code: String): RuntimeShader = shaders[code] ?: RuntimeShader(code).let {
+        shaders.putIfAbsent(code, it) ?: it
+    }
+}
+
 internal class RuntimeShaderCacheImpl : RuntimeShaderCache {
 
-    private val runtimeShaders = mutableMapOf<String, RuntimeShader>()
-
-    override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
-        return runtimeShaders.getOrPut(key) { RuntimeShader(string) }
-    }
-
-    fun clear() {
-        runtimeShaders.clear()
-    }
+    override fun obtainRuntimeShader(key: String, string: String): RuntimeShader = SharedRuntimeShaders.obtain(string)
 }

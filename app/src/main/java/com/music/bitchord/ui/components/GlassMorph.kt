@@ -14,7 +14,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -30,9 +34,12 @@ internal class GlassPool(rects: List<Rect>, val blend: Float, override val side:
     override val fullSide: Float get() = side
     val rects = rects.take(MOST)
 
-    /** For a shader, which is always given [MOST]: those there are none of lie far away. */
-    val packed = FloatArray(MOST * 4).also { all ->
-        for (i in 0 until MOST) {
+    /** How many a shader is given: there is one shader for each of [SIZES], as it goes through all it has for every pixel. */
+    val held = SIZES.first { it >= this.rects.size }
+
+    /** For a shader of [held]: those there are none of lie far away. */
+    val packed = FloatArray(held * 4).also { all ->
+        for (i in 0 until held) {
             val rect = this.rects.getOrNull(i)
             all[i * 4] = rect?.center?.x ?: -100_000f
             all[i * 4 + 1] = rect?.center?.y ?: -100_000f
@@ -41,8 +48,26 @@ internal class GlassPool(rects: List<Rect>, val blend: Float, override val side:
         }
     }
 
+    /** All that is drawn of it or read round it, [reach] pixels past its pieces: whole pixels of [within], in steps. */
+    fun bounds(reach: Float, within: IntSize): IntRect {
+        val all = IntRect(0, 0, within.width, within.height)
+        if (rects.isEmpty()) return all
+        fun down(at: Float) = floor(at / STEP).toInt() * STEP
+        fun up(at: Float) = ceil(at / STEP).toInt() * STEP
+        val part = IntRect(
+            down(rects.minOf { it.left } - reach).coerceAtLeast(0),
+            down(rects.minOf { it.top } - reach).coerceAtLeast(0),
+            up(rects.maxOf { it.right } + reach).coerceAtMost(within.width),
+            up(rects.maxOf { it.bottom } + reach).coerceAtMost(within.height),
+        )
+        return if (part.width > 0 && part.height > 0) part else all
+    }
+
     companion object {
+        /** So that a piece giving under a finger is not a picture of another size on every frame. */
+        private const val STEP = 32
         const val MOST = 6
+        val SIZES = intArrayOf(1, 2, 4, MOST)
     }
 }
 

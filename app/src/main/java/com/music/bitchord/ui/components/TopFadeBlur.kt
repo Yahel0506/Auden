@@ -100,10 +100,14 @@ half4 main(float2 coord) {
     float sigma = max(reach * 0.5, 0.5);
     half4 sum = content.eval(coord);
     float weights = 1.0;
-    for (int i = 1; i <= 64; i++) {
+    // Two pixels at a time: read between them, where the page is mixed as much as each weighs.
+    for (int i = 1; i <= 63; i += 2) {
         float d = float(i);
         if (d > reach) break;
-        float w = exp(-d * d / (2.0 * sigma * sigma));
+        float near = exp(-d * d / (2.0 * sigma * sigma));
+        float far = d + 1.0 > reach ? 0.0 : exp(-(d + 1.0) * (d + 1.0) / (2.0 * sigma * sigma));
+        float w = near + far;
+        d += far / w;
         sum += (content.eval(clamp(coord - d * along, float2(0.5), size - 0.5)) +
             content.eval(clamp(coord + d * along, float2(0.5), size - 0.5))) * w;
         weights += 2.0 * w;

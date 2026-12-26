@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
@@ -304,6 +306,12 @@ private class DrawBackdropNode(
     /** The effect drawn whole, for one that [readsOutside]; made when first needed. */
     private var wholeLayer: GraphicsLayer? = null
 
+    /** The pictures a [BackdropAtlas] is put together from, and it; each made when first needed. */
+    private val atlasLayers = arrayOfNulls<GraphicsLayer>(ATLAS_LAYERS)
+
+    /** Read as it is drawn: another place is another recording. */
+    private var atlasPlace by mutableStateOf<AtlasPlace?>(null)
+
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
         shape = shapeProvider.shape
@@ -344,9 +352,61 @@ private class DrawBackdropNode(
         }
     }
 
+    private fun atlasLayer(index: Int): GraphicsLayer =
+        atlasLayers[index] ?: requireGraphicsContext().createGraphicsLayer().also {
+            it.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+            atlasLayers[index] = it
+        }
+
+    /** The backdrop recorded once, its blurs made small out of that, and all of them side by side under one shader. */
+    private fun DrawScope.drawAtlas(page: GraphicsLayer, place: AtlasPlace) {
+        val node = this@DrawBackdropNode
+        val region = place.region
+        val whole = IntSize(region.width, region.height)
+        page.topLeft = IntOffset.Zero
+        recordLayer(node, page, size = whole) {
+            translate(-region.left.toFloat(), -region.top.toFloat()) { recordBackdropBlock() }
+        }
+        val half = atlasLayer(ATLAS_HALF)
+        recordLayer(node, half, size = place.half) { scale(0.5f, pivot = Offset.Zero) { drawLayer(page) } }
+        val fill = atlasLayer(ATLAS_FILL)
+        recordLayer(node, fill, size = place.fill) { scale(0.5f, pivot = Offset.Zero) { drawLayer(half) } }
+        val bleed = if (place.hasBleed) atlasLayer(ATLAS_BLEED) else null
+        if (bleed != null) {
+            recordLayer(node, bleed, size = place.bleed) { scale(0.5f, pivot = Offset.Zero) { drawLayer(fill) } }
+        }
+        val seen = if (place.isSoft) atlasLayer(ATLAS_SOFT) else page
+        if (seen !== page) recordLayer(node, seen, size = whole) { drawLayer(page) }
+
+        val atlas = atlasLayer(ATLAS_WHOLE)
+        recordLayer(node, atlas, size = place.size) {
+            // A blur reaches past its own picture, which here is into the next one.
+            clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) { drawLayer(seen) }
+            translate(place.strip.toFloat(), 0f) {
+                clipRect(0f, 0f, place.fill.width.toFloat(), place.fill.height.toFloat()) { drawLayer(fill) }
+                if (bleed != null) {
+                    translate(0f, place.bleedTop.toFloat()) {
+                        clipRect(0f, 0f, place.bleed.width.toFloat(), place.bleed.height.toFloat()) { drawLayer(bleed) }
+                    }
+                }
+            }
+        }
+        // The shader is only given what it is drawn over, so it is drawn over all of it, here.
+        val drawn = wholeLayer ?: requireGraphicsContext().createGraphicsLayer().also {
+            it.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+            wholeLayer = it
+        }
+        recordLayer(node, drawn, size = place.size) { drawLayer(atlas) }
+        drawn.topLeft = IntOffset(region.left - padding.toInt(), region.top - padding.toInt())
+        drawRecordedBackdrop()
+    }
+
     private val drawBackdropLayer: DrawScope.() -> Unit = {
         val layer = graphicsLayer
-        if (layer != null) {
+        val place = atlasPlace
+        if (layer != null && place != null) {
+            drawAtlas(layer, place)
+        } else if (layer != null) {
             val padding = padding
             val scale = backdropScale
 
@@ -383,7 +443,7 @@ private class DrawBackdropNode(
     // re-runs the whole capture and effect chain for the export, which doubles
     // the surface's cost on every frame it is exported.
     private val drawRecordedBackdrop: DrawScope.() -> Unit = {
-        val layer = if (readsOutside) wholeLayer else graphicsLayer
+        val layer = if (readsOutside || atlasPlace != null) wholeLayer else graphicsLayer
         if (layer != null) {
             val scale = backdropScale
             if (scale != 1f) {
@@ -529,7 +589,21 @@ private class DrawBackdropNode(
         if (!isRenderEffectSupported()) return
 
         effectScope.apply(effects)
-        graphicsLayer?.renderEffect = effectScope.renderEffect
+        val atlas = effectScope.atlas
+        graphicsLayer?.let { layer ->
+            layer.renderEffect = if (atlas == null) effectScope.renderEffect else null
+            // Read by more than one picture, so drawn once into one of its own.
+            layer.compositingStrategy =
+                if (atlas == null) androidx.compose.ui.graphics.layer.CompositingStrategy.Auto
+                else androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        }
+        if (atlas != null) {
+            if (atlas.place.isSoft) atlasLayer(ATLAS_SOFT).renderEffect = atlas.soft
+            atlasLayer(ATLAS_FILL).renderEffect = atlas.fill
+            if (atlas.place.hasBleed) atlasLayer(ATLAS_BLEED).renderEffect = atlas.bleed
+            atlasLayer(ATLAS_WHOLE).renderEffect = atlas.finish
+        }
+        atlasPlace = atlas?.place
         padding = effectScope.padding
     }
 
@@ -550,9 +624,20 @@ private class DrawBackdropNode(
             graphicsContext.releaseGraphicsLayer(layer)
             wholeLayer = null
         }
+        for (i in atlasLayers.indices) {
+            atlasLayers[i]?.let(graphicsContext::releaseGraphicsLayer)
+            atlasLayers[i] = null
+        }
 
         effectScope.reset()
         layoutCoordinates = null
         exportedBackdrop?.layerCoordinates = null
     }
 }
+
+private const val ATLAS_HALF = 0
+private const val ATLAS_FILL = 1
+private const val ATLAS_BLEED = 2
+private const val ATLAS_SOFT = 3
+private const val ATLAS_WHOLE = 4
+private const val ATLAS_LAYERS = 5

@@ -27,6 +27,9 @@ sealed interface BackdropEffectScope : Density, RuntimeShaderCache {
     var padding: Float
 
     var renderEffect: RenderEffect?
+
+    /** Vendored addition: drawn instead of [renderEffect] when there is one. */
+    var atlas: BackdropAtlas?
 }
 
 internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeShaderCache {
@@ -37,6 +40,8 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
     override var layoutDirection: LayoutDirection = LayoutDirection.Ltr
     override var padding: Float = 0f
     override var renderEffect: RenderEffect? = null
+
+    override var atlas: BackdropAtlas? = null
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
@@ -71,6 +76,7 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
     fun apply(effects: BackdropEffectScope.() -> Unit) {
         padding = 0f
         renderEffect = null
+        atlas = null
         effects()
     }
 
@@ -81,6 +87,6 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
         layoutDirection = LayoutDirection.Ltr
         padding = 0f
         renderEffect = null
-        runtimeShaderCache.clear()
+        atlas = null
     }
 }

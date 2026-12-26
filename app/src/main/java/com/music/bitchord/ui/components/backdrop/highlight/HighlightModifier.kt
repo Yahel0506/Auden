@@ -163,7 +163,6 @@ internal class HighlightNode(
             sidesLayer = null
         }
         clipPath = null
-        runtimeShaderCache.clear()
         prevStyle = null
     }
 

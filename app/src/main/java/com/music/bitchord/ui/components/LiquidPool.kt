@@ -324,7 +324,6 @@ internal class LiquidPool(
             return
         }
         val pool = glass()
-        light.begin()
         for (slot in lit) {
             val rest = lieOf(slot) ?: continue
             val rect = rest.under(slot.flex)
