@@ -36,7 +36,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import com.music.bitchord.ui.components.liquidGlassRim
+import com.music.bitchord.ui.components.OnPageBackdrop
+import com.music.bitchord.ui.components.PageGlassButton
+import com.music.bitchord.ui.components.pageBackdrop
+import com.music.bitchord.ui.components.rememberPageBackdrop
 import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.components.FadingText
 import com.music.bitchord.ui.components.longPressMenuClickable
@@ -106,7 +109,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -653,12 +655,17 @@ fun DetailScreen(
                 // Keying by both page and clip keeps a prior artist's colours out of a new page.
                 var artistCanvasFrame by remember(page.browseId, canvas?.url) { mutableStateOf<ImageBitmap?>(null) }
 
+                // What the page's glass buttons are seen through to: everything under the list, and nothing of it.
+                val backdrop = rememberPageBackdrop(pageColor)
+                val pageWidth = maxWidth
+                val pageHeight = maxHeight
+                Box(Modifier.matchParentSize().pageBackdrop(backdrop)) {
                 // The cover's colours carrying on below it, fading down into the page's own colour: from
                 // where a full-bleed sleeve or an artist's photograph ends, or from under a framed sleeve.
                 if (reorder == null) {
                     val continuationSeam = when {
                         isArtist -> artHeight
-                        fullBleedSleeve -> maxWidth
+                        fullBleedSleeve -> pageWidth
                         else -> topBarContentPadding() + sleeveSize
                     }
                     CoverContinuation(
@@ -667,7 +674,7 @@ fun DetailScreen(
                         folderId = page.browseId.takeIf { page.thumbnailUrl == null && !isMix && !isArtist },
                         gradient = null,
                         seam = continuationSeam,
-                        length = maxHeight * COVER_CONTINUATION_LENGTH,
+                        length = pageHeight * COVER_CONTINUATION_LENGTH,
                         pageColor = pageColor,
                         framed = !isArtist && !fullBleedSleeve,
                         listState = listState,
@@ -692,6 +699,7 @@ fun DetailScreen(
                         modifier = Modifier.matchParentSize(),
                     )
                 }
+                }
 
                 if (reorder != null) {
                     reorder(palette)
@@ -705,7 +713,7 @@ fun DetailScreen(
             item(key = "header") {
                 if (isArtist) {
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
-                } else {
+                } else OnPageBackdrop(backdrop) {
                     ReleaseHeader(
                         page = page,
                         palette = palette,
@@ -748,14 +756,14 @@ fun DetailScreen(
 
             if (songs.isNotEmpty() && isArtist) {
                 item(key = "actions") {
-                    EnteringRow("actions", 2) { ActionRow(
+                    EnteringRow("actions", 2) { OnPageBackdrop(backdrop) { ActionRow(
                         onPlay = { onPlayAll?.invoke(songs) ?: onSongClick(songs, 0) },
                         onShuffle = { onShuffle(songs) },
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
                         playColor = appleArt?.keyColor?.let { Color(it) },
-                    ) }
+                    ) } }
                 }
             }
 
@@ -763,7 +771,7 @@ fun DetailScreen(
             val topRelease = if (isArtist) page.sections.topRelease() else null
             if (topRelease != null) {
                 item(key = "top-release") {
-                    EnteringRow("top-release", 3) { TopReleaseCard(
+                    EnteringRow("top-release", 3) { OnPageBackdrop(backdrop) { TopReleaseCard(
                         item = topRelease,
                         palette = palette,
                         onClick = { onSectionItemClick(topRelease) },
@@ -772,7 +780,7 @@ fun DetailScreen(
                         onToggleSaved = onToggleReleaseLibrary?.let { toggle ->
                             topRelease.browseId?.let { id -> { toggle(id) } }
                         },
-                    ) }
+                    ) } }
                 }
             }
 
@@ -2302,8 +2310,8 @@ private fun ActionRow(
 /**
  * A labelled pill in the release page's action row. [filled] is Play: white
  * with black content, so the primary action survives every palette, filling
- * whatever width the row leaves it. Otherwise it wears the light veil and glass
- * rim of the circles beside it — Shuffle, on a page with no Add to sit opposite.
+ * whatever width the row leaves it. Otherwise it is of the glass the circles
+ * beside it are — Shuffle, on a page with no Add to sit opposite.
  */
 @Composable
 private fun ActionPill(
@@ -2317,43 +2325,40 @@ private fun ActionPill(
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
-    val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = modifier
-            .height(size)
-            .clip(SquirclePillShape())
-            .then(
-                if (filled) {
-                    Modifier.background(Color.White)
-                } else {
-                    Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), SquirclePillShape())
-                        .liquidGlassRim(SquirclePillShape())
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), SquirclePillShape())
-                },
-            )
-            .clickable {
-                haptics.play(Haptic.Resume)
-                onClick()
-            }
+    val color = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
+    val shape = remember { SquirclePillShape() }
+    val click = {
+        haptics.play(Haptic.Resume)
+        onClick()
+    }
+    val content = @Composable {
+        Row(
             // 24dp left "Reproducir" clipped to "Reproduci" beside a second pill on a phone.
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-            color = content,
-            maxLines = 1,
-        )
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                color = color,
+                maxLines = 1,
+            )
+        }
+    }
+    if (filled) {
+        Box(
+            modifier = modifier.height(size).clip(shape).background(Color.White).clickable(onClick = click),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    } else {
+        PageGlassButton(onClick = click, shape = shape, modifier = modifier.height(size)) { content() }
     }
 }
 
@@ -2448,32 +2453,26 @@ private fun ListDownloadButton(
             else -> R.string.download_all
         },
     )
-    Box(
-        modifier = Modifier
-            .size(size)
-            .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-            .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-            .clickable(enabled = enabled) {
-                when {
-                    running -> {
-                        haptics.play(Haptic.ToggleOff)
-                        onStop(state.inFlight)
-                    }
-                    done -> {
-                        haptics.play(Haptic.Tap)
-                        onDelete()
-                    }
-                    else -> {
-                        haptics.play(Haptic.ToggleOn)
-                        onDownload()
-                    }
+    PageGlassButton(
+        onClick = {
+            when {
+                running -> {
+                    haptics.play(Haptic.ToggleOff)
+                    onStop(state.inFlight)
+                }
+                done -> {
+                    haptics.play(Haptic.Tap)
+                    onDelete()
+                }
+                else -> {
+                    haptics.play(Haptic.ToggleOn)
+                    onDownload()
                 }
             }
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
+        },
+        shape = CircleShape,
+        enabled = enabled,
+        modifier = Modifier.size(size).semantics { contentDescription = description },
     ) {
         if (running) {
             // Queued, nothing begun yet: the ring turns on its own until there is a fraction to show.
@@ -2505,8 +2504,7 @@ private fun ListDownloadButton(
 
 /**
  * Small circular icon-only button — Shuffle and its partner either side of
- * Play, on both the release and the artist page. A light veil with a hairline
- * edge, Apple's look for these, rather than the dark glass.
+ * Play, on both the release and the artist page.
  */
 @Composable
 private fun CircleIconButton(
@@ -2523,21 +2521,14 @@ private fun CircleIconButton(
     enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
-    Box(
-        modifier = Modifier
-            .size(size)
-            .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-            // The glass rim the floating bars wear, with Liquid Glass on. Rim
-            // only: over the page's flat tint a blurred fill would look the same.
-            .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-            .clickable(enabled = enabled) {
-                haptics.play(haptic)
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
+    PageGlassButton(
+        onClick = {
+            haptics.play(haptic)
+            onClick()
+        },
+        shape = CircleShape,
+        enabled = enabled,
+        modifier = Modifier.size(size),
     ) {
         Icon(
             imageVector = icon,
@@ -3073,17 +3064,13 @@ private fun TopReleaseCard(
         }
         if (onToggleSaved != null && saved != null) {
             Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-                    .clickable {
-                        haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
-                        onToggleSaved()
-                    },
-                contentAlignment = Alignment.Center,
+            PageGlassButton(
+                onClick = {
+                    haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
+                    onToggleSaved()
+                },
+                shape = CircleShape,
+                modifier = Modifier.size(32.dp),
             ) {
                 Icon(
                     imageVector = if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
@@ -3108,10 +3095,8 @@ private const val TOP_RELEASE_SECONDARY_ALPHA = 0.55f
 /** The panel's title on two lines: a little under titleLarge's natural 24sp. */
 private val TOP_RELEASE_TITLE_LINE_HEIGHT = 22.sp
 
-/** The white veil under Apple-style containers and their buttons. */
+/** The white veil under Apple-style containers. */
 private const val LIGHT_FILL_ALPHA = 0.07f
-/** A side button this user can't use — a guest's Add or Subscribe. */
-private const val DISABLED_ACTION_ALPHA = 0.38f
 
 /** Brighter than the default 0.15 hairlines, as on Apple Music's own card. */
 private const val TOP_RELEASE_EDGE_ALPHA = 0.10f
