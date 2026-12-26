@@ -128,7 +128,7 @@ private fun Point(icon: ImageVector, heading: String, text: String) {
 private fun AlertButton(label: String, bold: Boolean, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
     Text(
         text = label,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 13.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = animatedExit(onClick)).padding(vertical = 13.dp),
         textAlign = TextAlign.Center,
         fontSize = 16.sp,
         fontWeight = if (bold) FontWeight.W600 else FontWeight.W400,

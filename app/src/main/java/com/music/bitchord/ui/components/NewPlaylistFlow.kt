@@ -186,14 +186,16 @@ fun NewPlaylistFlow(
                         DestinationPicker(signedIn, destination, privacy, { destination = it }, { privacy = it })
                         Spacer(Modifier.height(12.dp))
                         AlertGap()
+                        val importFile = animatedExit { onImportFile(destination, privacy); onDismiss() }
+                        val importSpotify = animatedExit { onImportSpotify(destination, privacy); onDismiss() }
                         AlertAction(
                             label = stringResource(R.string.flow_continue),
                             emphasised = true,
                             onClick = {
                                 when (source) {
                                     ImportSource.YT_MUSIC -> step = FlowStep.PICK_YT
-                                    ImportSource.FILE -> { onImportFile(destination, privacy); onDismiss() }
-                                    ImportSource.SPOTIFY -> { onImportSpotify(destination, privacy); onDismiss() }
+                                    ImportSource.FILE -> importFile()
+                                    ImportSource.SPOTIFY -> importSpotify()
                                 }
                             },
                         )

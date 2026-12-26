@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.MenuBubbleScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -482,20 +484,25 @@ private fun StoryPage(
         // is the one that prompted the tap; the whole-Replay picture is what the
         // button at the foot of the Replay page produces.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f))
-                    .clickable { onShare(page) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.IosShare,
-                    contentDescription = stringResource(R.string.share_my_stats),
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
+            MenuBubbleScope { around, inside ->
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .then(around)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .then(inside)
+                        .menuAnchor()
+                        .clickable { onShare(page) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.IosShare,
+                        contentDescription = stringResource(R.string.share_my_stats),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }

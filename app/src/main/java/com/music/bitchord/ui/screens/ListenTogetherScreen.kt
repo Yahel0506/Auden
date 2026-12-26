@@ -307,7 +307,7 @@ fun ListenTogetherScreen(
                 )
             },
             confirmButton = {
-                TextButton(
+                com.music.bitchord.ui.components.AlertTextButton(
                     onClick = {
                         val toJoin = codeToJoin
                         val toSet = serverToSet
@@ -327,7 +327,7 @@ fun ListenTogetherScreen(
                 }
             },
             dismissButton = {
-                TextButton(
+                com.music.bitchord.ui.components.AlertTextButton(
                     onClick = {
                         pendingServerSwitchInvite = null
                         onInviteHandled()

@@ -3,15 +3,29 @@ package com.music.bitchord.ui.components
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.GraphicsContext
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 
 /**
@@ -42,24 +56,176 @@ object MenuAnchor {
         return anchor
     }
 
+    /** The same without claiming it. */
+    fun latest(): Rect? = bounds?.takeIf { System.nanoTime() - recordedAt < FRESH_NANOS }
+
     private const val FRESH_NANOS = 3_000_000_000L
+
+    private var pressed: MenuSource? = null
+    private var pressedAt = 0L
+
+    /** What was pressed at [time] (of System.nanoTime) or after, if it is something that can turn into a panel. */
+    fun pressedSince(time: Long): MenuSource? = pressed?.takeIf { pressedAt >= time }
+
+    /** What the menu opened off the button at [anchor] is made of, or null if it can't be told. */
+    fun sourceOf(anchor: Rect): MenuSource? = pressed?.takeIf { it.button == anchor }
+
+    internal fun record(source: MenuSource) {
+        pressed = source
+        pressedAt = System.nanoTime()
+        record(source.button)
+    }
+
+    /** What has become a menu: not drawn in its own place for as long, only into its pictures. */
+    internal var taken by mutableStateOf<Any?>(null)
+        private set
+
+    /** Hands [source] over to its menu, which draws it from now on. */
+    fun take(source: MenuSource) {
+        taken = source.key
+        out = source
+    }
+
+    /** What is a panel now, or on its way back from being one. */
+    var out: MenuSource? = null
+        private set
+
+    /** [source] is back in its place. */
+    fun giveBack(source: MenuSource) {
+        if (taken !== source.key) return
+        taken = null
+        out = null
+    }
 }
 
 /**
- * Marks this — a ⋮ or ⋯ button — as what a menu hangs off: its bounds go to
- * [MenuAnchor] the moment it is pressed, without taking the press from the
- * button's own click.
+ * What turns into a menu: the ⋯ that was pressed or, where it shares a bubble of glass with others, that whole bubble.
+ */
+class MenuSource internal constructor(
+    /** The ⋯ itself, in the window. */
+    val button: Rect,
+    private val place: () -> Rect,
+    /** Whether it is a bubble, with a glass of its own. */
+    val isBubble: Boolean,
+    internal val key: Any,
+    private val picture: () -> GraphicsLayer?,
+    private val whole: () -> GraphicsLayer?,
+    /** Where the finger came down, in the window. */
+    val touch: Offset,
+    private val there: () -> Boolean,
+) {
+    /** Whether it still has a place to go back to. */
+    val isThere: Boolean get() = there()
+
+    /** All that turns into the menu, in the window: the bubble, or the button again. A choice made in the menu may resize it. */
+    val bounds: Rect get() = place()
+
+    /** Draws what is on it — its glyphs, without the bubble's glass — at the origin. */
+    fun DrawScope.drawGlyphs() = drawPicture(picture())
+
+    /** Draws all of it as it stands in its place, at the origin. */
+    fun DrawScope.drawWhole() = drawPicture(whole())
+
+    private fun DrawScope.drawPicture(layer: GraphicsLayer?) {
+        if (layer != null && !layer.isReleased) drawLayer(layer)
+    }
+}
+
+/** A picture of something, kept only once a menu has asked for it: every row of a list has a ⋮, and few are pressed. */
+private class Picture(private val context: GraphicsContext) : RememberObserver {
+    var layer: GraphicsLayer? by mutableStateOf(null)
+        private set
+
+    /** Made as the button is pressed, so the menu has it to draw in the very frame it is first recorded. */
+    fun prepare(): GraphicsLayer = layer ?: context.createGraphicsLayer().also { layer = it }
+
+    fun ContentDrawScope.take() {
+        prepare().record { this@take.drawContent() }
+    }
+
+    override fun onRemembered() {}
+    override fun onAbandoned() = release()
+    override fun onForgotten() = release()
+    private fun release() {
+        layer?.let(context::releaseGraphicsLayer)
+        layer = null
+    }
+}
+
+private class MenuBubble(val whole: Picture, val glyphs: Picture) {
+    var coordinates: LayoutCoordinates? = null
+    var bounds by mutableStateOf(Rect.Zero)
+}
+
+private val LocalMenuBubble = compositionLocalOf<MenuBubble?> { null }
+
+/**
+ * A bubble of glass with several buttons in it. Whichever of them opens a menu, it is the bubble that turns into it.
+ * [content] is given two modifiers: one to go before the bubble's glass, over all of it, and one right after it, over
+ * what the glass holds.
+ */
+@Composable
+fun MenuBubbleScope(content: @Composable (around: Modifier, inside: Modifier) -> Unit) {
+    val context = LocalGraphicsContext.current
+    val whole = remember(context) { Picture(context) }
+    val glyphs = remember(context) { Picture(context) }
+    val bubble = remember(whole, glyphs) { MenuBubble(whole, glyphs) }
+    CompositionLocalProvider(LocalMenuBubble provides bubble) {
+        content(
+            Modifier
+                .onPlaced { bubble.coordinates = it }
+                .onGloballyPositioned {
+                    if (MenuAnchor.taken === bubble) it.boundsInWindow().takeIf { now -> !now.isEmpty }?.let { now -> bubble.bounds = now }
+                }
+                .drawWithContent {
+                    if (MenuAnchor.taken === bubble) with(whole) { take() } else drawContent()
+                },
+            Modifier.drawWithContent {
+                if (MenuAnchor.taken === bubble) with(glyphs) { take() }
+                drawContent()
+            },
+        )
+    }
+}
+
+/**
+ * Marks this — a ⋮ or ⋯ button — as what a menu hangs off and grows out of: it goes to [MenuAnchor] the moment it is
+ * pressed, without taking the press from the button's own click.
  */
 @Composable
 fun Modifier.menuAnchor(): Modifier {
+    val context = LocalGraphicsContext.current
+    val picture = remember(context) { Picture(context) }
     val anchor = remember { AnchorCoordinates() }
+    val bubble = LocalMenuBubble.current
     return this
         .onPlaced { anchor.coordinates = it }
-        .pointerInput(Unit) {
+        .pointerInput(bubble) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                anchor.coordinates?.takeIf { it.isAttached }?.let { MenuAnchor.record(it.boundsInWindow()) }
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val placed = anchor.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                val button = placed.boundsInWindow()
+                val touch = placed.localToWindow(down.position)
+                val around = bubble?.coordinates?.takeIf { it.isAttached }?.boundsInWindow()
+                MenuAnchor.record(
+                    if (bubble != null && around != null) {
+                        bubble.glyphs.prepare()
+                        bubble.whole.prepare()
+                        bubble.bounds = around
+                        MenuSource(button, { bubble.bounds }, true, bubble, { bubble.glyphs.layer }, { bubble.whole.layer }, touch) {
+                            bubble.coordinates?.isAttached == true
+                        }
+                    } else {
+                        picture.prepare()
+                        MenuSource(button, { button }, false, anchor, { picture.layer }, { picture.layer }, touch) {
+                            anchor.coordinates?.isAttached == true
+                        }
+                    },
+                )
             }
+        }
+        .drawWithContent {
+            if (MenuAnchor.taken === anchor) with(picture) { take() } else drawContent()
         }
 }
 

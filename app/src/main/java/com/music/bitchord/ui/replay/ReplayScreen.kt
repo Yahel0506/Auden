@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.replay
 
-import com.music.bitchord.ui.components.glassCard
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.compositeOver
@@ -12,7 +11,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import com.music.bitchord.ui.components.SquirclePillShape
-import com.music.bitchord.ui.components.continuous
 import androidx.compose.ui.graphics.drawscope.scale
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -26,9 +24,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,8 +49,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -94,6 +87,18 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.AppMenu
+import com.music.bitchord.ui.components.LocalAppBackdrop
+import com.music.bitchord.ui.components.MenuBubbleScope
+import com.music.bitchord.ui.components.MenuChoiceRow
+import com.music.bitchord.ui.components.glassPress
+import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.navGlass
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.shape.CornerBasedShape
 import com.music.bitchord.R
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
@@ -104,15 +109,9 @@ import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.data.stats.ReplaySummary
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.icons.BitChordIcons
-import com.music.bitchord.ui.components.PopupBox
-import com.music.bitchord.ui.components.alertGlass
-import com.music.bitchord.ui.components.animatedExit
-import com.music.bitchord.ui.components.popupCard
-import com.music.bitchord.ui.components.rememberPopupMotion
 import com.music.bitchord.ui.player.rememberArtworkColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.graphics.lerp
 import java.time.LocalDate
 import kotlin.math.cos
@@ -207,14 +206,28 @@ fun ReplayScreen(
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ReplayGlow(listState, summary?.artists?.firstOrNull()?.let { ArtistFacts.imageFor(it.title) ?: it.artworkUrl }, dark, topEdge)
+        // The page's buttons are glass over the glow, and only over it: the app's own recording has the buttons in it.
+        val background = MaterialTheme.colorScheme.background
+        val glow = rememberLayerBackdrop(
+            onDraw = remember(background) {
+                {
+                    drawRect(background)
+                    drawContent()
+                }
+            },
+        )
+        ReplayGlow(Modifier.layerBackdrop(glow), listState, summary?.artists?.firstOrNull()?.let { ArtistFacts.imageFor(it.title) ?: it.artworkUrl }, dark, topEdge)
 
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            item("heading") { Heading(state, { ReplayKindMenuState.open(state.period, onPeriodChange) }, onPeriodChange, onShare, dark) }
+            item("heading") {
+                CompositionLocalProvider(LocalAppBackdrop provides glow) {
+                    Heading(state, { openKindMenu(state.period, onPeriodChange) }, onPeriodChange, onShare, dark)
+                }
+            }
 
             when {
                 state.loading && summary == null -> item("loading") {
@@ -247,79 +260,22 @@ fun ReplayScreen(
     }
 }
 
-/**
- * The kind-of-period choice is asked for from the page but drawn by
- * [ReplayKindMenuHost], at the top of the app. A glass surface samples the page
- * behind it, and drawn inside the page it would be sampling itself.
- */
-object ReplayKindMenuState {
-    class Request(val selected: ReplayPeriod, val onSelect: (ReplayPeriod, Int) -> Unit)
-
-    var request by mutableStateOf<Request?>(null)
-        private set
-
-    fun open(selected: ReplayPeriod, onSelect: (ReplayPeriod, Int) -> Unit) {
-        request = Request(selected, onSelect)
-    }
-
-    fun close() {
-        request = null
-    }
-}
-
-/** The kind-of-period popup, as the app's own liquid glass. Composed outside the page. */
-@Composable
-fun ReplayKindMenuHost() {
-    val request = ReplayKindMenuState.request ?: return
+/** The choice between the week and the month, out of the pill that names the one shown. */
+private fun openKindMenu(selected: ReplayPeriod, onSelect: (ReplayPeriod, Int) -> Unit) = AppMenu.open {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
-    val motion = rememberPopupMotion()
-    val top = WindowInsets.statusBars
-        .asPaddingValues().calculateTopPadding() + 112.dp
-    PopupBox(
-        motion = motion,
-        onDismiss = ReplayKindMenuState::close,
-        scrim = MaterialTheme.colorScheme.scrim.copy(alpha = .35f),
-        alignment = Alignment.TopEnd,
-    ) {
-        Column(
-            Modifier
-                .padding(top = top, end = 20.dp)
-                .width(210.dp)
-                .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
-                .glassCard(shape, com.music.bitchord.ui.components.FlexKind.Menu)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    onClick = {},
-                )
-                .padding(vertical = 8.dp),
-        ) {
-            // Week and month only: the year is the story on Home.
-            listOf(ReplayPeriod.THIS_WEEK, ReplayPeriod.THIS_MONTH).forEach { period ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = animatedExit { request.onSelect(period, 0); ReplayKindMenuState.close() })
-                        .padding(horizontal = 20.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(24.dp), Alignment.Center) {
-                        if (period == request.selected) {
-                            Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        period.kindName(context),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
+    // Week and month only: the year is the story on Home.
+    listOf(ReplayPeriod.THIS_WEEK, ReplayPeriod.THIS_MONTH).forEach { period ->
+        MenuChoiceRow(period.kindName(context), selected = period == selected) {
+            AppMenu.close()
+            onSelect(period, 0)
         }
     }
 }
+
+/** The app's glass for the page's own buttons, over the glow (see [ReplayScreen]); solid where there is none. */
+@Composable
+private fun Modifier.statsGlass(shape: CornerBasedShape): Modifier =
+    if (isGlassSupported()) navGlass(shape) else background(MaterialTheme.colorScheme.surface, shape)
 
 /**
  * The glow behind the whole page: five radial gradients on slow, overlapping
@@ -328,7 +284,7 @@ fun ReplayKindMenuHost() {
  * reduced motion.
  */
 @Composable
-private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: Boolean, topEdge: ReplayTopEdge?) {
+private fun ReplayGlow(modifier: Modifier, listState: LazyListState, artistArtwork: String?, dark: Boolean, topEdge: ReplayTopEdge?) {
     val context = LocalContext.current
     val appReduce by AppSettings.reduceAnimation.collectAsState()
     val systemOff = remember(context) {
@@ -381,7 +337,7 @@ private fun ReplayGlow(listState: LazyListState, artistArtwork: String?, dark: B
         WashGlows.forEachIndexed { i, it -> glow(colors[i], w * it.x(t), h * it.y(t), w * it.radius, it.alpha) }
         drawRect(Brush.verticalGradient(WASH_MELT to Color.Transparent, 1f to background))
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         // The start of the page: a warm wash that belongs to the page's own first screen. It is fixed to the top of the
         // content, so it goes up with it as it scrolls (no fading, no jumping) and is there again whenever the page is at
         // the top. Where it has got to is the sum of everything scrolled past, from the sizes the items had when seen.
@@ -472,7 +428,7 @@ private fun Heading(
 ) {
     val textColor = if (dark) Color.White else Color.Black
     Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-        // The first line of the title. 24dp as a floor keeps the row under it where [ReplayKindMenuHost] expects the pill.
+        // The first line of the title.
         Box(Modifier.heightIn(min = 24.dp).clearAndSetSemantics {}, contentAlignment = Alignment.BottomStart) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -505,15 +461,22 @@ private fun Heading(
             )
             KindPill(state.period, onOpenMenu, dark)
             Spacer(Modifier.width(10.dp))
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(textColor.copy(alpha = 0.16f))
-                    .clickable(onClick = onShare),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.IosShare, stringResource(R.string.share_my_stats), tint = textColor, modifier = Modifier.size(20.dp))
+            // It turns into the alert it opens.
+            MenuBubbleScope { around, inside ->
+                Box(
+                    Modifier
+                        .size(STATS_BUTTON)
+                        .then(around)
+                        .glassPress(CircleShape)
+                        .statsGlass(CircleShape)
+                        .then(inside)
+                        .menuAnchor()
+                        .clip(CircleShape)
+                        .clickable(onClick = onShare),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.IosShare, stringResource(R.string.share_my_stats), tint = textColor, modifier = Modifier.size(20.dp))
+                }
             }
         }
         if (state.period != ReplayPeriod.ALL_TIME) {
@@ -524,17 +487,23 @@ private fun Heading(
     }
 }
 
-/** The pill at the right of the title: which kind of stretch. Opens [KindMenu]. */
+/** The pill at the right of the title: which kind of stretch. It turns into the menu to choose it with. */
 @Composable
-private fun KindPill(selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean) {
+private fun KindPill(selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean) = MenuBubbleScope { around, inside ->
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
+    val shape = remember { SquirclePillShape() }
     Row(
         Modifier
-            .clip(SquirclePillShape())
-            .background(textColor.copy(alpha = 0.16f))
+            .then(around)
+            .glassPress(shape)
+            .statsGlass(shape)
+            .then(inside)
+            .menuAnchor()
+            .clip(shape)
             .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            .height(STATS_BUTTON)
+            .padding(start = 16.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -547,6 +516,9 @@ private fun KindPill(selected: ReplayPeriod, onClick: () -> Unit, dark: Boolean)
         Icon(Icons.Rounded.KeyboardArrowDown, null, tint = textColor, modifier = Modifier.size(22.dp))
     }
 }
+
+/** The height of the buttons beside the title: the top bar's. */
+private val STATS_BUTTON = 44.dp
 
 /** The row of stretches: the chosen one in full white, the rest dimmed. */
 @Composable

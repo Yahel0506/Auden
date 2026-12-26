@@ -133,7 +133,7 @@ fun GlobalProxyEditorAlert(
             label = stringResource(R.string.proxy_save),
             emphasised = true,
             enabled = canSave,
-            onClick = {
+            onClick = animatedExit {
                 AppSettings.setProxyConfig(draft.toConfig())
                 onDismiss()
             },
@@ -153,7 +153,7 @@ fun GlobalProxyEditorAlert(
             label = stringResource(R.string.cancel),
             emphasised = false,
             enabled = !testing,
-            onClick = onDismiss,
+            onClick = animatedExit(onDismiss),
         )
     }
 }
@@ -271,7 +271,7 @@ fun SourceProxyEditorAlert(
             label = stringResource(R.string.proxy_save),
             emphasised = true,
             enabled = canSave,
-            onClick = {
+            onClick = animatedExit {
                 // Re-read the row: the source may have learned a manifest or
                 // changed a policy while this editor was open, and saving a
                 // stale copy would undo that.
@@ -296,7 +296,7 @@ fun SourceProxyEditorAlert(
             label = stringResource(R.string.cancel),
             emphasised = false,
             enabled = !testing,
-            onClick = onDismiss,
+            onClick = animatedExit(onDismiss),
         )
     }
 }

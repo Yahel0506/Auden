@@ -2,6 +2,7 @@ package com.music.bitchord.ui.screens
 
 import dev.auden.connect.link.LinkManager
 import dev.auden.connect.ui.LinkFlow
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.material3.LocalContentColor
@@ -2487,7 +2488,7 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.storage_remove_downloads_title)) },
             text = { Text(stringResource(R.string.storage_remove_downloads_message)) },
             confirmButton = {
-                TextButton(onClick = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
                     confirmRemoveDownloads = false
                     backupScope.launch {
                         com.music.bitchord.download.Downloads.deleteAll(context)
@@ -2498,7 +2499,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRemoveDownloads = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { confirmRemoveDownloads = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2512,7 +2513,7 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.storage_clear_caches_title)) },
             text = { Text(stringResource(R.string.storage_clear_caches_message)) },
             confirmButton = {
-                TextButton(onClick = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
                     confirmClearSongCache = false
                     val loader = SingletonImageLoader.get(context)
                     loader.memoryCache?.clear()
@@ -2526,7 +2527,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearSongCache = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { confirmClearSongCache = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2544,7 +2545,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.import_backup_warning))
             },
             confirmButton = {
-                TextButton(onClick = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
                     confirmImport = false
                     importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
                 }) {
@@ -2552,7 +2553,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { confirmImport = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2565,7 +2566,7 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.high_performance_before_enabling)) },
             text = { Text(stringResource(R.string.high_performance_battery_warning)) },
             confirmButton = {
-                TextButton(
+                com.music.bitchord.ui.components.AlertTextButton(
                     onClick = {
                         showPerformanceWarning = false
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -2581,7 +2582,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPerformanceWarning = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { showPerformanceWarning = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2594,7 +2595,7 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.enable_high_performance_title)) },
             text = { Text(stringResource(R.string.enable_high_performance_confirmation)) },
             confirmButton = {
-                TextButton(
+                com.music.bitchord.ui.components.AlertTextButton(
                     onClick = {
                         showPerformanceConfirmation = false
                         AppSettings.setHighPerformanceMode(true)
@@ -2604,7 +2605,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPerformanceConfirmation = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { showPerformanceConfirmation = false }) {
                     Text(stringResource(R.string.not_yet))
                 }
             },
@@ -2626,7 +2627,7 @@ fun SettingsScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
                     AppSettings.setListenBrainzToken(tokenInput.trim())
                     showListenBrainzTokenDialog = false
                 }) {
@@ -2634,7 +2635,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showListenBrainzTokenDialog = false }) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { showListenBrainzTokenDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -2711,7 +2712,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLastfmLoginDialog = false }, enabled = !lastfmLoading) {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { showLastfmLoginDialog = false }, enabled = !lastfmLoading) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -3250,7 +3251,7 @@ internal fun SettingsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null && enabled) Modifier.menuAnchor().clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
@@ -3459,6 +3460,7 @@ internal fun DestructiveRow(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .menuAnchor()
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 15.dp),
         contentAlignment = Alignment.Center,

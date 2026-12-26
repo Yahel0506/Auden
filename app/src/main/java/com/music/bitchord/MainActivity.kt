@@ -1,6 +1,5 @@
 package com.music.bitchord
 
-import com.music.bitchord.ui.components.glassCard
 import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.components.CoverTravelSlot
 import com.music.bitchord.ui.components.SquirclePillShape
@@ -107,8 +106,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.music.bitchord.data.listentogether.ServerConnectionState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -319,10 +316,6 @@ import com.music.bitchord.ui.components.DeleteRequest
 import com.music.bitchord.ui.components.FrostedDeleteConfirm
 import com.music.bitchord.ui.components.FrostedExportPicker
 import com.music.bitchord.ui.components.MetadataRepairDialog
-import com.music.bitchord.ui.components.PopupBox
-import com.music.bitchord.ui.components.animatedExit
-import com.music.bitchord.ui.components.popupCard
-import com.music.bitchord.ui.components.rememberPopupMotion
 import com.music.bitchord.ui.components.YtSyncRowState
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.DownloadManagerPage
@@ -333,7 +326,6 @@ import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.IosMenuPopover
-import com.music.bitchord.ui.components.IosMenuWidth
 import com.music.bitchord.ui.components.SongActionsMenu
 import com.music.bitchord.ui.components.HeldContextMenu
 import com.music.bitchord.ui.components.HeldItem
@@ -442,7 +434,6 @@ import com.music.bitchord.ui.screens.LocalFolder
 import com.music.bitchord.ui.screens.LocalFolderState
 import com.music.bitchord.ui.screens.LocalFolderTab
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.bitchord.ui.screens.localizedLabel
 import com.music.bitchord.data.LocalGroups
@@ -525,6 +516,12 @@ internal fun <T> loadedWhole(songs: List<T>, continuation: String?): List<T> =
 private val LOCAL_LIBRARY = UiState.Success(com.music.bitchord.data.model.LibraryPage(emptyList(), emptyList(), emptyList()))
 
 class MainActivity : AppCompatActivity() {
+    /** An alert comes out of what was pressed to open it, whatever that was. */
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        com.music.bitchord.ui.components.PressOrigin.follow(event)
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -1001,7 +998,6 @@ private fun BitChordApp(
     }
     var editingPartyServer by remember { mutableStateOf(false) }
     var editingSignatureApi by remember { mutableStateOf(false) }
-    var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
@@ -5214,7 +5210,7 @@ private fun BitChordApp(
                                         )
                                     }
                                 } else {
-                                    IconButton(onClick = { showNewPlaylistTypes = true }) {
+                                    IconButton(onClick = { showNewPlaylistTypes = true }, modifier = Modifier.menuAnchor()) {
                                         Icon(
                                             Icons.Rounded.Add,
                                             contentDescription = stringResource(R.string.new_playlist),
@@ -5268,31 +5264,12 @@ private fun BitChordApp(
                                         }
                                     }
                                 }
-                                Box {
-                                    IconButton(onClick = { librarySortMenuOpen = true }) {
-                                        Icon(
-                                            Icons.Rounded.Sort,
-                                            contentDescription = stringResource(R.string.sort_library),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
+                                IconButton(onClick = ::openLibrarySortMenu, modifier = Modifier.menuAnchor()) {
+                                    Icon(
+                                        Icons.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_library),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                             // Sort, only on an album or playlist page or a device
@@ -5322,7 +5299,7 @@ private fun BitChordApp(
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
                                 if (isLocalDetail && detail.browseId == "local:downloads" && !AppSettings.separateLocalFolders.value) {
-                                    IconButton(onClick = { folderFilterOpen = true }) {
+                                    IconButton(onClick = { folderFilterOpen = true }, modifier = Modifier.menuAnchor()) {
                                         Icon(
                                             Icons.Rounded.FilterList,
                                             contentDescription = stringResource(R.string.filter_music),
@@ -5332,6 +5309,7 @@ private fun BitChordApp(
                                 }
                                 IconButton(
                                     onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
+                                    modifier = Modifier.menuAnchor(),
                                 ) {
                                     Icon(
                                         Icons.Rounded.Sort,
@@ -5714,7 +5692,10 @@ private fun BitChordApp(
             val pageMenuUp =
                 (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
                     (browseActions != null && browseMenuOrigin == null) ||
-                    selectionMenuOpen || LibraryEditing.optionsOpen
+                    selectionMenuOpen || LibraryEditing.optionsOpen ||
+                    songSortMenuOpen || folderMenuOpen || folderFilterOpen ||
+                    com.music.bitchord.ui.components.AppMenu.request != null ||
+                    com.music.bitchord.ui.screens.LibraryRecentsMenu.request != null
             LaunchedEffect(pageMenuUp, reduceDynamicBlur) {
                 if (pageMenuUp && !reduceDynamicBlur && isGlassSupported()) {
                     pageBackdrop.capture()
@@ -6244,7 +6225,7 @@ private fun BitChordApp(
                     onDispose { }
                 }
                 Box(
-                    Modifier
+                    with(com.music.bitchord.ui.components.PressOrigin) { Modifier.followPresses() }
                         // Where the app is holding the player, if it is — see
                         // [PlayerSheetMotion.contentOffsetPx]. Placement only.
                         .offset { IntOffset(0, playerSheetMotion.contentOffsetPx()) }
@@ -6525,7 +6506,6 @@ private fun BitChordApp(
                 anchor = songMenuAnchor,
                 onDismiss = { songActions = null },
                 backdrop = pageBackdrop,
-                hazeState = hazeState,
             ) { song ->
                 songMenuBody(song)
             }
@@ -6564,7 +6544,6 @@ private fun BitChordApp(
                 anchor = selectionMenuAnchor,
                 onDismiss = { selectionMenuOpen = false },
                 backdrop = pageBackdrop,
-                hazeState = hazeState,
             ) {
                 // As picked when the menu opened: a row that closes the selection must not empty the
                 // menu it is drawn on while that plays its way out.
@@ -7508,7 +7487,6 @@ private fun BitChordApp(
                 anchor = browseMenuAnchor,
                 onDismiss = { browseActions = null },
                 backdrop = pageBackdrop,
-                hazeState = hazeState,
             ) { target ->
                 browseMenuBody(target)
             }
@@ -7524,7 +7502,6 @@ private fun BitChordApp(
                 anchor = LibraryEditing.anchor,
                 onDismiss = { LibraryEditing.optionsOpen = false },
                 backdrop = pageBackdrop,
-                hazeState = hazeState,
             ) {
                 com.music.bitchord.ui.components.LibraryOptionsMenu(
                     onEditPinned = {
@@ -7639,8 +7616,8 @@ private fun BitChordApp(
                 hazeState = hazeState,
                 onOpenTransfer = { navigator.push(AppRoute.Transfer) },
             )
-            com.music.bitchord.ui.replay.ReplayKindMenuHost()
-            com.music.bitchord.ui.screens.LibraryRecentsMenuHost()
+            com.music.bitchord.ui.components.AppMenuHost(pageBackdrop)
+            com.music.bitchord.ui.screens.LibraryRecentsMenuHost(pageBackdrop)
             if (showLyricsSources) {
                 BackHandler { showLyricsSources = false }
                 LyricsSourcesDialog(
@@ -7649,10 +7626,10 @@ private fun BitChordApp(
                 )
             }
 
-            if (songSortMenuOpen) {
-                BackHandler { songSortMenuOpen = false }
+            if (detail != null) {
                 FrostedSortMenu(
-                    hazeState = hazeState,
+                    open = songSortMenuOpen,
+                    backdrop = pageBackdrop,
                     selected = songSort,
                     // Only a page whose files carry track tags — a local album —
                     // has anything to sort by track number.
@@ -7684,12 +7661,12 @@ private fun BitChordApp(
             }
 
             val menuFolder = detail?.browseId?.takeIf { it.isDeviceFolder() }
-            if (folderMenuOpen && menuFolder != null) {
-                BackHandler { folderMenuOpen = false }
+            if (menuFolder != null) {
                 val downloadsFolder = menuFolder == "local:downloads"
                 val viewType = folderViewTypeOf(menuFolder)
                 FrostedFolderMenu(
-                    hazeState = hazeState,
+                    open = folderMenuOpen,
+                    backdrop = pageBackdrop,
                     sort = folderSortOf(menuFolder),
                     viewType = viewType,
                     downloads = downloadsFolder && !AppSettings.filterLocalMusic.value,
@@ -7712,11 +7689,11 @@ private fun BitChordApp(
                 )
             }
 
-            if (folderFilterOpen && menuFolder == "local:downloads") {
-                BackHandler { folderFilterOpen = false }
+            if (menuFolder == "local:downloads") {
                 val sources by AppSettings.downloadsSources.collectAsStateWithLifecycle()
                 FrostedFilterMenu(
-                    hazeState = hazeState,
+                    open = folderFilterOpen,
+                    backdrop = pageBackdrop,
                     sources = sources,
                     onToggleSource = { source ->
                         AppSettings.toggleDownloadsSource(source)
@@ -8271,16 +8248,22 @@ private fun LibrarySort.localizedLabel(): String = when (this) {
     LibrarySort.TITLE_DESC -> stringResource(R.string.sort_title_descending)
 }
 
-/**
- * The track-list sort menu, styled after the account switcher: a full-screen
- * scrim to catch the dismissal tap, and the options on a frosted panel that
- * blurs the page behind it. Composed here in the main hierarchy rather than
- * as a popup window — which is exactly what lets the haze see the content it
- * is blurring.
- */
+/** The Library's sort orders, out of the button they are asked for with. */
+private fun openLibrarySortMenu() = com.music.bitchord.ui.components.AppMenu.open {
+    val current by AppSettings.librarySort.collectAsStateWithLifecycle()
+    LibrarySort.entries.forEach { option ->
+        com.music.bitchord.ui.components.MenuChoiceRow(option.localizedLabel(), selected = option == current) {
+            AppSettings.setLibrarySort(option)
+            com.music.bitchord.ui.components.AppMenu.close()
+        }
+    }
+}
+
+/** The track-list sort menu, out of the top bar's button. */
 @Composable
 private fun FrostedSortMenu(
-    hazeState: HazeState,
+    open: Boolean,
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop,
     selected: SongSort,
     offerTrackNumber: Boolean,
     onSelect: (SongSort) -> Unit,
@@ -8288,7 +8271,7 @@ private fun FrostedSortMenu(
     onFlipDateDirection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
+    com.music.bitchord.ui.components.DropMenu(open = open, onDismiss = onDismiss, backdrop = backdrop) {
         // Title and Date added each take one row with a direction arrow, always shown: bright on the order in
         // use, faint on the others. Up is ascending (A to Z, oldest first) and down descending (Z to A, newest
         // first); a row that is not in use starts newest first or A to Z, and tapping the one in use flips it,
@@ -8338,34 +8321,20 @@ private fun FrostedDirectionRow(
         animationSpec = tween(durationMillis = 200),
         label = "sortDirectionArrow",
     )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            if (active) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Icon(
-            Icons.Rounded.ArrowUpward,
-            contentDescription = null,
-            tint = if (active) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.rotate(arrowRotation),
-        )
-    }
+    com.music.bitchord.ui.components.IosMenuRow(
+        label = label,
+        icon = if (active) Icons.Rounded.Check else null,
+        onClick = onClick,
+        trailing = {
+            Icon(
+                Icons.Rounded.ArrowUpward,
+                contentDescription = null,
+                tint = if (active) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                modifier = Modifier.rotate(arrowRotation),
+            )
+        },
+    )
 }
 
 /**
@@ -8374,7 +8343,8 @@ private fun FrostedDirectionRow(
  */
 @Composable
 private fun FrostedFolderMenu(
-    hazeState: HazeState,
+    open: Boolean,
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop,
     sort: LocalMusicSort,
     viewType: LibraryViewType,
     onSort: (LocalMusicSort) -> Unit,
@@ -8384,7 +8354,7 @@ private fun FrostedFolderMenu(
     /** The Downloads list: its menu is the sort and nothing else (the filter has its own, the rest is on its ⋯). */
     downloads: Boolean = false,
 ) {
-    FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
+    com.music.bitchord.ui.components.DropMenu(open = open, onDismiss = onDismiss, backdrop = backdrop) {
         if (!downloads) {
             val grid = viewType == LibraryViewType.GRID
             FrostedMenuRow(
@@ -8399,11 +8369,7 @@ private fun FrostedFolderMenu(
                 onClick = onRepairMetadata,
                 icon = SfIcons.Upgrade,
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            )
+            com.music.bitchord.ui.components.IosMenuSeparator()
         } else {
             FrostedMenuHeader(stringResource(R.string.sort_section))
         }
@@ -8439,13 +8405,14 @@ private fun FrostedFolderMenu(
 /** The Downloads list's filter: a tick per kind of song, all on by default, and a way back to that once any is off. */
 @Composable
 private fun FrostedFilterMenu(
-    hazeState: HazeState,
+    open: Boolean,
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop,
     sources: Set<DownloadsSource>,
     onToggleSource: (DownloadsSource) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
+    com.music.bitchord.ui.components.DropMenu(open = open, onDismiss = onDismiss, backdrop = backdrop) {
         FrostedMenuHeader(stringResource(R.string.filter_section))
         listOf(
             DownloadsSource.DOWNLOADED to R.string.filter_downloaded,
@@ -8455,11 +8422,7 @@ private fun FrostedFilterMenu(
             FrostedMenuRow(label = stringResource(label), checked = source in sources, onClick = { onToggleSource(source) })
         }
         if (sources != AppSettings.DEFAULT_DOWNLOADS_SOURCES) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            )
+            com.music.bitchord.ui.components.IosMenuSeparator()
             FrostedMenuRow(label = stringResource(R.string.clear_filters), checked = false, onClick = onClear)
         }
     }
@@ -8476,39 +8439,6 @@ private fun FrostedMenuHeader(text: String) {
     )
 }
 
-/** The scrim and frosted panel both top-bar menus are drawn on. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
-@Composable
-private fun FrostedMenuPanel(
-    hazeState: HazeState,
-    onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    // iOS 26's menu corner, as the player's menus have it.
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
-    val motion = rememberPopupMotion()
-    PopupBox(
-        motion = motion,
-        onDismiss = onDismiss,
-        scrim = MaterialTheme.colorScheme.scrim.copy(alpha = .48f),
-        alignment = Alignment.TopEnd,
-    ) {
-        Surface(
-            color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shape = shape,
-            modifier = Modifier
-                .padding(top = 56.dp, end = 20.dp)
-                .width(IosMenuWidth)
-                .popupCard(motion, from = 0.9f, origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f))
-                .glassCard(shape as androidx.compose.foundation.shape.CornerBasedShape, com.music.bitchord.ui.components.FlexKind.Menu)
-                .clickable(onClick = {}),
-        ) {
-            Column(Modifier.padding(vertical = 8.dp), content = content)
-        }
-    }
-}
-
 /** One option on a frosted menu: its label, and a tick or [icon] at the end. */
 @Composable
 private fun FrostedMenuRow(
@@ -8517,39 +8447,11 @@ private fun FrostedMenuRow(
     onClick: () -> Unit,
     icon: ImageVector? = null,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clickable(role = Role.Button, onClick = animatedExit(onClick))
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // iOS 26's menus carry the glyph, or the tick, at the leading side, in a column of its own that every row keeps.
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            if (checked) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            } else if (icon != null) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    com.music.bitchord.ui.components.IosMenuRow(
+        label = label,
+        icon = if (checked) Icons.Rounded.Check else icon,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -8777,7 +8679,7 @@ private enum class EditingKind { DEVICE, ACCOUNT, OFFLINE }
 private class EditingList(val browseId: String, val title: String, val kind: EditingKind, val playlist: UserPlaylist?)
 
 /** Longer than the ⋯ menu's exit, so its panel keeps its frost on the way out. */
-private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
+private const val SNAPSHOT_RELEASE_DELAY_MS = 900L
 
 /**
  * The player sheet's shape: square, as [RectangleShape] was, but reaching a

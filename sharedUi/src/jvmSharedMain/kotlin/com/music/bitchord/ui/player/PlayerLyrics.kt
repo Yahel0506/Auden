@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.MenuBubbleScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -1428,35 +1431,43 @@ private fun ContentDrawScope.sweepTo(
 }
 
 /**
- * The translate control, sized and lit like every other disc in the player —
- * see [CircleGlyph]. Its own composable rather than a [CircleGlyph] call
- * because it has a fourth state the others do not: a request in flight, which
- * takes the icon's place rather than sitting beside it.
+ * A button over the lyrics: a round of the app's glass (see [PlayerGlass]), or a plain disc where there is none. One that
+ * is on is lit from inside. A panel it opens comes out of it.
  */
 @Composable
-internal fun TranslationToggleButton(
-    state: LyricsTranslationUiState,
-    showingTranslation: Boolean,
-    enabled: Boolean,
+private fun LyricsDisc(
+    icon: ImageVector,
+    contentDescription: String,
     onClick: () -> Unit,
-) {
-    val active = showingTranslation || state is LyricsTranslationUiState.Loading
-    val chrome = LocalPlayerChrome.current
+    enabled: Boolean,
+    active: Boolean = false,
+    dimmed: Boolean = false,
+    /** A request in flight, which takes the icon's place. */
+    loading: Boolean = false,
+) = MenuBubbleScope { around, inside ->
+    val glass = LocalPlayerGlass.current
+    val chrome = LocalPlayerChrome.current && glass == null
     val tint = when {
-        !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
+        dimmed -> if (glass != null) Color.White.copy(alpha = 0.42f) else chromeWhite(0.42f)
+        glass != null -> Color.White
         active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
         else -> chromeWhite(0.78f)
     }
-    val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else 0.18f,
-        label = "translateDisc",
+    val lit by animateFloatAsState(
+        targetValue = if (glass != null) (if (active) 0.26f else 0f) else (if (active) 0.34f else 0.18f),
+        label = "lyricsDisc",
     )
+    val surface = if (glass != null) with(glass) { Modifier.glassButton(CircleShape) } else Modifier
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(if (glass != null) 42.dp else 34.dp)
+            .then(around)
+            .then(surface)
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
+            .drawBehind { drawRect(Color.White.copy(alpha = lit)) }
+            .then(inside)
+            .menuAnchor()
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1465,24 +1476,32 @@ internal fun TranslationToggleButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (state is LyricsTranslationUiState.Loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = tint,
-                strokeWidth = 1.7.dp,
-            )
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), color = tint, strokeWidth = 1.7.dp)
         } else {
-            Icon(
-                imageVector = Icons.Rounded.Translate,
-                contentDescription = stringResource(
-                    if (showingTranslation) Res.string.show_original_lyrics
-                    else Res.string.translate_lyrics,
-                ),
-                tint = tint,
-                modifier = Modifier.size(19.dp),
-            )
+            Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(if (glass != null) 21.dp else 19.dp))
         }
     }
+}
+
+/** The translate control. */
+@Composable
+internal fun TranslationToggleButton(
+    state: LyricsTranslationUiState,
+    showingTranslation: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val loading = state is LyricsTranslationUiState.Loading
+    LyricsDisc(
+        icon = Icons.Rounded.Translate,
+        contentDescription = stringResource(if (showingTranslation) Res.string.show_original_lyrics else Res.string.translate_lyrics),
+        active = showingTranslation || loading,
+        dimmed = !enabled || state is LyricsTranslationUiState.SameLanguage,
+        loading = loading,
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 /** Opens the lyrics provider chooser. Sits with the toggles, but has no state of its own to light. */
@@ -1493,29 +1512,15 @@ internal fun LyricsProviderButton(
     enabled: Boolean = true,
 ) {
     val haptics = rememberHaptics()
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .additiveChrome(LocalPlayerChrome.current)
-            .background(Color.White.copy(alpha = 0.18f))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                haptics.play(Haptic.Select)
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.SwapHoriz,
-            contentDescription = stringResource(Res.string.choose_lyrics_provider),
-            tint = chromeWhite(0.78f),
-            modifier = Modifier.size(19.dp),
-        )
-    }
+    LyricsDisc(
+        icon = Icons.Rounded.SwapHoriz,
+        contentDescription = stringResource(Res.string.choose_lyrics_provider),
+        enabled = enabled,
+        onClick = {
+            haptics.play(Haptic.Select)
+            onClick()
+        },
+    )
 }
 
 /** The left-hand companion to [TranslationToggleButton], producing Latin script. */
@@ -1526,49 +1531,16 @@ internal fun RomanizationToggleButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val active = showingRomanization || state is LyricsTranslationUiState.Loading
-    val chrome = LocalPlayerChrome.current
-    val tint = when {
-        !enabled || state is LyricsTranslationUiState.SameLanguage -> chromeWhite(0.42f)
-        active -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
-        else -> chromeWhite(0.78f)
-    }
-    val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else 0.18f,
-        label = "romanizeDisc",
+    val loading = state is LyricsTranslationUiState.Loading
+    LyricsDisc(
+        icon = Icons.Rounded.Language,
+        contentDescription = stringResource(if (showingRomanization) Res.string.show_original_lyrics else Res.string.romanize_lyrics),
+        active = showingRomanization || loading,
+        dimmed = !enabled || state is LyricsTranslationUiState.SameLanguage,
+        loading = loading,
+        enabled = enabled,
+        onClick = onClick,
     )
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state is LyricsTranslationUiState.Loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = tint,
-                strokeWidth = 1.7.dp,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.Language,
-                contentDescription = stringResource(
-                    if (showingRomanization) Res.string.show_original_lyrics
-                    else Res.string.romanize_lyrics,
-                ),
-                tint = tint,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-    }
 }
 
 /**

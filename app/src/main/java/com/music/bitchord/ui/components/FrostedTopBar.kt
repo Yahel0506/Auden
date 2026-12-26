@@ -397,10 +397,12 @@ private fun ArtworkPageActions(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-) {
+) = MenuBubbleScope { around, inside ->
     ActionsRow(
         modifier = modifier
+            .then(around)
             .then(artworkPageSurface(shape = SquirclePillShape(), hazeState = hazeState))
+            .then(inside)
             // Keep the right edge fixed while a new action opens room to its
             // left. The surface itself therefore grows instead of jumping to
             // its new width in a single frame.

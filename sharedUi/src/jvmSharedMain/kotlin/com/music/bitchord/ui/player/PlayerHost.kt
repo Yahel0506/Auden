@@ -175,6 +175,10 @@ interface PlayerHost {
     @Composable
     fun rememberPlayerFrost(): PlayerFrost? = null
 
+    /** The glass of the buttons over the lyrics (see [PlayerGlass]), or null where the platform has none. */
+    @Composable
+    fun rememberPlayerGlass(): PlayerGlass? = null
+
     /**
      * Whether lines can be put on a share card here. False hides the pick mode
      * altogether rather than offering a mode with nowhere to put its result.

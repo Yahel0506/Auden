@@ -46,8 +46,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
@@ -76,6 +74,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import com.music.bitchord.ui.components.AppMenu
+import com.music.bitchord.ui.components.IosMenuRow
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.permits
 import com.music.bitchord.data.smb.SmbRepository
@@ -686,6 +687,7 @@ private fun AddSourceRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .menuAnchor()
             .clickable(onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(horizontal = ROW_INSET, vertical = 10.dp),
@@ -906,6 +908,7 @@ private fun SourceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.menuAnchor() else Modifier)
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .heightIn(min = 60.dp)
             .padding(horizontal = ROW_INSET, vertical = 10.dp),
@@ -1106,24 +1109,26 @@ private fun SourceRow(
             )
         }
         if (onEditProxy != null) {
-            var showActions by remember(config.id) { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { showActions = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = stringResource(R.string.source_proxy_edit),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.source_proxy)) },
-                        onClick = {
-                            showActions = false
-                            onEditProxy()
-                        },
-                    )
-                }
+            IconButton(
+                onClick = {
+                    AppMenu.open {
+                        IosMenuRow(
+                            label = stringResource(R.string.source_proxy),
+                            icon = null,
+                            onClick = {
+                                AppMenu.close()
+                                onEditProxy()
+                            },
+                        )
+                    }
+                },
+                modifier = Modifier.menuAnchor(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.source_proxy_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         // Outside the dimming above, and last in the row. A source switched off

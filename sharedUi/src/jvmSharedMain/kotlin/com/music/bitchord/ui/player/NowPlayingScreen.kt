@@ -2386,6 +2386,8 @@ fun NowPlayingScreen(
     DisposableEffect(Unit) { onDispose { if (!previewMode) reportLiveCanvas(false) } }
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerFrost()
+    val glass = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerGlass()
+    val glassBehind = if (glass != null) with(glass) { Modifier.glassBehind() } else Modifier
     // The lyrics and the queue darken the backdrop: the bars' ink is eased back there.
     val barsDim = animateFloatAsState(
         targetValue = if (lyricsOpen || queueOpen) 1f else 0f,
@@ -2403,6 +2405,7 @@ fun NowPlayingScreen(
         // And off everywhere with "Disable blend effects".
         chrome = !disableBlendEffects && !(landscape && videoMode),
         frost = frost,
+        glass = glass,
         live = spotifyCanvasPresentation,
         // Not the host's ⋯ menu: that takes its own still, of everything.
         overlayOpen = { overlayOpen.value && !currentMenuOpen() },
@@ -2527,7 +2530,7 @@ fun NowPlayingScreen(
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(backgroundModifier.hazeSource(playerHaze))
+                        fullArtworkBlurContent(backgroundModifier.hazeSource(playerHaze).then(glassBehind))
                     },
                     artwork = { artworkModifier ->
                         LandscapeArtwork(
@@ -2826,7 +2829,7 @@ fun NowPlayingScreen(
                 // One layer for all three, recorded for a shared lyrics card.
                 // Under the pick bar too, while there is one: it has no other backdrop to frost.
                 val pickBackdropSource = if (pickBarUp) Modifier.hazeSource(playerHaze, zIndex = -1f) else Modifier
-                Box(Modifier.fillMaxSize().recordBackdrop(backdropLayer).then(pickBackdropSource)) {
+                Box(Modifier.fillMaxSize().recordBackdrop(backdropLayer).then(glassBehind).then(pickBackdropSource)) {
                     if (legacyMeshBackdrop) {
                         // v1.5's backdrop, restored verbatim: no seam, because the blobs
                         // are not anchored to anything on screen — they fill the player and
@@ -4350,6 +4353,14 @@ fun NowPlayingScreen(
                                         // its place, so that it rises without reaching over the
                                         // controls below.
                                         .clipToBounds()
+                                        // Under the glass of the buttons over them, while those are up.
+                                        .then(
+                                            if (glass != null && lyricsPanelVisible && lyricsControlsOpen) {
+                                                with(glass) { Modifier.glassWords() }
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .graphicsLayer {
                                             alpha = lyricsPresence.value
                                             // Out to the left as the queue comes in, and back from there.

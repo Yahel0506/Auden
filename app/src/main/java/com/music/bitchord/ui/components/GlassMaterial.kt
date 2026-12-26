@@ -29,13 +29,18 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.components.backdrop.BackdropEffectScope
@@ -180,26 +185,56 @@ private fun blurred(sigma: Float): RenderEffect? =
 private infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
     if (first == null) this else RenderEffect.createChainEffect(this, first)
 
-/** The material over what the backdrop recorded. [gain] multiplies its blurs, 1 as designed. */
-internal fun BackdropEffectScope.glassMaterial(dark: Boolean, opacity: Float, gain: Float = 1f) {
+/**
+ * The material over what the backdrop recorded. [gain] multiplies its blurs, 1 as designed. With [drops] it is drawn as
+ * those two, run together, instead of in the surface's own outline, which is then only the box they move in, [room] pixels
+ * larger all round than where they come to rest.
+ */
+internal fun BackdropEffectScope.glassMaterial(
+    dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassDrops? = null, room: Float = 0f,
+) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || size.minDimension < 1f) return
-    val material = GlassMaterial.resolve(size.minDimension / density, dark, GlassMaterial.tintOf(opacity))
-    // Whole pixels, so the page's letters are recorded on the grid the page draws them on.
-    padding = round(material.margin * density)
+    val tint = GlassMaterial.tintOf(opacity)
+    val side = drops?.side ?: size.minDimension
+    val material = GlassMaterial.resolve(side / density, dark, tint)
+    // Whole pixels, so the page's letters are recorded on the grid the page draws them on. A drop's is its full size's
+    // from the start: it is what the layer is allocated by.
+    val margin = if (drops == null) material.margin else GlassMaterial.resolve(drops.fullSide / density, dark, tint).margin
+    padding = round((margin * density - room).coerceAtLeast(0f))
     renderEffect = (
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) refracted(material, gain) else flat(material, gain)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) refracted(material, gain, drops) else flat(material, gain)
         ).asComposeRenderEffect()
 }
 
+/** Tells a shader that includes [DROPS] where the two are, [margin] pixels into what it draws. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float): RenderEffect {
+private fun android.graphics.RuntimeShader.setDrops(drops: GlassDrops, margin: Float, ovalization: Float) {
+    fun half(rect: Rect) = max(rect.width / 2f, 0.5f) to max(rect.height / 2f, 0.5f)
+    val (panelWidth, panelHeight) = half(drops.panel)
+    val (buttonWidth, buttonHeight) = half(drops.button)
+    setFloatUniform("margin", margin)
+    setFloatUniform("ovalization", ovalization)
+    setFloatUniform("panel", drops.panel.center.x, drops.panel.center.y, panelWidth, panelHeight)
+    setFloatUniform("button", drops.button.center.x, drops.button.center.y, buttonWidth, buttonHeight)
+    setFloatUniform(
+        "corners", min(drops.panelRadius, min(panelWidth, panelHeight)), min(drops.buttonRadius, min(buttonWidth, buttonHeight)),
+    )
+    setFloatUniform("blend", drops.blend)
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float, drops: GlassDrops?): RenderEffect {
     val radii = cornerRadii ?: FloatArray(4) { size.minDimension / 2f }
-    fun pass(key: String, @Language("AGSL") code: String, uniforms: RuntimeShader.() -> Unit): RenderEffect {
-        val shader = obtainRuntimeShader(key, code)
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("margin", padding)
-        shader.setFloatUniform("radii", radii)
-        shader.setFloatUniform("ovalization", material.ovalization)
+    fun pass(code: GlassPass, uniforms: RuntimeShader.() -> Unit): RenderEffect {
+        val shader = if (drops == null) obtainRuntimeShader(code.name, code.alone) else obtainRuntimeShader(code.dropsName, code.drops)
+        if (drops == null) {
+            shader.setFloatUniform("size", size.width, size.height)
+            shader.setFloatUniform("margin", padding)
+            shader.setFloatUniform("radii", radii)
+            shader.setFloatUniform("ovalization", material.ovalization)
+        } else {
+            shader.asAndroidRuntimeShader().setDrops(drops, padding, material.ovalization)
+        }
         shader.uniforms()
         return RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
     }
@@ -207,13 +242,13 @@ private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float):
         for (i in 0..2) setFloatUniform("row$i", rows[i])
     }
 
-    val seen = pass("GlassSeen", SEEN_SHADER) {
+    val seen = pass(SEEN) {
         setFloatUniform("lens", material.innerAmount * density, material.innerHeight * density)
     } after blurred(material.blur * gain * density)
     val fill = blurred(material.fillBlur * gain * density)
     val blended = RenderEffect.createBlendModeEffect(
         seen,
-        pass("GlassFillBlend", FILL_SHADER) {
+        pass(FILL_BLEND) {
             setFloatUniform("opacity", material.fillBlend)
             setFloatUniform("outer", 0f, 1f, 0f, 1f)
         } after fill,
@@ -221,7 +256,7 @@ private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float):
     )
     val filled = RenderEffect.createBlendModeEffect(
         blended,
-        pass("GlassFill", FILL_SHADER) {
+        pass(FILL) {
             setFloatUniform("opacity", material.fillOpacity)
             setFloatUniform(
                 "outer", material.outerAmount * density, material.outerHeight * density, material.outerOpacity, density,
@@ -229,7 +264,7 @@ private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float):
         } after fill,
         BlendMode.SRC_OVER,
     )
-    var face = pass("GlassFace", FACE_SHADER) {
+    var face = pass(FACE) {
         setFloatUniform("maxLuminance", material.maxLuminance)
         matrix(
             glassColorMatrix(material.white, material.black, material.saturation, material.filmWhite, material.filmOpacity),
@@ -237,11 +272,11 @@ private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float):
     } after filled
     if (material.bleedOpacity > 0f) {
         // Weighed by the face it falls on, which is why the face is drawn twice.
-        val weight = pass("GlassBleedWeight", BLEED_WEIGHT_SHADER) {
+        val weight = pass(BLEED_WEIGHT) {
             setFloatUniform("bleed", density, material.bleedOpacity)
             setFloatUniform("darken", if (material.dark) 0f else 1f)
         } after face
-        val colour = pass("GlassBleed", BLEED_SHADER) {
+        val colour = pass(BLEED) {
             setFloatUniform("lens", material.bleed * density, material.bleed * density)
             matrix(glassColorMatrix(material.bleedWhite, material.bleedBlack, material.bleedSaturation))
         } after blurred(material.bleedBlur * density)
@@ -251,7 +286,7 @@ private fun BackdropEffectScope.refracted(material: GlassMaterial, gain: Float):
             BlendMode.SRC_OVER,
         )
     }
-    return pass("GlassLight", LIGHT_SHADER) {
+    return pass(LIGHT) {
         setFloatUniform("density", density)
         setFloatUniform("spread", cosine(material.lightSpread), cosine(material.lightSpread * DIFFUSE_SPREAD))
     } after face
@@ -314,7 +349,7 @@ internal fun glassShadow(size: Size, density: Float, dark: Boolean): Shadow {
 internal fun Modifier.glassSideLine(shape: CornerBasedShape, dark: Boolean): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     return drawWithCache {
-        val shader = android.graphics.RuntimeShader(SIDE_LINE_SHADER)
+        val shader = android.graphics.RuntimeShader(FIELD + SIDE_LINE_BODY)
         val half = size.minDimension / 2f
         shader.setFloatUniform("size", size.width, size.height)
         shader.setFloatUniform("margin", 0f)
@@ -335,6 +370,79 @@ internal fun Modifier.glassSideLine(shape: CornerBasedShape, dark: Boolean): Mod
         }
     }
 }
+
+/** [glassSideLine] round two drops: drawn anew with every move of theirs. */
+internal fun Modifier.glassDropsSideLine(dark: Boolean, drops: () -> GlassDrops): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
+    return drawWithCache {
+        val shader = android.graphics.RuntimeShader(DROPS + SIDE_LINE_BODY)
+        val brush = ShaderBrush(shader)
+        onDrawBehind {
+            val now = drops()
+            shader.setDrops(now, 0f, 0f)
+            shader.setFloatUniform("spread", cosine(GlassMaterial.resolve(now.side / density, dark, 0.5f).sideSpread))
+            drawRect(brush)
+        }
+    }
+}
+
+/**
+ * Two drops of a plain [fill] with a fine [rim], run together as the glass ones are: what a menu is made of with no glass.
+ * Before Android 13 they only overlap.
+ */
+internal fun Modifier.solidDrops(fill: () -> Color, rim: Color, drops: () -> GlassDrops): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        return drawBehind {
+            val now = drops()
+            drawPath(now.path(), fill())
+        }
+    }
+    return drawWithCache {
+        val shader = android.graphics.RuntimeShader(DROPS + SOLID_BODY)
+        val brush = ShaderBrush(shader)
+        onDrawBehind {
+            shader.setDrops(drops(), 0f, 0f)
+            val colour = fill()
+            shader.setFloatUniform("fill", colour.red, colour.green, colour.blue, colour.alpha)
+            shader.setFloatUniform("rim", rim.red, rim.green, rim.blue, rim.alpha)
+            shader.setFloatUniform("line", 0.5f * density)
+            drawRect(brush)
+        }
+    }
+}
+
+/** What is drawn, cut to two drops, where there are no shaders to draw it as them. */
+internal fun Modifier.clipToDrops(drops: () -> GlassDrops): Modifier = drawWithContent {
+    clipPath(drops().path()) { this@drawWithContent.drawContent() }
+}
+
+private fun GlassDrops.path(): Path = Path().apply {
+    addRoundRect(panelRound)
+    op(this, Path().also { it.addRoundRect(buttonRound) }, PathOperation.Union)
+}
+
+/** One pass of the material: its [body] over the one outline, or over two drops. */
+private class GlassPass(val name: String, body: String) {
+    val dropsName = name + "Drops"
+    val alone = FIELD + body
+    val drops = DROPS + body
+}
+
+private val SEEN by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassSeen", SEEN_BODY) }
+private val FILL_BLEND by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassFillBlend", FILL_BODY) }
+private val FILL by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassFill", FILL_BODY) }
+private val FACE by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassFace", FACE_BODY) }
+private val BLEED_WEIGHT by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassBleedWeight", BLEED_WEIGHT_BODY) }
+private val BLEED by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassBleed", BLEED_BODY) }
+private val LIGHT by lazy(LazyThreadSafetyMode.NONE) { GlassPass("GlassLight", LIGHT_BODY) }
+
+@Language("AGSL")
+private const val BEVEL = """
+float bevel(float depth, float amount, float height) {
+    float u = clamp(depth / max(height, 0.001), 0.0, 1.0);
+    return amount * (1.0 - sqrt(max(0.0, u * (2.0 - u))));
+}
+"""
 
 /**
  * The piece's outline: `field(coord)` is the distance to its edge (negative inside) and the direction out of it,
@@ -368,11 +476,54 @@ float3 field(float2 coord) {
     return float3(reach + min(max(q.x, q.y), 0.0) - radius, normal);
 }
 
-float bevel(float depth, float amount, float height) {
-    float u = clamp(depth / max(height, 0.001), 0.0, 1.0);
-    return amount * (1.0 - sqrt(max(0.0, u * (2.0 - u))));
+// Cut to its outline by the surface it is drawn on.
+float cover(float3 f) { return 1.0; }
+""" + BEVEL
+
+/**
+ * The same for two drops, each a rounded rectangle given by its middle and half its size, that run together where they are
+ * nearer than `blend`. Nothing else cuts these, so `cover` does.
+ */
+@Language("AGSL")
+private const val DROPS = """
+uniform float margin;
+uniform float ovalization;
+uniform float4 panel;
+uniform float4 button;
+uniform float2 corners;
+uniform float blend;
+
+float3 drop(float2 p, float2 halfSize, float radius) {
+    float2 q = abs(p) - (halfSize - radius);
+    float2 outside = max(q, float2(0.0));
+    float reach = length(outside);
+    float2 side = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    float2 normal = reach > 0.0001 ? outside / reach : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+    normal *= side;
+    if (ovalization > 0.0) {
+        float2 ellipse = float2(p.x, halfSize.x * p.y / halfSize.y);
+        float far = length(ellipse);
+        float2 mixed = mix(normal, far > 0.0001 ? ellipse / far : normal, ovalization);
+        float len = length(mixed);
+        normal = len > 0.0001 ? mixed / len : normal;
+    }
+    return float3(reach + min(max(q.x, q.y), 0.0) - radius, normal);
 }
-"""
+
+float3 field(float2 coord) {
+    float2 p = coord - margin;
+    float3 a = drop(p - panel.xy, panel.zw, corners.x);
+    float3 b = drop(p - button.xy, button.zw, corners.y);
+    if (blend < 0.5) return a.x <= b.x ? a : b;
+    float t = clamp(0.5 + 0.5 * (b.x - a.x) / blend, 0.0, 1.0);
+    float2 leaning = mix(b.yz, a.yz, t);
+    float len = length(leaning);
+    float2 normal = len > 0.0001 ? leaning / len : (a.x <= b.x ? a.yz : b.yz);
+    return float3(mix(b.x, a.x, t) - blend * t * (1.0 - t), normal);
+}
+
+float cover(float3 f) { return clamp(0.5 - f.x, 0.0, 1.0); }
+""" + BEVEL
 
 @Language("AGSL")
 private const val CONTENT = """
@@ -385,7 +536,7 @@ half3 page(float2 coord) {
 """
 
 @Language("AGSL")
-private const val SEEN_SHADER = FIELD + CONTENT + """
+private const val SEEN_BODY = CONTENT + """
 uniform float2 lens;
 
 half4 main(float2 coord) {
@@ -395,7 +546,7 @@ half4 main(float2 coord) {
 
 /** The blurred page, and over it, in the last dp of the edge, the outer lens. `outer`: amount, height, opacity, band. */
 @Language("AGSL")
-private const val FILL_SHADER = FIELD + CONTENT + """
+private const val FILL_BODY = CONTENT + """
 uniform float opacity;
 uniform float4 outer;
 
@@ -425,7 +576,7 @@ half3 transfer(half3 c) {
 """
 
 @Language("AGSL")
-private const val FACE_SHADER = FIELD + CONTENT + MATRIX + """
+private const val FACE_BODY = CONTENT + MATRIX + """
 uniform float maxLuminance;
 
 half4 main(float2 coord) {
@@ -437,7 +588,7 @@ half4 main(float2 coord) {
 
 /** `bleed`: where it fades in at the edge, and how much of it there is. */
 @Language("AGSL")
-private const val BLEED_WEIGHT_SHADER = FIELD + CONTENT + """
+private const val BLEED_WEIGHT_BODY = CONTENT + """
 uniform float2 bleed;
 uniform float darken;
 
@@ -451,7 +602,7 @@ half4 main(float2 coord) {
 }"""
 
 @Language("AGSL")
-private const val BLEED_SHADER = FIELD + CONTENT + MATRIX + """
+private const val BLEED_BODY = CONTENT + MATRIX + """
 uniform float2 lens;
 
 half4 main(float2 coord) {
@@ -464,7 +615,7 @@ half4 main(float2 coord) {
  * fine line along the edge with a faint glow under it. They brighten what they fall on rather than paint it white.
  */
 @Language("AGSL")
-private const val LIGHT_SHADER = FIELD + CONTENT + """
+private const val LIGHT_BODY = CONTENT + """
 uniform float density;
 uniform float2 spread;
 
@@ -501,11 +652,24 @@ half4 main(float2 coord) {
 
     float luma = dot(float3(c), float3(0.2126, 0.7152, 0.0722));
     float3 lit = clamp(1.1765 * float3(c) + (0.912 - 1.1765) * luma + 0.147, 0.0, 1.0);
-    return half4(half3(mix(float3(c), lit, light)), 1.0);
+    return half4(half3(mix(float3(c), lit, light)), 1.0) * cover(f);
 }"""
 
 @Language("AGSL")
-private const val SIDE_LINE_SHADER = FIELD + """
+private const val SOLID_BODY = """
+uniform float4 fill;
+uniform float4 rim;
+uniform float line;
+
+half4 main(float2 coord) {
+    float3 f = field(coord);
+    float edge = clamp(f.x + line + 0.5, 0.0, 1.0) * rim.a;
+    float4 c = float4(mix(fill.rgb, rim.rgb, edge), fill.a);
+    return half4(half3(c.rgb * c.a), c.a) * cover(f);
+}"""
+
+@Language("AGSL")
+private const val SIDE_LINE_BODY = """
 uniform float spread;
 
 half4 main(float2 coord) {

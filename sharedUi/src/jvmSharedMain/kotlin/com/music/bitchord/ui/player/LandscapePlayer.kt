@@ -554,7 +554,7 @@ internal fun LandscapeLyricsPane(
                         if (hasLyrics) romanizationToggle()
                     }
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
+                    if (hasLyrics) translationToggle()
                 }
             }
             pickBar()

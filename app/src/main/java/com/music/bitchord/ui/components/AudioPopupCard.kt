@@ -1,141 +1,98 @@
 package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.ui.utils.containSheetGestures
-import com.music.bitchord.ui.player.LocalPlayerFrost
+import com.music.bitchord.R
+import com.music.bitchord.ui.player.PlayerBackHandler
 import dev.chrisbanes.haze.HazeState
 
-private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
-private val POPUP_SCRIM_COLOR = Color.Black.copy(alpha = 0.4f)
 private val POPUP_WIDTH = 320.dp
 private val POPUP_CONTENT_MAX_HEIGHT = 420.dp
 
+/** Concentric with the card: its corner less the inset the boxes in it sit at. */
+internal val POPUP_BOX_CORNER = ALERT_CORNER - ALERT_ACTION_INSET
+
+/** The fill of a box inside the glass, at rest. */
+internal val PopupBoxFill = Color.White.copy(alpha = 0.09f)
+
 /**
- * The frosted card the output drawer's popups open into — the one
- * [AudioPipelineDialog] was drawn in, lifted out so the Cast picker is the same
- * object rather than a second one made to look like it.
+ * What the audio output menu leads to — the pipeline's readout, the receivers — as one of the app's alerts over the
+ * player ([AlertScaffold]): a centred title and its line, a scrolling body and the capsule that closes it.
  *
- * A scrim that dismisses, a card that swallows the tap so touching it does not,
- * a centred title and subtitle, a scrolling body, and a full-width closing
- * action. Fixed to the player's own dark palette rather than the theme-adaptive
- * one the settings dialogs use, since everything on the player is white alphas
- * whatever the app's light/dark theme is.
- *
- * [content] is the scrolling body, handed a [BoxScope] so a body can lay
- * something behind its rows — the pipeline draws its signal line there.
+ * [content] is the scrolling body, in a box of its own when [boxed]; it is handed a [BoxScope] so that it can lay
+ * something behind its rows, as the pipeline does its signal line.
  */
 @Composable
 internal fun AudioPopupCard(
     hazeState: HazeState,
     title: String,
     subtitle: String,
-    doneLabel: String,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    boxed: Boolean = true,
+    /** Over the capsule that closes it. */
+    actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
-) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val frost = LocalPlayerFrost.current
-
-    val motion = rememberPopupMotion()
-    PopupBox(
-        motion = motion,
-        onDismiss = onDismiss,
-        modifier = modifier.containSheetGestures(),
-        scrim = POPUP_SCRIM_COLOR,
+) = AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = POPUP_WIDTH, dark = true, overPlayerLive = true) {
+    val close = animatedExit(onDismiss)
+    // Ahead of the player's own, which would take it away with no way out.
+    PlayerBackHandler(enabled = true, onBack = close)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .width(POPUP_WIDTH)
-                .popupCard(motion)
-                // Dark whatever the theme, over the player.
-                .glassPress(POPUP_CARD_SHAPE, dark = true)
-                .then(
-                    // The ⋯ menu's frost — see [PlayerDrawer], whose drawers
-                    // these popups open from.
-                    when {
-                        reduceDynamicBlur -> Modifier.background(MenuFrostDark, POPUP_CARD_SHAPE)
-                        frost != null -> with(frost) {
-                            Modifier.frostPanel(POPUP_CARD_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
-                        }
-                        else -> Modifier.clip(POPUP_CARD_SHAPE).liveMenuFrost(hazeState, MenuFrostDark)
-                    }
-                )
-                .clip(POPUP_CARD_SHAPE)
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.W600,
-                    ),
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = subtitle,
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                    ),
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
-                    .verticalScroll(rememberScrollState()),
-                content = content,
-            )
-
-            // Full width: the default rule is indented to clear the pipeline's
-            // icon lane, which left this one sitting right of centre.
-            PipelineRule(Modifier)
-            PipelineDoneAction(label = doneLabel, onClick = onDismiss)
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600),
+            color = onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = subtitle,
+            modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+            color = onSurface.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center,
+        )
     }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            // What the title and the buttons leave, on a screen too short for all of it.
+            .weight(1f, fill = false)
+            .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
+            .padding(horizontal = ALERT_ACTION_INSET)
+            .clip(RoundedCornerShape(POPUP_BOX_CORNER).continuous())
+            .then(if (boxed) Modifier.background(PopupBoxFill) else Modifier)
+            .verticalScroll(rememberScrollState()),
+        content = content,
+    )
+    Spacer(Modifier.height(14.dp))
+    actions()
+    AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = close)
 }

@@ -10,8 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -176,7 +174,6 @@ internal fun bitExactVerdict(
 fun AudioPipelineDialog(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
 ) {
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
@@ -255,9 +252,7 @@ fun AudioPipelineDialog(
         hazeState = hazeState,
         title = stringResource(R.string.audio_pipeline),
         subtitle = stringResource(R.string.audio_pipeline_subtitle),
-        doneLabel = stringResource(R.string.done),
         onDismiss = onDismiss,
-        modifier = modifier,
     ) {
         // The signal flow redraws every frame while playing. On its own
         // layer, each frame re-records just these lines rather than every
@@ -306,7 +301,6 @@ fun AudioPipelineDialog(
                 else -> "${nerdStats?.channels} (Surround)"
             }
 
-            PipelineRule()
             PipelineSection(
                 stageIndex = 0,
                 icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
@@ -922,43 +916,13 @@ private fun PipelineRow(label: String, value: String) {
 
 /** Hairline separator between stages, indented to align with the text column and clear the signal lane. */
 @Composable
-internal fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, end = 16.dp)) {
+private fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, end = 16.dp)) {
     Box(
         modifier
             .fillMaxWidth()
             .height(0.5.dp)
             .background(Color.White.copy(alpha = 0.14f)),
     )
-}
-
-/** Full-bleed closing action, [AlertAction]'s shape fixed to this screen's white-on-dark palette. */
-@Composable
-internal fun PipelineDoneAction(label: String, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ACTION_HEIGHT)
-            .background(
-                if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent,
-            )
-            .clickable(
-                indication = null,
-                interactionSource = interactionSource,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                fontWeight = FontWeight.W600,
-            ),
-            color = Color.White,
-        )
-    }
 }
 
 @Composable

@@ -1,28 +1,22 @@
 package com.music.bitchord.ui.components
 
 import com.music.bitchord.R
-import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.data.scrobbling.ResonanceManager
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -45,7 +39,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,7 +51,6 @@ import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.launch
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 
 /**
  * Same UIAlertController shape as [UpdateAvailableDialog] — frosted card,
@@ -103,7 +95,7 @@ fun ListenBrainzTokenAlert(
             )
         }
         AlertGap()
-        AlertAction(label = stringResource(R.string.save), emphasised = true, onClick = onSave)
+        AlertAction(label = stringResource(R.string.save), emphasised = true, onClick = animatedExit(onSave))
         AlertGap()
         AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = animatedExit(onDismiss))
     }
@@ -142,7 +134,7 @@ fun TransferNoticeAlert(
             )
         }
         AlertGap()
-        AlertAction(label = stringResource(R.string.transfer_title), emphasised = true, onClick = onTransfer)
+        AlertAction(label = stringResource(R.string.transfer_title), emphasised = true, onClick = animatedExit(onTransfer))
         AlertGap()
         AlertAction(label = stringResource(R.string.transfer_notice_later), emphasised = false, onClick = animatedExit(onLater))
     }
@@ -256,7 +248,7 @@ fun ResonanceLoginAlert(
         AlertAction(
             label = stringResource(R.string.cancel),
             emphasised = false,
-            onClick = onDismiss,
+            onClick = animatedExit(onDismiss),
             enabled = !loading,
         )
     }
@@ -513,12 +505,12 @@ fun TextValueAlert(
         AlertAction(
             label = stringResource(R.string.save),
             emphasised = true,
-            onClick = onSave,
+            onClick = animatedExit(onSave),
             enabled = saveEnabled,
         )
         if (onRemove != null) {
             AlertGap()
-            AlertAction(label = stringResource(R.string.remove), emphasised = false, onClick = onRemove)
+            AlertAction(label = stringResource(R.string.remove), emphasised = false, onClick = animatedExit(onRemove))
         }
         AlertGap()
         AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = animatedExit(onDismiss))
@@ -559,6 +551,8 @@ fun ServerEditorAlert(
     /** Whether there is enough typed in to be worth testing or saving. */
     canSubmit: Boolean,
     onTest: () -> Unit,
+    /** False where saving asks the server first, and the alert stays up to tell how that went. */
+    savesAtOnce: Boolean = true,
     onSave: () -> Unit,
     removeLabel: String? = null,
     /** Offered only when there is something stored to remove. */
@@ -621,7 +615,7 @@ fun ServerEditorAlert(
         AlertAction(
             label = stringResource(R.string.save),
             emphasised = true,
-            onClick = onSave,
+            onClick = if (savesAtOnce) animatedExit(onSave) else onSave,
             enabled = canSubmit && !testing,
         )
         if (onRemove != null && removeLabel != null) {
@@ -630,7 +624,7 @@ fun ServerEditorAlert(
                 label = removeLabel,
                 emphasised = false,
                 destructive = true,
-                onClick = onRemove,
+                onClick = animatedExit(onRemove),
                 enabled = !testing,
             )
         }
@@ -779,6 +773,7 @@ fun AddonEditorAlert(
     onDismiss: () -> Unit,
 ) {
     ServerEditorAlert(
+        savesAtOnce = false,
         hazeState = hazeState,
         title = title,
         description = description,
@@ -849,19 +844,19 @@ fun WebDavConflictAlert(
         AlertAction(
             label = stringResource(R.string.webdav_keep_both),
             emphasised = true,
-            onClick = onKeepBoth,
+            onClick = animatedExit(onKeepBoth),
         )
         AlertGap()
         AlertAction(
             label = stringResource(R.string.webdav_overwrite),
             emphasised = false,
-            onClick = onOverwrite,
+            onClick = animatedExit(onOverwrite),
         )
         AlertGap()
         AlertAction(
             label = stringResource(R.string.webdav_skip),
             emphasised = false,
-            onClick = onSkip,
+            onClick = animatedExit(onSkip),
         )
         if (showApplyToAll) {
             AlertRule()
@@ -1043,7 +1038,7 @@ fun <T> ChoiceAlert(
                 detail = detail(option),
                 checked = option == selected,
                 leading = leading?.let { draw -> { draw(option) } },
-                onClick = { onSelect(option) },
+                onClick = animatedExit { onSelect(option) },
             )
         }
         AlertGap()
@@ -1212,53 +1207,35 @@ private fun AlertScaffoldBody(
 ) {
     val frost = com.music.bitchord.ui.player.LocalPlayerFrost.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
-    val motion = rememberPopupMotion()
-
-    // Over the player, nothing dragged on the alert or its scrim may reach the sheet the player is in.
-    PopupBox(motion = motion, onDismiss = onDismiss, modifier = Modifier.containSheetGestures()) {
-        if (blurBackdrop && frosted && !reduceDynamicBlur) {
+    val glass = frosted && !reduceDynamicBlur && isGlassSupported()
+    // Over the player the glass is the player's own, over its still; elsewhere the page's.
+    val still = (frost as? com.music.bitchord.ui.player.BackdropPlayerFrost)?.backdrop
+    val live = glass && still == null && overPlayerLive
+    MorphAlert(
+        motion = rememberAlertMotion(),
+        onDismiss = onDismiss,
+        width = width,
+        margin = if (fitScreen) 24.dp else 0.dp,
+        backdrop = when {
+            !glass || live -> null
+            still != null -> still
+            else -> LocalAppBackdrop.current
+        },
+        frost = if (live) Modifier.liveMenuFrost(hazeState, MenuFrostDark) else null,
+        behind = if (blurBackdrop && frosted && !reduceDynamicBlur) {
             // The screen behind, softly blurred, arriving with the scrim.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = motion.progress.value.coerceIn(0f, 1f) }
-                    .optimizedHazeEffect(
-                        state = hazeState,
-                        style = dev.chrisbanes.haze.HazeStyle(
-                            backgroundColor = Color.Transparent,
-                            tints = emptyList(),
-                            blurRadius = 6.dp,
-                            noiseFactor = 0f,
-                        ),
-                    ),
+            Modifier.optimizedHazeEffect(
+                state = hazeState,
+                style = dev.chrisbanes.haze.HazeStyle(
+                    backgroundColor = Color.Transparent,
+                    tints = emptyList(),
+                    blurRadius = 6.dp,
+                    noiseFactor = 0f,
+                ),
             )
-        }
-        Column(
-            modifier = Modifier
-                .then(
-                    if (fitScreen) Modifier.padding(horizontal = 24.dp).widthIn(max = width).fillMaxWidth() else Modifier.width(width),
-                )
-                .popupCard(motion)
-                .glassPress(shape)
-                .then(
-                    when {
-                        // No glass to draw before Android 12: the same solid card as with the blur turned down.
-                        reduceDynamicBlur || !frosted || !isGlassSupported() ->
-                            Modifier.background(MaterialTheme.colorScheme.surface, shape)
-                        // Over the player the glass is the player's own, blurred from its still; elsewhere the page's.
-                        frost != null -> with(frost) { Modifier.frostPanel(shape, alertTint()) }
-                        overPlayerLive -> Modifier.clip(shape).liveMenuFrost(hazeState, MenuFrostDark).liquidGlassRim(shape, NAV_GLASS_RIM)
-                        else -> Modifier.alertGlass(shape)
-                    },
-                )
-                .clip(shape)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                ).padding(bottom = ALERT_ACTIONS_BOTTOM),
-            content = content,
-        )
-    }
+        } else {
+            Modifier
+        },
+        content = content,
+    )
 }

@@ -1,17 +1,9 @@
 package com.music.bitchord.ui.components
 
-import android.os.Build
 import android.provider.Settings
 import com.music.bitchord.ui.player.PlayerBackHandler
 import com.music.bitchord.ui.player.additiveChrome
-import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.components.backdrop.Backdrop
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +17,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.min
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -54,20 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +62,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdrop
@@ -151,9 +137,6 @@ fun iosMenuColors(): IosMenuColors {
 
 /** The panel's silhouette: a large, continuously curved corner. */
 val IosMenuShape: Shape = RoundedCornerShape(33.dp).continuous(com.music.bitchord.ui.components.SQUIRCLE_PILL_SMOOTHING)
-
-/** [IosMenuShape]'s plain rounded-rect twin, for a shadow drawn while it scales. */
-private val IosMenuShadowShape: Shape = RoundedCornerShape(33.dp)
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
@@ -234,11 +217,10 @@ fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, bl
     castsShadow = false,
 )
 
-/** Round the panel, in its layer: enough for the glass's edge. */
-private val PANEL_ROOM = 2.dp
+internal val MENU_CORNER = 33.dp
 
 /** The longest a menu waits for its frost's still before growing without it. */
-private const val STILL_WAIT_MS = 150L
+internal const val STILL_WAIT_MS = 150L
 
 /** The break between groups: a hairline inset from the panel's edges, with air either side. */
 @Composable
@@ -417,19 +399,22 @@ fun IosMenuRow(
 
 /**
  * A menu hung off a button rather than lifted out of a list — every ⋮ and ⋯ in
- * the app opens its menu this way. The iOS panel lines its trailing edge up
- * with [anchor]'s and grows out of the corner nearest the button: for one in
- * the lower half of the screen, as the player's ⋯ is, it settles at the bottom
- * and grows from its bottom corner; for one higher up, a row's ⋮ near the top
- * of a list, it hangs down from the button's top and grows from its top
- * corner. With no anchor it takes the bottom end.
+ * the app opens its menu this way. The button itself becomes the menu, or the
+ * whole bubble of glass it shares with others: it is taken out of its place,
+ * swells into the panel, and is put back when the panel has gone back into it
+ * (see [LiquidMorph] and [MenuSource]).
+ * The iOS panel lines its trailing edge up with [anchor]'s: for a button in
+ * the lower half of the screen, as the player's ⋯ is, it settles at the
+ * bottom; for one higher up, a row's ⋮ near the top of a list, it hangs down
+ * from the button's top. With no anchor it takes the bottom end, and comes out
+ * of its own corner.
  *
  * Drawn in place, over whatever it is composed on top of — the player puts it
- * inside its own sheet, so [backdrop], the player recorded live, can be
- * blurred under the panel; over a page, [hazeState] is the page's haze and
- * does the same (see [iosMenuPanel]). Both of the app's accessibility
- * switches hold: "Reduce animation" (or the system's animator scale at zero)
- * makes the growth a short fade, and "Reduce dynamic blur" an opaque slab.
+ * inside its own sheet, so [backdrop], the player recorded live or as a still,
+ * can be blurred under the panel. Both of the app's accessibility switches
+ * hold: "Reduce animation" (or the system's animator scale at zero) makes the
+ * growth a short fade, and "Reduce dynamic blur" an opaque slab that moves the
+ * same way.
  *
  * [item] is non-null while the menu is wanted. The last one is kept so the
  * panel can play its way out after the caller has already let go of it, the
@@ -440,11 +425,10 @@ fun <T : Any> IosMenuPopover(
     item: T?,
     anchor: Rect?,
     onDismiss: () -> Unit,
-    backdrop: Backdrop? = null,
-    hazeState: HazeState? = null,
+    backdrop: Backdrop,
     /**
      * Centred across the screen instead of lined up with the button, still settling at the button's height
-     * and growing out of the point nearest it — for a menu with more in it than a column of verbs.
+     * and growing out of it — for a menu with more in it than a column of verbs.
      */
     centered: Boolean = false,
     menuWidth: Dp = IosMenuWidth,
@@ -454,7 +438,7 @@ fun <T : Any> IosMenuPopover(
 ) {
     var last by remember { mutableStateOf<Pair<T, Rect?>?>(null) }
     val requested = item?.let { it to anchor }
-    if (requested != null && requested.first != last?.first) {
+    if (requested != null && requested != last) {
         SideEffect { last = requested }
     }
     val shown = requested ?: last ?: return
@@ -469,190 +453,85 @@ fun <T : Any> IosMenuPopover(
         }.getOrDefault(false)
     }
     val reduceMotion = appReduceAnimation || systemAnimationsOff
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val glass = !reduceDynamicBlur && isGlassSupported()
 
-    val progress = remember { Animatable(0f) }
+    val morph = remember { LiquidMorph() }
+    // What the menu is made of leaves its place now, and is drawn here until this is gone: both change hands within a
+    // frame. Before the still is taken, so it is not in it either.
+    val source = remember(menuAnchor) { menuAnchor?.let(MenuAnchor::sourceOf) }.takeIf { !reduceMotion }
+    if (source != null) {
+        DisposableEffect(source) {
+            MenuAnchor.take(source)
+            onDispose { MenuAnchor.giveBack(source) }
+        }
+    }
     LaunchedEffect(open) {
         if (open) {
             // The opening frame is the heaviest the menu has: every row
             // composed and measured, the player pausing its canvas, and the
-            // still the frost blurs taken and read back. Grown from that frame,
-            // the spring — which runs on the clock — jumps across it. So the
-            // panel waits, unseen, for that frame and the still to be done;
-            // not when it is coming back from part-way out. Only a still
-            // the panel will frost with is waited for: with no glass, or the
-            // blur reduced, none is taken.
-            if (progress.value == 0f) {
+            // still the glass is drawn from taken and read back. So the menu
+            // waits, unseen, for that frame and the still to be done; not when
+            // it is coming back from part-way out. Only a still the panel will
+            // use is waited for: with no glass none is taken.
+            if (!morph.isOut) {
                 withFrameNanos { }
                 withFrameNanos { }
-                (backdrop as? SnapshotBackdrop)?.takeIf {
-                    isGlassSupported() && !AppSettings.reduceDynamicBlur.value
-                }?.let { still ->
+                (backdrop as? SnapshotBackdrop)?.takeIf { glass }?.let { still ->
                     withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { still.hasStill }.first { it } }
                 }
             }
-            progress.animateTo(
-                1f,
-                if (reduceMotion) {
-                    tween(durationMillis = 120, easing = LinearEasing)
-                } else {
-                    // Critically damped: it settles without overshooting.
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 600f)
-                },
-            )
+            if (reduceMotion) morph.fade(open = true) else morph.open()
         } else {
-            progress.animateTo(0f, tween(durationMillis = if (reduceMotion) 100 else 170, easing = FastOutSlowInEasing))
+            if (menuAnchor != null) PressOrigin.leaveMenu(MorphOrigin(menuAnchor, source))
+            if (reduceMotion) morph.fade(open = false) else morph.close()
             last = null
         }
     }
-
     // Not a plain BackHandler: inside the player's sheet that loses to the
     // sheet's own dismiss, and back would take the player down under the menu.
     PlayerBackHandler(enabled = open, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
-    val flex = rememberGlassFlex(FlexKind.Menu)
+    val colors = iosMenuColors()
     val insets = WindowInsets.safeDrawing
-    var overlayOffset by remember { mutableStateOf(Offset.Zero) }
-
-    Layout(
-        modifier = Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { overlayOffset = it.positionInWindow() }
-            // Nothing under the menu moves while it is up: a drag that the
-            // rows didn't take would otherwise reach the sheet the player is
-            // in and pull the whole player down. Taps still go through.
-            .containSheetGestures(),
-        content = {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
-                    .background(scrim)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = open,
-                        onClick = onDismiss,
-                    ),
+    MorphPanel(
+        morph = morph,
+        open = open,
+        origin = menuAnchor?.let { MorphOrigin(it, source) },
+        onDismiss = onDismiss,
+        backdrop = backdrop.takeIf { glass },
+        fill = colors.fill,
+        rim = colors.rim,
+        scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f),
+        corner = MENU_CORNER,
+        kind = FlexKind.Menu,
+        // Added onto the glass on a dark panel; on a light one that would wash the dark labels out, so it is plain.
+        additive = dark && !plain && additive,
+        blurs = !reduceMotion,
+        place = { screen, button, measure ->
+            val margin = 14.dp.roundToPx()
+            val top = insets.getTop(this) + 8.dp.roundToPx()
+            val bottom = screen.height - insets.getBottom(this) - 12.dp.roundToPx()
+            val width = menuWidth.roundToPx().coerceAtMost(screen.width - margin * 2).coerceAtLeast(0)
+            val size = measure(Constraints(minWidth = width, maxWidth = width, maxHeight = (bottom - top).coerceAtLeast(0)))
+            val x = if (centered) {
+                ((screen.width - width) / 2).coerceAtLeast(margin)
+            } else {
+                ((button?.right?.roundToInt() ?: (screen.width - margin)) - width)
+                    .coerceIn(margin, (screen.width - margin - width).coerceAtLeast(margin))
+            }
+            val lowest = (bottom - size.height).coerceAtLeast(top)
+            val hangsDown = button != null && button.center.y < screen.height / 2f
+            MorphPlace(
+                IntOffset(x, if (hangsDown) button.top.roundToInt().coerceIn(top, lowest) else lowest),
+                hangs = if (hangsDown) 0f else 1f,
             )
-            // The panel's shadow, cast by a plate of its own behind it: the
-            // panel is drawn into a layer of its own size (see the placement
-            // below), which would cut a shadow of its own off at its edges.
-            // Cast from a plain rounded rect: a shadow that size is a blur
-            // deep enough that the continuous corner can't be told from it,
-            // and the GPU draws a rounded rect's straight off, where a path's
-            // is a mask the size of the panel rasterized on the CPU — again
-            // at each new scale, every frame of the growth.
-            Box(Modifier.iosMenuShadow(IosMenuShadowShape))
-            Box(
-                Modifier
-                    // The layer it is drawn into cuts at its bounds, and the glass's edge lies just outside the glass.
-                    .padding(PANEL_ROOM)
-                    .glassFlexTouch(flex)
-                    .glassFlexLight(flex, IosMenuShape)
-                    // Taps between rows land on the panel, not the scrim under it.
-                    .pointerInput(Unit) {}
-                    .iosMenuPanel(
-                        translucent = true,
-                        backdrop = backdrop,
-                        hazeState = hazeState,
-                        castsShadow = false,
-                    ),
-                propagateMinConstraints = true,
-            ) {
-                // The rows in a layer of their own. The frost under them is
-                // drawn again on every frame of the growth — it holds the
-                // still in place while the panel scales over it — and drawn
-                // in the same layer, every label and glyph went with it, each
-                // frame at a new scale: rasterized again and uploaded again on
-                // the render thread. Apart, they are drawn once, full size,
-                // and only scaled. On a dark panel that layer is the blend's
-                // own, added onto the frost; on a light one it would wash the
-                // dark labels out, so it stays plain.
-                Column(
-                    Modifier
-                        .then(
-                            if (dark && !plain && additive) {
-                                Modifier.additiveChrome(true)
-                            } else {
-                                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            },
-                        )
-                        .padding(vertical = 8.dp),
-                ) {
-                    CompositionLocalProvider(LocalMenuAdditive provides additive) { content(menuItem) }
-                }
-            }
         },
-    ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val margin = 14.dp.roundToPx()
-        val top = insets.getTop(this) + 8.dp.roundToPx()
-        val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
-
-        val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
-        val room = PANEL_ROOM.roundToPx()
-        val panelWidth = menuWidth.roundToPx().coerceAtMost(width - margin * 2).coerceAtLeast(0)
-        val panel = measurables[2].measure(
-            Constraints(
-                minWidth = panelWidth + 2 * room,
-                maxWidth = panelWidth + 2 * room,
-                maxHeight = (bottom - top).coerceAtLeast(0) + 2 * room,
-            ),
-        )
-        val panelHeight = (panel.height - 2 * room).coerceAtLeast(0)
-        val shadowPlate = measurables[1].measure(Constraints.fixed(panelWidth, panelHeight))
-        val anchorBounds = menuAnchor?.translate(-overlayOffset)
-        val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
-        val panelX = if (centered) {
-            ((width - panelWidth) / 2).coerceAtLeast(margin)
-        } else {
-            (right - panelWidth)
-                .coerceIn(margin, (width - margin - panelWidth).coerceAtLeast(margin))
-        }
-        // Where along the panel the growth starts: from the button when centred, from the corner it hangs off
-        // otherwise.
-        val originX = if (centered && anchorBounds != null && panelWidth > 0) {
-            ((anchorBounds.center.x - panelX) / panelWidth).coerceIn(0f, 1f)
-        } else if (centered) {
-            0.5f
-        } else {
-            1f
-        }
-        val lowest = (bottom - panelHeight).coerceAtLeast(top)
-        val hangsDown = anchorBounds != null && anchorBounds.center.y < height / 2f
-        val panelY = if (hangsDown) anchorBounds.top.roundToInt().coerceIn(top, lowest) else lowest
-
-        val growth: GraphicsLayerScope.() -> Unit = {
-            val p = progress.value
-            val origin = if (reduceMotion) TransformOrigin.Center else TransformOrigin(originX, if (hangsDown) 0f else 1f)
-            alpha = (p * 2.5f).coerceIn(0f, 1f)
-            transformOrigin = origin
-            if (!reduceMotion) {
-                val scale = lerp(0.3f, 1f, p)
-                scaleX = scale
-                scaleY = scale
-            }
-            // The finger's give, panel and shadow together.
-            flexBy(flex, origin)
-        }
-        flex.hangs = if (hangsDown) 0f else 1f
-        layout(width, height) {
-            scrimPlaceable.place(0, 0)
-            shadowPlate.placeWithLayer(panelX, panelY, layerBlock = growth)
-            panel.placeWithLayer(panelX - room, panelY - room) {
-                growth()
-                // Drawn full size into a layer of its own, and only that
-                // picture scaled. Scaled as it was drawn, the panel's
-                // continuous corners — a path, not a rounded rect — were
-                // rasterized again on the CPU for its clips and rim at every
-                // new scale, and uploaded again, frame after frame of the
-                // growth. At one size the masks are made once and kept.
-                compositingStrategy = CompositingStrategy.Offscreen
-            }
+    ) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            CompositionLocalProvider(LocalMenuAdditive provides additive) { content(menuItem) }
         }
     }
 }

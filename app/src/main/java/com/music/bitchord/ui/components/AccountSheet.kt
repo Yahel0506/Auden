@@ -389,6 +389,7 @@ private fun Modifier.sheetRow(onSurface: Color, onClick: () -> Unit): Modifier {
     val pressed by source.collectIsPressedAsState()
     return this
         .fillMaxWidth()
+        .menuAnchor()
         .background(if (pressed) onSurface.copy(alpha = 0.08f) else Color.Transparent)
         .clickable(interactionSource = source, indication = null, onClick = onClick)
 }

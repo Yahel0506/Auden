@@ -60,6 +60,26 @@ interface PlayerFrost {
 val LocalPlayerFrost = staticCompositionLocalOf<PlayerFrost?> { null }
 
 /**
+ * The app's glass for the player's own small buttons, those over the lyrics: live, over what is behind them and the words.
+ * Supplied by the platform, like [PlayerFrost]; without it they are plain discs.
+ */
+@Stable
+interface PlayerGlass {
+    /** What is behind everything: the player's backdrop. */
+    fun Modifier.glassBehind(): Modifier
+
+    /** What is over that and under the buttons: the words. */
+    fun Modifier.glassWords(): Modifier
+
+    /** The glass itself, with its answer to a finger, for a button of [shape]. */
+    @Composable
+    fun Modifier.glassButton(shape: Shape): Modifier
+}
+
+/** The glass of the buttons over the lyrics, or null where they are plain. */
+val LocalPlayerGlass = staticCompositionLocalOf<PlayerGlass?> { null }
+
+/**
  * The player's outermost frame: the player itself, the source of [frost]'s
  * still, and [overlays] — its drawers and popups — drawn beside it rather than
  * inside it, so the still is of the player alone. Taken when [overlayOpen]
@@ -76,6 +96,7 @@ internal fun FrostedPlayerFrame(
     /** [LocalPlayerChrome] for the player, not for what is drawn over it. */
     chrome: Boolean,
     frost: PlayerFrost?,
+    glass: PlayerGlass?,
     live: Boolean,
     /** Read off composition, so a panel opening recomposes nothing here. */
     overlayOpen: () -> Boolean,
@@ -104,6 +125,7 @@ internal fun FrostedPlayerFrame(
             CompositionLocalProvider(
                 LocalPlayerChrome provides chrome,
                 LocalBarsDim provides barsDim,
+                LocalPlayerGlass provides glass,
                 content = content,
             )
         }

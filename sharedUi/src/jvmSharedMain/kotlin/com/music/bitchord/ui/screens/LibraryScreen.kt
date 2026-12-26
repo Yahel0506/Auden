@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -86,8 +87,6 @@ import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.ui.AppUi
 import com.music.bitchord.ui.icons.BitChordIcons
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInWindow
 import com.music.bitchord.ui.components.LIBRARY_GRID_SPACING
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
@@ -963,8 +962,8 @@ private fun LibraryRecentsMode.label(): String = stringResource(
  */
 object LibraryRecentsMenu {
     class Request(
-        /** The pill, in window coordinates: the menu hangs under its left end. */
-        val anchor: androidx.compose.ui.geometry.Rect,
+        /** The pill, in window coordinates: the menu grows out of it. */
+        val anchor: androidx.compose.ui.geometry.Rect?,
         val selected: LibraryRecentsMode,
         /** Every choice with its label, in the order offered. */
         val options: List<Pair<LibraryRecentsMode, String>>,
@@ -1021,15 +1020,15 @@ private fun RecentsHeader(
         grow,
     )
     val options = LibraryRecentsMode.entries.map { it to it.label() }
-    var bounds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val shape = SquirclePillShape()
     val fallback = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val glass = LibraryRecentsMenu.pillGlass
     val pillInset = 14.dp * grow
+    com.music.bitchord.ui.components.MenuBubbleScope { around, inside ->
     androidx.compose.foundation.layout.Box(
         Modifier
             .padding(start = PAGE_GUTTER - pillInset, end = PAGE_GUTTER, top = 10.dp, bottom = 10.dp)
-            .onGloballyPositioned { bounds = it.boundsInWindow() },
+            .then(around),
     ) {
     // The glass fades in under the title as it grows, rather than appearing whole.
     if (grow > 0f) {
@@ -1042,12 +1041,15 @@ private fun RecentsHeader(
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = inside
+            .then(if (choosing) Modifier.menuAnchor() else Modifier)
             .clip(shape)
             .then(
                 if (choosing) {
                     Modifier.clickable {
-                        LibraryRecentsMenu.open(LibraryRecentsMenu.Request(bounds, mode, options, onChoose))
+                        LibraryRecentsMenu.open(
+                            LibraryRecentsMenu.Request(com.music.bitchord.ui.components.MenuAnchor.consume(), mode, options, onChoose),
+                        )
                     }
                 } else {
                     Modifier
@@ -1077,6 +1079,7 @@ private fun RecentsHeader(
                     },
             )
         }
+    }
     }
     }
 }

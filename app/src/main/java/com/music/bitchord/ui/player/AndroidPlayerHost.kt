@@ -1,5 +1,12 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberCombinedBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
+import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.glassSurface
+import androidx.compose.foundation.shape.CircleShape
 import com.music.bitchord.BuildConfig
 import dev.auden.connect.link.LinkManager
 import dev.auden.connect.link.LinkedComputer
@@ -365,6 +372,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         return remember(backdrop) { BackdropPlayerFrost(backdrop) }
     }
 
+    @Composable
+    override fun rememberPlayerGlass(): PlayerGlass? {
+        if (!isGlassSupported()) return null
+        val behind = rememberLayerBackdrop()
+        val words = rememberLayerBackdrop()
+        val both = rememberCombinedBackdrop(behind, words)
+        return remember(behind, words, both) { BackdropPlayerGlass(behind, words, both) }
+    }
+
     // The phone is the platform that can turn picked lyrics into a picture: a
     // bitmap, a canvas, the gallery and the chooser are all Android's here. The
     // desktop has no answer to it, so it never sees the pick mode at all.
@@ -492,7 +508,7 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
     }
 }
 
-internal class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : PlayerFrost {
+internal class BackdropPlayerFrost(val backdrop: SnapshotBackdrop) : PlayerFrost {
     @Composable
     override fun Modifier.frostSource(): Modifier = snapshotBackdropSource(backdrop)
 
@@ -505,6 +521,24 @@ internal class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : Pla
     // The player's panels are dark whatever the theme.
     @Composable
     override fun Modifier.frostPress(shape: Shape): Modifier = glassPress(shape, dark = true)
+}
+
+private class BackdropPlayerGlass(
+    private val behind: LayerBackdrop,
+    private val words: LayerBackdrop,
+    private val both: Backdrop,
+) : PlayerGlass {
+    override fun Modifier.glassBehind(): Modifier = layerBackdrop(behind)
+
+    override fun Modifier.glassWords(): Modifier = layerBackdrop(words)
+
+    // Dark whatever the theme, as everything on the player.
+    @Composable
+    override fun Modifier.glassButton(shape: Shape): Modifier {
+        val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+        return glassPress(shape, dark = true)
+            .glassSurface(both, shape as? CornerBasedShape ?: CircleShape, dark = true, opacity = opacity)
+    }
 }
 
 /** Auden Connect as the output drawer draws it: the account's devices, with this one and the playing one marked. */

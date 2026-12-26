@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,8 +51,7 @@ import dev.chrisbanes.haze.HazeState
  * Where to send the music: the receivers on this network, opened from the
  * output drawer's Cast row.
  *
- * Drawn in [AudioPopupCard], the card the audio pipeline readout uses, so the
- * two popups off the same drawer are visibly one family. The list is live —
+ * Drawn in [AudioPopupCard], as the audio pipeline readout is. The list is live —
  * receivers are found, and lost, while it is open — and the router is asked to
  * scan for as long as it is, which is the only time that is worth its cost.
  */
@@ -56,7 +59,6 @@ import dev.chrisbanes.haze.HazeState
 fun CastDialog(
     hazeState: HazeState,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val cast by CastController.state.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -68,46 +70,45 @@ fun CastDialog(
         val stop = CastController.discover(active = true)
         onDispose(stop)
     }
-    LaunchedEffect(cast.connectedName, picked) {
-        if (picked && cast.connectedName != null) onDismiss()
-    }
 
     AudioPopupCard(
         hazeState = hazeState,
         title = stringResource(R.string.cast_dialog_title),
         subtitle = stringResource(R.string.cast_dialog_subtitle),
-        doneLabel = stringResource(R.string.done),
         onDismiss = onDismiss,
-        modifier = modifier,
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            PipelineRule(Modifier)
-            if (cast.devices.isEmpty()) {
-                SearchingRow()
-            } else {
-                cast.devices.forEach { device ->
-                    CastDeviceRow(
-                        name = device.name,
-                        connecting = device.connecting,
-                        connected = cast.casting && device.connected,
-                        onClick = {
-                            if (!device.connected) {
-                                haptics.play(Haptic.Select)
-                                picked = true
-                                CastController.connect(device.id)
-                            }
-                        },
-                    )
-                    PipelineRule(Modifier.padding(start = 56.dp, end = 16.dp))
-                }
-            }
+        boxed = false,
+        actions = {
             if (cast.casting) {
-                CastActionRow(
+                AlertAction(
                     label = stringResource(R.string.cast_stop),
-                    onClick = {
+                    emphasised = false,
+                    destructive = true,
+                    onClick = animatedExit {
                         haptics.play(Haptic.Select)
                         CastController.disconnect(resumeHere = true)
                         onDismiss()
+                    },
+                )
+            }
+        },
+    ) {
+        val close = animatedExit(onDismiss)
+        LaunchedEffect(cast.connectedName, picked) {
+            if (picked && cast.connectedName != null) close()
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (cast.devices.isEmpty()) SearchingRow()
+            cast.devices.forEach { device ->
+                CastDeviceRow(
+                    name = device.name,
+                    connecting = device.connecting,
+                    connected = cast.casting && device.connected,
+                    onClick = {
+                        if (!device.connected) {
+                            haptics.play(Haptic.Select)
+                            picked = true
+                            CastController.connect(device.id)
+                        }
                     },
                 )
             }
@@ -115,6 +116,7 @@ fun CastDialog(
     }
 }
 
+/** A receiver in a box of its own, the one in use lit, as the lyrics providers are. */
 @Composable
 private fun CastDeviceRow(
     name: String,
@@ -127,9 +129,11 @@ private fun CastDeviceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(POPUP_BOX_CORNER).continuous())
+            .background(if (connected) Color.White.copy(alpha = 0.28f) else if (pressed) Color.White.copy(alpha = 0.16f) else PopupBoxFill)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -145,7 +149,7 @@ private fun CastDeviceRow(
             Text(
                 text = name,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = if (connected) FontWeight.W600 else FontWeight.Normal,
                 ),
                 color = Color.White,
@@ -185,6 +189,8 @@ private fun SearchingRow() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(POPUP_BOX_CORNER).continuous())
+            .background(PopupBoxFill)
             .padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -205,29 +211,6 @@ private fun SearchingRow() {
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
             color = Color.White.copy(alpha = 0.6f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun CastActionRow(label: String, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.W600,
-            ),
-            color = Color(0xFFFF6B63),
         )
     }
 }

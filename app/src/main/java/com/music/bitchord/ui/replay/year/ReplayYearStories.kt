@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay.year
 
+import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.MenuBubbleScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.flow.first
@@ -302,22 +304,27 @@ fun ReplayYearStories(
 
             if (ready) {
                 SwipeHint(visible = hint, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 20.dp, bottom = 18.dp)
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .clickable { onShare(slide) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.IosShare,
-                        contentDescription = stringResource(R.string.share_my_rewind),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
+                MenuBubbleScope { around, inside ->
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 18.dp)
+                            .size(44.dp)
+                            .then(around)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .then(inside)
+                            .menuAnchor()
+                            .clickable { onShare(slide) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.IosShare,
+                            contentDescription = stringResource(R.string.share_my_rewind),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }

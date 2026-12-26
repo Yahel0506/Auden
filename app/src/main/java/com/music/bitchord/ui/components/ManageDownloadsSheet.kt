@@ -148,6 +148,7 @@ fun ManageDownloadsSheet(onDone: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 10.dp)
                 .clip(SquirclePillShape())
                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                .menuAnchor()
                 .clickable { if (picked.isEmpty()) onDone() else confirming = true }
                 .padding(vertical = 15.dp),
             contentAlignment = Alignment.Center,
@@ -167,14 +168,14 @@ fun ManageDownloadsSheet(onDone: () -> Unit) {
             title = { Text(stringResource(R.string.manage_downloads_confirm_title, picked.size)) },
             text = { Text(stringResource(R.string.manage_downloads_confirm_message)) },
             confirmButton = {
-                TextButton(onClick = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
                     confirming = false
                     val ids = picked.map { it.videoId }
                     picks.clear()
                     scope.launch { ids.forEach { Downloads.delete(context, it) } }
                 }) { Text(stringResource(R.string.manage_downloads_confirm_action)) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { com.music.bitchord.ui.components.AlertTextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

@@ -1,0 +1,346 @@
+package com.music.bitchord.ui.components
+
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toRect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.drawBackdrop
+import com.music.bitchord.ui.utils.containSheetGestures
+import kotlin.math.max
+import kotlin.math.min
+
+/** What a panel comes out of: the bounds of what was pressed, in the window, and that itself where it can be moved. */
+internal class MorphOrigin(
+    val button: Rect,
+    val source: MenuSource? = null,
+    /** Where on it the finger was, for something too wide to come out of the middle of. */
+    val touch: Offset? = source?.touch,
+)
+
+/** Where an open panel goes, and which end of it the button is at: 0 its top, 1 its foot. */
+internal class MorphPlace(val at: IntOffset, val hangs: Float)
+
+/** The room round the drops for the springs' swing past where they are going: a tall panel's goes the furthest. */
+private val MORPH_ROOM = 44.dp
+
+/** How far out of focus what is on the panel, or on the button, is where it comes in and goes. */
+private val ROWS_BLUR = 4.dp
+
+/** One drop, wherever it is in what it is the shape of. */
+private class DropShape(private val drop: RoundRect) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rounded(drop)
+}
+
+/** The two drops of [morph] in the app's glass over [backdrop], in [frost] cut to them, or in a plain slab with neither. */
+@Composable
+private fun Modifier.dropsSurface(
+    morph: LiquidMorph, backdrop: Backdrop?, frost: Modifier?, fill: Color, rim: Color, fromBubble: Boolean,
+): Modifier {
+    val drops = morph::drops
+    val shown = graphicsLayer { alpha = morph.presence() }
+    if (frost != null) return shown.clipToDrops(drops).then(frost)
+    if (backdrop == null) {
+        // From the fill of the bar's bubbles to the panel's.
+        val from = if (fromBubble) MaterialTheme.colorScheme.surface else fill
+        return shown.solidDrops({ lerp(from, fill, morph.share()) }, rim, drops)
+    }
+    val dark = navGlassTint().luminance() <= 0.5f
+    val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    return shown
+        .glassDropsSideLine(dark, drops)
+        // Android 12 has no shaders to draw the drops with, so what they draw is cut to them.
+        .then(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Modifier.clipToDrops(drops) else Modifier)
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { RectangleShape },
+            effects = { glassMaterial(dark, opacity, drops = morph.drops(), room = MORPH_ROOM.toPx()) },
+            highlight = null,
+            shadow = null,
+            // Read as it is drawn too, so that every move of theirs is a new frame of it.
+            onDrawBehind = { morph.drops() },
+            readsOutside = true,
+        )
+}
+
+/**
+ * A panel of the app's glass as [morph] has it: what was pressed turning into it, the page dimmed behind. Menus and alerts
+ * are this; they differ in where the open panel goes ([place]) and in what is on it. Whoever shows it runs the [morph] and
+ * takes the origin's source out of its place for as long.
+ */
+@Composable
+internal fun MorphPanel(
+    morph: LiquidMorph,
+    open: Boolean,
+    origin: MorphOrigin?,
+    onDismiss: () -> Unit,
+    /** What the glass is over; with none, and no [frost], the panel is a plain slab of [fill]. */
+    backdrop: Backdrop?,
+    fill: Color,
+    rim: Color,
+    scrim: Color,
+    corner: Dp,
+    kind: FlexKind,
+    place: MeasureScope.(screen: IntSize, button: Rect?, measure: (Constraints) -> IntSize) -> MorphPlace,
+    modifier: Modifier = Modifier,
+    frost: Modifier? = null,
+    additive: Boolean = false,
+    blurs: Boolean = true,
+    /** Between the page and the scrim, coming in with it. */
+    behind: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val flex = rememberGlassFlex(kind)
+    val source = origin?.source
+    val shape = remember(corner) { RoundedCornerShape(corner).continuous(SQUIRCLE_PILL_SMOOTHING) }
+    var overlayOffset by remember { mutableStateOf(Offset.Zero) }
+    // Where the source is, from the corner of what is drawn: written as it is laid out, and read as it is drawn.
+    val stand = remember { arrayOf(Rect.Zero) }
+
+    Layout(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { overlayOffset = it.positionInWindow() }
+            // Nothing under it moves while it is up: a drag that it didn't take would otherwise reach the sheet the
+            // player is in and pull the whole player down. Taps still go through.
+            .then(if (open) Modifier.containSheetGestures() else Modifier),
+        content = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = morph.share() }
+                    .then(behind)
+                    .background(scrim)
+                    // Not there at all on the way out: the page is answered again from the moment it is closed.
+                    .then(
+                        if (open) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onDismiss,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+            // The shadow, cast by a plate of its own: the glass is drawn into a
+            // layer that would cut it off. From a plain rounded rect, which the
+            // GPU blurs straight off, where a path's is rasterized on the CPU.
+            Box(
+                Modifier.graphicsLayer {
+                    val drops = morph.drops()
+                    alpha = morph.presence()
+                    shadowElevation = 24.dp.toPx()
+                    ambientShadowColor = Color.Black.copy(alpha = 0.30f)
+                    spotShadowColor = Color.Black.copy(alpha = 0.30f)
+                    this.shape = DropShape(drops.panelRound)
+                },
+            )
+            Box(Modifier.dropsSurface(morph, backdrop, frost, fill, rim, source?.isBubble == true))
+            // What is on the button, going with its drop. Before it sets off and once it is back, the button as it was.
+            Box(if (source == null) Modifier else Modifier.sourceGlyphs(morph, source) { stand[0] })
+            Box(
+                Modifier
+                    // What is on the panel goes with its drop: at its scale, and cut to it.
+                    .graphicsLayer {
+                        val drops = morph.drops()
+                        val scale = morph.scale()
+                        val away = morph.away()
+                        translationX = away.x
+                        translationY = away.y
+                        scaleX = scale
+                        scaleY = scale
+                        val width = drops.panel.width / scale
+                        val height = drops.panel.height / scale
+                        clip = true
+                        this.shape = DropShape(
+                            RoundRect(
+                                Rect(Offset((size.width - width) / 2f, (size.height - height) / 2f), Size(width, height)),
+                                CornerRadius(drops.panelRadius / scale),
+                            ),
+                        )
+                    }
+                    .glassFlexTouch(flex)
+                    .glassFlexLight(flex, shape)
+                    // Taps between what is on it land on the panel, not the scrim under it.
+                    .pointerInput(Unit) {},
+                propagateMinConstraints = true,
+            ) {
+                // In a layer of its own: drawn once, full size, and only scaled. It comes into focus as the drop opens.
+                Box(
+                    Modifier.graphicsLayer {
+                        val share = morph.share()
+                        alpha = share
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        if (additive) blendMode = BlendMode.Plus
+                        renderEffect = if (blurs) softened(share) else null
+                    },
+                    propagateMinConstraints = true,
+                ) { content() }
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
+        val anchor = origin?.button?.translate(-overlayOffset)
+        lateinit var panel: Placeable
+        val placed = place(IntSize(width, height), anchor) {
+            panel = measurables[4].measure(it)
+            IntSize(panel.width, panel.height)
+        }
+        val panelRect = IntRect(placed.at, IntSize(panel.width, panel.height))
+        flex.hangs = placed.hangs
+
+        val bubble = source?.takeIf { it.isBubble }?.bounds?.translate(-overlayOffset)?.roundToIntRect()
+        val button = when {
+            // With no button to come out of, one is imagined in the corner it would have hung from.
+            anchor == null -> panelRect.toRect().let { Rect(it.right - 44.dp.toPx(), it.bottom - 44.dp.toPx(), it.right, it.bottom) }
+            bubble != null -> anchor
+            else -> anchor.pivot(origin.touch?.minus(overlayOffset), 56.dp.toPx())
+        }.roundToIntRect()
+        val from = bubble ?: source?.bounds?.translate(-overlayOffset)?.roundToIntRect() ?: button
+        // The box the drops move in: round both, with room for the swing past either. Once open, only round the panel:
+        // all that is in it is drawn anew with the page behind.
+        val room = MORPH_ROOM.roundToPx()
+        val area = if (morph.isSettled) {
+            IntRect(panelRect.left - room, panelRect.top - room, panelRect.right + room, panelRect.bottom + room)
+        } else {
+            IntRect(
+                min(panelRect.left, from.left) - room,
+                min(panelRect.top, from.top) - room,
+                max(panelRect.right, from.right) + room,
+                max(panelRect.bottom, from.bottom) + room,
+            )
+        }
+        val shadowPlate = measurables[1].measure(Constraints.fixed(area.width, area.height))
+        val surface = measurables[2].measure(Constraints.fixed(area.width, area.height))
+        val glyphs = measurables[3].measure(Constraints.fixed(area.width, area.height))
+        stand[0] = from.toRect().translate(-area.topLeft.toOffset())
+        morph.place(
+            panel = panelRect.toRect(),
+            button = button.toRect(),
+            bubble = bubble?.toRect(),
+            corner = corner.toPx(),
+            anchor = placed.hangs,
+            density = density,
+            origin = area.topLeft.toOffset(),
+        )
+
+        // The finger's give, glass, shadow and what is on it together, about the middle of the panel.
+        val pivot = Offset(
+            (panelRect.center.x - area.left) / area.width.toFloat(),
+            (panelRect.center.y - area.top) / area.height.toFloat(),
+        )
+        val give: GraphicsLayerScope.() -> Unit = {
+            transformOrigin = TransformOrigin(pivot.x, pivot.y)
+            flexBy(flex, TransformOrigin.Center)
+        }
+        layout(width, height) {
+            scrimPlaceable.place(0, 0)
+            shadowPlate.placeWithLayer(area.left, area.top, layerBlock = give)
+            surface.placeWithLayer(area.left, area.top, layerBlock = give)
+            glyphs.placeWithLayer(area.left, area.top, layerBlock = give)
+            panel.placeWithLayer(placed.at) { flexBy(flex, TransformOrigin.Center) }
+        }
+    }
+}
+
+/** The part of a button a drop comes out of: all of it, or of a row, too wide for that, a round piece where the finger was. */
+private fun Rect.pivot(touch: Offset?, most: Float): Rect {
+    if (width <= height * WIDE) return this
+    val half = min(height, most) / 2f
+    val x = (touch?.x ?: center.x).coerceIn(left + half, right - half)
+    return Rect(Offset(x, center.y), half)
+}
+
+/** How many times wider than tall a row is and a button isn't. */
+private const val WIDE = 2.2f
+
+private fun GraphicsLayerScope.softened(share: Float): BlurEffect? {
+    val soft = ROWS_BLUR.toPx() * (1f - share)
+    return if (soft > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(soft, soft, TileMode.Decal) else null
+}
+
+private fun Modifier.sourceGlyphs(morph: LiquidMorph, source: MenuSource, stand: () -> Rect): Modifier = this
+    .graphicsLayer {
+        alpha = morph.glyphs().alpha
+        renderEffect = softened(alpha)
+    }
+    .drawBehind {
+        // Read first: it is what tells of a new place.
+        val glyphs = morph.glyphs()
+        val place = stand()
+        if (!morph.isOut) {
+            translate(place.left, place.top) { with(source) { drawWhole() } }
+            return@drawBehind
+        }
+        if (glyphs.alpha <= 0f) return@drawBehind
+        // What is on a row is too long to be carried off whole: it leans after the drop, and is gone.
+        val row = !source.isBubble && place.width > place.height * WIDE
+        val away = if (row) glyphs.away * 0.2f else glyphs.away
+        val grown = if (row) min(glyphs.scale, 1.05f) else glyphs.scale
+        val pivot = if (row) morph.from.center - place.topLeft else Offset(place.width / 2f, place.height / 2f)
+        val draw: DrawScope.() -> Unit = {
+            translate(place.left + away.x, place.top + away.y) { scale(grown, pivot = pivot) { with(source) { drawGlyphs() } } }
+        }
+        if (source.isBubble) {
+            clipPath(Path().apply { addRoundRect(morph.drops().buttonRound) }) { draw() }
+        } else {
+            draw()
+        }
+    }
