@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.navigation
 
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.ExperimentalTransitionApi
 import androidx.compose.animation.core.SeekableTransitionState
@@ -9,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animate
@@ -69,12 +71,14 @@ internal fun PredictivePageBack(
     onBack: () -> Unit,
 ) {
     val now by rememberUpdatedState(current)
+    val view = LocalView.current
     PredictiveBackHandler(enabled = enabled) { progress ->
         val to = target()
         val seekable = to.key != now.key
         predictiveBackInFlight = seekable
         var committed = false
-        var last = 0f
+        val window = view.width.toFloat()
+        val finger = BackDrag(CoverTravel.areaWidth ?: window, window)
         // Back into its card: the page is not scrubbed but dragged, whole, over the page below, and flies once let go.
         val from = (now as? AppDestination.Release)?.browseId
         val mayFly = seekable && CoverTravel.closes(from, to.key, AppSettings.reduceAnimation.value)
@@ -82,7 +86,7 @@ internal fun PredictivePageBack(
         if (mayFly) CoverTravel.drag = 0f
         try {
             progress.collect { event ->
-                last = event.progress
+                val share = finger.move(event)
                 if (mayFly && flight == null) {
                     // Composes the page underneath, which is also when the transition is chosen: it may be another one.
                     state.seekTo(0f, to)
@@ -90,9 +94,9 @@ internal fun PredictivePageBack(
                     flight = CoverTravel.activePage == from?.removePrefix("VL")
                 }
                 if (flight == true) {
-                    CoverTravel.drag = event.progress
+                    CoverTravel.drag = share
                 } else if (seekable) {
-                    state.seekTo(event.progress, to)
+                    state.seekTo(slideTimeFor(share), to)
                 }
             }
             committed = true
@@ -118,7 +122,7 @@ internal fun PredictivePageBack(
                     // What is on top, rather than the state's idea of where it was: they differ if a flight was caught half-way.
                     state.snapTo(now)
                 } else {
-                    state.settleBack(last, to, state.currentState)
+                    state.settleBack(finger.share, to, state.currentState)
                 }
             }
             throw e
@@ -127,6 +131,9 @@ internal fun PredictivePageBack(
         }
     }
 }
+
+private fun BackDrag.move(event: BackEventCompat): Float =
+    move(event.touchX, event.progress, event.swipeEdge != BackEventCompat.EDGE_RIGHT)
 
 /** The same for a screen that slides in over another and is not a destination: [state] is whether it is shown. */
 @OptIn(ExperimentalTransitionApi::class)
@@ -140,24 +147,24 @@ internal fun rememberShownState(shown: Boolean): SeekableTransitionState<Boolean
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
 internal fun PredictiveSlideBack(enabled: Boolean, state: SeekableTransitionState<Boolean>, onBack: () -> Unit) {
+    val view = LocalView.current
     PredictiveBackHandler(enabled = enabled) { progress ->
-        var last = 0f
+        val finger = BackDrag(view.width.toFloat(), view.width.toFloat())
         try {
             progress.collect { event ->
-                last = event.progress
-                state.seekTo(event.progress, false)
+                state.seekTo(slideTimeFor(finger.move(event)), false)
             }
             onBack()
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { state.settleBack(last, false, true) }
+            withContext(NonCancellable) { state.settleBack(finger.share, false, true) }
             throw e
         }
     }
 }
 
 /**
- * Brings a scrub that was let go of early back to where it started: the fraction runs down to nothing at one steady
- * pace and the area is then set to [home]. Driven here, frame by frame, rather than handed to the transition to
+ * Brings a scrub that was let go of early back to where it started: the page's share of its way, [from], runs down to
+ * nothing at one steady pace and the area is then set to [home]. Driven here, frame by frame, rather than handed to the transition to
  * animate, which runs each page's own enter and exit again from where the finger left them and so plays the way back
  * a second time.
  */
@@ -168,7 +175,7 @@ private suspend fun <T> SeekableTransitionState<T>.settleBack(from: Float, scrub
             val fraction = Animatable(from)
             val run = launch { fraction.animateTo(0f, spring(dampingRatio = 1f, stiffness = 300f)) }
             while (run.isActive) {
-                seekTo(fraction.value, scrubbedTo)
+                seekTo(slideTimeFor(fraction.value), scrubbedTo)
                 withFrameNanos { }
             }
         }

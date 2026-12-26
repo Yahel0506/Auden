@@ -95,6 +95,9 @@ object CoverTravel {
     /** The page area, which cards are measured in. */
     internal var root: LayoutCoordinates? = null
 
+    /** How wide the page area is, once it has been laid out. */
+    val areaWidth: Float? get() = root?.takeIf { it.isAttached }?.size?.width?.toFloat()?.takeIf { it > 0f }
+
     /** The page of the flight planned last; null when the transition is not a flight. */
     var activePage: String? by mutableStateOf(null)
         private set
@@ -106,7 +109,7 @@ object CoverTravel {
 
     val running: Boolean get() = runner != null && runner == activePage
 
-    /** The back gesture's progress: how far the page has been dragged off its place. */
+    /** How far the back gesture has dragged the page off its place, in page widths: its edge is under the finger. */
     var drag: Float by mutableFloatStateOf(0f)
 
     internal var card: CardSpot? by mutableStateOf(null)

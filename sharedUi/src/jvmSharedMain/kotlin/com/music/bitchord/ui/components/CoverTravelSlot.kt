@@ -360,7 +360,7 @@ private fun restScale(drag: Float): Float = 1f - 0.07f * drag
 
 private fun restOffset(size: Size, drag: Float): Offset {
     val scale = restScale(drag)
-    return Offset(size.width / 2f * (1f - scale) + 0.55f * size.width * drag, size.height / 2f * (1f - scale))
+    return Offset(size.width * drag, size.height / 2f * (1f - scale))
 }
 
 private fun Rect.onPage(scale: Float, offset: Offset): Rect =

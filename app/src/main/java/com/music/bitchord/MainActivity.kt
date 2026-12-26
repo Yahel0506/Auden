@@ -8571,10 +8571,10 @@ private fun AppDestination.stackOrder(): Long = when (this) {
 /** The grouped grey a settings page stands on in the light theme, and the account sheet's. */
 private val GroupedLightPage = Color(0xFFF2F2F7)
 
-/** The pace of a screen stacked on another: it starts fast and settles, as the platform's own push does. */
+/** A screen stacked on another. A back gesture undoes the easing to follow the finger: see [StackPushEasing]. */
 private val StackPushSpec = tween<androidx.compose.ui.unit.IntOffset>(
     durationMillis = 340,
-    easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
+    easing = com.music.bitchord.ui.navigation.StackPushEasing,
 )
 
 /**
