@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import android.os.Build
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,12 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.BackdropEffectScope
+import com.music.bitchord.ui.components.backdrop.drawBackdrop
+import com.music.bitchord.ui.components.backdrop.effects.runtimeShaderEffect
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeProgressive
@@ -29,6 +36,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import org.intellij.lang.annotations.Language
 
 /**
  * How far below the top bar's controls the blur runs out — enough that it
@@ -61,15 +69,72 @@ private val FootFade = Brush.verticalGradient(
     },
 )
 
+/** How much of the page's colour lies over the blur along the top edge. Short of whole, so the blur still shows through. */
+private const val WASH_MAX = 0.75f
+
+/** Enough stops for the wash's whole run, which is the strip's. */
+private const val WASH_STOPS = 16
+
+/** The wash over the blur, on the blur's own curve. Black, to be tinted with the page's colour. */
+private val Wash = Brush.verticalGradient(
+    colorStops = Array(WASH_STOPS + 1) { i ->
+        val t = i / WASH_STOPS.toFloat()
+        t to Color.Black.copy(alpha = WASH_MAX * (1f - EaseInOut.transform(t)))
+    },
+)
+
+/** The resolution the strip is blurred at. A whole third, so that its last column falls on the screen's. */
+private const val BLUR_SCALE = 1f / 3f
+
+/** One direction of a blur that is whole along the top edge and none at the foot, never reading outside the strip. */
+@Language("AGSL")
+private const val EDGE_BLUR = """
+uniform shader content;
+uniform float2 size;
+uniform float2 along;
+uniform float radius;
+
+half4 main(float2 coord) {
+    float reach = radius * (1.0 - smoothstep(0.0, 1.0, coord.y / size.y));
+    if (reach < 0.5) return content.eval(coord);
+    float sigma = max(reach * 0.5, 0.5);
+    half4 sum = content.eval(coord);
+    float weights = 1.0;
+    for (int i = 1; i <= 64; i++) {
+        float d = float(i);
+        if (d > reach) break;
+        float w = exp(-d * d / (2.0 * sigma * sigma));
+        sum += (content.eval(clamp(coord - d * along, float2(0.5), size - 0.5)) +
+            content.eval(clamp(coord + d * along, float2(0.5), size - 0.5))) * w;
+        weights += 2.0 * w;
+    }
+    return sum / weights;
+}"""
+
+private fun BackdropEffectScope.edgeBlur() {
+    if (size.minDimension < 1f) return
+    // The layer it runs over is as large as whole pixels allow.
+    val width = size.width.toInt().toFloat()
+    val height = size.height.toInt().toFloat()
+    val radius = BLUR_MAX.toPx() * BLUR_SCALE
+    fun pass(key: String, x: Float, y: Float) = runtimeShaderEffect(key, EDGE_BLUR, "content") {
+        setFloatUniform("size", width, height)
+        setFloatUniform("along", x, y)
+        setFloatUniform("radius", radius)
+    }
+    pass("EdgeBlurAcross", 1f, 0f)
+    pass("EdgeBlurDown", 0f, 1f)
+}
+
 /**
  * Apple's scroll edge at the top of the screen: whatever scrolls up under the
  * status bar and the floating controls is blurred, hardest along the top edge
  * and easing out to none just below the controls.
  *
- * Blur only — no tint, no scrim. What it replaces was a fade to the page's own
- * colour, which hides the content rather than frosting it, and a tint over the
- * blur would bring that wash back. Eased at both ends of the ramp, so neither
- * where it starts to give out nor where it stops shows as a line.
+ * Over the blur lies a wash of the page's own colour, on the same curve and of
+ * the same height: the blur alone left the titles and the controls up there hard
+ * to read over a bright picture. Eased at both ends of the ramp, so neither where
+ * it starts to give out nor where it stops shows as a line.
  *
  * [pageColor] is what shows where the blur has nothing to sample: past the top
  * of the screen. Haze lays it under the blurred content, so along the top edge
@@ -79,7 +144,11 @@ private val FootFade = Brush.verticalGradient(
  *
  * [live] redraws the strip every frame, for a page whose picture moves in layers
  * of its own: nothing else damages the strip then, and it keeps what it sampled
- * first. Haze 1.3.1 has no switch for this.
+ * first.
+ *
+ * [backdrop] is the recording the glass over the page reads, and what is blurred wherever there are shaders to do it with.
+ * Haze keeps a recording of its own, and the strip could be left without it: nothing but [pageColor], a black fade in
+ * the dark theme, until another page was opened. It is left for Android 12, which has no shaders.
  *
  * Sampled at a third and scaled back up. At full resolution this strip was the
  * most expensive thing drawn on a feed — around 5ms of GPU time a frame against
@@ -93,6 +162,7 @@ fun TopFadeBlur(
     pageColor: () -> Color,
     modifier: Modifier = Modifier,
     live: Boolean = false,
+    backdrop: Backdrop? = null,
 ) {
     var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(live) {
@@ -111,20 +181,39 @@ fun TopFadeBlur(
                 // Read only to be drawn again with it, Haze's part included.
                 if (live) frame
                 drawContent()
+                drawRect(Wash, colorFilter = ColorFilter.tint(pageColor()))
                 drawRect(FootFade, blendMode = BlendMode.DstIn)
             }
-            .hazeEffect(state = hazeState) {
-                backgroundColor = pageColor()
-                tints = emptyList()
-                blurRadius = BLUR_MAX
-                noiseFactor = 0f
-                inputScale = HazeInputScale.Fixed(0.33f)
-                progressive = HazeProgressive.verticalGradient(
-                    easing = EaseInOut,
-                    startIntensity = 1f,
-                    endIntensity = 0f,
-                )
-            },
+            .then(
+                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RectangleShape },
+                        effects = { edgeBlur() },
+                        highlight = null,
+                        shadow = null,
+                        onDrawBackdrop = { page ->
+                            // The pages paint no background of their own.
+                            drawRect(pageColor(), size = size / BLUR_SCALE)
+                            page()
+                        },
+                        backdropScale = BLUR_SCALE,
+                    )
+                } else {
+                    Modifier.hazeEffect(state = hazeState) {
+                        backgroundColor = pageColor()
+                        tints = emptyList()
+                        blurRadius = BLUR_MAX
+                        noiseFactor = 0f
+                        inputScale = HazeInputScale.Fixed(0.33f)
+                        progressive = HazeProgressive.verticalGradient(
+                            easing = EaseInOut,
+                            startIntensity = 1f,
+                            endIntensity = 0f,
+                        )
+                    }
+                },
+            ),
     )
 }
 

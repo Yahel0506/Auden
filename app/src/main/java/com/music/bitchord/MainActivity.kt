@@ -5026,6 +5026,7 @@ private fun BitChordApp(
                         Box(Modifier.align(Alignment.TopStart).fillMaxWidth().graphicsLayer { alpha = pinnedAlpha }) { title() }
                     }
                 }
+                com.music.bitchord.ui.components.PageTitlesInBar(route.isSettingsRoute() || route is AppRoute.SettingsChoice)
                 if (startStage >= com.music.bitchord.ui.START_STAGE_TOP_BAR) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
@@ -8609,6 +8610,7 @@ private fun TopScrollEdge(
             hazeState = hazeState,
             pageColor = { glow?.color?.invoke() ?: pageColor },
             live = glow != null && shows,
+            backdrop = LocalAppBackdrop.current,
             modifier = modifier.graphicsLayer { alpha = fade },
         )
     } else {

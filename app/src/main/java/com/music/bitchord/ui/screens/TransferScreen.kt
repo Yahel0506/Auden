@@ -270,6 +270,7 @@ private fun Sources(
 internal fun TransferChooser(offer: TransferSession.Offer, contentPadding: PaddingValues = PaddingValues(), modifier: Modifier = Modifier) {
     val ticked by TransferSession.selection.collectAsStateWithLifecycle()
     val serviceName = stringResource(com.music.bitchord.ui.components.serviceLabelRes(offer.service))
+    val title = com.music.bitchord.ui.components.rememberPageTitle(stringResource(R.string.transfer_title))
     LazyVerticalGrid(
         columns = GridCells.Adaptive(104.dp),
         modifier = modifier.fillMaxSize(),
@@ -285,7 +286,7 @@ internal fun TransferChooser(offer: TransferSession.Offer, contentPadding: Paddi
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                SettingsPageTitle(stringResource(R.string.transfer_title))
+                com.music.bitchord.ui.components.LargePageTitle(title)
                 Text(
                     stringResource(R.string.transfer_choose_header, serviceName),
                     style = MaterialTheme.typography.bodyMedium,
