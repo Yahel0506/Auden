@@ -491,6 +491,7 @@ class CanvasVideoSpec(
     val onResumed: () -> Unit,
     val offerPosition: ((() -> Long)?) -> Unit = {},
     val syncTo: (() -> Long)? = null,
+    val offerCover: ((() -> Float)?) -> Unit = {},
 )
 
 /**
@@ -516,6 +517,11 @@ fun CanvasArtworkPlayer(
      */
     frameCapturePx: Int = 0,
     onCoverChanged: (Float) -> Unit = {},
+    /**
+     * Hands the caller a way to read what [onCoverChanged] reports (null when the clip goes). That one is told after the
+     * frame it speaks of; a picture that trades places with the clip has to read it in the very frame it is drawn.
+     */
+    offerCover: ((() -> Float)?) -> Unit = {},
     bottomFade: Float = 0f,
     bottomFadeEndPx: Float? = null,
     pausedForTransition: Boolean = false,
@@ -553,6 +559,7 @@ fun CanvasArtworkPlayer(
             refreshFrameEveryMs = refreshFrameEveryMs,
             frameCapturePx = frameCapturePx,
             onCoverChanged = onCoverChanged,
+            offerCover = offerCover,
             bottomFade = bottomFade,
             bottomFadeEndPx = bottomFadeEndPx,
             pausedForTransition = pausedForTransition,

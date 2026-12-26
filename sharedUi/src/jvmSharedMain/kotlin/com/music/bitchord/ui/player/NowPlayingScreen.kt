@@ -459,6 +459,9 @@ private fun stillShareInFlight(t: Float): Float {
 private const val STILL_DISSOLVE_START = 0.45f
 private const val STILL_DISSOLVE_END = 0.05f
 
+/** How far a collapse may run with the clip still whole, waiting for the frame that stands in for it. */
+private const val AWAIT_STILL_SHARE = 0.15f
+
 /** An animated cover's frame, and where in its clip it was taken. */
 @Immutable
 internal class CanvasStill(val url: String, val image: ImageBitmap, val positionMs: Long)
@@ -1247,7 +1250,10 @@ fun NowPlayingScreen(
     // itself. Read from a draw scope rather than in composition: it moves every
     // frame of the fade, and the still art it governs is an AsyncImage whose
     // request is rebuilt on each pass and so would not be skipped.
-    val canvasCover = remember(canvas?.url) { mutableFloatStateOf(0f) }
+    // The clip's own account of it while it is mounted, so the two change over in one frame.
+    val reportedCover = remember(canvas?.url) { mutableFloatStateOf(0f) }
+    val coverReader = remember { mutableStateOf<(() -> Float)?>(null) }
+    fun canvasCover(): Float = coverReader.value?.invoke() ?: reportedCover.floatValue
     // What the main player stands on — see [PlayerTheme].
     val playerTheme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
     // Both meshes follow a playing clip's colours. The blurred still cover has
@@ -2284,6 +2290,10 @@ fun NowPlayingScreen(
     // until the clip has painted the same frame again.
     fun stillTakesOver(): Boolean = still() != null && CanvasStills.fresh &&
         (collapseStarted || dockMoving || lyricsOpen || queueOpen || queueDragging || !canvasRendered)
+    // The few frames a collapse runs before its still arrives: the clip stays whole for them. Fading already, it let
+    // through the cover under it, or the still of the last time, which is another moment of the clip.
+    fun awaitingStill(): Boolean = stillMoving && canvasRendered && !clipFullscreen &&
+        p() < AWAIT_STILL_SHARE && !(still() != null && CanvasStills.fresh)
     // A portrait still is the clip's whole picture, not the banner's square:
     // top-aligned across the player's width, as the clip is contained, and as
     // tall. Read off the still, which is there before a reopened clip knows
@@ -2924,6 +2934,7 @@ fun NowPlayingScreen(
                             // Out of sight altogether while its still stands in for it.
                             presentationAlpha = {
                                 if (stillTakesOver()) 0f
+                                else if (awaitingStill()) dockFade()
                                 else (1f - 2f * p()).coerceIn(0f, 1f) * dockFade()
                             },
                             // A full-screen Spotify Canvas holds its frame for a beat
@@ -2958,7 +2969,8 @@ fun NowPlayingScreen(
                             } else {
                                 meshRefreshMs
                             },
-                            onCoverChanged = { canvasCover.floatValue = it },
+                            onCoverChanged = { reportedCover.floatValue = it },
+                            offerCover = { coverReader.value = it },
                             bottomFade = when {
                                 clipFullscreen -> 0f
                                 clipPortrait -> clipFadeFraction
@@ -3012,7 +3024,7 @@ fun NowPlayingScreen(
                     Box(
                         Modifier.matchParentSize()
                             .graphicsLayer {
-                                alpha = canvasCover.floatValue * (1f - 2f * p()).coerceIn(0f, 1f) * dockFade()
+                                alpha = canvasCover() * (1f - 2f * p()).coerceIn(0f, 1f) * dockFade()
                             }
                             .background(PortraitClipScrim),
                     )
@@ -3734,7 +3746,7 @@ fun NowPlayingScreen(
                                     // Whole while the clip's still is standing in for it.
                                     alpha = (
                                         if (stillTakesOver()) 1f
-                                        else if (heroClip != null) 1f - canvasCover.floatValue
+                                        else if (heroClip != null) 1f - canvasCover()
                                         else 1f
                                         ) * queueHeaderFade() *
                                         // A music video has no square sleeve: its
@@ -3921,7 +3933,7 @@ fun NowPlayingScreen(
                                             // see [stillTakesOver] — and, for the reason
                                             // above, drawn only while it can be seen.
                                             stillTakesOver() || !canvasRendered ||
-                                            (heroMode && canvasCover.floatValue < 1f)
+                                            canvasCover() < 1f
                                         ) {
                                             // On the way to the mini player, the clip's frame dissolves
                                             // into the static cover underneath as it shrinks.
@@ -3953,6 +3965,7 @@ fun NowPlayingScreen(
                                         presentationAlpha = { if (stillTakesOver()) 0f else 1f },
                                         startPositionMs = stillStart?.positionMs ?: 0L,
                                         revealInstantly = stillStart != null,
+                                        offerCover = { coverReader.value = it },
                                         captureStill = stillMoving,
                                         onStillCaptured = onStillCaptured,
                                         onResumed = onClipResumed,
