@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
@@ -439,7 +440,7 @@ internal fun Modifier.liquidContent(pool: LiquidPool, slot: LiquidSlot): Modifie
 }
 
 /** Larger all round than the box it is in, by the room the drops are given to swell in. */
-private fun Modifier.poolRoom(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.poolRoom(): Modifier = layout { measurable, constraints ->
     val room = POOL_ROOM.roundToPx()
     val inside = measurable.measure(
         Constraints.fixed(constraints.maxWidth + 2 * room, constraints.maxHeight + 2 * room),
@@ -487,10 +488,50 @@ internal fun BoxScope.LiquidPoolGlass(pool: LiquidPool, hazeState: HazeState? = 
     )
 }
 
+/**
+ * The glass of drops that are moved by someone else, on the box they rest in: always one glass, touching or not. [rects]
+ * and [reach] as they are to be drawn, in pixels of that box; [flexes] is how each answers a finger.
+ */
+@Composable
+internal fun Modifier.dropsGlass(
+    backdrop: Backdrop, flexes: List<GlassFlex>, opacity: Float, dark: Boolean, rects: () -> List<Rect?>, reach: () -> Float,
+): Modifier {
+    val density = LocalDensity.current.density
+    val shaders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val room = POOL_ROOM.value * density
+    val glass = {
+        val resting = rects()
+        val now = resting.mapIndexedNotNull { i, rect ->
+            if (rect == null) return@mapIndexedNotNull null
+            val pose = flexes[i].pose(1f)
+            val size = Size(rect.width * pose.scaleX, rect.height * pose.scaleY)
+            val middle = rect.center + Offset(pose.shiftX, pose.shiftY) * density + Offset(room, room)
+            Rect(middle - Offset(size.width / 2f, size.height / 2f), size)
+        }
+        // One that swells under a finger melts into the one beside it, as in a [LiquidPool].
+        val melt = if (now.size > 1) flexes.maxOf { it.heat() } * DROPS_MELT * density else 0f
+        GlassPool(now, maxOf(reach(), melt), resting.filterNotNull().maxOfOrNull { it.minDimension } ?: 0f)
+    }
+    return poolRoom()
+        .glassPoolEdge(dark, glass)
+        .then(if (shaders) Modifier else Modifier.drawWithContent { clipPath(glass().path()) { this@drawWithContent.drawContent() } })
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { RectangleShape },
+            effects = { glassMaterial(dark, opacity, drops = glass(), room = room) },
+            highlight = null,
+            shadow = null,
+            onDrawBehind = { glass() },
+            readsOutside = true,
+        )
+}
+
+private const val DROPS_MELT = 24f
+
 /** What was on the bubbles that changed. Over all of them, in the same box. */
 @Composable
 internal fun BoxScope.LiquidPoolGhosts(pool: LiquidPool) {
     Box(Modifier.matchParentSize().poolRoom().drawWithContent { with(pool) { drawGhosts() } })
 }
 
-private val POOL_ROOM = 28.dp
+internal val POOL_ROOM = 28.dp

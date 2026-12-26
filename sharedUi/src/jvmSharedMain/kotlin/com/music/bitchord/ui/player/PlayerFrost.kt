@@ -11,6 +11,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import kotlinx.coroutines.delay
@@ -74,6 +75,25 @@ interface PlayerGlass {
     /** The glass itself, with its answer to a finger, for a button of [shape]. */
     @Composable
     fun Modifier.glassButton(shape: Shape): Modifier
+
+    /** The glass for [count] round buttons that run together as drops of one liquid. */
+    @Composable
+    fun rememberDrops(count: Int): PlayerDrops
+}
+
+/** Round buttons of [PlayerGlass] whose glass is one, wherever they are and however near. */
+@Stable
+interface PlayerDrops {
+    /**
+     * The glass of all of them, on a box they rest in, under what is on them. [rects] is where each is in it, in pixels,
+     * null for one there is none of; [reach] how far they reach out for each other. Both are read as it is drawn.
+     */
+    @Composable
+    fun Modifier.glassDrops(rects: () -> List<Rect?>, reach: () -> Float): Modifier
+
+    /** The [index]th button's answer to a finger, for what is on it: its glass goes along. */
+    @Composable
+    fun Modifier.drop(index: Int): Modifier
 }
 
 /** The glass of the buttons over the lyrics, or null where they are plain. */

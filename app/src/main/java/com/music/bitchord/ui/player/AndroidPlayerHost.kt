@@ -5,7 +5,12 @@ import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.GlassFlex
+import com.music.bitchord.ui.components.dropsGlass
+import com.music.bitchord.ui.components.glassFlex
+import com.music.bitchord.ui.components.glassFlexTouch
 import com.music.bitchord.ui.components.glassSurface
+import com.music.bitchord.ui.components.rememberGlassFlex
 import androidx.compose.foundation.shape.CircleShape
 import com.music.bitchord.BuildConfig
 import dev.auden.connect.link.LinkManager
@@ -30,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -539,6 +545,24 @@ private class BackdropPlayerGlass(
         return glassPress(shape, dark = true)
             .glassSurface(both, shape as? CornerBasedShape ?: CircleShape, dark = true, opacity = opacity)
     }
+
+    @Composable
+    override fun rememberDrops(count: Int): PlayerDrops {
+        val flexes = List(count) { rememberGlassFlex() }
+        return remember(flexes, both) { BackdropPlayerDrops(both, flexes) }
+    }
+}
+
+private class BackdropPlayerDrops(private val both: Backdrop, private val flexes: List<GlassFlex>) : PlayerDrops {
+    @Composable
+    override fun Modifier.glassDrops(rects: () -> List<Rect?>, reach: () -> Float): Modifier {
+        val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+        return dropsGlass(both, flexes, opacity, dark = true, rects = rects, reach = reach)
+    }
+
+    @Composable
+    override fun Modifier.drop(index: Int): Modifier =
+        glassFlexTouch(flexes[index]).glassFlex(flexes[index], CircleShape, dark = true)
 }
 
 /** Auden Connect as the output drawer draws it: the account's devices, with this one and the playing one marked. */

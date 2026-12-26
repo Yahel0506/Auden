@@ -53,8 +53,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -1497,45 +1495,6 @@ internal fun TranslationToggleButton(
         icon = Icons.Rounded.Translate,
         contentDescription = stringResource(if (showingTranslation) Res.string.show_original_lyrics else Res.string.translate_lyrics),
         active = showingTranslation || loading,
-        dimmed = !enabled || state is LyricsTranslationUiState.SameLanguage,
-        loading = loading,
-        enabled = enabled,
-        onClick = onClick,
-    )
-}
-
-/** Opens the lyrics provider chooser. Sits with the toggles, but has no state of its own to light. */
-@Composable
-internal fun LyricsProviderButton(
-    onClick: () -> Unit,
-    /** False only while the button is fading out: it looks the same, and takes no touches. */
-    enabled: Boolean = true,
-) {
-    val haptics = rememberHaptics()
-    LyricsDisc(
-        icon = Icons.Rounded.SwapHoriz,
-        contentDescription = stringResource(Res.string.choose_lyrics_provider),
-        enabled = enabled,
-        onClick = {
-            haptics.play(Haptic.Select)
-            onClick()
-        },
-    )
-}
-
-/** The left-hand companion to [TranslationToggleButton], producing Latin script. */
-@Composable
-internal fun RomanizationToggleButton(
-    state: LyricsTranslationUiState,
-    showingRomanization: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val loading = state is LyricsTranslationUiState.Loading
-    LyricsDisc(
-        icon = Icons.Rounded.Language,
-        contentDescription = stringResource(if (showingRomanization) Res.string.show_original_lyrics else Res.string.romanize_lyrics),
-        active = showingRomanization || loading,
         dimmed = !enabled || state is LyricsTranslationUiState.SameLanguage,
         loading = loading,
         enabled = enabled,

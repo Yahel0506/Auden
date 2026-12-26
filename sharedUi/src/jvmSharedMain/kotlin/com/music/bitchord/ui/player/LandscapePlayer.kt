@@ -494,24 +494,24 @@ internal fun LandscapeCredits(
 
 /**
  * The landscape player's right column with the lyrics open: the sheet, and
- * under it the provider / romanize / translate bar.
+ * under it the ⋯ / translate bar.
  *
  * The bar is where the portrait player's floating buttons went. There they
  * float over the foot of the words; here it gives them a place of their own,
- * the provider button beside Romanize rather than above it, which would take
- * lines from the sheet.
+ * and only what the ⋯ parts into goes over the sheet.
  */
 @Composable
 internal fun LandscapeLyricsPane(
     hasLyrics: Boolean,
     /** Shown in place of the sheet while there are no lines to draw. */
     placeholder: String,
-    providerButton: @Composable () -> Unit,
+    /** The ⋯ with the provider and Romanize in it, and what it does to the words under their names. */
+    moreButton: @Composable () -> Unit,
+    wordsAlpha: () -> Float,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below; it hides itself. */
     pickBar: @Composable () -> Unit = {},
-    romanizationToggle: @Composable () -> Unit,
     translationToggle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     panel: @Composable (Modifier) -> Unit,
@@ -523,7 +523,7 @@ internal fun LandscapeLyricsPane(
                 .fillMaxWidth(),
         ) {
             if (hasLyrics) {
-                panel(Modifier.fillMaxSize())
+                panel(Modifier.fillMaxSize().graphicsLayer { alpha = wordsAlpha() })
             } else {
                 // Held at a fixed line rather than through
                 // [LyricsUnavailableLine] or [LyricsLoadingLine]: those fade
@@ -549,10 +549,7 @@ internal fun LandscapeLyricsPane(
                         .padding(top = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        providerButton()
-                        if (hasLyrics) romanizationToggle()
-                    }
+                    moreButton()
                     Spacer(Modifier.weight(1f))
                     if (hasLyrics) translationToggle()
                 }

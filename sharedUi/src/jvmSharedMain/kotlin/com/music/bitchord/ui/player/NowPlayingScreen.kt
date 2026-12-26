@@ -478,6 +478,9 @@ internal object CanvasStills {
     var fresh by mutableStateOf(false)
 }
 
+/** What the ⋯ over the lyrics may part into, names and all. */
+private val LYRICS_MORE_ROOM = androidx.compose.ui.unit.DpSize(250.dp, 112.dp)
+
 /** The player's side margin. Scrollable panels reach back across it. */
 internal val PLAYER_GUTTER = 30.dp
 /**
@@ -1141,8 +1144,14 @@ fun NowPlayingScreen(
             showAudioOutput = true
         }
     }
+    val lyricsMore = remember { LyricsMoreState() }
     val openLyricsProviders: () -> Unit = {
-        if (lyricsProviderMenu != null) lyricsProviderMenu.open = true else showLyricsProviders = true
+        if (lyricsProviderMenu != null) {
+            lyricsProviderMenu.open = true
+        } else {
+            lyricsMore.open = false
+            showLyricsProviders = true
+        }
     }
     // Listening in a party whose host has taken the controls: the transport
     // keeps only play/pause, which from here moves this device alone.
@@ -2408,7 +2417,8 @@ fun NowPlayingScreen(
         modifier = modifier
             .then(if (zones.enabled) Modifier.onGloballyPositioned { zones.setRoot(it) } else Modifier)
             .then(if (previewMode) Modifier.blockAllInput() else Modifier)
-            .then(if (lyricsProviderMenu != null) Modifier.blockInputUnder(lyricsProviderMenu) else Modifier),
+            .then(if (lyricsProviderMenu != null) Modifier.blockInputUnder(lyricsProviderMenu) else Modifier)
+            .closesLyricsMore(lyricsMore),
         // Off where a music video is the backdrop: it can go bright under the
         // controls. On over a Canvas: the controls only show with its dim and
         // glass deck up, so the glyphs blend into the blurred, darkened clip.
@@ -2710,7 +2720,17 @@ fun NowPlayingScreen(
                             } else {
                                 lyricsLoadingText
                             },
-                            providerButton = { LyricsProviderButton(openLyricsProviders) },
+                            moreButton = {
+                                LyricsMoreButton(
+                                    state = lyricsMore,
+                                    romanization = lyricsTranslation.romanizationState,
+                                    showingRomanization = lyricsTranslation.showingRomanization,
+                                    canRomanize = !lyrics.isNullOrEmpty(),
+                                    onRomanize = lyricsTranslation.toggleRomanization,
+                                    onProvider = openLyricsProviders,
+                                )
+                            },
+                            wordsAlpha = { lyricsMore.wordsAlpha },
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
@@ -2720,14 +2740,6 @@ fun NowPlayingScreen(
                                         !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
                                     onShare = lyricPicker.share,
-                                )
-                            },
-                            romanizationToggle = {
-                                RomanizationToggleButton(
-                                    state = lyricsTranslation.romanizationState,
-                                    showingRomanization = lyricsTranslation.showingRomanization,
-                                    enabled = !lyrics.isNullOrEmpty(),
-                                    onClick = lyricsTranslation.toggleRomanization,
                                 )
                             },
                             translationToggle = {
@@ -4375,7 +4387,7 @@ fun NowPlayingScreen(
                                             },
                                         )
                                         .graphicsLayer {
-                                            alpha = lyricsPresence.value
+                                            alpha = lyricsPresence.value * lyricsMore.wordsAlpha
                                             // Out to the left as the queue comes in, and back from there.
                                             translationX = -panelSide.value * PANEL_SHIFT.toPx()
                                             translationY = if (lyricsDrawn) panelDrop() else 0f
@@ -4424,20 +4436,24 @@ fun NowPlayingScreen(
                                 label = "translateFade",
                             )
                             if (translateFade > 0.01f && !lyricPicker.picking) {
-                                Column(
+                                Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
                                         // Breathing room over the scrubber where the mini lyric's slot is gone.
                                         .padding(bottom = if (hideMiniLyrics) 10.dp else 0.dp)
-                                        .graphicsLayer { alpha = translateFade },
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        .graphicsLayer { alpha = translateFade }
+                                        // Room for what it parts into: a layer that fades is cut to its size.
+                                        .size(LYRICS_MORE_ROOM),
+                                    contentAlignment = Alignment.BottomStart,
                                 ) {
-                                    LyricsProviderButton(openLyricsProviders, enabled = translateShown)
-                                    RomanizationToggleButton(
-                                        state = lyricsTranslation.romanizationState,
+                                    LyricsMoreButton(
+                                        state = lyricsMore,
+                                        romanization = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
+                                        canRomanize = !lyrics.isNullOrEmpty(),
+                                        onRomanize = lyricsTranslation.toggleRomanization,
+                                        onProvider = openLyricsProviders,
+                                        enabled = translateShown,
                                     )
                                 }
                                 Box(
