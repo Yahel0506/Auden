@@ -2095,8 +2095,6 @@
     <string name="delete_download_question">このデバイスから「%1$s」を削除しますか？</string>
     <string name="delete_download_warning">ダウンロード済みファイルをこのデバイスから削除します。</string>
     <string name="lyrics_blur_amount">歌詞のぼかしの強さ</string>
-    <string name="assume_lossless_output">ロスレス出力とみなす</string>
-    <string name="assume_lossless_output_detail">ロスレス出力が検出されなくてもロスレス専用アドオンを利用します。音声が非ロスレス経路で再生される場合があります。</string>
     <string name="local_playlist_synced">%1$d曲 · %2$s</string>
     <string name="synced_with">%1$sと同期済み</string>
     <string name="yt_sync">YouTube Musicにエクスポート</string>

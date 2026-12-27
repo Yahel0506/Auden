@@ -749,6 +749,7 @@ private fun rememberSheetLeaving(onDismiss: () -> Unit, unsaved: Boolean): Sheet
 /** A window over everything, the player's too, that neither dims nor moves by itself: the sheet does both. */
 @Composable
 private fun SheetWindow(onBack: () -> Unit, content: @Composable () -> Unit) {
+    OpenAlerts.Counted()
     val host = LocalContext.current.activity()?.window
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Dialog(

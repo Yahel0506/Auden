@@ -1764,8 +1764,6 @@
     <string name="delete_download_question">Remover “%1$s” deste dispositivo?</string>
     <string name="delete_download_warning">Os arquivos baixados serão excluídos deste dispositivo.</string>
     <string name="lyrics_blur_amount">Desfoque das letras</string>
-    <string name="assume_lossless_output">Presumir saída sem perdas</string>
-    <string name="assume_lossless_output_detail">Disponibiliza addons que só oferecem áudio sem perdas mesmo quando nenhuma saída desse tipo é detectada. O áudio ainda pode tocar por uma saída com perdas.</string>
     <string name="local_playlist_synced">%1$d músicas · %2$s</string>
     <string name="synced_with">Sincronizado com %1$s</string>
     <string name="yt_sync">Exportar para o YouTube Music</string>

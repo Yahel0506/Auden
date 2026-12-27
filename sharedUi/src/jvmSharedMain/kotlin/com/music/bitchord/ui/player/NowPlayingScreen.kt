@@ -152,6 +152,7 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.OpenAlerts
 import com.music.bitchord.ui.components.ExplicitBadge
 import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.components.menuAnchor
@@ -1458,6 +1459,10 @@ fun NowPlayingScreen(
                 lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
         }
     }
+    // What keeps the controls under the lyrics from standing down.
+    val lyricsControlsHeld = remember {
+        derivedStateOf { lyricsMore.open || overlayOpen.value || audioOutputMenu?.open == true || OpenAlerts.any }
+    }
     val lyricsShareEnabled = lyricsShareAvailable
     val lyricPicker = rememberLyricsPicker(
         song = song,
@@ -1663,10 +1668,18 @@ fun NowPlayingScreen(
     // Never while a finger is on the scrubber or the volume bar: those are the
     // two controls that are *being used* while nothing else on screen moves,
     // and timing out underneath them would take the thing away mid-gesture.
+    //
+    // Nor while the ⋯ over the words is parted into its two buttons, or an
+    // alert, a sheet or a menu is up: the wait starts over once it is gone.
+    // Watched off the snapshot, so opening one recomposes nothing here.
     LaunchedEffect(lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging) {
         if (!previewMode && lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
-            delay(LYRICS_CONTROLS_IDLE_MS)
-            lyricsControlsOpen = false
+            snapshotFlow { lyricsControlsHeld.value }.collectLatest { held ->
+                if (!held) {
+                    delay(LYRICS_CONTROLS_IDLE_MS)
+                    lyricsControlsOpen = false
+                }
+            }
         }
     }
     // A queue tap/drag already owns a 420ms progress value. Reusing it avoids
@@ -4404,7 +4417,7 @@ fun NowPlayingScreen(
                                         onSeekToLine = seekToLyric,
                                         controlsOpen = lyricsControlsOpen,
                                         onRevealControls = { lyricsControlsOpen = true },
-                                        onHideControls = { lyricsControlsOpen = false },
+                                        onHideControls = { if (!lyricsControlsHeld.value) lyricsControlsOpen = false },
                                         translationProgress = particleProgress,
                                         onScrollingChange = { lyricsScrolling = it },
                                         canPick = lyricsShareEnabled,

@@ -1678,8 +1678,6 @@
     <string name="delete_download_question">להסיר את „%1$s” מהמכשיר הזה?</string>
     <string name="delete_download_warning">הקבצים שהורדו יימחקו מהמכשיר הזה.</string>
     <string name="lyrics_blur_amount">עוצמת טשטוש המילים</string>
-    <string name="assume_lossless_output">הנחה שיש פלט ללא אובדן איכות</string>
-    <string name="assume_lossless_output_detail">הצגת תוספים שתומכים רק באיכות ללא אובדן גם כשלא זוהה פלט כזה. ייתכן שהשמע עדיין יעבור דרך נתיב עם אובדן איכות.</string>
     <string name="local_playlist_synced">%1$d שירים · %2$s</string>
     <string name="synced_with">מסונכרן עם %1$s</string>
     <string name="yt_sync">ייצוא אל YouTube Music</string>

@@ -1612,8 +1612,6 @@
     <string name="delete_download_question">Rimuovere «%1$s» da questo dispositivo?</string>
     <string name="delete_download_warning">I file scaricati verranno eliminati da questo dispositivo.</string>
     <string name="lyrics_blur_amount">Intensità della sfocatura dei testi</string>
-    <string name="assume_lossless_output">Considera l\'uscita senza perdita di qualità</string>
-    <string name="assume_lossless_output_detail">Usa i componenti aggiuntivi che offrono solo qualità senza perdita anche se non viene rilevata un\'uscita compatibile. L\'audio potrebbe comunque passare da un percorso con perdita di qualità.</string>
     <string name="local_playlist_synced">%1$d brani · %2$s</string>
     <string name="synced_with">Sincronizzata con %1$s</string>
     <string name="yt_sync">Esporta su YouTube Music</string>

@@ -2415,8 +2415,6 @@
     <string name="delete_download_question">Удалить «%1$s» с этого устройства?</string>
     <string name="delete_download_warning">Загруженные файлы будут удалены с этого устройства.</string>
     <string name="lyrics_blur_amount">Степень размытия текста песни</string>
-    <string name="assume_lossless_output">Считать выход без потерь</string>
-    <string name="assume_lossless_output_detail">Использовать дополнения только без потерь, даже если выход без потерь не обнаружен. Звук всё равно может выводиться по каналу с потерями.</string>
     <string name="local_playlist_synced">Песен: %1$d · %2$s</string>
     <string name="synced_with">Синхронизировано с %1$s</string>
     <string name="yt_sync">Экспортировать в YouTube Music</string>

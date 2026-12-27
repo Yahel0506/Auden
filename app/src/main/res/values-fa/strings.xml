@@ -1434,8 +1434,6 @@
     <string name="lyrics_blur_amount">میزان تاری متن ترانه</string>
     <string name="source_needs_update">این افزونه قدیمی است. هنوز کار می‌کند، اما از توسعه‌دهنده‌اش بخواهید با راهنمای جدید افزونه‌های BitChord آن را به‌روز کند.</string>
     <string name="source_outdated">افزونه قدیمی</string>
-    <string name="assume_lossless_output">فرض خروجی بی‌افت</string>
-    <string name="assume_lossless_output_detail">افزونه‌های فقط بی‌افت را حتی وقتی خروجی بی‌افت شناسایی نشود پخش می‌کند. صدا ممکن است همچنان از مسیر با افت پخش شود.</string>
     <string name="spotify_import_title">وارد کردن لیست پخش از یک پیوند</string>
     <string name="spotify_import_hint">پیوند Spotify یا Deezer…</string>
     <string name="spotify_import_invalid">این پیوند لیست پخش Spotify یا Deezer نیست.</string>

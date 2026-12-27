@@ -1613,8 +1613,6 @@
     <string name="delete_download_question">Xóa “%1$s” khỏi thiết bị này?</string>
     <string name="delete_download_warning">Các tệp đã tải xuống sẽ bị xóa khỏi thiết bị này.</string>
     <string name="lyrics_blur_amount">Mức làm mờ lời bài hát</string>
-    <string name="assume_lossless_output">Giả định đầu ra không mất dữ liệu</string>
-    <string name="assume_lossless_output_detail">Phục vụ tiện ích bổ sung chỉ hỗ trợ âm thanh không mất dữ liệu ngay cả khi không phát hiện được đầu ra phù hợp. Âm thanh vẫn có thể phát qua đường truyền nén.</string>
     <string name="local_playlist_synced">%1$d bài hát · %2$s</string>
     <string name="synced_with">Đã đồng bộ với %1$s</string>
     <string name="yt_sync">Xuất sang YouTube Music</string>

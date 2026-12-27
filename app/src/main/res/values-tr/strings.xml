@@ -1688,8 +1688,6 @@
     <string name="delete_download_question">“%1$s” bu cihazdan kaldırılsın mı?</string>
     <string name="delete_download_warning">İndirilen dosyalar bu cihazdan silinecek.</string>
     <string name="lyrics_blur_amount">Şarkı sözleri bulanıklığı</string>
-    <string name="assume_lossless_output">Kayıpsız çıkış varsay</string>
-    <string name="assume_lossless_output_detail">Kayıpsız çıkış algılanmasa bile yalnızca kayıpsız içerik sağlayan eklentileri sun. Ses yine kayıplı bir çıkış üzerinden çalabilir.</string>
     <string name="local_playlist_synced">%1$d şarkı · %2$s</string>
     <string name="synced_with">%1$s ile eşitlendi</string>
     <string name="yt_sync">YouTube Music\'e aktar</string>

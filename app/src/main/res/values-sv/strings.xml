@@ -1434,8 +1434,6 @@
     <string name="lyrics_blur_amount">Oskärpa för sångtext</string>
     <string name="source_needs_update">Det här tillägget är föråldrat. Det fungerar fortfarande, men be utvecklaren uppdatera det enligt den senaste dokumentationen för BitChord-tillägg.</string>
     <string name="source_outdated">Föråldrat tillägg</string>
-    <string name="assume_lossless_output">Anta förlustfri utgång</string>
-    <string name="assume_lossless_output_detail">Servera tillägg som bara stöder förlustfritt även när ingen förlustfri utgång upptäcks. Ljudet kan fortfarande spelas via en förlustbaserad väg.</string>
     <string name="spotify_import_title">Importera en spellista från en länk</string>
     <string name="spotify_import_hint">Spotify- eller Deezer-länk…</string>
     <string name="spotify_import_invalid">Det där är inte en Spotify- eller Deezer-spellistlänk.</string>

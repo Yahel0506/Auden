@@ -2299,8 +2299,6 @@
     <string name="dj_top_decade_reason">Dekada, której słuchasz najczęściej</string>
     <string name="dj_session_to_playlist">Zapisz jako playlistę</string>
     <string name="dj_session_playlist_saved">Zapisano jako playlistę „%1$s”</string>
-    <string name="assume_lossless_output">Zakładaj wyjście bezstratne</string>
-    <string name="assume_lossless_output_detail">Udostępniaj dodatki obsługujące wyłącznie dźwięk bezstratny, nawet gdy nie wykryto takiego wyjścia. Dźwięk nadal może być odtwarzany przez stratną ścieżkę.</string>
     <string name="local_playlist_synced">Piosenki: %1$d · %2$s</string>
     <string name="synced_with">Zsynchronizowano z: %1$s</string>
     <string name="yt_sync">Eksportuj do YouTube Music</string>

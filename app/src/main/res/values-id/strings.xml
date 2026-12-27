@@ -1673,8 +1673,6 @@
     <string name="delete_download_question">Hapus “%1$s” dari perangkat ini?</string>
     <string name="delete_download_warning">File yang diunduh akan dihapus dari perangkat ini.</string>
     <string name="lyrics_blur_amount">Tingkat keburaman lirik</string>
-    <string name="assume_lossless_output">Anggap keluaran tanpa kehilangan kualitas</string>
-    <string name="assume_lossless_output_detail">Tampilkan add-on khusus lossless meskipun keluaran lossless tidak terdeteksi. Audio mungkin tetap diputar melalui jalur lossy.</string>
     <string name="local_playlist_synced">%1$d lagu · %2$s</string>
     <string name="synced_with">Disinkronkan dengan %1$s</string>
     <string name="yt_sync">Ekspor ke YouTube Music</string>

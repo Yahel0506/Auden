@@ -1673,8 +1673,6 @@
     <string name="delete_download_question">„%1$s“ von diesem Gerät entfernen?</string>
     <string name="delete_download_warning">Die heruntergeladenen Dateien werden von diesem Gerät gelöscht.</string>
     <string name="lyrics_blur_amount">Unschärfe der Songtexte</string>
-    <string name="assume_lossless_output">Lossless-Ausgabe voraussetzen</string>
-    <string name="assume_lossless_output_detail">Auch Add-ons nutzen, die nur Lossless unterstützen, wenn keine Lossless-Ausgabe erkannt wird. Audio kann weiterhin über eine verlustbehaftete Verbindung wiedergegeben werden.</string>
     <string name="local_playlist_synced">%1$d Songs · %2$s</string>
     <string name="synced_with">Synchronisiert mit %1$s</string>
     <string name="yt_sync">Zu YouTube Music exportieren</string>

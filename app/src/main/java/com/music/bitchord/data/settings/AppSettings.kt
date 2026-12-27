@@ -415,14 +415,6 @@ object AppSettings {
     /** Offline mode: the DJ works from the music on the device alone. */
     val offlineDj = MutableStateFlow(false)
 
-    /**
-     * Treats addons that declare `checkValidLossless` as if a lossless output
-     * were connected, whatever Auden detects. For hardware Android reports in
-     * a way [com.music.bitchord.playback.audio.LosslessOutput] does not
-     * recognise. Off by default: with it on, a lossless stream may be played
-     * through a lossy route.
-     */
-    val assumeLosslessOutput = MutableStateFlow(false)
 
     /**
      * Widens stereo output via [com.music.bitchord.playback.SpatialAudioProcessor],
@@ -1249,8 +1241,6 @@ object AppSettings {
         offlineTopPicks.value = prefs.getBoolean(KEY_OFFLINE_TOP_PICKS, false)
         offlineDj.value = prefs.getBoolean(KEY_OFFLINE_DJ, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
-        assumeLosslessOutput.value = prefs.getBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, false)
-        com.music.bitchord.playback.audio.LosslessOutput.setAssumed(assumeLosslessOutput.value)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
@@ -1673,12 +1663,6 @@ object AppSettings {
     fun setDirectSourceStream(value: Boolean) {
         directSourceStream.value = value
         prefs.edit().putBoolean(KEY_DIRECT_SOURCE_STREAM, value).apply()
-    }
-
-    fun setAssumeLosslessOutput(value: Boolean) {
-        assumeLosslessOutput.value = value
-        prefs.edit().putBoolean(KEY_ASSUME_LOSSLESS_OUTPUT, value).apply()
-        com.music.bitchord.playback.audio.LosslessOutput.setAssumed(value)
     }
 
     fun setSpatialAudio(value: Boolean) {
@@ -2950,7 +2934,6 @@ object AppSettings {
     private const val KEY_OFFLINE_TOP_PICKS = "offline_top_picks"
     private const val KEY_OFFLINE_DJ = "offline_dj"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
-    private const val KEY_ASSUME_LOSSLESS_OUTPUT = "assume_lossless_output"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"

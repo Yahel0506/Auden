@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.alertAnswer
 import dev.auden.connect.link.LinkManager
 import dev.auden.connect.ui.LinkFlow
 import com.music.bitchord.ui.components.menuAnchor
@@ -2655,6 +2656,7 @@ fun SettingsScreen(
                         }
                     },
                     enabled = !lastfmLoading && usernameInput.isNotBlank() && passwordInput.isNotBlank(),
+                    modifier = Modifier.alertAnswer(),
                 ) {
                     Text(stringResource(if (lastfmLoading) R.string.signing_in else R.string.sign_in))
                 }

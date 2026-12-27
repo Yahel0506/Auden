@@ -1578,8 +1578,6 @@
     <string name="delete_download_question">이 기기에서 \'%1$s\'을(를) 삭제할까요?</string>
     <string name="delete_download_warning">다운로드한 파일이 이 기기에서 삭제됩니다.</string>
     <string name="lyrics_blur_amount">가사 흐림 정도</string>
-    <string name="assume_lossless_output">무손실 출력으로 간주</string>
-    <string name="assume_lossless_output_detail">무손실 출력이 감지되지 않아도 무손실 전용 애드온을 제공합니다. 오디오는 손실 압축 경로로 재생될 수 있습니다.</string>
     <string name="local_playlist_synced">곡 %1$d개 · %2$s</string>
     <string name="synced_with">%1$s와 동기화됨</string>
     <string name="yt_sync">YouTube Music으로 내보내기</string>

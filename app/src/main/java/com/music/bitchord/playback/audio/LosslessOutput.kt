@@ -45,7 +45,7 @@ import java.util.Locale
  */
 object LosslessOutput {
 
-    enum class Kind { WIRED, USB, HDMI, DOCK, BLUETOOTH, ASSUMED }
+    enum class Kind { WIRED, USB, HDMI, DOCK, BLUETOOTH }
 
     data class State(
         val capable: Boolean = false,
@@ -64,23 +64,6 @@ object LosslessOutput {
 
     /** The answer every gate reads. False until [init] has looked. */
     val capable: Boolean get() = _state.value.capable
-
-    /**
-     * The listener's own say-so that the output is lossless — for a DAC,
-     * streamer or Bluetooth codec Android reports in a way [decide] does not
-     * recognise. Nothing about the connected hardware is checked while it is
-     * on; the addon is simply served as if a lossless output were present.
-     * Set from the setting, see [com.music.bitchord.data.settings.AppSettings.assumeLosslessOutput].
-     */
-    @Volatile
-    private var assumed = false
-
-    /** Turns the override on or off and re-evaluates [state]. */
-    fun setAssumed(value: Boolean) {
-        if (assumed == value) return
-        assumed = value
-        recompute()
-    }
 
     private var audioManager: AudioManager? = null
     private var tracker: BluetoothAudioTracker? = null
@@ -123,14 +106,13 @@ object LosslessOutput {
         val named = telemetry?.takeIf { it.hasNamedCodec }
         @Suppress("DEPRECATION")
         val bluetoothActive = audioManager?.isBluetoothA2dpOn == true
-        val real = decide(
+        val next = decide(
             outputs,
             named?.codecName,
             named?.sampleRateHz,
             bluetoothActive,
             telemetry?.selectableCodecs.orEmpty(),
         )
-        val next = if (assumed && !real.capable) real.copy(capable = true, via = Kind.ASSUMED) else real
         if (next != _state.value) {
             // The rate is here for codecs we have never seen a phone name —
             // Wi-Fi earbuds, vendor codecs — so a pasted log shows what to match.

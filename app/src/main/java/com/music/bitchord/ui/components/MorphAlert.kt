@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LocalContentColor
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -116,6 +119,7 @@ internal fun MorphAlert(
     margin: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    OpenAlerts.Counted()
     val context = LocalContext.current
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val systemAnimationsOff = remember(context) {
@@ -174,11 +178,18 @@ internal fun MorphAlert(
                     hangs = if (button != null && button.center.y > screen.height / 2f) 1f else 0f,
                 )
             },
-        ) { Column(Modifier.padding(bottom = ALERT_ACTIONS_BOTTOM), content = content) }
+        ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                Column(Modifier.padding(bottom = ALERT_ACTIONS_BOTTOM), content = content)
+            }
+        }
     }
 }
 
-/** An answer of a [GlassAlertDialog]: it does what it is for once the alert has gone. */
+/** An answer of a [GlassAlertDialog]: it does what it is for once the alert has gone. It is all of its capsule. */
 @Composable
 internal fun AlertTextButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
-    TextButton(onClick = animatedExit(onClick), enabled = enabled, content = content)
+    TextButton(onClick = animatedExit(onClick), enabled = enabled, modifier = Modifier.alertAnswer(), content = content)
+
+/** What makes a button of an alert the whole of the capsule it is drawn on, and not only the width of its words. */
+internal fun Modifier.alertAnswer(): Modifier = fillMaxWidth().heightIn(min = 44.dp)

@@ -1669,8 +1669,6 @@
     <string name="delete_download_question">इस डिवाइस से “%1$s” हटाएँ?</string>
     <string name="delete_download_warning">डाउनलोड की गई फ़ाइलें इस डिवाइस से हटा दी जाएँगी।</string>
     <string name="lyrics_blur_amount">गीत के बोल का धुंधलापन</string>
-    <string name="assume_lossless_output">लॉसलेस आउटपुट मानें</string>
-    <string name="assume_lossless_output_detail">लॉसलेस आउटपुट न मिलने पर भी केवल लॉसलेस ऐडऑन चलाएँ। लॉसी कनेक्शन से ऑडियो फिर भी चल सकता है।</string>
     <string name="local_playlist_synced">%1$d गाने · %2$s</string>
     <string name="synced_with">%1$s के साथ सिंक किया गया</string>
     <string name="yt_sync">YouTube Music पर एक्सपोर्ट करें</string>

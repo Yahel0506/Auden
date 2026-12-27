@@ -1674,8 +1674,6 @@
     <string name="delete_download_question">Supprimer « %1$s » de cet appareil ?</string>
     <string name="delete_download_warning">Les fichiers téléchargés seront supprimés de cet appareil.</string>
     <string name="lyrics_blur_amount">Intensité du flou des paroles</string>
-    <string name="assume_lossless_output">Considérer la sortie comme sans perte</string>
-    <string name="assume_lossless_output_detail">Utiliser les modules complémentaires sans perte même si aucune sortie sans perte n’est détectée. Le son peut tout de même passer par une sortie avec perte.</string>
     <string name="local_playlist_synced">%1$d morceaux · %2$s</string>
     <string name="synced_with">Synchronisé avec %1$s</string>
     <string name="yt_sync">Exporter vers YouTube Music</string>

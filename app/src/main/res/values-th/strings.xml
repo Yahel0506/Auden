@@ -1717,8 +1717,6 @@
     <string name="delete_download_question">นำ “%1$s” ออกจากอุปกรณ์นี้หรือไม่?</string>
     <string name="delete_download_warning">ไฟล์ที่ดาวน์โหลดจะถูกลบออกจากอุปกรณ์นี้</string>
     <string name="lyrics_blur_amount">ระดับความเบลอของเนื้อเพลง</string>
-    <string name="assume_lossless_output">ถือว่าเอาต์พุตไม่มีการสูญเสียคุณภาพ</string>
-    <string name="assume_lossless_output_detail">ใช้ส่วนเสริมที่รองรับเฉพาะเสียงแบบไม่สูญเสียคุณภาพ แม้ตรวจไม่พบเอาต์พุตแบบดังกล่าว เสียงอาจยังเล่นผ่านช่องทางที่สูญเสียคุณภาพ</string>
     <string name="synced_with">ซิงค์กับ %1$s</string>
     <string name="yt_sync">ส่งออกไปยัง YouTube Music</string>
     <string name="yt_sync_running">กำลังส่งออกไปยัง YouTube Music</string>

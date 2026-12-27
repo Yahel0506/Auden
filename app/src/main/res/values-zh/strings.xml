@@ -1728,8 +1728,6 @@
     <string name="delete_download_question">从此设备移除“%1$s”？</string>
     <string name="delete_download_warning">已下载的文件将从此设备删除。</string>
     <string name="lyrics_blur_amount">歌词模糊程度</string>
-    <string name="assume_lossless_output">假定为无损输出</string>
-    <string name="assume_lossless_output_detail">即使未检测到无损输出，也提供仅支持无损的插件。音频仍可能通过有损音频路径播放。</string>
     <string name="local_playlist_synced">%1$d 首歌曲 · %2$s</string>
     <string name="synced_with">已与 %1$s 同步</string>
     <string name="yt_sync">导出到 YouTube Music</string>
