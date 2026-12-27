@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.FileProvider
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +36,8 @@ import java.security.MessageDigest
 /**
  * Auden ships as a sideloaded APK off GitHub Releases rather than through
  * a store, so there's nothing to push an update notice on its own — this
- * polls the repo's "latest release" once per launch and compares its tag
- * against the running build.
+ * polls the repo's "latest release" once per launch (or, with [AppSettings.betaUpdates], its
+ * newest release, pre-releases included) and compares its tag against the running build.
  *
  * The update itself is also handled here: the release's `.apk` asset is
  * downloaded into the app's cache and handed to the system package installer,
@@ -85,7 +86,7 @@ object AppUpdateChecker {
     private const val REPO = "Yahel0506/Auden"
     private const val LATEST_RELEASE_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
-    /** Newest first, pre-releases included — what a beta build follows, since "latest" skips them. */
+    /** Newest first, pre-releases included — what [AppSettings.betaUpdates] follows, since "latest" skips them. */
     private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
 
     private const val RAW_BASE = "https://raw.githubusercontent.com/$REPO"
@@ -141,17 +142,16 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
-    suspend fun check() = withContext(Dispatchers.IO) {
+    /** Asks GitHub what there is, and says whether that is an update; one no longer on offer is withdrawn. */
+    suspend fun check(): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            // A beta build (a "-suffix" in its version) follows pre-releases too;
-            // a plain release only ever hears about plain releases.
-            val followsBetas = '-' in BuildConfig.VERSION_NAME
+            val followsBetas = AppSettings.betaUpdates.value
             val request = Request.Builder()
                 .url(if (followsBetas) RELEASES_URL else LATEST_RELEASE_URL)
                 .build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
+            } ?: return@runCatching false
             val parsed = json.parseToJsonElement(body)
             val release = (
                 if (followsBetas) {
@@ -160,12 +160,20 @@ object AppUpdateChecker {
                     val byTag = published.associateBy { it["tag_name"]?.jsonPrimitive?.contentOrNull.orEmpty() }
                     byTag[highestVersionTag(byTag.keys.toList())]
                 } else parsed
-            ) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
+            ) as? JsonObject ?: return@runCatching false
+            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
+            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching false
             val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
             val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+            val newer = isNewer(latest, BuildConfig.VERSION_NAME)
+            // A download of what is no longer on offer is of no use.
+            val previous = _available.value
+            if (previous != null && (!newer || previous.version != latest)) {
+                cancelDownload()
+                resetDownload()
+            }
+            if (!newer) _available.value = null
+            if (newer) {
                 // Only read once an update is certain. The release's own body is the
                 // last resort, for a release whose changelog files can't be fetched.
                 val notes = fetchChangelog(tag, latest) ?: release["body"]?.jsonPrimitive?.contentOrNull
@@ -178,7 +186,8 @@ object AppUpdateChecker {
                     notes = notes,
                 )
             }
-        }
+            newer
+        }.getOrDefault(false)
     }
 
     /**

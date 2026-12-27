@@ -27,6 +27,7 @@ Un cristal nuevo en toda la app, menús que nacen de sus botones, la fuente que 
 - **Teñir del color de acento.** El cristal puede tomar tu acento, más profundo en el tema oscuro y más pálido en el claro.
 - **Auden Connect** tiene sus propias páginas, con la reproducción y la sincronización por separado.
 - **Configuración inicial nueva.** El primer arranque está rediseñado con el cristal de la app, con un interruptor para el modo Sólido.
+- **Actualizaciones beta.** Un menú en la pantalla de actualizaciones deja recibir también las versiones beta, y su botón de retroceso es de Liquid Glass.
 
 ## Imagen y cristal
 

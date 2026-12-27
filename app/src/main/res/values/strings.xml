@@ -2013,6 +2013,7 @@
     <string name="glass_material_glass">Glass</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>
+    <string name="update_screen_betas">Get beta updates</string>
     <string name="update_screen_download">Download update</string>
     <string name="update_screen_downloading">Downloading… %1$d%%</string>
     <string name="dj_mood_party">Party</string>

@@ -7586,7 +7586,7 @@ private fun BitChordApp(
             update = updateNotice,
             onBack = { showUpdateDialog = false },
         )
-        WhatsNewPage(whatsNewState, onBack = { showWhatsNew = false })
+        WhatsNewPage(whatsNewState, onBack = { showWhatsNew = false }, onUpdateFound = { showWhatsNew = false; showUpdateDialog = true })
 
         // Dialogs and alerts, in a scope of their own: BitChordApp had outgrown the JVM's method limit.
         Isolated {
@@ -8800,12 +8800,15 @@ private fun DiwaliGreeting(visible: Boolean, onDismiss: () -> Unit) {
 @Composable
 private fun UpdateAvailablePage(visible: Boolean, update: AppUpdateChecker.UpdateInfo?, onBack: () -> Unit) {
     val context = LocalContext.current
+    // Kept so the page can fade out after the update is withdrawn (betas turned off on it).
+    var shown by remember { mutableStateOf(update) }
+    if (update != null) shown = update
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 12 },
         exit = fadeOut(tween(200)),
     ) {
-        update?.let { update ->
+        shown?.let { update ->
             UpdateScreen(
                 version = update.version,
                 notes = update.notes,
@@ -8833,7 +8836,7 @@ private fun UpdateAvailablePage(visible: Boolean, update: AppUpdateChecker.Updat
 /** What's new in this update, stacked over what it was opened from — the account sheet — as a screen is: in from the right, out to it. */
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
-private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> Unit) {
+private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> Unit, onUpdateFound: () -> Unit) {
     rememberTransition(state, label = "whatsNew").AnimatedVisibility(
         visible = { it },
         enter = slideInHorizontally(StackPushSpec) { it },
@@ -8844,6 +8847,7 @@ private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> 
             version = BuildConfig.VERSION_NAME.substringBefore('-'),
             notes = remember(whatsNewContext) { com.music.bitchord.data.ReleaseNotes.forInstalledVersion(whatsNewContext) },
             onBack = onBack,
+            onUpdateFound = onUpdateFound,
         )
     }
 }

@@ -2085,6 +2085,7 @@
     <string name="glass_material_glass">Cristal</string>
     <string name="glass_material_solid">Sólido</string>
     <string name="update_screen_version">v%1$s</string>
+    <string name="update_screen_betas">Recibir actualizaciones beta</string>
     <string name="update_screen_download">Descargar actualización</string>
     <string name="update_screen_downloading">Descargando… %1$d%%</string>
     <string name="dj_mood_party">Fiesta</string>

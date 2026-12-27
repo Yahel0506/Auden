@@ -582,6 +582,9 @@ object AppSettings {
      */
     val disableBlendEffects = MutableStateFlow(false)
 
+    /** Whether the updater offers GitHub's pre-releases too; on by default in a beta build, which follows them. */
+    val betaUpdates = MutableStateFlow('-' in com.music.bitchord.BuildConfig.VERSION_NAME)
+
     /**
      * How opaque the glass's film is, against the default (1 = the opacity it was designed at; the slider shows it out of 1.5, and starts at 0.6 of that, 0.9): a lower value lets more of the page
      * show through, a higher one makes the glass milkier.
@@ -1306,6 +1309,7 @@ object AppSettings {
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         glassOpacity.value = prefs.getFloat(KEY_GLASS_OPACITY, 0.9f).coerceIn(0f, 1.5f)
         glassAccentTint.value = prefs.getBoolean(KEY_GLASS_ACCENT_TINT, false)
+        betaUpdates.value = prefs.getBoolean(KEY_BETA_UPDATES, '-' in com.music.bitchord.BuildConfig.VERSION_NAME)
         com.music.bitchord.ui.components.GlassTint.on = glassAccentTint.value
         showDjTab.value = prefs.getBoolean(KEY_SHOW_DJ_TAB, true)
         showLibraryStats.value = prefs.getBoolean(KEY_SHOW_LIBRARY_STATS, false)
@@ -1960,6 +1964,11 @@ object AppSettings {
 
     fun markWelcomeSeen() {
         prefs.edit().putString(KEY_WELCOME_SEEN, WELCOME_ID).apply()
+    }
+
+    fun setBetaUpdates(value: Boolean) {
+        betaUpdates.value = value
+        prefs.edit().putBoolean(KEY_BETA_UPDATES, value).apply()
     }
 
     fun setGlassAccentTint(value: Boolean) {
@@ -2997,6 +3006,7 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_GLASS_ACCENT_TINT = "glass_accent_tint"
+    private const val KEY_BETA_UPDATES = "beta_updates"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
     private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"
 

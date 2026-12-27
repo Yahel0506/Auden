@@ -1,7 +1,6 @@
 package com.music.bitchord.ui.update
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +28,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import com.music.bitchord.data.settings.AppSettings
+import kotlinx.coroutines.launch
+import com.music.bitchord.ui.components.IosMenuPopover
+import com.music.bitchord.ui.components.IosMenuRow
+import com.music.bitchord.ui.components.LocalGlassExport
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.glassPress
+import com.music.bitchord.ui.components.navGlass
+import com.music.bitchord.ui.components.MenuAnchor
+import com.music.bitchord.ui.components.LocalAppBackdrop
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,7 +80,8 @@ class UpdateActions(
  * The page for an update and for "What's new in this update" in Settings: the logo's intro and loop of drops at the
  * top, the version under it, and the whole changelog in a container with Liquid Glass's look (its film and rim,
  * without its effects). With [actions], a download button stays at the foot with its progress bar above it; the
- * back button stays at the top left either way.
+ * back button stays at the top left either way, and a ⋯ at the top right chooses whether betas are offered, calling
+ * [onUpdateFound] when that choice turns one up.
  */
 @Composable
 fun UpdateScreen(
@@ -70,16 +90,21 @@ fun UpdateScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     actions: UpdateActions? = null,
+    onUpdateFound: () -> Unit = {},
 ) {
     val p = com.music.bitchord.ui.welcome.welcomePalette()
     com.music.bitchord.ui.theme.SystemBarIcons(dark = p.light)
+    // The page itself, recorded for the glass of the buttons and of the menu over it.
+    val page = rememberLayerBackdrop()
+    val betas by AppSettings.betaUpdates.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf<Rect?>(null) }
     Box(
         modifier
             .fillMaxSize()
-            .background(p.bg)
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().layerBackdrop(page).background(p.bg)) {
             Column(
                 Modifier
                     .weight(1f)
@@ -109,20 +134,49 @@ fun UpdateScreen(
                 DownloadFoot(actions)
             }
         }
-        Box(
-            Modifier
-                .statusBarsPadding()
-                .padding(start = 16.dp, top = 8.dp)
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(p.fg.copy(alpha = 0.14f))
-                .border(0.6.dp, p.fg.copy(alpha = 0.28f), CircleShape)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(SfIcons.ArrowBack, contentDescription = stringResource(R.string.back), tint = p.fg)
+        CompositionLocalProvider(LocalAppBackdrop provides page, LocalGlassExport provides null) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                GlassCircle(onClick = onBack) {
+                    Icon(SfIcons.ArrowBack, contentDescription = stringResource(R.string.back), tint = p.fg)
+                }
+                GlassCircle(onClick = { menu = MenuAnchor.consume() }) {
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.more), tint = p.fg)
+                }
+            }
+        }
+        IosMenuPopover(item = menu, anchor = menu, onDismiss = { menu = null }, backdrop = page) {
+            Column(Modifier.padding(vertical = 8.dp)) {
+                IosMenuRow(
+                    label = stringResource(R.string.update_screen_betas),
+                    icon = if (betas) Icons.Rounded.Check else null,
+                    leading = if (betas) null else ({ Spacer(Modifier.size(22.dp)) }),
+                    onClick = {
+                        menu = null
+                        AppSettings.setBetaUpdates(!betas)
+                        scope.launch { if (AppUpdateChecker.check()) onUpdateFound() }
+                    },
+                )
+            }
         }
     }
+}
+
+/** A button of the page's glass, which the ⋯ menu can grow out of. */
+@Composable
+private fun GlassCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(46.dp)
+            .menuAnchor()
+            .glassPress(CircleShape)
+            .navGlass(CircleShape)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /** The changelog's container, in the app's glass without its blur and refraction. */

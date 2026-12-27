@@ -27,6 +27,7 @@ A new glass for the whole app, menus that are born from their buttons, your choi
 - **Tint with accent color.** The glass can take your accent, deeper in the dark theme and paler in the light one.
 - **Auden Connect** has its own pages, with playback and sync apart.
 - **New setup.** The first launch is redrawn in the app's glass, with a switch for Solid mode.
+- **Beta updates.** A menu on the update screen lets you get beta versions too, and its back button is Liquid Glass.
 
 ## Look & Glass
 
