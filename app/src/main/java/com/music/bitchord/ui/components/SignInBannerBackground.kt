@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.welcome.WelcomeVideo
@@ -32,7 +34,10 @@ fun SignInBannerBackground(modifier: Modifier, motion: Boolean, forceDark: Boole
     // The Replay banner is made on the dark clip whatever the theme.
     val p = if (forceDark) androidx.compose.runtime.remember { com.music.bitchord.ui.welcome.WelcomePalette(light = false) } else com.music.bitchord.ui.welcome.welcomePalette()
     BoxWithConstraints(modifier.clip(shape).background(p.bg), contentAlignment = Alignment.Center) {
-        if (doubled && forceDark) {
+        val setUp by com.music.bitchord.data.settings.AppSettings.onboardingComplete.collectAsStateWithLifecycle()
+        if (!setUp) {
+            // Home is made ready under the last page of the first-run setup, which has a video of its own playing.
+        } else if (doubled && forceDark) {
             // The two copies of the drops, laid one over the other, made into a single clip beforehand (the second turned
             // about, larger, added to the first as light and 0.6 s out of step, as they were put together here): one video
             // decoded instead of two, and no offscreen layer blended over it on every frame.

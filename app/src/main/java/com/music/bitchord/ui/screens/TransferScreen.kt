@@ -143,7 +143,7 @@ fun TransferScreen(
             is TransferSession.State.Failed -> Message(stringResource(R.string.transfer_failed))
             is TransferSession.State.Choosing -> Unit
             is TransferSession.State.Running -> Running(s)
-            is TransferSession.State.Done -> Done(s)
+            is TransferSession.State.Done -> TransferDone(s)
         }
         // Room for the bar pinned at the foot.
         androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 140.dp))
@@ -554,7 +554,7 @@ private fun Running(state: TransferSession.State.Running) {
 }
 
 @Composable
-private fun Done(state: TransferSession.State.Done) {
+internal fun TransferDone(state: TransferSession.State.Done) {
     val r = state.report
     SettingsGroup(header = stringResource(R.string.transfer_done_title), topSpacing = 0.dp) {
         val rows = listOf(

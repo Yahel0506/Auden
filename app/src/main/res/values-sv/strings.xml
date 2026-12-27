@@ -1109,7 +1109,6 @@
     <string name="onboarding_name_prompt">Vad ska vi kalla dig?</string>
     <string name="onboarding_name_hint">Ditt namn</string>
     <string name="onboarding_name_footer">Vänner ser det här när du Lyssnar tillsammans. Du kan ändra det senare under Inställningar.</string>
-    <string name="onboarding_next">Nästa</string>
     <string name="onboarding_connect_title">Anslut ditt YouTube-konto</string>
     <string name="onboarding_connect_body">Ta med dig ditt bibliotek, spellistor och mixar, och starta en Lyssna tillsammans-fest med vänner.</string>
     <string name="onboarding_sign_in_google">Logga in med Google</string>
@@ -2193,13 +2192,11 @@
     <string name="mix_desc_one_year_ago">Vad du lyssnade på runt den här tiden %1$s.</string>
     <string name="setup_welcome_title">Välkommen till Auden</string>
     <string name="setup_welcome_body">Din musik, ditt sätt. Låt oss göra Auden till din.</string>
-    <string name="setup_music_title">Ta med din musik</string>
     <string name="setup_music_body">Ta med ditt bibliotek från en annan tjänst eller fil, eller börja med ett nytt. Du kan alltid importera senare.</string>
     <string name="setup_bring_music">Ta med min musik</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, en säkerhetskopia, en spellistfil eller den här telefonen</string>
     <string name="setup_import_more">Importera något annat</string>
     <string name="setup_automix_sub">Blandar varje låt i nästa, utan tystnad mellan</string>
-    <string name="setup_reduce_blur_sub">Färre animerade oskärpor, skonsammare för batteriet</string>
     <string name="setup_change_photo">Byt foto</string>
     <string name="setup_continue">Fortsätt</string>
     <string name="setup_transfer_reading_title">Läser ditt bibliotek</string>
@@ -2208,13 +2205,10 @@
     <string name="setup_start_fresh_sub">Ett tomt bibliotek, redo för det du hittar</string>
     <string name="setup_import_title">Var finns din musik?</string>
     <string name="setup_import_body">Välj en källa och vad som ska tas med. Du kan komma tillbaka hit eller hoppa över det.</string>
-    <string name="setup_transfer_pending">%1$d låtar hittade ingen träff och %2$d objekt kunde inte läsas. Du kan överföra dem igen senare.</string>
     <string name="setup_start_fresh">Börja om</string>
     <string name="setup_phone_music">Musik på den här telefonen</string>
-    <string name="setup_phone_music_sub">Tillåt Auden att hitta ljudfiler på din enhet</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Anslut för att välja vad som ska tas med</string>
     <string name="setup_backup">Auden-säkerhetskopia</string>
     <string name="setup_backup_sub">Återställ inställningar, bibliotek, spellistor och historik från JSON</string>
     <string name="setup_playlist_file">Spellistfil</string>
@@ -2232,7 +2226,6 @@
     <string name="setup_preferences_title">Gör den till din</string>
     <string name="setup_preferences_body">Du kan ändra de här inställningarna senare.</string>
     <string name="setup_automix">Automix</string>
-    <string name="setup_reduce_blur">Minska dynamisk oskärpa</string>
     <string name="setup_enter_auden">Öppna Auden</string>
     <string name="setup_photo_failed">Det gick inte att spara bilden. Välj en annan bild.</string>
     <string name="setup_transfer_wait">Överföringen kan ta en stund. Håll Auden öppet tills den är klar.</string>

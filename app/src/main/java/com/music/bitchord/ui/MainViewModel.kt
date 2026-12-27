@@ -2009,7 +2009,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
-        loadHome()
+        // Under the first page of the first-run setup its answers would each lay the app out again over the video.
+        if (StartCover.isOpening) {
+            viewModelScope.launch {
+                StartCover.awaitOpening()
+                loadHome()
+            }
+        } else {
+            loadHome()
+        }
         // Explore waits for its tab (see [onExploreShown]): its category list
         // and the dozen-odd artwork browses after it went out at launch with
         // Home's own requests, to the same host, for a page not yet opened.
@@ -2290,6 +2298,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _topPicks.value = GeneratedMixes.picks()
             _topPicksLoading.value = false
             // Their songs are kept whole in the cache, to play with no connection.
+            StartCover.awaitSetup()
             com.music.bitchord.playback.AudioCache.keepCached(
                 GeneratedMixes.mixes.value.flatMap { mix -> mix.songs.map { it.videoId } },
             )

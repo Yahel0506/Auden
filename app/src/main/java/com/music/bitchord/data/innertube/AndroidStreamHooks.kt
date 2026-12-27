@@ -58,7 +58,8 @@ object AndroidStreamHooks {
         val webViewSupported by lazy { runCatching { CookieManager.getInstance() }.isSuccess }
         val poTokens = PoTokenGenerator(
             createMinter = { PoTokenWebView.getNewPoTokenGenerator(app) },
-            available = { webViewSupported },
+            // A whole browser starts on the main thread for it, which the first-run setup would show; nothing there plays.
+            available = { !com.music.bitchord.ui.StartCover.isSettingUp && webViewSupported },
         )
         InnerTubeXResolver.init(
             filesDir = app.filesDir,

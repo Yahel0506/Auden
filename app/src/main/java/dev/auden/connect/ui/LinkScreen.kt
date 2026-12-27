@@ -356,7 +356,7 @@ private val FourAndFour = VisualTransformation { text ->
 private fun cameraGranted(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-private fun Context.activity(): Activity? = when (this) {
+internal fun Context.activity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.activity()
     else -> null

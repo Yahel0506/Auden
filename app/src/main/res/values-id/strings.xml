@@ -1343,7 +1343,6 @@
     <string name="onboarding_name_prompt">Anda ingin dipanggil apa?</string>
     <string name="onboarding_name_hint">Nama Anda</string>
     <string name="onboarding_name_footer">Teman akan melihatnya saat Anda memakai Dengarkan Bersama. Anda bisa mengubahnya nanti di Pengaturan.</string>
-    <string name="onboarding_next">Berikutnya</string>
     <string name="onboarding_connect_title">Hubungkan akun YouTube Anda</string>
     <string name="onboarding_connect_body">Bawa pustaka, playlist, dan mix Anda, lalu mulai sesi Dengarkan Bersama dengan teman.</string>
     <string name="onboarding_sign_in_google">Masuk dengan Google</string>
@@ -2243,13 +2242,11 @@
     <string name="mix_desc_one_year_ago">Yang kamu dengarkan sekitar waktu ini pada %1$s.</string>
     <string name="setup_welcome_title">Selamat datang di Auden</string>
     <string name="setup_welcome_body">Musik Anda, cara Anda. Mari sesuaikan Auden untuk Anda.</string>
-    <string name="setup_music_title">Bawa musik Anda</string>
     <string name="setup_music_body">Pindahkan koleksi dari layanan lain atau file, atau mulai dari yang baru. Anda selalu dapat mengimpornya nanti.</string>
     <string name="setup_bring_music">Bawa musik saya</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, cadangan, file playlist, atau ponsel ini</string>
     <string name="setup_import_more">Impor lainnya</string>
     <string name="setup_automix_sub">Menyambungkan setiap lagu dengan lagu berikutnya tanpa jeda</string>
-    <string name="setup_reduce_blur_sub">Kurangi efek buram animasi agar baterai lebih hemat</string>
     <string name="setup_change_photo">Ubah foto</string>
     <string name="setup_continue">Lanjutkan</string>
     <string name="setup_transfer_reading_title">Membaca koleksi musik Anda</string>
@@ -2258,13 +2255,10 @@
     <string name="setup_start_fresh_sub">Koleksi kosong, siap diisi dengan musik pilihan Anda</string>
     <string name="setup_import_title">Di mana musik Anda?</string>
     <string name="setup_import_body">Pilih sumber dan tentukan musik yang ingin dibawa. Anda dapat kembali ke sini atau melewatinya.</string>
-    <string name="setup_transfer_pending">%1$d lagu tidak ditemukan kecocokannya dan %2$d item tidak dapat dibaca. Anda dapat mentransfernya lagi nanti.</string>
     <string name="setup_start_fresh">Mulai dari awal</string>
     <string name="setup_phone_music">Musik di ponsel ini</string>
-    <string name="setup_phone_music_sub">Izinkan Auden mencari file audio di perangkat Anda</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Hubungkan untuk memilih musik yang akan dibawa</string>
     <string name="setup_backup">Cadangan Auden</string>
     <string name="setup_backup_sub">Pulihkan setelan, koleksi, playlist, dan riwayat dari JSON</string>
     <string name="setup_playlist_file">File playlist</string>
@@ -2282,7 +2276,6 @@
     <string name="setup_preferences_title">Sesuaikan Auden</string>
     <string name="setup_preferences_body">Preferensi ini dapat diubah nanti.</string>
     <string name="setup_automix">Campuran otomatis</string>
-    <string name="setup_reduce_blur">Kurangi efek buram dinamis</string>
     <string name="setup_enter_auden">Masuk ke Auden</string>
     <string name="setup_photo_failed">Tidak dapat menyimpan foto itu. Pilih gambar lain.</string>
     <string name="setup_transfer_wait">Transfer ini mungkin perlu waktu. Biarkan Auden terbuka sampai selesai.</string>

@@ -14,7 +14,16 @@ import kotlin.coroutines.resume
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.StartCover
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +73,19 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
     val finished = rememberUpdatedState(onDone)
     val staticReached = rememberUpdatedState(onStatic)
     val appIsReady = rememberUpdatedState(appReady)
+    // On a first launch the logo does not go away: it goes to its place in the setup's first page (see [LogoLanding]).
+    val lands = remember {
+        LogoLanding.reset()
+        val isFirst = !AppSettings.onboardingComplete.value
+        if (isFirst) StartCover.setupBegins()
+        (isFirst && !AppSettings.reduceAnimation.value).also { LogoLanding.isExpected = it }
+    }
+    // The cut-out has taken the video's place; and the splash's square, in the root.
+    var isCutOut by remember { mutableStateOf(false) }
+    val flight = remember { if (lands) LogoFlight(context, dark) else null }
+    DisposableEffect(flight) { onDispose { flight?.close() } }
+    var home by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
     // The way out is the video going on playing while the whole picture draws away from the viewer: the logo's scale
     // ([logoScale]), and the picture's opacity, which is [reveal] seen from the other side (0 to 1, owned by the caller
     // since it also moves the app: its scale, blur and opacity); the page the video stands on clears with it.
@@ -75,6 +97,7 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
     // decoder and a display make of the file is not quite the number in it, and a page colour chosen from the number
     // showed as a faint frame round the video. Until that frame is in, the colour the file measures.
     var floor by remember { androidx.compose.runtime.mutableStateOf(if (dark) Color.Black else SplashLightBackground) }
+    val clipFloor = remember(dark) { com.music.bitchord.ui.welcome.WelcomePalette(light = !dark).bg }
     // The video is drawn on a SurfaceView, not a TextureView: a TextureView takes each new frame only when the main
     // thread draws, so while the app composes underneath (which holds that thread for long stretches) the video stood
     // still and then jumped. A SurfaceView's frames go straight from the decoder to the screen, whatever the main
@@ -108,7 +131,8 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
             playWhenReady = true
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
+    val letGo = remember(player) { lazy { player.release() } }
+    DisposableEffect(player) { onDispose { letGo.value } }
 
     // Whichever comes first: the video's end, or the longest the splash may hold the app.
     LaunchedEffect(Unit) {
@@ -142,13 +166,37 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
     LaunchedEffect(player) {
         // The way out starts a little before the video is over, while the picture is still just settling, so the one
         // movement runs into the other: the video goes on playing under it.
-        while (!ended.value && player.currentPosition < AWAY_AT_MS) delay(8)
+        while (!ended.value && (lands || player.currentPosition < AWAY_AT_MS)) delay(8)
         // The app is built in steps under the video (see BitChordApp). If it is not in yet the picture stands on its
         // page and the way out waits for it: never longer than [APP_WAIT_MAX_MS].
         var waited = 0L
         while (!appIsReady.value && waited < APP_WAIT_MAX_MS) {
             delay(16)
             waited += 16
+        }
+        while (lands && renderedFirst.value && LogoLanding.clip == null && waited < APP_WAIT_MAX_MS) {
+            delay(16)
+            waited += 16
+        }
+        val clip = LogoLanding.clip
+        if (flight != null && renderedFirst.value && clip != null &&
+            flight.cover(home.translate(-origin), clip.translate(-origin), floor, clipFloor)
+        ) {
+            // It is on screen a frame or two after it is drawn. Under it the video goes, and its decoder is the clip's.
+            repeat(3) { withFrameNanos { } }
+            isCutOut = true
+            coroutineScope {
+                launch { flight.fly() }
+                withFrameNanos { }
+                letGo.value
+                LogoLanding.isClipWanted = true
+            }
+            withTimeoutOrNull(CLIP_WAIT_MAX_MS) { snapshotFlow { LogoLanding.isClipReady }.first { it } }
+            LogoLanding.hasLanded = true
+            repeat(3) { withFrameNanos { } }
+            flight.leave()
+            finished.value()
+            return@LaunchedEffect
         }
         reveal.snapTo(0f)
         coroutineScope {
@@ -163,6 +211,7 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot() }
             // Everything is swallowed, drags included: the app is composed underneath, and nothing of it may be touched.
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -174,8 +223,7 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = 1f }
-                .background(floor),
+                .drawBehind { if (!isCutOut) drawRect(floor) },
         )
         // The video is square: as wide as the screen allows, never taller than it.
         val side = if (maxWidth < maxHeight) maxWidth else maxHeight
@@ -185,12 +233,13 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
             Modifier
                 .align(Alignment.Center)
                 .size(side)
+                .onGloballyPositioned { home = it.boundsInRoot() }
                 .graphicsLayer {
                     scaleX = logoScale.value
                     scaleY = logoScale.value
                 },
         ) {
-            AndroidView(
+            if (!isCutOut) AndroidView(
                 factory = { ctx ->
                     SurfaceView(ctx).also {
                         player.setVideoSurfaceView(it)
@@ -200,6 +249,7 @@ fun LaunchSplash(dark: Boolean, appReady: Boolean, reveal: Animatable<Float, and
                 modifier = Modifier.fillMaxSize().feathered({ floor }) { true },
             )
         }
+        if (flight != null) AndroidView(factory = { flight }, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -246,6 +296,9 @@ private const val MAX_MS = 6_000L
 
 /** Where the picture stops moving: the retimed video is 580 ms long. */
 private const val STATIC_AT_MS = 480L
+
+/** The longest the logo stands where it landed for the clip's frame to be under it. */
+private const val CLIP_WAIT_MAX_MS = 2_500L
 
 /** The longest the picture stands on its page, after the video, for the app under it to finish building. */
 private const val APP_WAIT_MAX_MS = 3_000L

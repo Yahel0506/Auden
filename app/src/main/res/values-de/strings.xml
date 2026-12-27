@@ -1343,7 +1343,6 @@
     <string name="onboarding_name_prompt">Wie sollen wir dich nennen?</string>
     <string name="onboarding_name_hint">Dein Name</string>
     <string name="onboarding_name_footer">Freunde sehen das bei Gemeinsam hören. Du kannst es später in den Einstellungen ändern.</string>
-    <string name="onboarding_next">Weiter</string>
     <string name="onboarding_connect_title">Verbinde dein YouTube-Konto</string>
     <string name="onboarding_connect_body">Bring deine Mediathek, Playlists und Mixe mit und starte eine Gemeinsam-hören-Party mit Freunden.</string>
     <string name="onboarding_sign_in_google">Mit Google anmelden</string>
@@ -2243,13 +2242,11 @@
     <string name="mix_desc_one_year_ago">Was du um diese Zeit %1$s gehört hast.</string>
     <string name="setup_welcome_title">Willkommen bei Auden</string>
     <string name="setup_welcome_body">Deine Musik, auf deine Art. Richte Auden ganz nach dir ein.</string>
-    <string name="setup_music_title">Bring deine Musik mit</string>
     <string name="setup_music_body">Übernimm deine Mediathek aus einem anderen Dienst oder einer Datei oder beginne ganz neu. Du kannst jederzeit später importieren.</string>
     <string name="setup_bring_music">Meine Musik übernehmen</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, eine Sicherung, eine Playlist-Datei oder dieses Smartphone</string>
     <string name="setup_import_more">Etwas anderes importieren</string>
     <string name="setup_automix_sub">Blendet Songs nahtlos ineinander, ohne Stille dazwischen</string>
-    <string name="setup_reduce_blur_sub">Weniger animierte Unschärfe, längere Akkulaufzeit</string>
     <string name="setup_change_photo">Foto ändern</string>
     <string name="setup_continue">Weiter</string>
     <string name="setup_transfer_reading_title">Mediathek wird gelesen</string>
@@ -2258,13 +2255,10 @@
     <string name="setup_start_fresh_sub">Eine leere Mediathek, bereit für deine Entdeckungen</string>
     <string name="setup_import_title">Wo ist deine Musik?</string>
     <string name="setup_import_body">Wähle eine Quelle und entscheide, was du übernehmen möchtest. Du kannst später zurückkommen oder diesen Schritt überspringen.</string>
-    <string name="setup_transfer_pending">Für %1$d Songs wurde kein Treffer gefunden und %2$d Einträge konnten nicht gelesen werden. Du kannst sie später erneut übertragen.</string>
     <string name="setup_start_fresh">Neu anfangen</string>
     <string name="setup_phone_music">Musik auf diesem Smartphone</string>
-    <string name="setup_phone_music_sub">Erlaube Auden, Audiodateien auf deinem Gerät zu finden</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Verbinde einen Dienst und wähle aus, was du übernehmen möchtest</string>
     <string name="setup_backup">Auden-Sicherung</string>
     <string name="setup_backup_sub">Einstellungen, Mediathek, Playlists und Verlauf aus JSON wiederherstellen</string>
     <string name="setup_playlist_file">Playlist-Datei</string>
@@ -2282,7 +2276,6 @@
     <string name="setup_preferences_title">Gestalte Auden nach deinem Geschmack</string>
     <string name="setup_preferences_body">Du kannst diese Einstellungen später ändern.</string>
     <string name="setup_automix">Automix</string>
-    <string name="setup_reduce_blur">Dynamische Unschärfe reduzieren</string>
     <string name="setup_enter_auden">Auden öffnen</string>
     <string name="setup_photo_failed">Das Foto konnte nicht gespeichert werden. Wähle ein anderes Bild.</string>
     <string name="setup_transfer_wait">Diese Übertragung kann etwas dauern. Lass Auden geöffnet, bis sie abgeschlossen ist.</string>

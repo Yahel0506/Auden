@@ -1309,7 +1309,6 @@
     <string name="onboarding_name_prompt">Size nasıl hitap edelim?</string>
     <string name="onboarding_name_hint">Adınız</string>
     <string name="onboarding_name_footer">Birlikte Dinle’yi kullandığınızda arkadaşlarınız bunu görür. Daha sonra Ayarlar’dan değiştirebilirsiniz.</string>
-    <string name="onboarding_next">İleri</string>
     <string name="onboarding_connect_title">YouTube hesabınızı bağlayın</string>
     <string name="onboarding_connect_body">Kitaplığınızı, çalma listelerinizi ve miksleri yanınızda taşıyın, arkadaşlarınızla Birlikte Dinle oturumu başlatın.</string>
     <string name="onboarding_sign_in_google">Google ile giriş yap</string>
@@ -2218,13 +2217,11 @@
     <string name="mix_desc_one_year_ago">%1$s yılında bu zamanlarda dinlediklerin.</string>
     <string name="setup_welcome_title">Auden\'e hoş geldin</string>
     <string name="setup_welcome_body">Müziğin, senin tarzın. Auden\'i birlikte sana göre ayarlayalım.</string>
-    <string name="setup_music_title">Müziğini getir</string>
     <string name="setup_music_body">Kitaplığını başka bir hizmetten veya dosyadan getir ya da sıfırdan başla. Daha sonra da içe aktarabilirsin.</string>
     <string name="setup_bring_music">Müziğimi getir</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, yedek, çalma listesi dosyası veya bu telefon</string>
     <string name="setup_import_more">Başka bir şey içe aktar</string>
     <string name="setup_automix_sub">Her şarkıyı sonrakine sessizlik bırakmadan bağlar</string>
-    <string name="setup_reduce_blur_sub">Daha az hareketli bulanıklık, daha az pil tüketimi</string>
     <string name="setup_change_photo">Fotoğrafı değiştir</string>
     <string name="setup_continue">Devam et</string>
     <string name="setup_transfer_reading_title">Kitaplığın okunuyor</string>
@@ -2233,13 +2230,10 @@
     <string name="setup_start_fresh_sub">Yeni müziklerini bekleyen boş bir kitaplık</string>
     <string name="setup_import_title">Müziğin nerede?</string>
     <string name="setup_import_body">Bir kaynak seçip neleri getireceğini belirle. Daha sonra buraya dönebilir veya atlayabilirsin.</string>
-    <string name="setup_transfer_pending">%1$d şarkı eşleşmedi, %2$d öğe okunamadı. Daha sonra yeniden aktarabilirsin.</string>
     <string name="setup_start_fresh">Sıfırdan başla</string>
     <string name="setup_phone_music">Bu telefondaki müzik</string>
-    <string name="setup_phone_music_sub">Auden\'in cihazındaki ses dosyalarını bulmasına izin ver</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Neleri getireceğini seçmek için bağlan</string>
     <string name="setup_backup">Auden yedeği</string>
     <string name="setup_backup_sub">Ayarları, kitaplığı, çalma listelerini ve geçmişi JSON\'dan geri yükle</string>
     <string name="setup_playlist_file">Çalma listesi dosyası</string>
@@ -2254,7 +2248,6 @@
     <string name="setup_preferences_title">Kendine göre ayarla</string>
     <string name="setup_preferences_body">Bu tercihleri daha sonra değiştirebilirsin.</string>
     <string name="setup_automix">Otomatik geçiş</string>
-    <string name="setup_reduce_blur">Hareketli bulanıklığı azalt</string>
     <string name="setup_enter_auden">Auden\'i aç</string>
     <string name="setup_photo_failed">Fotoğraf kaydedilemedi. Başka bir görsel seç.</string>
     <string name="setup_transfer_wait">Bu aktarım biraz sürebilir. Bitene kadar Auden\'i açık tut.</string>

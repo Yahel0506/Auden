@@ -1283,7 +1283,6 @@
     <string name="onboarding_name_prompt">Chúng tôi nên gọi bạn là gì?</string>
     <string name="onboarding_name_hint">Tên của bạn</string>
     <string name="onboarding_name_footer">Bạn bè sẽ thấy tên này khi bạn dùng Nghe cùng nhau. Bạn có thể đổi sau trong Cài đặt.</string>
-    <string name="onboarding_next">Tiếp</string>
     <string name="onboarding_connect_title">Kết nối tài khoản YouTube của bạn</string>
     <string name="onboarding_connect_body">Mang theo thư viện, danh sách phát và mix của bạn, rồi bắt đầu buổi Nghe cùng nhau với bạn bè.</string>
     <string name="onboarding_sign_in_google">Đăng nhập bằng Google</string>
@@ -1990,13 +1989,11 @@
     <string name="tv_songs">Bài hát</string>
     <string name="setup_welcome_title">Chào mừng đến với Auden</string>
     <string name="setup_welcome_body">Âm nhạc theo cách của bạn. Hãy cá nhân hóa Auden.</string>
-    <string name="setup_music_title">Đưa nhạc của bạn vào</string>
     <string name="setup_music_body">Nhập thư viện từ dịch vụ hoặc tệp khác, hoặc bắt đầu với thư viện mới. Bạn luôn có thể nhập sau.</string>
     <string name="setup_bring_music">Nhập nhạc của tôi</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, bản sao lưu, tệp danh sách phát hoặc điện thoại này</string>
     <string name="setup_import_more">Nhập nội dung khác</string>
     <string name="setup_automix_sub">Hòa trộn từng bài sang bài tiếp theo, không để khoảng lặng</string>
-    <string name="setup_reduce_blur_sub">Giảm hiệu ứng mờ động, tiết kiệm pin hơn</string>
     <string name="setup_change_photo">Đổi ảnh</string>
     <string name="setup_continue">Tiếp tục</string>
     <string name="setup_transfer_reading_title">Đang đọc thư viện</string>
@@ -2005,13 +2002,10 @@
     <string name="setup_start_fresh_sub">Thư viện trống, sẵn sàng lưu nhạc bạn khám phá</string>
     <string name="setup_import_title">Nhạc của bạn ở đâu?</string>
     <string name="setup_import_body">Chọn nguồn và nội dung cần nhập. Bạn có thể quay lại đây hoặc bỏ qua.</string>
-    <string name="setup_transfer_pending">Không tìm thấy kết quả phù hợp cho %1$d bài hát và không thể đọc %2$d mục. Bạn có thể chuyển lại sau.</string>
     <string name="setup_start_fresh">Bắt đầu mới</string>
     <string name="setup_phone_music">Nhạc trên điện thoại này</string>
-    <string name="setup_phone_music_sub">Cho phép Auden tìm tệp âm thanh trên thiết bị</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Kết nối để chọn nội dung cần nhập</string>
     <string name="setup_backup">Bản sao lưu Auden</string>
     <string name="setup_backup_sub">Khôi phục cài đặt, thư viện, danh sách phát và lịch sử từ JSON</string>
     <string name="setup_playlist_file">Tệp danh sách phát</string>
@@ -2029,7 +2023,6 @@
     <string name="setup_preferences_title">Cá nhân hóa Auden</string>
     <string name="setup_preferences_body">Bạn có thể thay đổi các tùy chọn này sau.</string>
     <string name="setup_automix">Phối nhạc tự động</string>
-    <string name="setup_reduce_blur">Giảm hiệu ứng mờ động</string>
     <string name="setup_enter_auden">Vào Auden</string>
     <string name="setup_photo_failed">Không thể lưu ảnh đó. Hãy chọn ảnh khác.</string>
     <string name="setup_transfer_wait">Quá trình chuyển có thể mất một lúc. Hãy để Auden mở cho đến khi hoàn tất.</string>

@@ -1110,7 +1110,6 @@
     <string name="onboarding_name_prompt">شما را چه صدا بزنیم؟</string>
     <string name="onboarding_name_hint">نام شما</string>
     <string name="onboarding_name_footer">دوستانتان هنگام «گوش دادن هم‌زمان» این نام را می‌بینند. بعداً می‌توانید آن را در تنظیمات تغییر دهید.</string>
-    <string name="onboarding_next">بعدی</string>
     <string name="onboarding_connect_title">حساب یوتیوب خود را متصل کنید</string>
     <string name="onboarding_connect_body">کتابخانه، لیست‌های پخش و میکس‌هایتان را همراه خود بیاورید و با دوستانتان دورهمی گوش دادن هم‌زمان بسازید.</string>
     <string name="onboarding_sign_in_google">ورود با گوگل</string>
@@ -2193,13 +2192,11 @@
     <string name="mix_desc_one_year_ago">آنچه در همین روزها در %1$s گوش می‌دادید.</string>
     <string name="setup_welcome_title">به Auden خوش آمدید</string>
     <string name="setup_welcome_body">موسیقی شما، به روش خودتان. بیایید Auden را مال خودتان کنیم.</string>
-    <string name="setup_music_title">موسیقی خود را بیاورید</string>
     <string name="setup_music_body">کتابخانه‌تان را از سرویس یا فایلی دیگر بیاورید، یا با کتابخانه‌ای تازه شروع کنید. هر زمان می‌توانید بعداً وارد کنید.</string>
     <string name="setup_bring_music">آوردن موسیقی من</string>
     <string name="setup_bring_music_sub">Spotify، YouTube Music، یک پشتیبان، یک فایل لیست پخش یا این گوشی</string>
     <string name="setup_import_more">وارد کردن چیز دیگری</string>
     <string name="setup_automix_sub">هر آهنگ را به آهنگ بعدی وصل می‌کند، بدون سکوت بین آن‌ها</string>
-    <string name="setup_reduce_blur_sub">تاری‌های متحرک کمتر، باتری کمتر مصرف می‌شود</string>
     <string name="setup_change_photo">تغییر عکس</string>
     <string name="setup_continue">ادامه</string>
     <string name="setup_transfer_reading_title">در حال خواندن کتابخانه شما</string>
@@ -2208,13 +2205,10 @@
     <string name="setup_start_fresh_sub">کتابخانه‌ای خالی، آماده برای آنچه پیدا می‌کنید</string>
     <string name="setup_import_title">موسیقی شما کجاست؟</string>
     <string name="setup_import_body">منبعی انتخاب کنید و آنچه را که می‌خواهید بیاورید انتخاب کنید. می‌توانید به اینجا برگردید یا از آن بگذرید.</string>
-    <string name="setup_transfer_pending">%1$d آهنگ تطبیق پیدا نکرد و %2$d مورد خوانده نشد. بعداً می‌توانید دوباره انتقال دهید.</string>
     <string name="setup_start_fresh">شروع از اول</string>
     <string name="setup_phone_music">موسیقی روی این گوشی</string>
-    <string name="setup_phone_music_sub">به Auden اجازه دهید فایل‌های صوتی روی دستگاه را پیدا کند</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">برای انتخاب آنچه می‌آورید، وصل شوید</string>
     <string name="setup_backup">پشتیبان Auden</string>
     <string name="setup_backup_sub">بازیابی تنظیمات، کتابخانه، لیست‌های پخش و تاریخچه از JSON</string>
     <string name="setup_playlist_file">فایل لیست پخش</string>
@@ -2232,7 +2226,6 @@
     <string name="setup_preferences_title">آن را مال خودتان کنید</string>
     <string name="setup_preferences_body">می‌توانید این ترجیحات را بعداً تغییر دهید.</string>
     <string name="setup_automix">میکس خودکار</string>
-    <string name="setup_reduce_blur">کاهش تاری پویا</string>
     <string name="setup_enter_auden">ورود به Auden</string>
     <string name="setup_photo_failed">ذخیره این عکس انجام نشد. تصویر دیگری انتخاب کنید.</string>
     <string name="setup_transfer_wait">این انتقال ممکن است کمی طول بکشد. تا پایان آن Auden را باز نگه دارید.</string>

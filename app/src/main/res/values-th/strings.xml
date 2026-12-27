@@ -1349,7 +1349,6 @@
     <string name="onboarding_name_prompt">ให้เราเรียกคุณว่าอะไรดี</string>
     <string name="onboarding_name_hint">ชื่อของคุณ</string>
     <string name="onboarding_name_footer">เพื่อน ๆ จะเห็นชื่อนี้เมื่อคุณฟังด้วยกัน คุณเปลี่ยนได้ภายหลังในการตั้งค่า</string>
-    <string name="onboarding_next">ถัดไป</string>
     <string name="onboarding_connect_title">เชื่อมต่อบัญชี YouTube ของคุณ</string>
     <string name="onboarding_connect_body">นำคลัง เพลย์ลิสต์ และมิกซ์ของคุณมาด้วย แล้วเริ่มปาร์ตี้ฟังด้วยกันกับเพื่อน ๆ</string>
     <string name="onboarding_sign_in_google">ลงชื่อเข้าใช้ด้วย Google</string>
@@ -2267,13 +2266,11 @@
     <string name="mix_desc_one_year_ago">สิ่งที่คุณฟังในช่วงนี้เมื่อปี %1$s</string>
     <string name="setup_welcome_title">ยินดีต้อนรับสู่ Auden</string>
     <string name="setup_welcome_body">เพลงของคุณ ในแบบของคุณ มาปรับ Auden ให้เป็นแบบที่คุณชอบกัน</string>
-    <string name="setup_music_title">นำเข้าเพลงของคุณ</string>
     <string name="setup_music_body">นำเข้าคลังเพลงจากบริการอื่นหรือไฟล์ หรือเริ่มคลังใหม่ก็ได้ คุณนำเข้าเมื่อไรก็ได้</string>
     <string name="setup_bring_music">นำเข้าเพลงของฉัน</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, ข้อมูลสำรอง, ไฟล์เพลย์ลิสต์ หรือโทรศัพท์เครื่องนี้</string>
     <string name="setup_import_more">นำเข้าอย่างอื่น</string>
     <string name="setup_automix_sub">เชื่อมเพลงแต่ละเพลงเข้าด้วยกันโดยไม่มีช่วงเงียบ</string>
-    <string name="setup_reduce_blur_sub">ลดภาพเบลอเคลื่อนไหวเพื่อประหยัดแบตเตอรี่</string>
     <string name="setup_change_photo">เปลี่ยนรูปภาพ</string>
     <string name="setup_continue">ต่อไป</string>
     <string name="setup_transfer_reading_title">กำลังอ่านคลังเพลงของคุณ</string>
@@ -2282,13 +2279,10 @@
     <string name="setup_start_fresh_sub">คลังเพลงว่างพร้อมให้คุณเริ่มค้นหาเพลง</string>
     <string name="setup_import_title">เพลงของคุณอยู่ที่ไหน?</string>
     <string name="setup_import_body">เลือกแหล่งที่มาและเลือกรายการที่จะนำเข้า คุณกลับมาทำทีหลังหรือข้ามขั้นตอนนี้ได้</string>
-    <string name="setup_transfer_pending">ไม่พบเพลง %1$d เพลงที่ตรงกัน และอ่านรายการ %2$d รายการไม่ได้ คุณลองนำเข้าใหม่ภายหลังได้</string>
     <string name="setup_start_fresh">เริ่มใหม่</string>
     <string name="setup_phone_music">เพลงในโทรศัพท์นี้</string>
-    <string name="setup_phone_music_sub">อนุญาตให้ Auden ค้นหาไฟล์เสียงในอุปกรณ์ของคุณ</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">เชื่อมต่อเพื่อเลือกรายการที่จะนำเข้า</string>
     <string name="setup_backup">ข้อมูลสำรอง Auden</string>
     <string name="setup_backup_sub">กู้คืนการตั้งค่า คลังเพลง เพลย์ลิสต์ และประวัติจาก JSON</string>
     <string name="setup_playlist_file">ไฟล์เพลย์ลิสต์</string>
@@ -2304,7 +2298,6 @@
     <string name="setup_preferences_title">ปรับแต่งตามใจคุณ</string>
     <string name="setup_preferences_body">คุณเปลี่ยนการตั้งค่าเหล่านี้ภายหลังได้</string>
     <string name="setup_automix">มิกซ์อัตโนมัติ</string>
-    <string name="setup_reduce_blur">ลดภาพเบลอเคลื่อนไหว</string>
     <string name="setup_enter_auden">เข้าสู่ Auden</string>
     <string name="setup_photo_failed">บันทึกรูปนี้ไม่ได้ โปรดเลือกรูปอื่น</string>
     <string name="setup_transfer_wait">การย้ายเพลงอาจใช้เวลาสักครู่ เปิด Auden ไว้จนกว่าจะเสร็จ</string>

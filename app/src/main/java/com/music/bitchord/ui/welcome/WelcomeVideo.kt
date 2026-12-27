@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -21,13 +23,15 @@ import androidx.media3.exoplayer.ExoPlayer
  *
  * The loop is not a repeat of one item, which restarts the decoder at every pass and shows as a hitch: each time
  * a pass begins, the next is queued behind it in the same playlist, so the player runs on from one into the next
- * without a gap.
+ * without a gap. [onFirstFrame] is called when there is a picture to show. With [load] off it is all set up but takes no
+ * decoder yet.
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Modifier, square: Boolean = true, startMs: Long = 0L) {
+fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Modifier, square: Boolean = true, startMs: Long = 0L, onFirstFrame: () -> Unit = {}, load: Boolean = true) {
     val context = LocalContext.current
     fun item(res: Int) = MediaItem.fromUri(RawResourceDataSource.buildRawResourceUri(res))
+    val firstFrame by rememberUpdatedState(onFirstFrame)
     val player = remember {
         ExoPlayer.Builder(context).build().apply {
             volume = 0f
@@ -36,6 +40,8 @@ fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Mod
             addMediaItem(item(loop))
             addMediaItem(item(loop))
             addListener(object : Player.Listener {
+                override fun onRenderedFirstFrame() = firstFrame()
+
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     // Always one pass queued ahead of the one playing.
                     if (currentMediaItemIndex >= mediaItemCount - 1 || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -47,10 +53,10 @@ fun WelcomeVideo(intro: Int?, loop: Int, play: Boolean, modifier: Modifier = Mod
             })
             // Where in the first pass it begins: a second copy of the same loop kept out of step with the first.
             if (startMs > 0L) seekTo(0, startMs)
-            prepare()
             playWhenReady = false
         }
     }
+    androidx.compose.runtime.LaunchedEffect(load) { if (load) player.prepare() }
     // Held on its first frame until [play]: the intro starts from second 0 only once the screen is the user's.
     androidx.compose.runtime.LaunchedEffect(play) { player.playWhenReady = play }
     DisposableEffect(player) {

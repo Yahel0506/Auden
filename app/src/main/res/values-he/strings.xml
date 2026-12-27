@@ -1348,7 +1348,6 @@
     <string name="onboarding_name_prompt">איך לקרוא לך?</string>
     <string name="onboarding_name_hint">השם שלך</string>
     <string name="onboarding_name_footer">חברים רואים את זה כשמאזינים יחד. אפשר לשנות זאת מאוחר יותר בהגדרות.</string>
-    <string name="onboarding_next">הבא</string>
     <string name="onboarding_connect_title">חיבור חשבון YouTube</string>
     <string name="onboarding_connect_body">הביאו איתכם את הספרייה, הפלייליסטים והמיקסים, והתחילו מסיבת האזנה משותפת עם חברים.</string>
     <string name="onboarding_sign_in_google">התחברות עם Google</string>
@@ -2248,13 +2247,11 @@
     <string name="mix_desc_one_year_ago">מה שהאזנת לו בערך בתקופה הזו ב-%1$s.</string>
     <string name="setup_welcome_title">ברוכים הבאים ל-Auden</string>
     <string name="setup_welcome_body">המוזיקה שלכם, בדרך שלכם. בואו נתאים את Auden בשבילכם.</string>
-    <string name="setup_music_title">הביאו את המוזיקה שלכם</string>
     <string name="setup_music_body">העבירו את הספרייה משירות או מקובץ אחר, או התחילו מחדש. תמיד תוכלו לייבא בהמשך.</string>
     <string name="setup_bring_music">העברת המוזיקה שלי</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, גיבוי, קובץ פלייליסט או הטלפון הזה</string>
     <string name="setup_import_more">ייבוא של משהו אחר</string>
     <string name="setup_automix_sub">מחבר כל שיר לבא אחריו בלי שקט ביניהם</string>
-    <string name="setup_reduce_blur_sub">פחות טשטוש מונפש, וחיסכון בסוללה</string>
     <string name="setup_change_photo">החלפת התמונה</string>
     <string name="setup_continue">המשך</string>
     <string name="setup_transfer_reading_title">קורא את הספרייה שלכם</string>
@@ -2263,13 +2260,10 @@
     <string name="setup_start_fresh_sub">ספרייה ריקה שמוכנה לכל מה שתגלו</string>
     <string name="setup_import_title">איפה נמצאת המוזיקה שלכם?</string>
     <string name="setup_import_body">בחרו מקור ואת הפריטים שתרצו להעביר. תוכלו לחזור לכאן או לדלג.</string>
-    <string name="setup_transfer_pending">לא נמצאה התאמה ל-%1$d שירים ולא ניתן לקרוא %2$d פריטים. אפשר להעביר אותם שוב בהמשך.</string>
     <string name="setup_start_fresh">התחלה מחדש</string>
     <string name="setup_phone_music">מוזיקה בטלפון הזה</string>
-    <string name="setup_phone_music_sub">אפשרו ל-Auden למצוא קובצי שמע במכשיר</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">התחברו כדי לבחור מה להעביר</string>
     <string name="setup_backup">גיבוי Auden</string>
     <string name="setup_backup_sub">שחזור הגדרות, ספרייה, פלייליסטים והיסטוריה מקובץ JSON</string>
     <string name="setup_playlist_file">קובץ פלייליסט</string>
@@ -2287,7 +2281,6 @@
     <string name="setup_preferences_title">הגדרות לפי טעמכם</string>
     <string name="setup_preferences_body">אפשר לשנות את ההעדפות האלה בהמשך.</string>
     <string name="setup_automix">AutoMix</string>
-    <string name="setup_reduce_blur">הפחתת טשטוש דינמי</string>
     <string name="setup_enter_auden">כניסה ל-Auden</string>
     <string name="setup_photo_failed">לא ניתן לשמור את התמונה הזו. בחרו תמונה אחרת.</string>
     <string name="setup_transfer_wait">ייתכן שהעברה זו תימשך זמן מה. השאירו את Auden פתוחה עד לסיום.</string>

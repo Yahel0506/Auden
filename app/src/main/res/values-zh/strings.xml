@@ -1337,7 +1337,6 @@
     <string name="onboarding_name_prompt">我们该怎么称呼你？</string>
     <string name="onboarding_name_hint">你的名字</string>
     <string name="onboarding_name_footer">使用“一起听”时，好友会看到这个名字。你可以稍后在“设置”中修改。</string>
-    <string name="onboarding_next">下一步</string>
     <string name="onboarding_connect_title">连接你的 YouTube 账号</string>
     <string name="onboarding_connect_body">带上你的音乐库、播放列表和合辑，与好友开启“一起听”派对。</string>
     <string name="onboarding_sign_in_google">使用 Google 登录</string>
@@ -2260,13 +2259,11 @@
     <string name="mix_desc_one_year_ago">%1$s年的这个时候你在听的歌曲。</string>
     <string name="setup_welcome_title">欢迎使用 Auden</string>
     <string name="setup_welcome_body">以你的方式聆听音乐。来打造专属的 Auden 吧。</string>
-    <string name="setup_music_title">导入你的音乐</string>
     <string name="setup_music_body">从其他服务或文件导入媒体库，也可以从空媒体库开始。之后随时可以导入。</string>
     <string name="setup_bring_music">导入我的音乐</string>
     <string name="setup_bring_music_sub">Spotify、YouTube Music、备份、播放列表文件或此手机</string>
     <string name="setup_import_more">导入其他内容</string>
     <string name="setup_automix_sub">将每首歌曲平滑衔接，无间隔播放</string>
-    <string name="setup_reduce_blur_sub">减少动态模糊，降低电池消耗</string>
     <string name="setup_change_photo">更换照片</string>
     <string name="setup_continue">继续</string>
     <string name="setup_transfer_reading_title">正在读取媒体库</string>
@@ -2275,13 +2272,10 @@
     <string name="setup_start_fresh_sub">从空媒体库开始，随时添加新发现</string>
     <string name="setup_import_title">你的音乐在哪里？</string>
     <string name="setup_import_body">选择来源和要导入的内容。之后可以返回此处，也可以跳过。</string>
-    <string name="setup_transfer_pending">有 %1$d 首歌曲未找到匹配项，%2$d 项无法读取。之后可以重新转移。</string>
     <string name="setup_start_fresh">从头开始</string>
     <string name="setup_phone_music">此手机上的音乐</string>
-    <string name="setup_phone_music_sub">允许 Auden 查找设备上的音频文件</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">连接服务以选择要导入的内容</string>
     <string name="setup_backup">Auden 备份</string>
     <string name="setup_backup_sub">从 JSON 备份还原设置、媒体库、播放列表和历史记录</string>
     <string name="setup_playlist_file">播放列表文件</string>
@@ -2297,7 +2291,6 @@
     <string name="setup_preferences_title">按你的喜好设置</string>
     <string name="setup_preferences_body">之后可以随时更改这些偏好设置。</string>
     <string name="setup_automix">自动混音</string>
-    <string name="setup_reduce_blur">减少动态模糊</string>
     <string name="setup_enter_auden">进入 Auden</string>
     <string name="setup_photo_failed">无法保存此照片。请选择其他图片。</string>
     <string name="setup_transfer_wait">转移可能需要一段时间。请保持 Auden 开启，直到完成。</string>

@@ -1344,7 +1344,6 @@
     <string name="onboarding_name_prompt">Comment devons-nous vous appeler ?</string>
     <string name="onboarding_name_hint">Votre nom</string>
     <string name="onboarding_name_footer">Vos amis le voient quand vous utilisez Écoute partagée. Vous pourrez le modifier plus tard dans les Réglages.</string>
-    <string name="onboarding_next">Suivant</string>
     <string name="onboarding_connect_title">Connectez votre compte YouTube</string>
     <string name="onboarding_connect_body">Retrouvez votre bibliothèque, vos playlists et vos mix, et lancez une soirée Écoute partagée avec vos amis.</string>
     <string name="onboarding_sign_in_google">Se connecter avec Google</string>
@@ -2244,13 +2243,11 @@
     <string name="mix_desc_one_year_ago">Ce que tu écoutais à cette époque en %1$s.</string>
     <string name="setup_welcome_title">Bienvenue dans Auden</string>
     <string name="setup_welcome_body">Votre musique, à votre façon. Personnalisons Auden.</string>
-    <string name="setup_music_title">Importer votre musique</string>
     <string name="setup_music_body">Importez votre bibliothèque depuis un autre service ou fichier, ou repartez de zéro. Vous pourrez toujours importer plus tard.</string>
     <string name="setup_bring_music">Importer ma musique</string>
     <string name="setup_bring_music_sub">Spotify, YouTube Music, une sauvegarde, un fichier de playlist ou ce téléphone</string>
     <string name="setup_import_more">Importer autre chose</string>
     <string name="setup_automix_sub">Enchaîne les morceaux sans silence</string>
-    <string name="setup_reduce_blur_sub">Moins de flou animé, pour économiser la batterie</string>
     <string name="setup_change_photo">Changer la photo</string>
     <string name="setup_continue">Continuer</string>
     <string name="setup_transfer_reading_title">Lecture de votre bibliothèque</string>
@@ -2259,13 +2256,10 @@
     <string name="setup_start_fresh_sub">Une bibliothèque vide, prête à accueillir vos découvertes</string>
     <string name="setup_import_title">Où se trouve votre musique ?</string>
     <string name="setup_import_body">Choisissez une source et les éléments à importer. Vous pourrez revenir ici ou ignorer cette étape.</string>
-    <string name="setup_transfer_pending">%1$d morceaux sans correspondance et %2$d éléments impossibles à lire. Vous pourrez les transférer plus tard.</string>
     <string name="setup_start_fresh">Repartir de zéro</string>
     <string name="setup_phone_music">Musique sur ce téléphone</string>
-    <string name="setup_phone_music_sub">Autorisez Auden à rechercher des fichiers audio sur votre appareil</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">Connectez-vous pour choisir les éléments à importer</string>
     <string name="setup_backup">Sauvegarde Auden</string>
     <string name="setup_backup_sub">Restaurer les paramètres, la bibliothèque, les playlists et l’historique depuis un fichier JSON</string>
     <string name="setup_playlist_file">Fichier de playlist</string>
@@ -2283,7 +2277,6 @@
     <string name="setup_preferences_title">Personnaliser Auden</string>
     <string name="setup_preferences_body">Vous pourrez modifier ces préférences plus tard.</string>
     <string name="setup_automix">Mixage automatique</string>
-    <string name="setup_reduce_blur">Réduire le flou dynamique</string>
     <string name="setup_enter_auden">Ouvrir Auden</string>
     <string name="setup_photo_failed">Impossible d’enregistrer cette photo. Choisissez une autre image.</string>
     <string name="setup_transfer_wait">Ce transfert peut prendre un certain temps. Gardez Auden ouvert jusqu’à la fin.</string>

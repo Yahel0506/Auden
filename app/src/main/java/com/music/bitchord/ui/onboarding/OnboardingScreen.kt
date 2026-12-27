@@ -1,31 +1,27 @@
 package com.music.bitchord.ui.onboarding
 
-import com.music.bitchord.ui.components.SquirclePillShape
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,98 +30,161 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.spotify_logo
 import com.music.bitchord.sharedui.resources.ytmusic_logo
+import com.music.bitchord.ui.StartCover
+import com.music.bitchord.ui.components.AccentChoice
+import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.LocalAppBackdrop
+import com.music.bitchord.ui.components.SquirclePillShape
+import com.music.bitchord.ui.components.accentColor
+import com.music.bitchord.ui.components.glassPress
+import com.music.bitchord.ui.components.pageBackdrop
+import com.music.bitchord.ui.components.rememberPageBackdrop
+import com.music.bitchord.ui.components.shown
 import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.screens.IllustrationCard
+import com.music.bitchord.ui.screens.PreviewTiles
+import com.music.bitchord.ui.screens.ROW_INSET
+import com.music.bitchord.ui.screens.RowDivider
+import com.music.bitchord.ui.screens.SettingsGroup
+import com.music.bitchord.ui.screens.SettingsRow
 import com.music.bitchord.ui.screens.TransferChooser
-import com.music.bitchord.ui.welcome.GlassPill
+import com.music.bitchord.ui.screens.TransferDone
+import com.music.bitchord.ui.screens.localizedLabel
+import com.music.bitchord.ui.screens.themePreview
+import com.music.bitchord.ui.screens.transitionPreview
+import com.music.bitchord.ui.splash.LogoLanding
 import com.music.bitchord.ui.welcome.WelcomePalette
 import com.music.bitchord.ui.welcome.WelcomeVideo
 import com.music.bitchord.ui.welcome.welcomePalette
+import dev.auden.connect.ui.activity
 import dev.auden.library.Service
 import dev.auden.transfer.TransferSession
+import dev.auden.transfer.services.ServiceConnect
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-// The steps, in order. The update's welcome is not one of them: someone new starts here, on their music.
+// The steps, in order.
 private const val MUSIC = 0
 private const val IMPORT = 1
 private const val PROFILE = 2
 private const val GREETING = 3
 private const val PREFERENCES = 4
 private const val DONE = 5
-private const val STEPS = 6
 
-/** The welcome's accents, closed into a ring for the sweeps drawn with them. */
-private val Spectrum = listOf(
-    Color(0xFF0A84FF), Color(0xFF30D158), Color(0xFFBFE04A), Color(0xFFFFD60A),
-    Color(0xFFFF9F0A), Color(0xFFFF453A), Color(0xFFFF6482), Color(0xFFE040C8), Color(0xFFA070FF), Color(0xFF0A84FF),
-)
+/** How long the last page is left alone before the app is built under it. */
+private const val APP_PREPARE_DELAY_MS = 700L
+
+/** Pages are read on a phone and stay that wide on a tablet. */
+private val PageWidth = 560.dp
 
 /** The app's one curve: a spring with no bounce. */
-private fun <T> settle(visibility: T? = null) = spring(dampingRatio = 1f, stiffness = 300f, visibilityThreshold = visibility)
+internal fun <T> settle(visibility: T? = null) = spring(dampingRatio = 1f, stiffness = 300f, visibilityThreshold = visibility)
+
+/** Room for the bar over a page, under the status bar's. */
+private val BarRoom = 72.dp
 
 /**
- * The first-run setup, drawn as the update's welcome is: the logo's clip and its drops playing at the head of a
- * page of large type, frosted cards and one white pill per step. It runs from the listener's music to their
- * profile, a greeting, two preferences and the way in.
+ * The first-run setup: the listener's music, their profile, a greeting, a few preferences and the way in. The logo's clip
+ * opens it and closes it, and its drops play behind the pages between, which are made of the app's own liquid glass over
+ * them. The bar has the switch for that glass, so it is met in use and can be turned off there and then ([SetupBar]).
+ *
+ * One video is decoded at a time, and the app is not built underneath until the last page (see [StartCover]).
  */
 @Composable
 fun OnboardingScreen(
@@ -157,10 +216,7 @@ fun OnboardingScreen(
     var authWasOpened by rememberSaveable { mutableStateOf(false) }
     // Where Profile's Back leads: the import page when the music came from there, else the choice before it.
     var cameFromImport by rememberSaveable { mutableStateOf(false) }
-    fun back(from: Int) = when (from) {
-        PROFILE -> if (cameFromImport) IMPORT else MUSIC
-        else -> (from - 1).coerceAtLeast(MUSIC)
-    }
+    fun back(from: Int) = if (from == PROFILE && !cameFromImport) MUSIC else (from - 1).coerceAtLeast(MUSIC)
     LaunchedEffect(initialPhoto) { photo = initialPhoto }
     // A restored backup can bring a name with it; it fills the field until the listener types their own.
     LaunchedEffect(initialName) { if (!nameEdited) name = initialName }
@@ -179,16 +235,43 @@ fun OnboardingScreen(
             pendingService.isNotEmpty() && authWasOpened && !authInProgress -> { pendingService = ""; authWasOpened = false }
         }
     }
-    val transferRunning = transfer is TransferSession.State.Running
-    val locked = importBusy || transferRunning
+    DisposableEffect(Unit) { onDispose { StartCover.setupEnds() } }
+    LaunchedEffect(page) {
+        if (page != MUSIC) {
+            // Once the next page has come in.
+            delay(APP_PREPARE_DELAY_MS)
+            StartCover.setupOpened()
+        }
+        if (page == DONE) {
+            StartCover.appWanted = true
+            StartCover.setupEnds()
+        }
+    }
+    val locked = importBusy || transfer is TransferSession.State.Running
     val choosing = page == IMPORT && transfer is TransferSession.State.Choosing
     var forward by remember { mutableStateOf(true) }
     fun go(to: Int) { forward = to > page; page = to }
-    BackHandler(enabled = locked || page > MUSIC || choosing) {
-        if (!locked) {
-            if (choosing) TransferSession.reset() else go(back(page))
-        }
+    fun goBack() {
+        if (locked) return
+        if (choosing) TransferSession.reset() else go(back(page))
     }
+    BackHandler(enabled = locked || page > MUSIC) { goBack() }
+    // The pages make their own room for the keyboard; left to itself the window would also move up, and twice as far.
+    val window = remember(context) { context.activity()?.window }
+    DisposableEffect(window) {
+        val before = window?.attributes?.softInputMode
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { if (before != null) window.setSoftInputMode(before) }
+    }
+    val dropScope = rememberCoroutineScope()
+    val drop = remember { PortraitDrop(dropScope) }
+    // The one of its two pages the listener's picture is on, or was on last.
+    var portraitPage by remember { mutableIntStateOf(if (page == GREETING) GREETING else PROFILE) }
+    if (page == PROFILE || page == GREETING) portraitPage = page
+    val onDrop = animateFloatAsState(if (page == PROFILE || page == GREETING) 1f else 0f, settle(), label = "drop")
+    // Two pictures of the page: what is under its glass, and all of it, for the bar that lies over both.
+    val stage = rememberPageBackdrop(p.bg)
+    val whole = rememberPageBackdrop(p.bg)
 
     Box(
         Modifier
@@ -196,257 +279,451 @@ fun OnboardingScreen(
             .background(p.bg)
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
-        // The logo's clip opens the setup and closes it; the drops play behind everything between. They cross-fade,
-        // and stand back a little behind the pages that are mostly cards.
-        val logo by animateFloatAsState(if (page == MUSIC || page == DONE) 1f else 0f, settle(), label = "logo")
-        val dim by animateFloatAsState(if (page == IMPORT || page == PREFERENCES || choosing) 0.5f else 1f, settle(), label = "dim")
-        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp).align(Alignment.TopCenter)) {
-            WelcomeVideo(
-                intro = p.intro, loop = p.logoLoop, play = !reduceMotion,
-                modifier = Modifier.graphicsLayer { alpha = logo * dim },
-            )
-            WelcomeVideo(
-                intro = null, loop = p.dropsLoop, play = !reduceMotion,
-                modifier = Modifier.graphicsLayer { alpha = (1f - logo) * dim },
-            )
-        }
-
-        if (choosing) {
-            val offer = (transfer as TransferSession.State.Choosing).offer
-            TransferChooser(
-                offer,
-                contentPadding = PaddingValues(bottom = 150.dp),
-                modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp),
-            )
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg.copy(alpha = 0.92f), p.bg)))
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 36.dp, bottom = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                GlassPill(stringResource(R.string.transfer_start_count, selection.count), onClick = { TransferSession.startSelected(context) }, enabled = selection.count > 0)
-                QuietButton(stringResource(R.string.onboarding_back), p) { TransferSession.reset() }
-            }
-        } else {
-            AnimatedContent(
-                targetState = page,
-                transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(settle()) togetherWith fadeOut(settle())
-                    } else {
-                        val dir = if (forward) 1 else -1
-                        (slideInHorizontally(settle(IntOffset.VisibilityThreshold)) { it / 3 * dir } + fadeIn(settle())) togetherWith
-                            (slideOutHorizontally(settle(IntOffset.VisibilityThreshold)) { -it / 3 * dir } + fadeOut(settle()))
-                    }
-                },
-                label = "onboarding",
-                modifier = Modifier.fillMaxSize(),
-            ) { step ->
-                when (step) {
-                    MUSIC -> StepPage(
-                        p = p,
-                        kicker = stringResource(R.string.setup_welcome_title),
-                        title = stringResource(R.string.setup_music_title),
-                        body = stringResource(R.string.setup_music_body),
-                        footer = {
-                            GlassPill(stringResource(R.string.setup_bring_music), onClick = { go(IMPORT) })
-                            OutlinePill(stringResource(R.string.setup_start_fresh), p) { cameFromImport = false; go(PROFILE) }
+        Box(Modifier.fillMaxSize().pageBackdrop(whole)) {
+            // The logo's clip opens the setup and closes it; the drops play behind everything between, and stand back a
+            // little behind the pages with more to read.
+            val dim = animateFloatAsState(if (page == IMPORT || page == PREFERENCES) 0.6f else 1f, settle(), label = "dim")
+            Box(Modifier.fillMaxSize().pageBackdrop(stage)) {
+                ClipStage(
+                    clip = if (page == MUSIC || page == DONE) p.logoLoop else p.dropsLoop,
+                    p = p,
+                    withIntro = page == MUSIC,
+                    still = reduceMotion,
+                    covered = authInProgress || choosing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = ClipTop)
+                        .graphicsLayer {
+                            alpha = dim.value
+                            // Its drop stays behind the listener's picture, wherever the keyboard leaves room for that.
+                            val scale = 1f + (drop.scale - 1f) * onDrop.value
+                            scaleX = scale
+                            scaleY = scale
+                            translationY = drop.shift.toPx() * onDrop.value
                         },
-                    )
-                    IMPORT -> ImportStep(
-                        p = p,
-                        transfer = transfer,
-                        spotifyConnected = spotifyConnected,
-                        youtubeConnected = youtubeConnected,
-                        reduceMotion = reduceMotion,
-                        onSpotify = { if (spotifyConnected) TransferSession.open(Service.SPOTIFY) else { pendingService = "spotify"; onConnectSpotify() } },
-                        onYoutube = { if (youtubeConnected) TransferSession.open(Service.YT_MUSIC) else { pendingService = "youtube"; onConnectYoutube() } },
-                        onBackup = onImportBackup,
-                        onPlaylist = onImportPlaylist,
-                        onPhone = onRequestMusicPermission,
-                        onContinue = { TransferSession.reset(); cameFromImport = true; go(PROFILE) },
-                    )
-                    PROFILE -> {
-                        val focus = LocalFocusManager.current
-                        val submit = {
-                            val n = name.trim()
-                            if (n.isNotEmpty()) { focus.clearFocus(); name = n; onSaveName(n); go(GREETING) }
-                        }
-                        StepPage(
-                            p = p,
-                            title = stringResource(R.string.setup_profile_title),
-                            body = stringResource(R.string.setup_profile_body),
-                            illustration = { Avatar(name, photo, p, maxSize = 150.dp, badge = true, onClick = onChoosePhoto) },
-                            content = {
-                                NameField(name, p, onChange = { nameEdited = true; name = it.take(40) }, onDone = submit)
-                            },
-                            footer = {
-                                GlassPill(stringResource(R.string.onboarding_next), onClick = submit, enabled = name.isNotBlank())
-                                QuietButton(stringResource(if (photo == null) R.string.setup_photo_optional else R.string.setup_change_photo), p, onChoosePhoto)
-                            },
-                        )
-                    }
-                    GREETING -> StepPage(
-                        p = p,
-                        title = stringResource(R.string.setup_greeting, name.trim()),
-                        body = stringResource(R.string.setup_greeting_body),
-                        illustration = { Greeting(name, photo, p, reduceMotion) },
-                        footer = { GlassPill(stringResource(R.string.onboarding_next), onClick = { go(PREFERENCES) }) },
-                    )
-                    PREFERENCES -> StepPage(
-                        p = p,
-                        title = stringResource(R.string.setup_preferences_title),
-                        body = stringResource(R.string.setup_preferences_body),
-                        content = {
-                            GlassGroup(p) {
-                                PreferenceRow(
-                                    p, SfIcons.Waves, listOf(Color(0xFFB57BFF), Color(0xFF6E3CF5)),
-                                    stringResource(R.string.setup_automix), stringResource(R.string.setup_automix_sub),
-                                    smartFade, onSaveSmartFade,
-                                )
-                                GroupDivider(p)
-                                PreferenceRow(
-                                    p, SfIcons.BlurOff, listOf(Color(0xFF5BE0D0), Color(0xFF128C9E)),
-                                    stringResource(R.string.setup_reduce_blur), stringResource(R.string.setup_reduce_blur_sub),
-                                    reduceBlur, onSaveReduceBlur,
-                                )
+                )
+            }
+            CompositionLocalProvider(LocalSetupStage provides stage) {
+                if (choosing) {
+                    Chooser((transfer as TransferSession.State.Choosing).offer, selection.count, p) { TransferSession.startSelected(context) }
+                } else {
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(settle()) togetherWith fadeOut(settle())
+                            } else {
+                                val dir = if (forward) 1 else -1
+                                (slideInHorizontally(settle(IntOffset.VisibilityThreshold)) { it / 3 * dir } + fadeIn(settle())) togetherWith
+                                    (slideOutHorizontally(settle(IntOffset.VisibilityThreshold)) { -it / 3 * dir } + fadeOut(settle()))
                             }
                         },
-                        footer = { GlassPill(stringResource(R.string.onboarding_next), onClick = { go(DONE) }) },
-                    )
-                    else -> StepPage(
-                        p = p,
-                        title = stringResource(R.string.setup_done_title, name.trim()),
-                        body = stringResource(R.string.setup_done_body),
-                        footer = { GlassPill(stringResource(R.string.setup_enter_auden), onClick = onFinish) },
-                    )
+                        label = "onboarding",
+                        modifier = Modifier.fillMaxSize(),
+                    ) { step ->
+                        when (step) {
+                            MUSIC -> LogoPage(
+                                p = p,
+                                text = stringResource(R.string.setup_welcome_title),
+                                detail = stringResource(R.string.setup_music_body),
+                            ) {
+                                OnboardingButton(stringResource(R.string.setup_bring_music), onClick = { go(IMPORT) })
+                                GlassButton(stringResource(R.string.setup_start_fresh)) { cameFromImport = false; go(PROFILE) }
+                            }
+                            IMPORT -> ImportPage(
+                                p = p,
+                                transfer = transfer,
+                                spotifyConnected = spotifyConnected,
+                                youtubeConnected = youtubeConnected,
+                                onSpotify = { if (spotifyConnected) TransferSession.open(Service.SPOTIFY) else { pendingService = "spotify"; onConnectSpotify() } },
+                                onYoutube = { if (youtubeConnected) TransferSession.open(Service.YT_MUSIC) else { pendingService = "youtube"; onConnectYoutube() } },
+                                onBackup = onImportBackup,
+                                onPlaylist = onImportPlaylist,
+                                onPhone = onRequestMusicPermission,
+                                onContinue = { TransferSession.reset(); cameFromImport = true; go(PROFILE) },
+                            )
+                            PROFILE -> {
+                                val focus = LocalFocusManager.current
+                                val submit = {
+                                    val n = name.trim()
+                                    if (n.isNotEmpty()) { focus.clearFocus(); name = n; onSaveName(n); go(GREETING) }
+                                }
+                                PortraitPage(
+                                    p = p,
+                                    title = stringResource(R.string.setup_profile_title),
+                                    body = stringResource(R.string.setup_profile_body),
+                                    drop = drop.takeIf { page == PROFILE },
+                                    footer = {
+                                        NameField(name, onChange = { nameEdited = true; name = it.take(40) }, onDone = submit)
+                                        OnboardingButton(stringResource(R.string.setup_continue), onClick = submit, enabled = name.isNotBlank())
+                                    },
+                                )
+                            }
+                            GREETING -> PortraitPage(
+                                p = p,
+                                title = stringResource(R.string.setup_greeting, name.trim()),
+                                body = stringResource(R.string.setup_greeting_body),
+                                drop = drop.takeIf { page == GREETING },
+                                footer = { OnboardingButton(stringResource(R.string.setup_continue), onClick = { go(PREFERENCES) }) },
+                            )
+                            PREFERENCES -> FormPage(
+                                p = p,
+                                title = stringResource(R.string.setup_preferences_title),
+                                body = stringResource(R.string.setup_preferences_body),
+                                footer = { OnboardingButton(stringResource(R.string.setup_continue), onClick = { go(DONE) }) },
+                            ) {
+                                GlassShelf(still = reduceMotion)
+                                PreferenceCards(smartFade, onSaveSmartFade)
+                            }
+                            else -> LogoPage(
+                                p = p,
+                                text = stringResource(R.string.setup_done_title, name.trim()),
+                                detail = stringResource(R.string.setup_done_body),
+                            ) { OnboardingButton(stringResource(R.string.setup_enter_auden), onFinish) }
+                        }
+                    }
+                    // One picture for the two pages about the listener: it stays while their words slide past under it, and comes
+                    // and goes with the first and the last of them.
+                    val dir = if (forward) 1 else -1
+                    AnimatedVisibility(
+                        visible = page == PROFILE || page == GREETING,
+                        enter = if (reduceMotion) fadeIn(settle()) else slideInHorizontally(settle(IntOffset.VisibilityThreshold)) { it / 3 * dir } + fadeIn(settle()),
+                        exit = if (reduceMotion) fadeOut(settle()) else slideOutHorizontally(settle(IntOffset.VisibilityThreshold)) { -it / 3 * dir } + fadeOut(settle()),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
+                            val size = drop.size
+                            if (size > 0.dp) {
+                                Box(Modifier.offset { IntOffset(0, (drop.middle - size / 2).roundToPx()) }) {
+                                    Portrait(name, photo, size, onEdit = onChoosePhoto.takeIf { portraitPage == PROFILE })
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            TopBar(
-                p = p,
-                step = page,
-                canGoBack = page > MUSIC && !locked,
-                onBack = { go(back(page)) },
-                modifier = Modifier.align(Alignment.TopCenter),
+        }
+
+        CompositionLocalProvider(LocalAppBackdrop provides whole) {
+            SetupBar(
+                shown = page > MUSIC,
+                canGoBack = !locked,
+                solid = reduceBlur,
+                onSolid = onSaveReduceBlur,
+                onBack = ::goBack,
+                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PageWidth),
             )
         }
 
         AnimatedVisibility(importBusy, enter = fadeIn(settle()), exit = fadeOut(settle()), modifier = Modifier.fillMaxSize()) {
             Box(
-                Modifier.fillMaxSize().background(p.bg.copy(alpha = 0.6f)).pointerInput(Unit) { detectTapGestures { } },
+                Modifier.fillMaxSize().background(p.bg.copy(alpha = 0.7f)).pointerInput(Unit) { detectTapGestures { } },
                 contentAlignment = Alignment.Center,
             ) {
-                val shape = RoundedCornerShape(28.dp)
-                Column(
-                    Modifier.clip(shape).background(p.bg).border(0.6.dp, p.fg.copy(alpha = 0.18f), shape)
-                        .padding(horizontal = 32.dp, vertical = 26.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SpinningRing(p, 44.dp, reduceMotion)
-                    Text(stringResource(R.string.transfer_loading), color = p.fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Column(Modifier.widthIn(max = 320.dp)) {
+                    SettingsGroup(topSpacing = 0.dp) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(stringResource(R.string.transfer_loading), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+                            Bar(null)
+                        }
+                    }
                 }
-            }
-        }
-    }
-}
-
-/** Back on the left, and the run of steps as the welcome's dots: the one you are on drawn long. */
-@Composable
-private fun TopBar(p: WelcomePalette, step: Int, canGoBack: Boolean, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).height(44.dp)) {
-        val backAlpha by animateFloatAsState(if (canGoBack) 1f else 0f, settle(), label = "back")
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .size(44.dp)
-                .graphicsLayer { alpha = backAlpha }
-                .clip(CircleShape)
-                .background(p.fg.copy(alpha = 0.1f))
-                .border(0.6.dp, p.fg.copy(alpha = 0.2f), CircleShape)
-                .clickable(enabled = canGoBack, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(SfIcons.ArrowBack, contentDescription = stringResource(R.string.onboarding_back), tint = p.fg, modifier = Modifier.size(20.dp))
-        }
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(STEPS) { i ->
-                val on = i == step
-                val w by animateFloatAsState(if (on) 22f else 7f, settle(), label = "dot")
-                Box(
-                    Modifier
-                        .size(w.dp, 7.dp)
-                        .clip(CircleShape)
-                        .background(p.fg.copy(alpha = if (on) 0.95f else if (i < step) 0.55f else 0.22f)),
-                )
             }
         }
     }
 }
 
 /**
- * One step, laid out as a page of the welcome: an illustration in the room left above, then the large title and its
- * line, whatever the step asks for, and its pill at the foot. Without an illustration the words sit at the foot of
- * the page and scroll when they need more than it has.
+ * The clip behind the pages. Going from one to another the first is taken off before the second is put on, so there is
+ * never more than one being decoded, and a clip is not shown until it has a picture.
  */
 @Composable
-private fun StepPage(
+private fun ClipStage(clip: Int?, p: WelcomePalette, withIntro: Boolean, still: Boolean, covered: Boolean, modifier: Modifier) {
+    var shown by remember { mutableStateOf<Int?>(null) }
+    var stage by remember { mutableStateOf(p) }
+    var hasPicture by remember { mutableStateOf(false) }
+    var introSeen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(withIntro) { if (!withIntro) introSeen = true }
+    val alpha = remember { Animatable(0f) }
+    // The launch splash has a video of its own: this one is set up under it but takes no decoder until it is over. Then the splash brings its logo to where
+    // the intro has it, and the intro goes on from that frame once the splash is gone (see [LogoLanding]).
+    val wanted = clip.takeUnless { StartCover.splashing && !LogoLanding.isExpected }
+    var landsOnIntro by remember { mutableStateOf(false) }
+    LaunchedEffect(wanted, p) {
+        if (shown != wanted) {
+            // A clip of the other theme would show as a square on the new page, so it does not fade.
+            if (stage !== p) alpha.snapTo(0f) else alpha.animateTo(0f, settle())
+            hasPicture = false
+            landsOnIntro = StartCover.splashing && withIntro
+            shown = wanted
+            stage = p
+        }
+        if (shown != null) {
+            snapshotFlow { hasPicture }.first { it }
+            if (landsOnIntro && StartCover.splashing) {
+                LogoLanding.isClipReady = true
+                snapshotFlow { LogoLanding.hasLanded || !StartCover.splashing }.first { it }
+                alpha.snapTo(1f)
+            }
+            alpha.animateTo(1f, settle())
+        }
+    }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    Box(modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { LogoLanding.clip = it.boundsInRoot() }) {
+        shown?.let { res ->
+            key(res) {
+                WelcomeVideo(
+                    // Standing still, the loop's first picture is the logo; the intro's is an empty page.
+                    intro = if (withIntro && !introSeen && !still) stage.intro else null,
+                    loop = res,
+                    play = !still && !covered && !StartCover.splashing && lifecycle.isAtLeast(Lifecycle.State.STARTED),
+                    load = !StartCover.splashing || LogoLanding.isClipWanted,
+                    startMs = if (landsOnIntro) LogoLanding.INTRO_FROM_MS else 0L,
+                    onFirstFrame = { hasPicture = true },
+                    modifier = Modifier.graphicsLayer { this.alpha = alpha.value },
+                )
+            }
+        }
+    }
+}
+
+/** What a page is there to do: the capsule the app's alerts answer with, in the accent, moving under a finger as the glass does. */
+@Composable
+private fun OnboardingButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val fill = accentColor()
+    val shape = remember { SquirclePillShape() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .then(if (enabled) Modifier.glassPress(shape) else Modifier)
+            .background(fill, shape)
+            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        ButtonLabel(text, if (fill.luminance() > 0.55f) Color.Black else Color.White)
+    }
+}
+
+/** The other thing a page can do: the same capsule, a drop of glass. */
+@Composable
+private fun GlassButton(text: String, onClick: () -> Unit) {
+    GlassDrops(1) { drop ->
+        Box(
+            drop(0)
+                .fillMaxWidth()
+                .height(54.dp)
+                .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { ButtonLabel(text, MaterialTheme.colorScheme.onBackground) }
+    }
+}
+
+@Composable
+private fun ButtonLabel(text: String, ink: Color) =
+    Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600), color = ink)
+
+@Composable
+private fun Footer(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.widthIn(max = PageWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+/** A page's large title and the line under it, in the middle. */
+@Composable
+private fun CentredWords(p: WelcomePalette, title: String, body: String) {
+    Text(title, style = MaterialTheme.typography.displayLarge, color = p.fg, textAlign = TextAlign.Center)
+    Text(
+        body,
+        style = MaterialTheme.typography.bodyLarge,
+        color = p.fg.copy(alpha = 0.66f),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+    )
+}
+
+/** A page the logo's clip has to itself, with its words at the foot. */
+@Composable
+private fun LogoPage(p: WelcomePalette, text: String, detail: String, footer: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.weight(1f).widthIn(max = PageWidth).fillMaxWidth().wrapContentHeight(Alignment.Bottom).padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { CentredWords(p, text, detail) }
+        Footer(footer)
+    }
+}
+
+/**
+ * Where the listener's picture is, as the page it is on has room for it: its [size] and its [middle], down from the status
+ * bar. The clip lies so that its drop is there too. From one page to the other it goes from where it was.
+ */
+@Stable
+private class PortraitDrop(private val scope: CoroutineScope) {
+    private var restSize by mutableStateOf(0.dp)
+    private var restMiddle by mutableStateOf(0.dp)
+    private var whole by mutableStateOf(0.dp)
+    private var natural by mutableStateOf(0.dp)
+
+    /** What is left of the way from the other page's place, as a share of how far that was. */
+    private var left by mutableFloatStateOf(0f)
+    private var fromSize = 0.dp
+    private var fromMiddle = 0.dp
+    private var page: Any? = null
+    private var going: Job? = null
+
+    val size: Dp get() = restSize + fromSize * left
+    val middle: Dp get() = restMiddle + fromMiddle * left
+
+    /** How far down the clip is moved, and how many times its size it is. */
+    val shift: Dp get() = middle - natural
+    val scale: Float get() = if (whole > 0.dp) size / whole else 1f
+
+    /** [whole] and [natural] are the size and the middle of the drop in a clip that is left alone. */
+    fun rest(page: Any, size: Dp, middle: Dp, whole: Dp, natural: Dp) {
+        if (this.page != null && this.page !== page) {
+            fromSize = this.size - size
+            fromMiddle = this.middle - middle
+            left = 1f
+            going?.cancel()
+            going = scope.launch { animate(1f, 0f, animationSpec = settle()) { value, _ -> left = value } }
+        }
+        this.page = page
+        restSize = size
+        restMiddle = middle
+        this.whole = whole
+        this.natural = natural
+    }
+}
+
+/** The clip's top, under the status bar, and the size of its drop as it hangs in the middle of it, before it bursts. */
+private val ClipTop = 24.dp
+private const val DROP_SHARE = 482f / 1080f
+
+/**
+ * A page about the listener, with room for their picture, which is not on it but over both ([PortraitDrop]); the page the
+ * listener is on is given [drop] to say where that is. The picture is the drop in the clip behind, of its size and in its place, so the drop is born
+ * round it and its ring opens out of it. With the keyboard up both move up together, and shrink if there is less room yet.
+ */
+@Composable
+private fun PortraitPage(
     p: WelcomePalette,
     title: String,
     body: String,
-    kicker: String? = null,
-    illustration: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit = {},
+    drop: PortraitDrop?,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .imePadding()
-            .statusBarsPadding()
-            .padding(top = 60.dp),
-    ) {
-        if (illustration != null) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp), contentAlignment = Alignment.Center) { illustration() }
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val here = remember { Any() }
+    val isTyping by remember(density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = BarRoom),
+        ) {
+            val whole = maxWidth * DROP_SHARE
+            val size = minOf(whole, maxHeight - 12.dp).coerceAtLeast(48.dp)
+            val rest = ClipTop + maxWidth / 2 - BarRoom
+            val middle = rest.coerceAtMost(maxHeight - size / 2 - 8.dp).coerceAtLeast(size / 2)
+            SideEffect { drop?.rest(here, size, middle + BarRoom, whole, rest + BarRoom) }
         }
+        Column(Modifier.widthIn(max = PageWidth).padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.displayLarge, color = p.fg, textAlign = TextAlign.Center)
+            // What it says has been read by the time the name is typed, and the picture needs the room more.
+            AnimatedVisibility(
+                !isTyping,
+                enter = expandVertically(settle(IntSize.VisibilityThreshold)) + fadeIn(settle()),
+                exit = shrinkVertically(settle(IntSize.VisibilityThreshold)) + fadeOut(settle()),
+            ) {
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.fg.copy(alpha = 0.66f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                )
+            }
+        }
+        Footer(footer)
+    }
+}
+
+/** A page that asks for something: the app's large title, its cards at the foot where the thumb is, and the button under them. */
+@Composable
+private fun FormPage(
+    p: WelcomePalette,
+    title: String,
+    body: String?,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Column(
             Modifier
-                .then(if (illustration == null) Modifier.weight(1f).wrapContentHeight(Alignment.Bottom) else Modifier)
+                .weight(1f)
+                .widthIn(max = PageWidth)
+                .fillMaxWidth()
+                .wrapContentHeight(Alignment.Bottom)
+                // Its room for the bar scrolls with it, so what goes up passes under the bar's glass.
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp),
+                .statusBarsPadding()
+                .padding(top = BarRoom),
         ) {
-            if (kicker != null) {
-                Text(kicker, color = p.fg.copy(alpha = 0.62f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(6.dp))
+            Text(title, style = MaterialTheme.typography.displayLarge, color = p.fg, modifier = Modifier.padding(horizontal = 20.dp))
+            if (body != null) {
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.fg.copy(alpha = 0.66f),
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(top = 6.dp),
+                )
             }
-            Text(title, color = p.fg, fontSize = 42.sp, lineHeight = 45.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
-            Spacer(Modifier.height(12.dp))
-            Text(body, color = p.fg.copy(alpha = 0.62f), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             content()
         }
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 6.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = footer,
+        Footer(footer)
+    }
+}
+
+// ---- Music ----
+
+/** What a service has, to tick what comes over, with the button that starts it held at the foot. */
+@Composable
+private fun Chooser(offer: TransferSession.Offer, count: Int, p: WelcomePalette, onStart: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(p.bg)) {
+        TransferChooser(
+            offer,
+            contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BarRoom),
         )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg)))
+                .padding(top = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Footer { OnboardingButton(stringResource(R.string.transfer_start_count, count), onStart, enabled = count > 0) }
+        }
     }
 }
 
 /** Where the music comes from, the transfer as it runs, and what it brought. */
 @Composable
-private fun ImportStep(
+private fun ImportPage(
     p: WelcomePalette,
     transfer: TransferSession.State,
     spotifyConnected: Boolean,
     youtubeConnected: Boolean,
-    reduceMotion: Boolean,
     onSpotify: () -> Unit,
     onYoutube: () -> Unit,
     onBackup: () -> Unit,
@@ -454,391 +731,299 @@ private fun ImportStep(
     onPhone: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    AnimatedContent(transfer, contentKey = { it::class }, transitionSpec = { fadeIn(settle()) togetherWith fadeOut(settle()) }, label = "import") { state ->
+    AnimatedContent(transfer, contentKey = { it::class }, transitionSpec = { fadeIn(settle()) togetherWith fadeOut(settle()) }, label = "music") { state ->
         when (state) {
-            is TransferSession.State.Loading -> StepPage(
+            is TransferSession.State.Loading -> FormPage(
                 p = p,
                 title = stringResource(R.string.setup_transfer_reading_title),
-                body = stringResource(R.string.transfer_loading),
-                illustration = { SpinningRing(p, 96.dp, reduceMotion) },
-                footer = { Spacer(Modifier.height(58.dp)) },
-            )
-            is TransferSession.State.Running -> StepPage(
+                body = null,
+                footer = { Spacer(Modifier.height(54.dp)) },
+            ) { ProgressCard(null, null) }
+            is TransferSession.State.Running -> FormPage(
                 p = p,
                 title = stringResource(R.string.setup_transfer_running_title),
                 body = stringResource(R.string.setup_transfer_wait),
-                // Read live rather than from the frame that started the page, so the ring follows the transfer.
-                illustration = { ProgressRing((transfer as? TransferSession.State.Running)?.fraction ?: 1f, p) },
-                footer = { Spacer(Modifier.height(58.dp)) },
-            )
-            is TransferSession.State.Done -> {
-                val r = state.report
-                val unmatched = r.likes.unmatched + r.playlists.unmatched + r.albums.unmatched + r.artists.unmatched
-                StepPage(
-                    p = p,
-                    title = stringResource(R.string.setup_transfer_done),
-                    body = stringResource(R.string.setup_transfer_done_body),
-                    illustration = { Badge(SfIcons.Check, listOf(Color(0xFF5EF08A), Color(0xFF1FA85A)), reduceMotion) },
-                    content = {
-                        if (unmatched > 0 || r.failed.isNotEmpty()) {
-                            GlassGroup(p) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    IconTile(SfIcons.Warning, listOf(Color(0xFFFFC15A), Color(0xFFFF8A1F)))
-                                    Spacer(Modifier.width(14.dp))
-                                    Text(stringResource(R.string.setup_transfer_pending, unmatched, r.failed.size), color = p.fg.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 20.sp)
-                                }
-                            }
-                        }
-                    },
-                    footer = {
-                        GlassPill(stringResource(R.string.onboarding_next), onClick = onContinue)
-                        QuietButton(stringResource(R.string.setup_import_more), p) { TransferSession.reset() }
-                    },
-                )
+                footer = { Spacer(Modifier.height(54.dp)) },
+            ) {
+                // Read live rather than from the state that opened the page, so the bar follows the transfer.
+                val live = transfer as? TransferSession.State.Running
+                ProgressCard(live?.fraction ?: 1f, live?.progress?.title)
             }
-            is TransferSession.State.Failed -> StepPage(
+            is TransferSession.State.Done -> FormPage(
+                p = p,
+                title = stringResource(R.string.setup_transfer_done),
+                body = stringResource(R.string.setup_transfer_done_body),
+                footer = {
+                    OnboardingButton(stringResource(R.string.setup_continue), onContinue)
+                    GlassButton(stringResource(R.string.setup_import_more)) { TransferSession.reset() }
+                },
+            ) { TransferDone(state) }
+            is TransferSession.State.Failed -> FormPage(
                 p = p,
                 title = stringResource(R.string.setup_transfer_failed_title),
                 body = stringResource(R.string.transfer_failed),
-                illustration = { Badge(SfIcons.Warning, listOf(Color(0xFFFFB35A), Color(0xFFFF5A3C)), reduceMotion) },
                 footer = {
-                    GlassPill(stringResource(R.string.try_again), onClick = { TransferSession.open(state.service) })
-                    QuietButton(stringResource(R.string.onboarding_back), p) { TransferSession.reset() }
+                    OnboardingButton(stringResource(R.string.try_again), onClick = { TransferSession.open(state.service) })
+                    GlassButton(stringResource(R.string.onboarding_back)) { TransferSession.reset() }
                 },
-            )
-            else -> StepPage(
+            ) { }
+            else -> FormPage(
                 p = p,
                 title = stringResource(R.string.setup_import_title),
                 body = stringResource(R.string.setup_import_body),
-                content = {
-                    val connected = stringResource(R.string.transfer_connected)
-                    val connect = stringResource(R.string.setup_import_service)
-                    GlassGroup(p) {
-                        SourceRow(p, stringResource(R.string.setup_spotify), if (spotifyConnected) connected else connect, spotifyConnected, onSpotify) {
-                            LogoTile(org.jetbrains.compose.resources.painterResource(Res.drawable.spotify_logo), listOf(Color(0xFF3BE477), Color(0xFF169C46)))
+                footer = { OnboardingButton(stringResource(R.string.setup_continue), onContinue) },
+            ) {
+                // Read through their web players: the sign-in is a sheet over this page, and what it connects goes on to the chooser.
+                val webConnected by ServiceConnect.connected.collectAsState()
+                GlassDrops(4, Modifier.padding(horizontal = 16.dp)) { drop ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ServiceDrop(
+                                org.jetbrains.compose.resources.painterResource(Res.drawable.spotify_logo),
+                                stringResource(R.string.setup_spotify), spotifyConnected, drop(0).weight(1f), onSpotify,
+                            )
+                            ServiceDrop(
+                                org.jetbrains.compose.resources.painterResource(Res.drawable.ytmusic_logo),
+                                stringResource(R.string.setup_youtube), youtubeConnected, drop(1).weight(1f), onYoutube,
+                            )
                         }
-                        GroupDivider(p)
-                        SourceRow(p, stringResource(R.string.setup_youtube), if (youtubeConnected) connected else connect, youtubeConnected, onYoutube) {
-                            LogoTile(org.jetbrains.compose.resources.painterResource(Res.drawable.ytmusic_logo), listOf(Color(0xFFFF4E45), Color(0xFFD5001C)))
-                        }
-                        // Read through their web players: the sign-in is a sheet over this page, and what it connects goes on to the chooser.
-                        val webConnected by dev.auden.transfer.services.ServiceConnect.connected.collectAsState()
-                        GroupDivider(p)
-                        SourceRow(
-                            p, stringResource(R.string.apple_music), if (Service.APPLE_MUSIC in webConnected) connected else connect, Service.APPLE_MUSIC in webConnected,
-                            { webService(Service.APPLE_MUSIC) },
-                        ) { LogoTile(androidx.compose.ui.res.painterResource(R.drawable.apple_music_logo), listOf(Color(0xFFFF6B81), Color(0xFFFA233B))) }
-                        GroupDivider(p)
-                        SourceRow(
-                            p, stringResource(R.string.tidal), if (Service.TIDAL in webConnected) connected else connect, Service.TIDAL in webConnected,
-                            { webService(Service.TIDAL) },
-                        ) { IconTile(com.music.bitchord.ui.icons.ServiceGlyphs.Tidal, listOf(Color(0xFF3A3A40), Color(0xFF0B0B0D))) }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    GlassGroup(p) {
-                        SourceRow(p, stringResource(R.string.setup_backup), stringResource(R.string.setup_backup_sub), onClick = onBackup) {
-                            IconTile(SfIcons.History, listOf(Color(0xFF6CC8FF), Color(0xFF2F7DF6)))
-                        }
-                        GroupDivider(p)
-                        SourceRow(p, stringResource(R.string.setup_playlist_file), stringResource(R.string.setup_playlist_sub), onClick = onPlaylist) {
-                            IconTile(SfIcons.PlaylistPlay, listOf(Color(0xFFFFC56B), Color(0xFFFF8048)))
-                        }
-                        GroupDivider(p)
-                        SourceRow(p, stringResource(R.string.setup_phone_music), stringResource(R.string.setup_phone_music_sub), onClick = onPhone) {
-                            IconTile(SfIcons.MusicNote, listOf(Color(0xFFFF9BB3), Color(0xFFFF2D6B)))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ServiceDrop(
+                                painterResource(R.drawable.apple_music_logo),
+                                stringResource(R.string.apple_music), Service.APPLE_MUSIC in webConnected, drop(2).weight(1f),
+                            ) { webService(Service.APPLE_MUSIC) }
+                            ServiceDrop(
+                                rememberVectorPainter(com.music.bitchord.ui.icons.ServiceGlyphs.Tidal),
+                                stringResource(R.string.tidal), Service.TIDAL in webConnected, drop(3).weight(1f),
+                            ) { webService(Service.TIDAL) }
                         }
                     }
-                },
-                footer = { GlassPill(stringResource(R.string.setup_continue), onClick = onContinue) },
-            )
+                }
+                SettingsGroup(topSpacing = 14.dp) {
+                    SettingsRow(icon = SfIcons.MusicNote, title = stringResource(R.string.setup_phone_music), onClick = onPhone)
+                    RowDivider()
+                    SettingsRow(
+                        icon = SfIcons.PlaylistPlay,
+                        title = stringResource(R.string.setup_playlist_file),
+                        subtitle = stringResource(R.string.setup_playlist_sub),
+                        onClick = onPlaylist,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = SfIcons.History,
+                        title = stringResource(R.string.setup_backup),
+                        subtitle = stringResource(R.string.setup_backup_sub),
+                        onClick = onBackup,
+                    )
+                }
+            }
         }
+    }
+}
+
+/** A service, on a drop of glass: its mark and its name, and a tick once it is connected. */
+@Composable
+private fun ServiceDrop(logo: Painter, name: String, connected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onBackground
+    val state = stringResource(if (connected) R.string.transfer_connected else R.string.transfer_connect)
+    Row(
+        modifier
+            .height(64.dp)
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { stateDescription = state }
+            .padding(start = 18.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(logo, null, tint = ink, modifier = Modifier.size(26.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 11.dp),
+        )
+        if (connected) Icon(SfIcons.Check, null, tint = accentColor(), modifier = Modifier.size(18.dp))
     }
 }
 
 /** Opens the chooser for a connected service, or asks for its sign-in first. */
 private fun webService(service: Service) {
-    if (dev.auden.transfer.services.ServiceConnect.isConnected(service)) TransferSession.open(service)
-    else dev.auden.transfer.services.ServiceConnect.request(service)
+    if (ServiceConnect.isConnected(service)) TransferSession.open(service) else ServiceConnect.request(service)
 }
 
-// ---- Pieces ----
-
-/** Frosted, as the welcome's tab-bar model is: a veil of the type's colour with a hairline edge. */
+/** How far a transfer has got and what it is on, or that it is being read when [fraction] is null. */
 @Composable
-private fun GlassGroup(p: WelcomePalette, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(p.fg.copy(alpha = if (p.light) 0.07f else 0.1f))
-            .border(0.6.dp, p.fg.copy(alpha = 0.2f), shape),
-        content = content,
-    )
-}
-
-@Composable
-private fun GroupDivider(p: WelcomePalette) {
-    Box(Modifier.fillMaxWidth().padding(start = 70.dp).height(0.6.dp).background(p.fg.copy(alpha = 0.12f)))
-}
-
-@Composable
-private fun SourceRow(
-    p: WelcomePalette,
-    title: String,
-    subtitle: String,
-    done: Boolean = false,
-    onClick: () -> Unit,
-    leading: @Composable () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading()
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = p.fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = p.fg.copy(alpha = 0.58f), fontSize = 14.sp, lineHeight = 18.sp)
-        }
-        Spacer(Modifier.width(8.dp))
-        if (done) {
-            Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF30D158)), contentAlignment = Alignment.Center) {
-                Icon(SfIcons.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
-            }
-        } else {
-            Icon(SfIcons.ChevronRight, null, tint = p.fg.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
-@Composable
-private fun PreferenceRow(
-    p: WelcomePalette,
-    icon: ImageVector,
-    colors: List<Color>,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon, colors)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = p.fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = p.fg.copy(alpha = 0.58f), fontSize = 14.sp, lineHeight = 18.sp)
-        }
-        Spacer(Modifier.width(10.dp))
-        com.music.bitchord.ui.components.IosSwitch(checked = checked, onCheckedChange = onChange, offTrack = p.fg.copy(alpha = 0.22f))
-    }
-}
-
-/** A rounded square in a two-stop gradient with a white glyph, as the Library's folders wear theirs. */
-@Composable
-private fun IconTile(icon: ImageVector, colors: List<Color>, size: Dp = 42.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(Brush.linearGradient(colors, Offset.Zero, Offset.Infinite)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
-    }
-}
-
-@Composable
-private fun LogoTile(logo: Painter, colors: List<Color>, size: Dp = 42.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(Brush.linearGradient(colors, Offset.Zero, Offset.Infinite)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(logo, null, Modifier.size(size * 0.56f), contentScale = ContentScale.Fit)
-    }
-}
-
-/** The second choice of a step, under its white pill: the same shape, drawn as glass. */
-@Composable
-private fun OutlinePill(text: String, p: WelcomePalette, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(29.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(58.dp)
-            .clip(shape)
-            .background(p.fg.copy(alpha = 0.1f))
-            .border(0.6.dp, p.fg.copy(alpha = 0.24f), shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = p.fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun QuietButton(text: String, p: WelcomePalette, onClick: () -> Unit) {
-    Text(
-        text,
-        color = p.fg.copy(alpha = 0.7f),
-        fontSize = 16.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(SquirclePillShape()).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-    )
-}
-
-@Composable
-private fun NameField(name: String, p: WelcomePalette, onChange: (String) -> Unit, onDone: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    BasicTextField(
-        value = name,
-        onValueChange = onChange,
-        singleLine = true,
-        cursorBrush = SolidColor(p.fg),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        textStyle = TextStyle(color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-        decorationBox = { inner ->
-            Box(
-                Modifier.fillMaxWidth().clip(shape).background(p.fg.copy(alpha = if (p.light) 0.07f else 0.1f))
-                    .border(0.6.dp, p.fg.copy(alpha = 0.2f), shape).padding(horizontal = 20.dp, vertical = 18.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (name.isEmpty()) Text(stringResource(R.string.setup_name_hint), color = p.fg.copy(alpha = 0.4f), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                inner()
-            }
-        },
-    )
-}
-
-/** The listener's picture, or their initial on the drops' colours, in a ring of the accents. */
-@Composable
-private fun Avatar(
-    name: String,
-    photo: String?,
-    p: WelcomePalette,
-    maxSize: Dp,
-    badge: Boolean = false,
-    ringTurn: Float = 0f,
-    onClick: (() -> Unit)? = null,
-) {
-    BoxWithConstraints(contentAlignment = Alignment.Center) {
-        val size = minOf(maxSize, maxHeight * 0.9f, maxWidth)
-        val tap = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-        Box(Modifier.size(size)) {
-            Canvas(Modifier.fillMaxSize()) {
-                rotate(ringTurn) {
-                    drawCircle(Brush.sweepGradient(Spectrum), radius = this.size.minDimension / 2f - 2.dp.toPx(), style = Stroke(3.dp.toPx()))
+private fun ProgressCard(fraction: Float?, item: String?) {
+    SettingsGroup(topSpacing = 0.dp) {
+        Column(Modifier.padding(horizontal = ROW_INSET, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    item ?: stringResource(R.string.transfer_loading).takeIf { fraction == null }.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (fraction != null) {
+                    Text(
+                        "${(fraction.coerceIn(0f, 1f) * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
                 }
             }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(9.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF6CC8FF), Color(0xFF8C5CF6), Color(0xFFFF6482)), Offset.Zero, Offset.Infinite))
-                    .then(tap),
-                contentAlignment = Alignment.Center,
-            ) {
+            Bar(fraction)
+        }
+    }
+}
+
+@Composable
+private fun Bar(fraction: Float?) {
+    val accent = accentColor()
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val shape = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+    if (fraction == null) {
+        LinearProgressIndicator(shape, color = accent, trackColor = track)
+    } else {
+        val shown = animateFloatAsState(fraction.coerceIn(0f, 1f), settle(), label = "transfer")
+        LinearProgressIndicator({ shown.value }, shape, color = accent, trackColor = track)
+    }
+}
+
+// ---- Profile ----
+
+/**
+ * The listener's picture held in a drop of glass, or their initial until there is one. While it can be changed ([onEdit]) a
+ * smaller drop hangs from it with the button for that, the two of them one liquid.
+ */
+@Composable
+private fun Portrait(name: String, photo: String?, size: Dp, onEdit: (() -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    val label = stringResource(if (photo == null) R.string.setup_photo_optional else R.string.setup_change_photo)
+    val silent = remember { MutableInteractionSource() }
+    val tap = if (onEdit != null) Modifier.clickable(silent, indication = null, role = Role.Button, onClickLabel = label, onClick = onEdit) else Modifier
+    // The button is let out of the picture and taken into it again.
+    val out = animateFloatAsState(if (onEdit != null) 1f else 0f, settle(), label = "edit")
+    GlassDrops(2, Modifier.size(size), reach = 22.dp) { drop ->
+        Box(drop(0).fillMaxSize().then(tap), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().padding(size * 0.075f).clip(CircleShape), contentAlignment = Alignment.Center) {
                 val initial = name.trim().take(1).uppercase()
                 when {
                     photo != null -> AsyncImage(dev.auden.profile.ProfilePhoto.model(photo), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    initial.isNotEmpty() -> Text(initial, color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
-                    else -> Icon(SfIcons.Person, null, tint = Color.White, modifier = Modifier.size(size * 0.42f))
-                }
-            }
-            if (badge) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(size * 0.28f)
-                        .clip(CircleShape)
-                        .background(p.fg)
-                        .border(3.dp, p.bg, CircleShape)
-                        .then(tap),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(if (photo == null) SfIcons.Add else SfIcons.Pencil, null, tint = p.bg, modifier = Modifier.size(size * 0.13f))
+                    initial.isNotEmpty() -> Text(initial, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold, color = scheme.onBackground)
+                    else -> Icon(SfIcons.Person, null, tint = scheme.onBackground, modifier = Modifier.size(size * 0.4f))
                 }
             }
         }
-    }
-}
-
-/** The greeting: the avatar rising in on a soft spring, its ring turning slowly, a glow behind it. */
-@Composable
-private fun Greeting(name: String, photo: String?, p: WelcomePalette, reduceMotion: Boolean) {
-    val entrance = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(Unit) { entrance.animateTo(1f, spring(dampingRatio = 1f, stiffness = Spring.StiffnessLow)) }
-    val turn = if (reduceMotion) 0f else {
-        val t = rememberInfiniteTransition(label = "ring")
-        t.animateFloat(0f, 360f, infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Restart), label = "turn").value
-    }
-    Box(
-        Modifier.fillMaxSize().graphicsLayer {
-            alpha = entrance.value
-            val s = 0.82f + 0.18f * entrance.value
-            scaleX = s; scaleY = s
-            translationY = (1f - entrance.value) * 60.dp.toPx()
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val r = size.minDimension * 0.55f
-            drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF8C5CF6).copy(alpha = if (p.light) 0.22f else 0.38f), Color.Transparent), center = center, radius = r),
-                radius = r,
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .offset { ((4.dp - EDIT_WAY * (1f - out.value)).roundToPx()).let { IntOffset(it, it) } }
+                .layout { measurable, _ ->
+                    val whole = EDIT_SIZE.roundToPx()
+                    val now = (whole * out.value).roundToInt().coerceAtLeast(0)
+                    val button = measurable.measure(Constraints.fixed(now, now))
+                    layout(whole, whole) { button.place((whole - now) / 2, (whole - now) / 2) }
+                }
+                .then(drop(1))
+                .then(tap),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (photo == null) SfIcons.Add else SfIcons.Pencil,
+                label.takeIf { onEdit != null },
+                tint = scheme.onBackground,
+                modifier = Modifier.requiredSize(20.dp).graphicsLayer {
+                    alpha = out.value.coerceIn(0f, 1f)
+                    scaleX = out.value
+                    scaleY = out.value
+                },
             )
         }
-        Avatar(name, photo, p, maxSize = 190.dp, ringTurn = turn)
     }
 }
 
-/** A finished or failed transfer's mark: a glyph in a gradient disc that springs in. */
+private val EDIT_SIZE = 48.dp
+
+/** How far into the picture the button goes, each way. */
+private val EDIT_WAY = 22.dp
+
+/** The name, typed on a drop of glass the size of the button under it. */
 @Composable
-private fun Badge(icon: ImageVector, colors: List<Color>, reduceMotion: Boolean) {
-    val entrance = remember { Animatable(if (reduceMotion) 1f else 0.6f) }
-    LaunchedEffect(Unit) { entrance.animateTo(1f, settle()) }
-    Box(
-        Modifier.size(132.dp).graphicsLayer { scaleX = entrance.value; scaleY = entrance.value; alpha = entrance.value }
-            .clip(CircleShape).background(Brush.linearGradient(colors, Offset.Zero, Offset.Infinite)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(60.dp))
+private fun NameField(name: String, onChange: (String) -> Unit, onDone: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center)
+    GlassDrops(1) { drop ->
+        BasicTextField(
+            value = name,
+            onValueChange = onChange,
+            singleLine = true,
+            cursorBrush = SolidColor(accentColor()),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            textStyle = style.copy(color = scheme.onBackground),
+            modifier = drop(0).fillMaxWidth().height(58.dp),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                    if (name.isEmpty()) Text(stringResource(R.string.setup_name_hint), style = style, color = scheme.onSurfaceVariant)
+                    field()
+                }
+            },
+        )
     }
 }
 
-/** The transfer's real progress as a ring in the accents, its percentage at the centre. */
+// ---- Look and sound ----
+
+/** The few settings worth meeting on the first day. Each is applied as it is touched, so this page is its own preview. */
 @Composable
-private fun ProgressRing(fraction: Float, p: WelcomePalette) {
-    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), settle(), label = "progress")
-    Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 12.dp.toPx()
-            val inset = stroke / 2f
-            val arc = Size(size.width - stroke, size.height - stroke)
-            drawArc(p.fg.copy(alpha = 0.12f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-            rotate(-90f) {
-                drawArc(Brush.sweepGradient(Spectrum), 0f, 360f * shown, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+private fun PreferenceCards(smartFade: Boolean, onSmartFade: (Boolean) -> Unit) {
+    val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val ink = MaterialTheme.colorScheme.onSurface
+    SettingsGroup(topSpacing = 14.dp) {
+        SettingsRow(title = stringResource(R.string.theme))
+        PreviewTiles(
+            items = ThemeMode.entries.toList(),
+            selected = theme,
+            label = { it.localizedLabel() },
+            onSelect = AppSettings::setThemeMode,
+            ratio = 1.2f,
+            preview = { themePreview(it) },
+        )
+        RowDivider(start = ROW_INSET)
+        SettingsRow(title = stringResource(R.string.accent_color))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = ROW_INSET - 6.dp, end = ROW_INSET - 6.dp, bottom = 12.dp),
+        ) {
+            AccentChoice.entries.forEach { choice ->
+                val on = choice == accent
+                val color = choice.shown()
+                val label = choice.localizedLabel()
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.RadioButton) { AppSettings.setAccentColor(choice) }
+                        .semantics { selected = on; contentDescription = label }
+                        .padding(4.dp)
+                        .then(if (on) Modifier.border(2.dp, color, CircleShape) else Modifier)
+                        .padding(5.dp)
+                        .background(color, CircleShape),
+                )
             }
         }
-        Text("${(shown * 100).toInt()}%", color = p.fg, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
     }
-}
-
-@Composable
-private fun SpinningRing(p: WelcomePalette, size: Dp, reduceMotion: Boolean) {
-    val turn = if (reduceMotion) 0f else {
-        val t = rememberInfiniteTransition(label = "spin")
-        t.animateFloat(0f, 360f, infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "spin").value
-    }
-    Canvas(Modifier.size(size)) {
-        val stroke = this.size.width / 9f
-        val inset = stroke / 2f
-        val arc = Size(this.size.width - stroke, this.size.height - stroke)
-        drawArc(p.fg.copy(alpha = 0.12f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-        rotate(turn) {
-            drawArc(Brush.sweepGradient(Spectrum), 0f, 110f, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        }
+    SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(
+            title = stringResource(R.string.setup_automix),
+            subtitle = stringResource(R.string.setup_automix_sub),
+            onClick = { onSmartFade(!smartFade) },
+            trailing = { IosSwitch(checked = smartFade, onCheckedChange = onSmartFade) },
+        )
+        IllustrationCard(height = 64.dp) { transitionPreview(seconds = if (smartFade) 6 else 0, smart = smartFade, ink = ink) }
     }
 }

@@ -1344,7 +1344,6 @@
     <string name="onboarding_name_prompt">どうお呼びしましょうか?</string>
     <string name="onboarding_name_hint">あなたの名前</string>
     <string name="onboarding_name_footer">いっしょに聴くを使うと、友だちにこの名前が表示されます。あとから設定で変更できます。</string>
-    <string name="onboarding_next">次へ</string>
     <string name="onboarding_connect_title">YouTubeアカウントを接続</string>
     <string name="onboarding_connect_body">ライブラリ、プレイリスト、ミックスを引き継いで、友だちといっしょに聴くパーティーを始めましょう。</string>
     <string name="onboarding_sign_in_google">Googleでログイン</string>
@@ -1994,13 +1993,11 @@
     <string name="sign_in_to_import_hint">サービスのサイトと同じ方法でログインしてください。Audenがライブラリを読み込みます。</string>
     <string name="setup_welcome_title">Audenへようこそ</string>
     <string name="setup_welcome_body">音楽を自分らしく楽しみましょう。Audenを好みに合わせて設定します。</string>
-    <string name="setup_music_title">音楽を取り込む</string>
     <string name="setup_music_body">他のサービスやファイルからライブラリを取り込むか、新しく始めましょう。後からでも取り込めます。</string>
     <string name="setup_bring_music">音楽を取り込む</string>
     <string name="setup_bring_music_sub">Spotify、YouTube Music、バックアップ、プレイリストファイル、またはこのスマートフォン</string>
     <string name="setup_import_more">ほかのものを取り込む</string>
     <string name="setup_automix_sub">無音を挟まず、曲から曲へ自然につなぎます</string>
-    <string name="setup_reduce_blur_sub">動くぼかしを減らし、バッテリー消費を抑えます</string>
     <string name="setup_change_photo">写真を変更</string>
     <string name="setup_continue">続ける</string>
     <string name="setup_transfer_reading_title">ライブラリを読み込み中</string>
@@ -2009,13 +2006,10 @@
     <string name="setup_start_fresh_sub">新しい音楽を楽しむための空のライブラリ</string>
     <string name="setup_import_title">音楽の保存先を選択</string>
     <string name="setup_import_body">取り込み元を選んで、移行する内容を指定します。後から再開することも、スキップすることもできます。</string>
-    <string name="setup_transfer_pending">一致する曲が見つからなかった曲は%1$d件、読み取れなかった項目は%2$d件です。後からもう一度移行できます。</string>
     <string name="setup_start_fresh">新しく始める</string>
     <string name="setup_phone_music">このスマートフォンの音楽</string>
-    <string name="setup_phone_music_sub">デバイス上の音楽ファイルを検索できるようAudenに許可します</string>
     <string name="setup_spotify">Spotify</string>
     <string name="setup_youtube">YouTube Music</string>
-    <string name="setup_import_service">接続して取り込む項目を選択</string>
     <string name="setup_backup">Audenのバックアップ</string>
     <string name="setup_backup_sub">JSONから設定、ライブラリ、プレイリスト、履歴を復元します</string>
     <string name="setup_playlist_file">プレイリストファイル</string>
@@ -2032,7 +2026,6 @@
     <string name="setup_preferences_title">好みに合わせて設定</string>
     <string name="setup_preferences_body">これらの設定は後から変更できます。</string>
     <string name="setup_automix">オートミックス</string>
-    <string name="setup_reduce_blur">動的なぼかしを減らす</string>
     <string name="setup_enter_auden">Audenを始める</string>
     <string name="setup_photo_failed">写真を保存できませんでした。別の画像を選んでください。</string>
     <string name="setup_transfer_wait">この移行には時間がかかる場合があります。完了するまでAudenを開いたままにしてください。</string>
