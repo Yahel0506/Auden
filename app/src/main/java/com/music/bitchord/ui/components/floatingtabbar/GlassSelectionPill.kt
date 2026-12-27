@@ -32,7 +32,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -638,6 +639,8 @@ internal fun GlassSelectionPill(
     fillColor: Color,
     barGlass: LayerBackdrop,
     tabRow: LayerBackdrop,
+    tabCount: Int,
+    tabSpacing: Float,
     /** The colour every tab takes inside the drop, as if it were the selected one. */
     accent: Color,
     dark: Boolean,
@@ -650,7 +653,9 @@ internal fun GlassSelectionPill(
     val ground = remember(page, barGlass, fillColor) {
         PillGround(page, barGlass) { fillColor.copy(alpha = fillColor.alpha * (1f - motion.material)) }
     }
-    val carried = remember(tabRow, accent) { PillTabs(tabRow, accent) { motion.material * motion.glassPresence } }
+    val carried = remember(tabRow, tabCount, tabSpacing, accent) {
+        PillTabs(tabRow, tabCount, tabSpacing, accent) { motion.material * motion.glassPresence }
+    }
     Box(modifier) {
         Box(
             Modifier.matchParentSize().drawBackdrop(
@@ -761,29 +766,57 @@ private class PillGround(
     }
 }
 
-/** The tabs the drop carries: every one in the accent, as if it were the selected one, and larger as it lifts. */
+/**
+ * The tabs the drop carries: every one in the accent, as if it were the selected one, and larger as it lifts.
+ *
+ * Each grows from its own middle, and not all of them from the drop's: that would hold in place only the tab the drop is
+ * centred on and slide the rest the other way as it travels, off the bar they belong to.
+ */
 private class PillTabs(
-    private val tabs: Backdrop,
+    private val tabs: LayerBackdrop,
+    private val count: Int,
+    /** Between a tab and the next, in pixels. */
+    private val spacing: Float,
     private val accent: Color,
     private val lift: () -> Float,
 ) : Backdrop {
 
     override val isCoordinatesDependent: Boolean = true
 
+    private val paint = androidx.compose.ui.graphics.Paint().apply {
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent, androidx.compose.ui.graphics.BlendMode.SrcIn)
+    }
+
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,
         layerBlock: (GraphicsLayerScope.() -> Unit)?,
     ) {
-        val paint = androidx.compose.ui.graphics.Paint().apply {
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent, androidx.compose.ui.graphics.BlendMode.SrcIn)
+        val drop = coordinates ?: return
+        val row = tabs.layerCoordinates?.takeIf { it.isAttached } ?: return
+        if (count <= 0) return
+        val at = try {
+            row.localPositionOf(drop)
+        } catch (e: Exception) {
+            return
         }
-        scale(1f + CARRIED_GROWTH * lift()) {
-            drawIntoCanvas { canvas ->
-                canvas.saveLayer(Rect(-size.width, -size.height, size.width * 2, size.height * 2), paint)
-                with(tabs) { drawBackdrop(density, coordinates, layerBlock) }
-                canvas.restore()
+        val height = row.size.height.toFloat()
+        val width = (row.size.width - spacing * (count - 1)) / count
+        val growth = 1f + CARRIED_GROWTH * lift()
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(-size.width, -size.height, size.width * 2, size.height * 2), paint)
+            for (i in 0 until count) {
+                val left = i * (width + spacing)
+                val middle = left + width / 2f
+                // Only those that reach the drop: one or two, or three as it crosses.
+                if (kotlin.math.abs(middle - at.x - size.width / 2f) > (width * growth + size.width) / 2f) continue
+                withTransform({
+                    translate(-at.x, -at.y)
+                    scale(growth, growth, Offset(middle, height / 2f))
+                    clipRect(left, 0f, left + width, height)
+                }) { drawLayer(tabs.graphicsLayer) }
             }
+            canvas.restore()
         }
     }
 }

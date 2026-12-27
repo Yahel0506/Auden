@@ -1209,6 +1209,8 @@ private fun SharedTransitionScope.ExpandedTabs(
                 fillColor = colors.indicatorColor,
                 barGlass = barGlass,
                 tabRow = tabRow,
+                tabCount = tabCount,
+                tabSpacing = tabSpacingPx,
                 accent = com.music.bitchord.ui.components.navAccentColor(),
                 dark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
                 modifier = Modifier
