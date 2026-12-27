@@ -2786,4 +2786,11 @@
     <string name="font_import_failed">That file isn’t a font Auden can read</string>
     <string name="font_sample_title">Your music, your type</string>
     <string name="font_sample_subtitle">This is how your songs, your playlists and the lyrics you sing along to will look all over Auden.</string>
+
+    <!-- The app's sheets -->
+    <string name="sheet_resize">Resize</string>
+    <string name="sheet_discard_title">Discard changes?</string>
+    <string name="sheet_discard_message">What you changed here won’t be saved.</string>
+    <string name="sheet_discard">Discard</string>
+    <string name="sheet_keep_editing">Keep editing</string>
 </resources>

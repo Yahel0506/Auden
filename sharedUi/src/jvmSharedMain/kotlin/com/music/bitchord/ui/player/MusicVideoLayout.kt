@@ -244,7 +244,7 @@ internal fun VideoCornerControls(
 }
 
 /** What the quality box and drawer say is playing: the held height, else the one on screen. */
-private fun MusicVideoQualityUi.selected(): Int? =
+fun MusicVideoQualityUi.selected(): Int? =
     if (held == null || held !in heights) activeHeight else held
 
 /**

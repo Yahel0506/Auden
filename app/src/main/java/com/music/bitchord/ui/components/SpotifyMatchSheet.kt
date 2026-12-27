@@ -4,21 +4,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -52,8 +51,8 @@ import com.music.bitchord.data.model.Song
 @Composable
 fun SpotifyMatchSheet(
     row: Song,
+    onDismiss: () -> Unit,
     onPick: (Song) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("${row.title} ${row.artist}".trim()) }
     var results by remember { mutableStateOf<List<Song>?>(null) }
@@ -65,67 +64,55 @@ fun SpotifyMatchSheet(
             ?.filterIsInstance<SearchResult.Track>()?.map { it.song }.orEmpty()
     }
 
-    Column(modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-        Text(
-            stringResource(R.string.spotify_fix_match),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = 22.dp),
-        )
-        Text(
-            stringResource(R.string.spotify_fix_match_hint, row.title),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 10.dp),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+    FloatingSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.spotify_fix_match),
+        subtitle = stringResource(R.string.spotify_fix_match_hint, row.title),
+    ) {
+        val exit = LocalPopupExit.current
         SearchField(
             query = query,
             onQueryChange = { query = it },
             onSubmit = { search++ },
             placeholder = stringResource(R.string.spotify_search_hint),
-            modifier = Modifier.padding(horizontal = 22.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.height(12.dp))
         val list = results
         when {
             list == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(strokeWidth = 2.5.dp, modifier = Modifier.size(26.dp))
             }
-            list.isEmpty() -> Text(
-                stringResource(R.string.spotify_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(22.dp),
-            )
-            else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(list, key = { it.videoId }) { song ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(song) }
-                            .padding(horizontal = 22.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        AsyncImage(
-                            model = song.thumbnailUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(7.dp)),
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(song.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                listOfNotNull(song.artist, song.durationText).joinToString(" · "),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+            list.isEmpty() -> SheetNote(stringResource(R.string.spotify_no_results))
+            else -> LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+                itemsIndexed(list, key = { _, song -> song.videoId }) { index, song ->
+                    Column(Modifier.sheetBlockRow(index, list.size)) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { exit?.invoke { onPick(song) } ?: onPick(song) }
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AsyncImage(
+                                model = song.thumbnailUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)),
                             )
+                            Column(Modifier.weight(1f)) {
+                                Text(song.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(song.artist, song.durationText).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
+                        if (index < list.lastIndex) SheetRule(start = 70.dp)
                     }
                 }
             }

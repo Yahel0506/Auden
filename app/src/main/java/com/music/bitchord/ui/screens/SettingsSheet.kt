@@ -112,7 +112,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Home
@@ -154,8 +153,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SwitchDefaults
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.LiquidSlider
@@ -2411,75 +2408,26 @@ fun SettingsScreen(
     }
 
     if (pickingLyricsExtras) {
-        ModalBottomSheet(
-            onDismissRequest = { pickingLyricsExtras = false },
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text(
-                    stringResource(R.string.download_lyrics_extras),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 22.dp),
-                )
-                Text(
-                    stringResource(R.string.download_lyrics_extras_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 12.dp),
-                )
-                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-                com.music.bitchord.data.lyrics.LyricsSource.offered.forEach { provider ->
-                    val on = provider in lyricsExtras
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                AppSettings.setLyricsDownloadExtras(if (on) lyricsExtras - provider else lyricsExtras + provider)
-                            }
-                            .padding(horizontal = 22.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(provider.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                        if (on) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    }
-                }
-            }
-        }
+        LyricsExtrasAlert(lyricsExtras, onDismiss = { pickingLyricsExtras = false })
     }
 
     if (managingDownloadsList) {
-        ModalBottomSheet(
-            onDismissRequest = { managingDownloadsList = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            com.music.bitchord.ui.components.ManageDownloadsSheet(onDone = { managingDownloadsList = false })
-        }
+        com.music.bitchord.ui.components.ManageDownloadsSheet(onDone = { managingDownloadsList = false })
     }
 
     if (managingDownloads) {
-        ModalBottomSheet(
-            onDismissRequest = { managingDownloads = false },
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            com.music.bitchord.ui.components.DownloadStorageSheet()
-        }
+        com.music.bitchord.ui.components.DownloadStorageSheet(onDismiss = { managingDownloads = false })
     }
 
     if (pickingDownloadLayout) {
-        ModalBottomSheet(
-            onDismissRequest = { pickingDownloadLayout = false },
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            DownloadLayoutSheet(
-                selected = downloadTemplate,
-                onSelect = { template ->
-                    AppSettings.setDownloadTemplate(template)
-                    pickingDownloadLayout = false
-                },
-            )
-        }
+        DownloadLayoutAlert(
+            selected = downloadTemplate,
+            onSelect = { template ->
+                AppSettings.setDownloadTemplate(template)
+                pickingDownloadLayout = false
+            },
+            onDismiss = { pickingDownloadLayout = false },
+        )
     }
 
     if (confirmRemoveDownloads) {
@@ -3793,107 +3741,6 @@ internal fun <T> ChoiceGroup(
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * Where a downloaded song is filed: a few layouts that work with any player,
- * and a template for everyone else, with the path it makes shown as it is typed.
- */
-@Composable
-private fun DownloadLayoutSheet(selected: String, onSelect: (String) -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    val presets = com.music.bitchord.download.DownloadLayout.PRESETS
-    val isCustom = selected !in presets
-    var custom by remember { mutableStateOf(if (isCustom) selected else "{albumArtist}/{album}/{track} - {title}") }
-    var editing by remember { mutableStateOf(isCustom) }
-    val customValid = com.music.bitchord.download.DownloadLayout.valid(custom)
-
-    @Composable
-    fun Choice(label: String, example: String, chosen: Boolean, onClick: () -> Unit) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    if (HapticsSettings.enabled) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                    onClick()
-                }
-                .padding(horizontal = 22.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
-                Text(
-                    stringResource(R.string.layout_example, example),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (chosen) {
-                Spacer(Modifier.width(12.dp))
-                Icon(Icons.Rounded.Check, stringResource(R.string.selected), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            }
-        }
-    }
-
-    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        Row(
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    stringResource(R.string.download_folder_structure),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    stringResource(R.string.layout_applies_to_new),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-        val labels = listOf(
-            stringResource(R.string.layout_preset_artist_album),
-            stringResource(R.string.layout_preset_album),
-            stringResource(R.string.layout_preset_flat),
-        )
-        presets.forEachIndexed { index, template ->
-            Choice(labels[index], com.music.bitchord.download.DownloadLayout.preview(template), !editing && selected == template) {
-                editing = false
-                onSelect(template)
-            }
-        }
-        Choice(
-            stringResource(R.string.layout_custom),
-            com.music.bitchord.download.DownloadLayout.preview(custom),
-            editing || isCustom,
-        ) { editing = true }
-        if (editing) {
-            androidx.compose.material3.OutlinedTextField(
-                value = custom,
-                onValueChange = { custom = it },
-                singleLine = true,
-                isError = !customValid,
-                supportingText = {
-                    Text(
-                        if (customValid) stringResource(R.string.layout_custom_hint) else stringResource(R.string.layout_invalid),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
-            )
-            androidx.compose.material3.Button(
-                onClick = { onSelect(custom) },
-                enabled = customValid,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
-            ) { Text(stringResource(R.string.save)) }
         }
     }
 }

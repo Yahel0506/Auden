@@ -48,15 +48,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -158,32 +157,27 @@ fun ListenTogetherScreen(
     var pendingServerSwitchInvite by remember { mutableStateOf<Pair<String, String>?>(null) }
     var sheet by remember { mutableStateOf<PartySheet?>(null) }
 
-    // Hoisted so a sheet can be *animated* away rather than dropped out of the
-    // composition, which is the only way one sheet can hand over to another:
-    // see the invite that follows a create.
-    val sheetState = rememberModalBottomSheetState()
+    // What the alert that is up does once it has closed, when it closes by itself: one hands over to the next.
+    var closing by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val closed: () -> Unit = {
+        val after = closing
+        closing = null
+        sheet = null
+        // Closed with the message unread is still read: left set, it would surface on the page underneath.
+        failure = null
+        after?.invoke()
+    }
 
     /**
-     * Hands the create sheet over to the invite sheet, with the party page
-     * visible in between.
-     *
-     * Three separate things, and the order is the whole point. The create sheet
-     * is *animated* down rather than dropped out of the composition, because
-     * swapping one sheet's contents for another's under a drawer that never
-     * moved is a swap, and a swap is the one thing that does not read as a new
-     * sheet arriving. Then a beat with nothing over the page at all: what is
-     * underneath has just become a different page — a code, a member list — and
-     * an invite that rises immediately means nobody ever sees that it did. Only
-     * then the invite, from a fresh mount, so it slides.
+     * The invite, once the party has been made: the create alert closes, then for a beat the page, which has just become a
+     * different one — a code, a member list — is seen, and only then the invite.
      */
-    val showInviteAfterCreate: suspend () -> Unit = {
-        runCatching { sheetState.hide() }
-        sheet = null
-        delay(INVITE_SHEET_DELAY_MS)
-        // A second is long enough to have gone and opened something else in,
-        // and being interrupted by a drawer nobody asked for is worse than not
-        // being offered the link.
-        if (sheet == null) sheet = PartySheet.Invite
+    val inviteAfterCreate: () -> Unit = {
+        scope.launch {
+            delay(INVITE_SHEET_DELAY_MS)
+            // Long enough to have gone and opened something else.
+            if (sheet == null) sheet = PartySheet.Invite
+        }
     }
 
     /** The invite URL for a code, pointing at whichever server holds the party. */
@@ -225,7 +219,10 @@ fun ListenTogetherScreen(
         failure = null
         scope.launch {
             ListenTogether.previewParty(previewCode, previewServer)
-                .onSuccess { sheet = PartySheet.Confirm(it, previewServer) }
+                .onSuccess {
+                    val confirm = PartySheet.Confirm(it, previewServer)
+                    if (sheet == null) sheet = confirm else closing = { sheet = confirm }
+                }
                 .onFailure { failure = it.message }
             busy = false
         }
@@ -340,19 +337,11 @@ fun ListenTogetherScreen(
     }
 
     sheet?.let { open ->
-        ModalBottomSheet(
-            onDismissRequest = {
-                sheet = null
-                // Closed with the message unread is still read: leaving it set
-                // would surface it on the page underneath, as a line about a
-                // sheet that is no longer there.
-                failure = null
-            },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
+        key(open) {
             when (open) {
-                PartySheet.Create -> CreatePartySheet(
+                PartySheet.Create -> CreatePartyAlert(
+                    closing = closing?.let { { closed() } },
+                    onDismiss = closed,
                     avatarUrl = ListenTogether.myAvatarUrl(),
                     name = ListenTogether.myName(),
                     maxMembers = maxMembers,
@@ -367,12 +356,14 @@ fun ListenTogetherScreen(
                             failure = ListenTogether.createParty(ListenTogether.nickname(), maxMembers)
                                 .exceptionOrNull()?.message
                             busy = false
-                            if (failure == null) showInviteAfterCreate()
+                            if (failure == null) closing = inviteAfterCreate
                         }
                     },
                 )
 
-                PartySheet.JoinCode -> JoinPartySheet(
+                PartySheet.JoinCode -> JoinPartyAlert(
+                    closing = closing?.let { { closed() } },
+                    onDismiss = closed,
                     code = codeInput,
                     onCodeChange = { typed ->
                         codeInput = typed.filter(Char::isLetterOrDigit)
@@ -389,16 +380,14 @@ fun ListenTogetherScreen(
                     onSubmit = { openPartyPreview(codeInput, null) },
                 )
 
-                is PartySheet.Confirm -> JoinConfirmSheet(
+                is PartySheet.Confirm -> JoinConfirmAlert(
+                    closing = closing?.let { { closed() } },
+                    onDismiss = closed,
                     preview = open.preview,
                     avatarUrl = ListenTogether.myAvatarUrl(),
                     name = ListenTogether.myName(),
                     busy = busy,
                     error = failure,
-                    onDismiss = {
-                        sheet = null
-                        failure = null
-                    },
                     onJoin = {
                         busy = true
                         failure = null
@@ -433,13 +422,14 @@ fun ListenTogetherScreen(
                             busy = false
                             if (problem == null) {
                                 codeInput = ""
-                                sheet = null
+                                closing = {}
                             }
                         }
                     },
                 )
 
-                PartySheet.Invite -> InviteSheet(
+                PartySheet.Invite -> InviteAlert(
+                    onDismiss = closed,
                     code = state.code.orEmpty(),
                     link = inviteLinkFor(state.code.orEmpty()),
                     onShareLink = {

@@ -1,6 +1,18 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.components.GlassStepper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.Role
+import com.music.bitchord.ui.components.AlertAction
+import com.music.bitchord.ui.components.AlertBody
+import com.music.bitchord.ui.components.AlertBox
+import com.music.bitchord.ui.components.AlertError
+import com.music.bitchord.ui.components.AlertHeader
+import com.music.bitchord.ui.components.AlertWindow
+import com.music.bitchord.ui.components.LocalPopupExit
+import com.music.bitchord.ui.components.animatedExit
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -25,10 +37,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,10 +68,10 @@ import com.music.bitchord.ui.components.PillTextField
 import com.music.bitchord.ui.components.QrCode
 
 /**
- * Which of the party sheets is up, if any.
+ * Which of the party alerts is up, if any.
  *
  * One nullable value rather than a boolean each: they are alternatives — a
- * create sheet and a join sheet can never both be open — and a set of flags
+ * create alert and a join one can never both be open — and a set of flags
  * that must not both be true is a bug waiting for the one path that sets the
  * second without clearing the first.
  */
@@ -253,59 +263,24 @@ internal fun PartyLanding(
     }
 }
 
-/** The shared head of every sheet here: a title, and an optional line under it. */
+/**
+ * The card each of these is on. [closing] is what to do once it has gone, for the ones that end by themselves: a party that
+ * was made, a code that was found.
+ */
 @Composable
-private fun SheetHeader(title: String, subtitle: String? = null) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (subtitle != null) {
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+private fun PartyAlert(closing: (() -> Unit)?, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    AlertWindow(onDismiss = onDismiss, width = 320.dp) {
+        val exit = LocalPopupExit.current
+        LaunchedEffect(closing) { if (closing != null) exit?.invoke(closing) ?: closing() }
+        content()
     }
 }
 
 /**
- * Why the last attempt from this sheet did not work, said inside the sheet.
- *
- * On the page behind it there is nothing to read: a drawer covers the bottom
- * half of the screen and a line of red underneath it is a line nobody sees,
- * which is how "no party with that code" turned into a button that appeared to
- * do nothing at all. The message belongs next to the control that produced it.
+ * Name and size, asked once, before a party exists. Both can be changed afterwards from the party's own page.
  */
 @Composable
-private fun SheetError(message: String?) {
-    if (message.isNullOrBlank()) return
-    Spacer(Modifier.height(14.dp))
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-/**
- * Name and size, asked once, before a party exists.
- *
- * Both are changeable afterwards from the party's own page — this is not the
- * only chance to set them — but they are the two things somebody starting a
- * party tends to have an opinion about, and asking here costs one sheet rather
- * than a trip into settings after the fact.
- */
-@Composable
-internal fun CreatePartySheet(
+internal fun CreatePartyAlert(
     avatarUrl: String?,
     /** Who the party will know this device as: set in Account and integrations, not here. */
     name: String,
@@ -314,62 +289,43 @@ internal fun CreatePartySheet(
     busy: Boolean,
     enabled: Boolean,
     error: String?,
+    closing: (() -> Unit)?,
+    onDismiss: () -> Unit,
     onCreate: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SheetHeader(
+    PartyAlert(closing, onDismiss) {
+        AlertHeader(
             title = stringResource(R.string.listen_together_create),
-            subtitle = stringResource(R.string.listen_together_create_sheet_subtitle),
+            message = stringResource(R.string.listen_together_create_sheet_subtitle),
         )
-        Spacer(Modifier.height(22.dp))
-        PartySheetName(avatarUrl, name)
-        Spacer(Modifier.height(18.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.listen_together_party_size),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    stringResource(R.string.listen_together_party_size_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        AlertBody {
+            AlertBox { PartySheetName(avatarUrl, name) }
+            AlertBox {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.listen_together_party_size),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            "$maxMembers",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    GlassStepper(maxMembers, 2..10, onMaxMembersChange, enabled = enabled)
+                }
             }
-            Text(
-                "$maxMembers",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.width(36.dp),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.width(6.dp))
-            GlassStepper(maxMembers, 2..10, onMaxMembersChange, enabled = enabled)
         }
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onCreate,
+        AlertError(error)
+        AlertAction(
+            label = stringResource(if (busy) R.string.listen_together_creating else R.string.listen_together_create_action),
+            emphasised = true,
             enabled = enabled && !busy,
-            shape = SquirclePillShape(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Text(
-                text = stringResource(
-                    if (busy) R.string.listen_together_creating else R.string.listen_together_create_action,
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        SheetError(error)
-        Spacer(Modifier.height(12.dp))
+            onClick = onCreate,
+        )
+        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = animatedExit(onDismiss))
     }
 }
 
@@ -424,52 +380,42 @@ private fun PartySheetAvatar(url: String?, size: Dp = 40.dp) {
 }
 
 /**
- * Six characters, and the button that looks them up.
- *
- * Looking up rather than joining: what this sheet hands back is a party to
- * *consider*, and [JoinConfirmSheet] is where the slot is actually taken.
+ * Six characters, and the button that looks them up: what comes back is a party to *consider*, and [JoinConfirmAlert] is
+ * where the slot is actually taken.
  */
 @Composable
-internal fun JoinPartySheet(
+internal fun JoinPartyAlert(
     code: String,
     onCodeChange: (String) -> Unit,
     busy: Boolean,
     enabled: Boolean,
     error: String?,
+    closing: (() -> Unit)?,
+    onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SheetHeader(
+    PartyAlert(closing, onDismiss) {
+        AlertHeader(
             title = stringResource(R.string.listen_together_join),
-            subtitle = stringResource(R.string.listen_together_code_hint),
+            message = stringResource(R.string.listen_together_code_hint),
         )
-        Spacer(Modifier.height(22.dp))
-        PartyCodeField(
-            code = code,
-            onCodeChange = onCodeChange,
-            enabled = enabled && !busy,
-            onSubmit = onSubmit,
-        )
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onSubmit,
-            enabled = enabled && !busy && code.length == ListenTogether.CODE_LENGTH,
-            shape = SquirclePillShape(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Text(
-                text = stringResource(
-                    if (busy) R.string.listen_together_joining else R.string.listen_together_join_action,
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+        Box(Modifier.padding(horizontal = 16.dp)) {
+            PartyCodeField(
+                code = code,
+                onCodeChange = onCodeChange,
+                enabled = enabled && !busy,
+                onSubmit = onSubmit,
             )
         }
-        SheetError(error)
         Spacer(Modifier.height(16.dp))
+        AlertError(error)
+        AlertAction(
+            label = stringResource(if (busy) R.string.listen_together_joining else R.string.listen_together_join_action),
+            emphasised = true,
+            enabled = enabled && !busy && code.length == ListenTogether.CODE_LENGTH,
+            onClick = onSubmit,
+        )
+        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = animatedExit(onDismiss))
     }
 }
 
@@ -539,182 +485,93 @@ internal fun MemberAvatarStack(
     }
 }
 
-/**
- * The last step before a device slot is committed: who is in there, and a way
- * out that is not the back button.
- */
+/** The last step before a device slot is committed: who is in there. */
 @Composable
-internal fun JoinConfirmSheet(
+internal fun JoinConfirmAlert(
     preview: PartyPreview,
     avatarUrl: String?,
     name: String,
     busy: Boolean,
     error: String?,
-    onJoin: () -> Unit,
+    closing: (() -> Unit)?,
     onDismiss: () -> Unit,
+    onJoin: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    PartyAlert(closing, onDismiss) {
         MemberAvatarStack(
             members = preview.members.map { it.displayName to it.avatarUrl },
             total = preview.memberCount,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 22.dp),
         )
-        Spacer(Modifier.height(18.dp))
-        Text(
-            text = preview.hostName.takeIf { it.isNotBlank() }
+        AlertHeader(
+            title = preview.hostName.takeIf { it.isNotBlank() }
                 ?.let { stringResource(R.string.listen_together_join_question, it) }
                 ?: stringResource(R.string.listen_together_join_question_unnamed),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            // Only when the server told us: one with no preview endpoint gives a code and nothing else, and "0 of 5
+            // listening" would be made up. See ListenTogether.previewParty.
+            message = if (preview.memberCount > 0) {
+                stringResource(R.string.listen_together_listening, preview.memberCount, preview.maxMembers)
+            } else {
+                null
+            },
         )
-        // Only when the server actually told us. A party looked up on a server
-        // with no preview endpoint comes back as a code and nothing else, and
-        // "0 of 5 listening" would be this screen inventing a fact about a
-        // party it cannot see into. See ListenTogether.previewParty.
-        if (preview.memberCount > 0) {
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = stringResource(
-                        R.string.listen_together_listening,
-                        preview.memberCount,
-                        preview.maxMembers,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        PartySheetName(avatarUrl, name)
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onJoin,
-            enabled = !busy && !preview.isFull,
-            shape = SquirclePillShape(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Text(
-                text = stringResource(
-                    when {
-                        preview.isFull -> R.string.listen_together_full
-                        busy -> R.string.listen_together_joining
-                        else -> R.string.listen_together_join_action
-                    },
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        SheetError(error)
-        Spacer(Modifier.height(4.dp))
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.listen_together_not_now),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(4.dp))
+        AlertBody { AlertBox { PartySheetName(avatarUrl, name) } }
         Text(
             text = stringResource(R.string.listen_together_preview_footer),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(12.dp))
+        AlertError(error)
+        AlertAction(
+            label = stringResource(
+                when {
+                    preview.isFull -> R.string.listen_together_full
+                    busy -> R.string.listen_together_joining
+                    else -> R.string.listen_together_join_action
+                },
+            ),
+            emphasised = true,
+            enabled = !busy && !preview.isFull,
+            onClick = onJoin,
+        )
+        AlertAction(label = stringResource(R.string.listen_together_not_now), emphasised = false, onClick = animatedExit(onDismiss))
     }
 }
 
-/**
- * How somebody else gets in: a link to send, or a square to point a camera at.
- *
- * No tap-to-join over NFC, which the obvious reference for this sheet has.
- * Android's side of that is a foreground-dispatch dance that needs both phones
- * awake, unlocked, and in the app, which is a lot of explaining for something
- * slower than reading six characters aloud.
- */
+/** How somebody else gets in: a square to point a camera at, a code to read aloud, or a link to send. */
 @Composable
-internal fun InviteSheet(
+internal fun InviteAlert(
     code: String,
     link: String,
+    onDismiss: () -> Unit,
     onShareLink: () -> Unit,
     onCopyCode: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SheetHeader(title = stringResource(R.string.listen_together_invite_title))
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onShareLink,
-            shape = SquirclePillShape(),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.listen_together_share_link),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(
-                    text = stringResource(R.string.listen_together_scan_qr),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.listen_together_scan_qr_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(10.dp))
-                // The code under the square, because the square is useless to
-                // somebody on the phone the party was made on — reading six
-                // characters out is still the fastest way into a party in the
-                // same room.
-                TextButton(
-                    onClick = onCopyCode,
-                    contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-                    modifier = Modifier.offset(x = (-12).dp),
-                ) {
-                    Text(
-                        text = code,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 3.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            QrCode(content = link, size = 132.dp)
-        }
-        Spacer(Modifier.height(16.dp))
+    PartyAlert(closing = null, onDismiss = onDismiss) {
+        AlertHeader(
+            title = stringResource(R.string.listen_together_invite_title),
+            message = stringResource(R.string.listen_together_scan_qr_subtitle),
+        )
+        QrCode(content = link, size = 172.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            text = code,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 6.dp, bottom = 8.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onCopyCode)
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 3.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        AlertAction(
+            label = stringResource(R.string.listen_together_share_link),
+            emphasised = true,
+            onClick = animatedExit(onShareLink),
+        )
+        AlertAction(label = stringResource(R.string.done), emphasised = false, onClick = animatedExit(onDismiss))
     }
 }
 

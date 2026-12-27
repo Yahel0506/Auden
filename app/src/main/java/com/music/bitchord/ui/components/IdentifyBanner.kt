@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,9 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import dev.auden.library.db.AudenDb
+import dev.auden.library.db.TrackEntity
 import dev.auden.library.ident.TrackIdentifier
 
 /**
@@ -64,9 +63,10 @@ fun IdentifyBanner(modifier: Modifier = Modifier) {
     val state by TrackIdentifier.state.collectAsStateWithLifecycle()
     var reviewing by remember { mutableStateOf(false) }
 
-    if (!state.running && unidentified == 0 && review.isEmpty()) return
+    val shown = state.running || unidentified > 0 || review.isNotEmpty()
+    if (!shown && !reviewing) return
 
-    Column(
+    if (shown) Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -132,41 +132,41 @@ fun IdentifyBanner(modifier: Modifier = Modifier) {
         }
     }
 
-    // The sheet has nothing left to show once the last suggestion is answered.
-    LaunchedEffect(review.isEmpty()) { if (review.isEmpty()) reviewing = false }
-
     // Once the review is closed, the files of what was accepted can be rewritten.
     LaunchedEffect(reviewing) { if (!reviewing) com.music.bitchord.download.MetadataRepair.offerQueued() }
 
     if (reviewing) {
-        ModalBottomSheet(
-            onDismissRequest = { reviewing = false },
-            containerColor = MaterialTheme.colorScheme.background,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.review_matches_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { TrackIdentifier.acceptAll(context) }) { Text(stringResource(R.string.accept_all)) }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-            LazyColumn(Modifier.heightIn(max = 520.dp)) {
-                items(review, key = { it.id }) { track ->
+        ReviewMatchesSheet(review, onDismiss = { reviewing = false })
+    }
+}
+
+/** The suggested matches, one by one or all at once. */
+@Composable
+private fun ReviewMatchesSheet(review: List<TrackEntity>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    FloatingSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.review_matches_title),
+        done = SheetAction(stringResource(R.string.accept_all), icon = null) {
+            TrackIdentifier.acceptAll(context)
+            onDismiss()
+        },
+    ) {
+        // Nothing left to show once the last suggestion is answered.
+        val close = animatedExit(onDismiss)
+        LaunchedEffect(review.isEmpty()) { if (review.isEmpty()) close() }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+            itemsIndexed(review, key = { _, track -> track.id }) { index, track ->
+                Column(Modifier.sheetBlockRow(index, review.size)) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
                                 track.title,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -198,10 +198,9 @@ fun IdentifyBanner(modifier: Modifier = Modifier) {
                             TrackIdentifier.accept(context, track.id)
                         }
                     }
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(start = 22.dp, end = 16.dp))
+                    if (index < review.lastIndex) SheetRule()
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }

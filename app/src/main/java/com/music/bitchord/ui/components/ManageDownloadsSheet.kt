@@ -8,21 +8,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -108,76 +115,94 @@ fun ManageDownloadsSheet(onDone: () -> Unit) {
     }
     val picked = bySize.filter { it.videoId in picks }
 
-    Column(Modifier.fillMaxWidth().fillMaxHeight(0.88f)) {
-        com.music.bitchord.ui.components.SearchField(
+    FullSheet(
+        onDismiss = onDone,
+        title = stringResource(R.string.manage_downloads),
+        subtitle = all?.let { stringResource(R.string.manage_downloads_summary, it.size, formatBytes(it.sumOf { d -> d.bytes })) },
+    ) {
+        SearchField(
             query = query,
             onQueryChange = { query = it },
             onSubmit = {},
             placeholder = stringResource(R.string.manage_downloads_search),
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
-        Text(
-            text = all?.let { stringResource(R.string.manage_downloads_summary, it.size, formatBytes(it.sumOf { d -> d.bytes })) }.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 10.dp),
-        )
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp)) {
-            when {
-                all == null -> Unit
-                all.isEmpty() -> item { Note(stringResource(R.string.manage_downloads_empty)) }
-                needle.isNotEmpty() ->
-                    if (matches.isEmpty()) item { Note(stringResource(R.string.manage_downloads_no_match, needle)) }
-                    else items(matches, key = { "m-${it.videoId}" }) { Row(it, it.videoId in picks) { toggle(picks, it.videoId) } }
-                else -> {
-                    if (largest.isNotEmpty()) {
-                        item { Label(stringResource(R.string.manage_downloads_largest)) }
-                        items(largest, key = { "l-${it.videoId}" }) { Row(it, it.videoId in picks) { toggle(picks, it.videoId) } }
-                        item { Spacer(Modifier.height(18.dp)) }
-                        item { Label(stringResource(R.string.manage_downloads_all)) }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = foot + if (picked.isEmpty()) 16.dp else 84.dp),
+            ) {
+                fun block(of: List<DownloadItem>, key: String) = itemsIndexed(of, key = { _, item -> "$key-${item.videoId}" }) { index, item ->
+                    Column(Modifier.sheetBlockRow(index, of.size)) {
+                        Row(item, item.videoId in picks) { toggle(picks, item.videoId) }
+                        if (index < of.lastIndex) SheetRule(start = 70.dp)
                     }
-                    items(rest, key = { "r-${it.videoId}" }) { Row(it, it.videoId in picks) { toggle(picks, it.videoId) } }
+                }
+                when {
+                    all == null -> Unit
+                    all.isEmpty() -> item { SheetNote(stringResource(R.string.manage_downloads_empty)) }
+                    needle.isNotEmpty() ->
+                        if (matches.isEmpty()) item { SheetNote(stringResource(R.string.manage_downloads_no_match, needle)) }
+                        else block(matches, "m")
+                    else -> {
+                        if (largest.isNotEmpty()) {
+                            item { SheetLabel(stringResource(R.string.manage_downloads_largest)) }
+                            block(largest, "l")
+                            item { SheetLabel(stringResource(R.string.manage_downloads_all)) }
+                        }
+                        block(rest, "r")
+                    }
+                }
+            }
+            // Only there is something to remove: closing the sheet is its bar's.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = picked.isNotEmpty(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(spring(1f, 300f)) { it } + fadeIn(spring(1f, 300f)),
+                exit = slideOutVertically(spring(1f, 300f)) { it } + fadeOut(spring(1f, 300f)),
+            ) {
+                // As it was while it leaves, when there is nothing picked any more.
+                val label = stringResource(R.string.manage_downloads_remove, picked.size, formatBytes(picked.sumOf { it.bytes }))
+                var last by remember { mutableStateOf(label) }
+                if (picked.isNotEmpty()) last = label
+                Box(
+                    Modifier
+                        .padding(start = 16.dp, end = 16.dp, bottom = foot + 12.dp)
+                        .fillMaxWidth()
+                        .clip(SquirclePillShape())
+                        .background(RemoveRed)
+                        .menuAnchor()
+                        .clickable(enabled = picked.isNotEmpty()) { confirming = true }
+                        .padding(vertical = 15.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(last, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .clip(SquirclePillShape())
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .menuAnchor()
-                .clickable { if (picked.isEmpty()) onDone() else confirming = true }
-                .padding(vertical = 15.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = if (picked.isEmpty()) stringResource(R.string.manage_downloads_done)
-                else stringResource(R.string.manage_downloads_remove, picked.size, formatBytes(picked.sumOf { it.bytes })),
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (picked.isEmpty()) MaterialTheme.colorScheme.onBackground else RemoveRed,
-            )
-        }
-    }
-
-    if (confirming) {
-        GlassAlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.manage_downloads_confirm_title, picked.size)) },
-            text = { Text(stringResource(R.string.manage_downloads_confirm_message)) },
-            confirmButton = {
-                com.music.bitchord.ui.components.AlertTextButton(onClick = {
-                    confirming = false
-                    val ids = picked.map { it.videoId }
-                    picks.clear()
-                    scope.launch { ids.forEach { Downloads.delete(context, it) } }
-                }) { Text(stringResource(R.string.manage_downloads_confirm_action)) }
+        if (confirming) ConfirmRemoval(
+            count = picked.size,
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                val ids = picked.map { it.videoId }
+                picks.clear()
+                scope.launch { ids.forEach { Downloads.delete(context, it) } }
             },
-            dismissButton = { com.music.bitchord.ui.components.AlertTextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+@Composable
+private fun ConfirmRemoval(count: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    GlassAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.manage_downloads_confirm_title, count)) },
+        text = { Text(stringResource(R.string.manage_downloads_confirm_message)) },
+        confirmButton = { AlertTextButton(onClick = onConfirm) { Text(stringResource(R.string.manage_downloads_confirm_action)) } },
+        dismissButton = { AlertTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 internal val RemoveRed = androidx.compose.ui.graphics.Color(0xFFFF453A)
@@ -187,40 +212,20 @@ private fun toggle(picks: MutableList<String>, id: String) {
 }
 
 @Composable
-private fun Label(text: String) {
-    Text(
-        text = text.uppercase(Locale.ROOT),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 6.dp),
-    )
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
-    )
-}
-
-@Composable
 private fun Row(item: DownloadItem, picked: Boolean, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 7.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         AsyncImage(
             model = item.thumbnail,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(46.dp)
+                .size(44.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

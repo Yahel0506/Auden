@@ -6,9 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,21 +34,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.BoxScope
@@ -64,8 +57,6 @@ import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.R
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * The account sheet the profile button opens, in the manner of Apple Music's: a sheet over the page with its title
@@ -113,14 +104,11 @@ fun AccountSheet(
     }
     if (!open && progress.value <= 0.001f) return
 
-    val scope = rememberCoroutineScope()
-    var dragPx by remember { mutableFloatStateOf(0f) }
-    var heightPx by remember { mutableFloatStateOf(0f) }
+    val drag = remember { FullSheetDrag() }
     BackHandler(enabled = open && backEnabled, onBack = onDismiss)
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val sheetColor = if (dark) Color(0xFF111113) else Color(0xFFF2F2F7)
-    val cardColor = if (dark) Color(0xFF1E1E21) else Color.White
+    val cardColor = sheetBlockColor(dark)
     val accent = accentColor()
     val onSurface = if (dark) Color.White else Color.Black
     val secondary = onSurface.copy(alpha = 0.55f)
@@ -129,83 +117,42 @@ fun AccountSheet(
     // What the glass drawn over the sheet blurs is the sheet, recorded here, and not the page alone, which the app's own
     // recording holds. Nothing is painted under it: the page it stands over is the real one.
     val sheetBackdrop = rememberLayerBackdrop()
-    val sheetOffset: androidx.compose.ui.unit.Density.() -> IntOffset = {
-        IntOffset(0, (((1f - progress.value.coerceIn(0f, 1f)) * heightPx) + dragPx.coerceAtLeast(0f)).roundToInt())
-    }
 
     Box(Modifier.fillMaxSize()) {
-      Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop)) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f * progress.value.coerceIn(0f, 1f) * (1f - (dragPx / heightPx.coerceAtLeast(1f)).coerceIn(0f, 1f))))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onDismiss),
-        )
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(top = 12.dp)
-                .onSizeChanged { heightPx = it.height.toFloat() }
-                .offset(sheetOffset)
-                .clip(RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp))
-                .background(sheetColor)
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = {}),
-        ) {
-            // The title row carries the drag that lets the sheet go.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .draggable(
-                        orientation = Orientation.Vertical,
-                        state = rememberDraggableState { dragPx += it },
-                        onDragStopped = { velocity ->
-                            if (dragPx > 140f || velocity > 1400f) {
-                                // Let go: on from where the finger left it, off the screen, at the speed it had; only
-                                // then is the sheet put away. Put away first, it went back to the top and closed from there.
-                                scope.launch {
-                                    val away = Animatable(dragPx)
-                                    away.animateTo(
-                                        targetValue = heightPx,
-                                        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
-                                        initialVelocity = velocity.coerceAtLeast(0f),
-                                    ) { dragPx = value }
-                                    progress.snapTo(0f)
-                                    dragPx = 0f
-                                    onDismiss()
-                                }
-                            } else {
-                                scope.launch {
-                                    val back = Animatable(dragPx)
-                                    back.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 500f)) { dragPx = value }
-                                }
-                            }
-                        },
+        FullSheetSurface(
+            progress = progress,
+            drag = drag,
+            onScrim = onDismiss,
+            onGone = onDismiss,
+            modifier = Modifier.layerBackdrop(sheetBackdrop),
+            header = {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_logo),
+                        contentDescription = null,
+                        tint = onSurface,
+                        modifier = Modifier.size(width = 20.dp, height = 23.dp),
                     )
-                    .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = onSurface,
-                    modifier = Modifier.size(width = 20.dp, height = 23.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(R.string.auden_account),
-                    modifier = Modifier.weight(1f),
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // Where the close button stands: it is drawn over the sheet (below), in glass.
-                Spacer(Modifier.size(46.dp))
-            }
-
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.auden_account),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    // Where the close button stands: it is drawn over the sheet (below), in glass.
+                    Spacer(Modifier.size(46.dp))
+                }
+            },
+        ) {
             Column(
                 Modifier
                     .weight(1f)
@@ -326,27 +273,26 @@ fun AccountSheet(
                 }
             }
         }
-      }
-      // Over the recorded sheet, with the sheet as what their glass blurs.
-      CompositionLocalProvider(LocalAppBackdrop provides sheetBackdrop) {
-          // The close button, as the back button is: a circle of the nav bar's glass, with a cross where its arrow is.
-          Box(
-              Modifier
-                  .align(Alignment.TopEnd)
-                  .statusBarsPadding()
-                  .padding(top = 30.dp, end = 16.dp)
-                  .offset(sheetOffset)
-                  .size(46.dp)
-                  .glassPress(CircleShape)
-                  .navGlass(CircleShape)
-                  .clip(CircleShape)
-                  .clickable(onClick = onDismiss),
-              contentAlignment = Alignment.Center,
-          ) {
-              Icon(SfIcons.Close, stringResource(R.string.close), tint = glassContentColor(), modifier = Modifier.size(18.dp))
-          }
-          overlay()
-      }
+        // Over the recorded sheet, with the sheet as what their glass blurs.
+        CompositionLocalProvider(LocalAppBackdrop provides sheetBackdrop) {
+            // The close button, as the back button is: a circle of the nav bar's glass, with a cross where its arrow is.
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 30.dp, end = 16.dp)
+                    .offset(drag.offset(progress))
+                    .size(46.dp)
+                    .glassPress(CircleShape)
+                    .navGlass(CircleShape)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(SfIcons.Close, stringResource(R.string.close), tint = glassContentColor(), modifier = Modifier.size(18.dp))
+            }
+            overlay()
+        }
     }
 }
 

@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -111,6 +110,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.FloatingSheetSurface
+import com.music.bitchord.ui.components.LocalAppBackdrop
+import com.music.bitchord.ui.components.SheetBar
+import com.music.bitchord.ui.components.SheetDetents
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.LiquidSlider
 import com.music.bitchord.ui.screens.SegmentedControl
 import kotlinx.coroutines.Dispatchers
@@ -154,8 +164,21 @@ fun CoverCreator(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        val still by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+        val detents = remember { SheetDetents(count = 3, start = PANEL_HALF, leaves = false, still = still, grows = false) }
+        val page = rememberLayerBackdrop()
+        SideEffect { detents.onRest = { state.panelOpen = it > PANEL_FOLDED } }
+        LaunchedEffect(state.panelOpen) {
+            if (!state.panelOpen) detents.go(scope, PANEL_FOLDED) else if (detents.at < PANEL_HALF) detents.go(scope, PANEL_HALF)
+        }
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(page)
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding(),
+            ) {
                 CreatorTopBar(
                     onCancel = onCancel,
                     saveEnabled = !saving,
@@ -170,22 +193,50 @@ fun CoverCreator(
                     },
                 )
                 // Outside the square, a tap puts the selection away.
-                Box(
+                BoxWithConstraints(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { state.selectedId = null },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                        val side = minOf(maxWidth, maxHeight)
-                        CoverCanvas(state, side)
+                    val density = LocalDensity.current
+                    val area = constraints
+                    // As large as what the sheet leaves lets it be, with room round it. Laid out for the sheet at half and
+                    // scaled from there: it follows the sheet without being laid out again.
+                    fun sideOver(room: Float) = with(density) {
+                        minOf(area.maxWidth - 40.dp.toPx(), area.maxHeight - room - 24.dp.toPx()).coerceAtLeast(96.dp.toPx())
                     }
+                    val side = sideOver(detents.roomAt(PANEL_HALF))
+                    Box(
+                        Modifier.graphicsLayer {
+                            val room = detents.room(PANEL_HALF)
+                            scaleX = sideOver(room) / side
+                            scaleY = scaleX
+                            translationY = -room / 2f
+                        },
+                    ) { CoverCanvas(state, with(density) { side.toDp() }) }
                 }
-                if (state.panelOpen) {
-                    CoverPanel(state, Modifier.fillMaxWidth())
-                }
-                CreatorTabBar(state)
+            }
+            // The one sheet of the app that leaves what is behind it in use: the square goes on being touched.
+            CompositionLocalProvider(LocalAppBackdrop provides page) {
+                FloatingSheetSurface(
+                    detents = detents,
+                    clearance = 56.dp,
+                    followsKeyboard = state.editingTextId == null,
+                    header = {
+                        SheetBar(
+                            title = stringResource(state.tab.nameRes()),
+                            subtitle = null,
+                            onBack = null,
+                            onClose = { state.panelOpen = false },
+                            done = null,
+                            glass = false,
+                        )
+                    },
+                    footer = { CreatorTabBar(state) },
+                    footerHeight = TABS_HEIGHT,
+                ) { CoverPanel(state) }
             }
             state.editingTextId?.let { id ->
                 val layer = state.layers.firstOrNull { it.id == id } as? TextLayer
@@ -385,19 +436,19 @@ private fun TextEntry(initial: String, onDone: (String) -> Unit) {
 @Composable
 private fun CreatorTabBar(state: CoverEditorState) {
     val tabs = listOf(
-        Triple(CoverTab.BACKGROUND, Icons.Rounded.Gradient, R.string.cover_tab_background),
-        Triple(CoverTab.TEXT, Icons.Rounded.TextFields, R.string.cover_tab_text),
-        Triple(CoverTab.IMAGE, Icons.Rounded.Image, R.string.cover_tab_image),
-        Triple(CoverTab.LABELS, Icons.Rounded.LocalOffer, R.string.cover_tab_labels),
-        Triple(CoverTab.STICKERS, Icons.Rounded.EmojiEmotions, R.string.cover_tab_stickers),
+        CoverTab.BACKGROUND to Icons.Rounded.Gradient,
+        CoverTab.TEXT to Icons.Rounded.TextFields,
+        CoverTab.IMAGE to Icons.Rounded.Image,
+        CoverTab.LABELS to Icons.Rounded.LocalOffer,
+        CoverTab.STICKERS to Icons.Rounded.EmojiEmotions,
     )
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(vertical = 6.dp)) {
-        tabs.forEach { (tab, icon, label) ->
+    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.Top) {
+        tabs.forEach { (tab, icon) ->
             val on = state.tab == tab && state.panelOpen
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable {
                         if (state.tab == tab) state.panelOpen = !state.panelOpen else { state.tab = tab; state.panelOpen = true }
                     }
@@ -406,25 +457,23 @@ private fun CreatorTabBar(state: CoverEditorState) {
             ) {
                 val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                Text(stringResource(label), fontSize = 11.sp, color = tint, maxLines = 1)
+                Text(stringResource(tab.nameRes()), fontSize = 11.sp, color = tint, maxLines = 1)
             }
         }
     }
 }
 
+private fun CoverTab.nameRes(): Int = when (this) {
+    CoverTab.BACKGROUND -> R.string.cover_tab_background
+    CoverTab.TEXT -> R.string.cover_tab_text
+    CoverTab.IMAGE -> R.string.cover_tab_image
+    CoverTab.LABELS -> R.string.cover_tab_labels
+    CoverTab.STICKERS -> R.string.cover_tab_stickers
+}
+
 @Composable
-private fun CoverPanel(state: CoverEditorState, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .height(PANEL_HEIGHT)
-            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(top = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // The grabber every sheet has; dragging it away is a tap on the tab here.
-        Box(Modifier.width(36.dp).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)))
-        Spacer(Modifier.height(10.dp))
+private fun CoverPanel(state: CoverEditorState) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         when (state.tab) {
             CoverTab.BACKGROUND -> BackgroundPanel(state)
             CoverTab.TEXT -> TextPanel(state)
@@ -435,7 +484,10 @@ private fun CoverPanel(state: CoverEditorState, modifier: Modifier = Modifier) {
     }
 }
 
-private val PANEL_HEIGHT = 340.dp
+/** The heights of the creator's sheet: only its tabs, half the screen, and all but the bar on top. */
+private const val PANEL_FOLDED = 1
+private const val PANEL_HALF = 2
+private val TABS_HEIGHT = 62.dp
 
 // ---- Shared pieces ----
 

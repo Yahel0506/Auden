@@ -185,7 +185,6 @@ import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -2105,7 +2104,7 @@ fun NowPlayingScreen(
     // overlays over the player, not part of any shape of it.
     val playerOverlays: @Composable () -> Unit = {
         if (showVideoQuality) {
-            VideoQualitySheet(
+            PlayerPlatform.host.VideoQuality(
                 hazeState = playerHaze,
                 onDismiss = { showVideoQuality = false },
             )
@@ -2142,7 +2141,7 @@ fun NowPlayingScreen(
             )
         }
         if (showListenTogetherMembers) {
-            ListenTogetherMembersSheet(
+            PlayerPlatform.host.PartyMembers(
                 hazeState = playerHaze,
                 onDismiss = { showListenTogetherMembers = false },
                 onManage = {
@@ -2152,7 +2151,7 @@ fun NowPlayingScreen(
             )
         }
         if (lyricsOffsetOpen) {
-            LyricsOffsetSheet(
+            PlayerPlatform.host.LyricsOffset(
                 hazeState = playerHaze,
                 onDismiss = onDismissLyricsOffset,
             )

@@ -310,6 +310,16 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         com.music.bitchord.ui.components.CastDialog(hazeState = hazeState, onDismiss = onDismiss)
 
     @Composable
+    override fun VideoQuality(hazeState: HazeState, onDismiss: () -> Unit) = VideoQualityAlert(hazeState, this, onDismiss)
+
+    @Composable
+    override fun LyricsOffset(hazeState: HazeState, onDismiss: () -> Unit) = LyricsOffsetAlert(hazeState, settings, onDismiss)
+
+    @Composable
+    override fun PartyMembers(hazeState: HazeState, onDismiss: () -> Unit, onManage: () -> Unit) =
+        PartyMembersAlert(hazeState, this, onDismiss, onManage)
+
+    @Composable
     override fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
         com.music.bitchord.ui.components.AudioPipelineDialog(
             hazeState = hazeState,

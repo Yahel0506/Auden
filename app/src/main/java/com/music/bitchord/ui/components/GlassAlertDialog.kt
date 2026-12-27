@@ -3,7 +3,9 @@ package com.music.bitchord.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -26,6 +30,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.R
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberCombinedBackdrop
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 
@@ -50,24 +55,7 @@ fun GlassAlertDialog(
     /** False over something the glass can't see: a plain slab. */
     glass: Boolean = true,
 ) {
-    val motion = rememberAlertMotion()
-    val page = LocalView.current
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    Dialog(
-        onDismissRequest = { motion.exit(onDismissRequest) },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        // The whole window, so the card's place in it is its place on the screen and the glass samples the right part of
-        // the page. The window dims the page itself.
-        MorphAlert(
-            motion = motion,
-            onDismiss = onDismissRequest,
-            width = ALERT_WIDTH,
-            backdrop = if (!glass || reduceDynamicBlur || !isGlassSupported()) null else LocalAppBackdrop.current,
-            page = page,
-            scrim = Color.Transparent,
-            modifier = modifier,
-        ) {
+    AlertWindow(onDismiss = onDismissRequest, modifier = modifier, glass = glass) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -116,7 +104,51 @@ fun GlassAlertDialog(
                 contentAlignment = Alignment.Center,
             ) { it() }
         }
+    }
+}
+
+/**
+ * The card of [GlassAlertDialog] with anything on it: for an alert asked for from within a page, which the glass is a
+ * picture of. Over a sheet the glass sees the sheet as well, and it stands clear of the keyboard.
+ */
+@Composable
+internal fun AlertWindow(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = ALERT_WIDTH,
+    glass: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val motion = rememberAlertMotion()
+    val page = LocalView.current
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val clear = glass && !reduceDynamicBlur && isGlassSupported()
+    val sheet = LocalSheetRecording.current.takeIf { clear }
+    if (sheet != null) {
+        DisposableEffect(sheet) {
+            sheet.readers++
+            onDispose { sheet.readers-- }
         }
+    }
+    val under = LocalAppBackdrop.current
+    val backdrop = if (sheet == null) under else rememberCombinedBackdrop(under, sheet.backdrop)
+    Dialog(
+        onDismissRequest = { motion.exit(onDismiss) },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        // The whole window, so the card's place in it is its place on the screen and the glass samples the right part of
+        // the page. The window dims the page itself.
+        MorphAlert(
+            motion = motion,
+            onDismiss = onDismiss,
+            width = width,
+            margin = 16.dp,
+            backdrop = backdrop.takeIf { clear },
+            page = page,
+            scrim = Color.Transparent,
+            modifier = modifier.imePadding(),
+            content = content,
+        )
     }
 }
 

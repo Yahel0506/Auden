@@ -167,6 +167,17 @@ interface PlayerHost {
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
 
+    /** The music video's qualities to choose from, the lyrics' offset and who is in the party: drawers, or this platform's alerts. */
+    @Composable
+    fun VideoQuality(hazeState: HazeState, onDismiss: () -> Unit) = VideoQualitySheet(hazeState = hazeState, onDismiss = onDismiss)
+
+    @Composable
+    fun LyricsOffset(hazeState: HazeState, onDismiss: () -> Unit) = LyricsOffsetSheet(hazeState = hazeState, onDismiss = onDismiss)
+
+    @Composable
+    fun PartyMembers(hazeState: HazeState, onDismiss: () -> Unit, onManage: () -> Unit) =
+        ListenTogetherMembersSheet(hazeState = hazeState, onDismiss = onDismiss, onManage = onManage)
+
     /**
      * The ⋯ menu's frost for the player's drawers and popups — see
      * [PlayerFrost]. Null where the platform can't draw it, and the drawers
@@ -221,7 +232,7 @@ data class MusicVideoQualityUi(
 )
 
 /** How a height is named on screen: the marketing name where there is one, the height otherwise. */
-internal fun videoQualityLabel(height: Int): String = when {
+fun videoQualityLabel(height: Int): String = when {
     height >= 4320 -> "8K"
     height >= 2160 -> "4K"
     height >= 1440 -> "2K"

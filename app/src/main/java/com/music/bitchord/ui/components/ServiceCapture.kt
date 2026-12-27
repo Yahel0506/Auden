@@ -15,25 +15,8 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,27 +25,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.bitchord.R
 import dev.auden.transfer.services.AccountService
 import dev.auden.transfer.services.DESKTOP_USER_AGENT
 import dev.auden.transfer.services.ServiceConnect
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The sign-in for the services read through their web players (Apple Music, Tidal): their own page in a sheet over the
  * app. Drawn once, near the root; it shows only while [ServiceConnect] has a request, and closes itself when what the
  * page's requests show of the session reads a library.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServiceCaptureHost() {
     val request by ServiceConnect.request.collectAsState()
@@ -70,45 +48,16 @@ fun ServiceCaptureHost() {
     key(current.account) { ServiceCaptureSheet(current.account) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ServiceCaptureSheet(account: AccountService) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    var closing by remember { mutableStateOf(false) }
-    // A WebView composed while the sheet is still rising lays out at no height and shows blank: it waits for the sheet.
-    var mounted by remember { mutableStateOf(false) }
-    val close: () -> Unit = {
-        if (!closing) {
-            closing = true
-            scope.launch { sheetState.hide(); ServiceConnect.cancel() }
-        }
-    }
-    LaunchedEffect(sheetState.currentValue) { if (sheetState.currentValue == SheetValue.Expanded) mounted = true }
-    // Connected from under the sheet: it is taken away by the request ending, so just let go of it.
-    ModalBottomSheet(
-        onDismissRequest = close,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
+    // Connected from under the sheet, it is taken away by the request ending.
+    FullSheet(
+        onDismiss = { ServiceConnect.cancel() },
+        title = stringResource(R.string.sign_in_to, account.label),
+        subtitle = stringResource(R.string.sign_in_to_import_hint),
+        web = true,
     ) {
-        BackHandler(onBack = close)
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onBackground)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.sign_in_to, account.label), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-                    Text(stringResource(R.string.sign_in_to_import_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (mounted) {
-                CaptureWebContent(account, Modifier.weight(1f).fillMaxWidth())
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
-        }
+        CaptureWebContent(account, Modifier.weight(1f).fillMaxWidth())
     }
 }
 
@@ -244,6 +193,7 @@ private fun CaptureWebContent(account: AccountService, modifier: Modifier = Modi
         }
     }
 
+    val close = animatedExit { ServiceConnect.cancel() }
     BackHandler {
         val p = popup
         val m = main
@@ -251,7 +201,7 @@ private fun CaptureWebContent(account: AccountService, modifier: Modifier = Modi
             p != null && p.canGoBack() -> p.goBack()
             p != null -> { popup = null; p.destroy() }
             m != null && m.canGoBack() -> m.goBack()
-            else -> ServiceConnect.cancel()
+            else -> close()
         }
     }
 

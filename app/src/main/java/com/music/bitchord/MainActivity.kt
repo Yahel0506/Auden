@@ -72,8 +72,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -116,7 +114,6 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import com.music.bitchord.ui.components.alertGlass
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -215,6 +212,9 @@ import com.music.bitchord.ui.navigation.AppDestination
 import com.music.bitchord.ui.navigation.AppRoute
 import com.music.bitchord.ui.components.AppSongSelection
 import com.music.bitchord.ui.components.ConfirmAlert
+import com.music.bitchord.ui.components.animatedExit
+import com.music.bitchord.ui.components.SheetAction
+import com.music.bitchord.ui.components.FullSheet
 import com.music.bitchord.ui.components.NewPlaylistFlow
 import com.music.bitchord.ui.components.PlaylistDestination
 import com.music.bitchord.ui.components.EditPlaylistSheet
@@ -243,7 +243,6 @@ import com.music.bitchord.ui.screens.EqualizerScreen
 import com.music.bitchord.ui.screens.HistoryScreen
 import com.music.bitchord.ui.screens.rememberFolderItems
 import com.music.bitchord.ui.screens.LibraryBackupBanner
-import com.music.bitchord.ui.screens.LibraryReplayEntry
 import com.music.bitchord.ui.screens.LibraryReplayEntry
 import com.music.bitchord.ui.screens.libraryAlbumItems
 import com.music.bitchord.ui.screens.libraryDeviceItems
@@ -6951,15 +6950,10 @@ private fun BitChordApp(
             }
 
             fixingSpotifyMatch?.let { row ->
-                ModalBottomSheet(
-                    onDismissRequest = { fixingSpotifyMatch = null },
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    SpotifyMatchSheet(row = row, onPick = { chosen ->
-                        viewModel.applySpotifyCorrection(row, chosen)
-                        fixingSpotifyMatch = null
-                    })
-                }
+                SpotifyMatchSheet(row = row, onDismiss = { fixingSpotifyMatch = null }, onPick = { chosen ->
+                    viewModel.applySpotifyCorrection(row, chosen)
+                    fixingSpotifyMatch = null
+                })
             }
 
             removingDeviceCopyOf?.let { id ->
@@ -7416,49 +7410,44 @@ private fun BitChordApp(
                 val library = localPlaylists.firstOrNull { it.browseId == target.browseId }
                 val notes by dev.auden.library.PlaylistNotes.notes.collectAsStateWithLifecycle()
                 val coverRevision by dev.auden.library.PlaylistCovers.revision.collectAsStateWithLifecycle()
-                ModalBottomSheet(
-                    onDismissRequest = { editingList = null },
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    coverRevision
-                    EditPlaylistSheet(
-                        name = library?.title ?: target.title,
-                        description = notes[target.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")].orEmpty(),
-                        coverUrl = library?.let {
-                            dev.auden.library.PlaylistCovers.coverFor(context, it)
-                                ?: it.songs.firstOrNull { s -> !s.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
-                        },
-                        canEditCover = target.kind == EditingKind.DEVICE,
-                        hasCustomCover = dev.auden.library.CustomPlaylistCovers.isCustom(library?.coverUrl),
-                        canEditDescription = target.kind != EditingKind.ACCOUNT,
-                        onChoosePhoto = {
-                            coverPickTarget = target.browseId
-                            coverPicker.launch(
-                                androidx.activity.result.PickVisualMediaRequest(
-                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                                ),
-                            )
-                        },
-                        onCreateCover = { creatingCover = target.browseId to (library?.title ?: target.title) },
-                        onRemoveCover = {
-                            viewModel.setLocalPlaylistCover(target.browseId, null)
-                            showQueueNotice(context.getString(R.string.cover_removed))
-                        },
-                        onSave = { name, note ->
-                            val renamed = name.trim() != (library?.title ?: target.title).trim()
-                            when (target.kind) {
-                                EditingKind.OFFLINE -> if (renamed) {
-                                    OfflinePlaylists.rename(target.browseId, name)
-                                    viewModel.retitleDetail(target.browseId, name.trim())
-                                }
-                                else -> if (renamed) target.playlist?.let { viewModel.renamePlaylist(it, name) }
+                coverRevision
+                EditPlaylistSheet(
+                    name = library?.title ?: target.title,
+                    description = notes[target.browseId.removePrefix("local:playlist:").removePrefix("local:offline:")].orEmpty(),
+                    coverUrl = library?.let {
+                        dev.auden.library.PlaylistCovers.coverFor(context, it)
+                            ?: it.songs.firstOrNull { s -> !s.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                    },
+                    canEditCover = target.kind == EditingKind.DEVICE,
+                    hasCustomCover = dev.auden.library.CustomPlaylistCovers.isCustom(library?.coverUrl),
+                    canEditDescription = target.kind != EditingKind.ACCOUNT,
+                    onChoosePhoto = {
+                        coverPickTarget = target.browseId
+                        coverPicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                            ),
+                        )
+                    },
+                    onCreateCover = { creatingCover = target.browseId to (library?.title ?: target.title) },
+                    onRemoveCover = {
+                        viewModel.setLocalPlaylistCover(target.browseId, null)
+                        showQueueNotice(context.getString(R.string.cover_removed))
+                    },
+                    onSave = { name, note ->
+                        val renamed = name.trim() != (library?.title ?: target.title).trim()
+                        when (target.kind) {
+                            EditingKind.OFFLINE -> if (renamed) {
+                                OfflinePlaylists.rename(target.browseId, name)
+                                viewModel.retitleDetail(target.browseId, name.trim())
                             }
-                            if (target.kind != EditingKind.ACCOUNT) dev.auden.library.PlaylistNotes.set(target.browseId, note)
-                            editingList = null
-                        },
-                        onCancel = { editingList = null },
-                    )
-                }
+                            else -> if (renamed) target.playlist?.let { viewModel.renamePlaylist(it, name) }
+                        }
+                        if (target.kind != EditingKind.ACCOUNT) dev.auden.library.PlaylistNotes.set(target.browseId, note)
+                        editingList = null
+                    },
+                    onCancel = { editingList = null },
+                )
             }
             HeldContextMenu(
                 item = browseActions,
@@ -7571,31 +7560,22 @@ private fun BitChordApp(
 
         // ---- Google sign-in WebView ----
         webSession?.let { mode ->
-            ServiceLoginSheet(onDismiss = { webSession = null; onboardingAuthOrigin = false }) { closeAfter ->
-                WebSignInPage(
-                    mode = mode,
-                    initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
-                        googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
-                    } else null,
-                    onClose = { closeAfter {} },
-                    onSession = { session, done ->
-                        viewModel.onWebSession(session, mode) { accepted ->
-                            if (accepted) {
-                                closeAfter {
-                                    webSession = null
-                                    if (mode == WebSessionMode.SIGN_IN) {
-                                        if (onboardingAuthOrigin) onboardingAuthOrigin = false else {
-                                            navigator.clear()
-                                            selectedTab = TAB_LIBRARY
-                                        }
-                                    }
-                                }
-                            }
-                            done(accepted)
-                        }
-                    },
-                )
-            }
+            WebSignInSheet(
+                mode = mode,
+                initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
+                    googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
+                } else null,
+                onDismiss = { webSession = null; onboardingAuthOrigin = false },
+                onSession = { session, done -> viewModel.onWebSession(session, mode) { accepted -> done(accepted) } },
+                onAccepted = {
+                    webSession = null
+                    if (mode == WebSessionMode.SIGN_IN && !onboardingAuthOrigin) {
+                        navigator.clear()
+                        selectedTab = TAB_LIBRARY
+                    }
+                    onboardingAuthOrigin = false
+                },
+            )
         }
 
         // ---- Diwali greeting, the update page and What's new: full-screen pages over everything ----
@@ -7945,35 +7925,19 @@ private fun BitChordApp(
 
             // ---- Discord sign-in WebView ----
             if (showDiscordLogin) {
-                ServiceLoginSheet(onDismiss = { showDiscordLogin = false }) { closeAfter ->
-                    Column(Modifier.fillMaxSize()) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { closeAfter {} }) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    tint = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
-                            Text(
-                                "Sign in to Discord",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        DiscordLoginScreen(
-                            modifier = Modifier.weight(1f),
-                            onTokenCaptured = { token ->
-                                AppSettings.setDiscordToken(token)
-                                closeAfter {}
-                            },
-                        )
-                    }
+                FullSheet(
+                    onDismiss = { showDiscordLogin = false },
+                    title = stringResource(R.string.sign_in_to, "Discord"),
+                    web = true,
+                ) {
+                    val close = animatedExit { showDiscordLogin = false }
+                    DiscordLoginScreen(
+                        modifier = Modifier.weight(1f),
+                        onTokenCaptured = { token ->
+                            AppSettings.setDiscordToken(token)
+                            close()
+                        },
+                    )
                 }
             }
 
@@ -7981,36 +7945,20 @@ private fun BitChordApp(
             // Out here with Discord's rather than on the Spotify page itself: see
             // SpotifyLoginScreen for what the blurred content tree does to a WebView.
             if (showSpotifyLogin) {
-            ServiceLoginSheet(onDismiss = { showSpotifyLogin = false; onboardingSpotifyOrigin = false }) { closeAfter ->
-                    Column(Modifier.fillMaxSize()) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { closeAfter {} }) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    tint = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
-                            Text(
-                                stringResource(R.string.spotify_sign_in),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        SpotifyLoginScreen(
-                            modifier = Modifier.weight(1f),
-                            onConnected = { token ->
-                                AppSettings.setSpotifySpdcToken(token)
-                                onboardingSpotifyOrigin = false
-                                closeAfter {}
-                            },
-                        )
-                    }
+                FullSheet(
+                    onDismiss = { showSpotifyLogin = false; onboardingSpotifyOrigin = false },
+                    title = stringResource(R.string.spotify_sign_in),
+                    web = true,
+                ) {
+                    val close = animatedExit { showSpotifyLogin = false }
+                    SpotifyLoginScreen(
+                        modifier = Modifier.weight(1f),
+                        onConnected = { token ->
+                            AppSettings.setSpotifySpdcToken(token)
+                            onboardingSpotifyOrigin = false
+                            close()
+                        },
+                    )
                 }
             }
 
@@ -8901,13 +8849,15 @@ private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> 
 
 /** The Google sign-in browser and the button that takes the session from the page as it now stands. */
 @Composable
-private fun WebSignInPage(
+private fun WebSignInSheet(
     mode: WebSessionMode,
     initialCookie: String?,
-    onClose: () -> Unit,
+    onDismiss: () -> Unit,
     onSession: (CapturedSession, (Boolean) -> Unit) -> Unit,
+    /** The session was taken, and the sheet has closed. */
+    onAccepted: () -> Unit,
 ) {
-    // Raised by "Use this channel", read by the browser as "take the
+    // Raised by "Use this profile", read by the browser as "take the
     // session from the page as it now stands". A counter rather than a
     // flag so a second tap, after a failed first one, is still a new
     // request rather than a value that was already true.
@@ -8915,54 +8865,34 @@ private fun WebSignInPage(
     var captureFailed by remember(mode) { mutableStateOf(false) }
     var pageReady by remember(mode) { mutableStateOf(false) }
     var confirmingProfile by remember(mode) { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.close),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
+    FullSheet(
+        onDismiss = onDismiss,
+        title = stringResource(if (pageReady || mode == WebSessionMode.SWITCH_CHANNEL) R.string.choose_profile else R.string.sign_in_youtube_music),
+        done = if (pageReady) {
+            SheetAction(
+                label = stringResource(if (confirmingProfile) R.string.checking else R.string.use_this_profile),
+                icon = null,
+                enabled = !confirmingProfile,
+                closes = false,
+            ) {
+                captureFailed = false
+                confirmingProfile = true
+                captureRequest++
             }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = when (mode) {
-                        WebSessionMode.SIGN_IN -> stringResource(R.string.sign_in_youtube_music)
-                        WebSessionMode.SWITCH_CHANNEL -> stringResource(R.string.choose_profile)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                if (pageReady) {
-                    Text(
-                        text = if (captureFailed) {
-                            stringResource(R.string.profile_unavailable)
-                        } else {
-                            stringResource(R.string.switch_profile_hint)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                    )
-                }
-            }
-            if (pageReady) {
-                TextButton(onClick = {
-                    captureFailed = false
-                    confirmingProfile = true
-                    captureRequest++
-                }, enabled = !confirmingProfile) {
-                    Text(
-                        if (confirmingProfile) stringResource(R.string.checking)
-                        else stringResource(R.string.use_this_profile),
-                    )
-                }
-            }
+        } else {
+            null
+        },
+        web = true,
+    ) {
+        val accept = animatedExit(onAccepted)
+        if (pageReady) {
+            Text(
+                text = stringResource(if (captureFailed) R.string.profile_unavailable else R.string.switch_profile_hint),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 10.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (captureFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
         YtMusicLoginScreen(
             mode = mode,
@@ -8977,62 +8907,12 @@ private fun WebSignInPage(
             onCaptured = { session ->
                 onSession(session) { accepted ->
                     confirmingProfile = false
-                    if (!accepted) captureFailed = true
+                    if (accepted) accept() else captureFailed = true
                 }
             },
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ServiceLoginSheet(
-    onDismiss: () -> Unit,
-    content: @Composable (closeAfter: (() -> Unit) -> Unit) -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    var closing by remember { mutableStateOf(false) }
-    var contentMounted by remember { mutableStateOf(false) }
-    val closeAfter: (() -> Unit) -> Unit = { action ->
-        if (!closing) {
-            closing = true
-            scope.launch {
-                sheetState.hide()
-                action()
-                onDismiss()
-            }
-        }
-    }
-
-    LaunchedEffect(sheetState.currentValue) {
-        if (sheetState.currentValue == SheetValue.Expanded) contentMounted = true
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = { closeAfter {} },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
-    ) {
-        BackHandler { closeAfter {} }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.94f)
-                .imePadding(),
-        ) {
-            if (contentMounted) {
-                content(closeAfter)
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-        }
-    }
-}
-
 
 /**
  * The top bar's update button. It is its own composable so that the download's

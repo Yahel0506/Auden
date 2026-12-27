@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +23,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -76,87 +69,62 @@ fun EditPlaylistSheet(
     var title by remember { mutableStateOf(name) }
     var note by remember { mutableStateOf(description) }
     val changed = title.trim() != name.trim() || note.trim() != description.trim()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 20.dp),
+    FloatingSheet(
+        onDismiss = onCancel,
+        title = stringResource(R.string.edit_playlist),
+        done = SheetAction(stringResource(R.string.save), enabled = changed && title.isNotBlank()) {
+            onSave(title.trim().ifBlank { name }, note.trim())
+        },
+        unsaved = changed,
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground) }
-            Text(
-                stringResource(R.string.edit_playlist),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { onSave(title.trim().ifBlank { name }, note.trim()) }, enabled = changed && title.isNotBlank()) {
-                Text(stringResource(R.string.save), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-
-        if (canEditCover) {
-            SectionLabel(stringResource(R.string.cover))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(112.dp)
-                        .clip(RoundedCornerShape(17.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
+            if (canEditCover) {
+                SheetLabel(stringResource(R.string.cover))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (coverUrl != null) {
-                        AsyncImage(
-                            model = coverUrl.artworkAt(ROW_ART_PX * 2),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                    } else {
-                        Icon(Icons.Rounded.Image, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
+                    Box(
+                        Modifier
+                            .size(112.dp)
+                            .clip(RoundedCornerShape(SHEET_BLOCK_CORNER))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (coverUrl != null) {
+                            AsyncImage(
+                                model = coverUrl.artworkAt(ROW_ART_PX * 2),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        } else {
+                            Icon(Icons.Rounded.Image, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
+                        }
                     }
-                }
-                // The ways to give it one, as the rows of a card: each is a different errand.
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    CardRow(Icons.Rounded.PhotoLibrary, stringResource(R.string.cover_choose_photo), onChoosePhoto)
-                    CardDivider()
-                    CardRow(Icons.Rounded.AutoAwesome, stringResource(R.string.cover_creator_title), onCreateCover)
-                    if (hasCustomCover) {
+                    // The ways to give it one, as the rows of a card: each is a different errand.
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(SHEET_BLOCK_CORNER)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        CardRow(Icons.Rounded.PhotoLibrary, stringResource(R.string.cover_choose_photo), onChoosePhoto)
                         CardDivider()
-                        CardRow(Icons.Rounded.HideImage, stringResource(R.string.remove_cover), onRemoveCover, destructive = true)
+                        CardRow(Icons.Rounded.AutoAwesome, stringResource(R.string.cover_creator_title), onCreateCover)
+                        if (hasCustomCover) {
+                            CardDivider()
+                            CardRow(Icons.Rounded.HideImage, stringResource(R.string.remove_cover), onRemoveCover, destructive = true)
+                        }
                     }
                 }
             }
-        }
 
-        SectionLabel(stringResource(R.string.playlist_name))
-        Field(title, { title = it }, singleLine = true)
+            SheetLabel(stringResource(R.string.playlist_name))
+            Field(title, { title = it }, singleLine = true)
 
-        if (canEditDescription) {
-            SectionLabel(stringResource(R.string.playlist_description))
-            Field(note, { note = it }, singleLine = false, placeholder = stringResource(R.string.playlist_description_hint))
+            if (canEditDescription) {
+                SheetLabel(stringResource(R.string.playlist_description))
+                Field(note, { note = it }, singleLine = false, placeholder = stringResource(R.string.playlist_description_hint))
+            }
         }
-        Spacer(Modifier.height(8.dp))
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text.uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 8.dp),
-    )
 }
 
 @Composable
@@ -180,10 +148,10 @@ private fun Field(value: String, onChange: (String) -> Unit, singleLine: Boolean
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(SHEET_BLOCK_CORNER))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         if (value.isEmpty() && placeholder.isNotEmpty()) {
             Text(placeholder, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
