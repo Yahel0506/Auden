@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b12">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9edf7">
+<meta name="description" content="Auden Web is not available right now. Get Auden Desktop.">
+<title>Auden Web</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root {
+    --page: #e9edf7; --ink: #0c0c12; --soft: rgba(12,12,18,.66);
+    --film: rgba(255,255,255,.5); --rim: rgba(255,255,255,.95); --edge: rgba(12,12,18,.08);
+    --drop: rgba(40,48,90,.22); --button: #0c0c12; --on-button: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b12; --ink: #fff; --soft: rgba(255,255,255,.72);
+      --film: rgba(40,40,52,.42); --rim: rgba(255,255,255,.34); --edge: rgba(255,255,255,.08);
+      --drop: rgba(0,0,0,.55); --button: #fff; --on-button: #0c0c12;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { min-height: 100%; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; place-items: center; padding: 24px; overflow: hidden;
+    background: var(--page); color: var(--ink);
+    font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  /* Colour behind the glass, for it to have something to bend. */
+  .light { position: fixed; width: 62vmax; height: 62vmax; border-radius: 50%; filter: blur(60px); opacity: .7; }
+  .a { background: radial-gradient(closest-side, #0a84ff, transparent); top: -22vmax; left: -16vmax; animation: drift 19s ease-in-out infinite alternate; }
+  .b { background: radial-gradient(closest-side, #9f5bfc, transparent); right: -20vmax; bottom: -24vmax; animation: drift 23s ease-in-out infinite alternate-reverse; }
+  .c { background: radial-gradient(closest-side, #fc3c53, transparent); left: 18%; bottom: -34vmax; opacity: .45; animation: drift 29s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } }
+
+  main {
+    position: relative; width: min(100%, 440px); text-align: center; padding: 44px 32px 34px;
+    border-radius: 40px; background: var(--film);
+    -webkit-backdrop-filter: blur(36px) saturate(1.8); backdrop-filter: blur(36px) saturate(1.8);
+    box-shadow: 0 30px 80px var(--drop), 0 0 0 1px var(--edge);
+  }
+  /* The rim: light caught along the top and bottom of the pane. */
+  main::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(170deg, var(--rim), transparent 32%, transparent 70%, var(--rim));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  img { display: block; width: 76px; height: 76px; margin: 0 auto 22px; border-radius: 19px; box-shadow: 0 10px 26px var(--drop); }
+  h1 { font-size: clamp(24px, 6.4vw, 30px); line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
+  p { margin-top: 12px; color: var(--soft); text-wrap: balance; }
+  a {
+    display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 28px; padding: 0 22px;
+    border-radius: 999px; background: var(--button); color: var(--on-button); font-weight: 650; text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 22px var(--drop);
+    transition: transform .25s cubic-bezier(.2,.9,.3,1.3);
+  }
+  a:hover { transform: scale(1.025); }
+  a:active { transform: scale(.97); }
+  a:focus-visible { outline: 3px solid #0a84ff; outline-offset: 3px; }
+  small { display: block; margin-top: 14px; color: var(--soft); font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { .light { animation: none; } a { transition: none; } }
+  @media (prefers-reduced-transparency: reduce) { main { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+  <div class="light a"></div><div class="light b"></div><div class="light c"></div>
+  <main>
+    <img src="/favicon.svg" alt="Auden" width="76" height="76">
+    <h1 id="title">Auden Web isn’t available right now</h1>
+    <p id="text">Auden Desktop is the official alternative, for Windows, macOS and Linux.</p>
+    <a id="get" href="https://github.com/Yahel0506/Auden-PC/releases">Get Auden Desktop</a>
+    <small id="note">Downloads from GitHub. It’s in beta.</small>
+  </main>
+  <script>
+    // The only script: the same notice in Spanish for a browser that speaks it.
+    if (/^es\b/i.test(navigator.language)) {
+      document.documentElement.lang = 'es';
+      document.getElementById('title').textContent = 'Auden Web no está disponible en este momento';
+      document.getElementById('text').textContent = 'Auden Desktop es la alternativa oficial, para Windows, macOS y Linux.';
+      document.getElementById('get').textContent = 'Descargar Auden Desktop';
+      document.getElementById('note').textContent = 'Se descarga desde GitHub. Está en beta.';
+    }
+  </script>
+</body>
+</html>
