@@ -2173,7 +2173,6 @@
     <string name="settings_block_local_filters">Bộ lọc</string>
     <string name="settings_block_home_sections">Các mục hiển thị</string>
     <string name="settings_block_home_mix">Phối với thư viện của bạn</string>
-    <string name="settings_block_style">Chủ đề và kiểu</string>
     <string name="settings_block_player_art">Nền trình phát và ảnh bìa</string>
     <string name="settings_block_player_controls">Điều khiển và thông tin trình phát</string>
     <string name="settings_block_pages">Trang album và nghệ sĩ</string>
@@ -2403,7 +2402,6 @@
     <string name="welcome_start">Bắt đầu nghe</string>
     <string name="glass_opacity">Độ trong suốt của kính</string>
     <string name="glass_material">Chất liệu</string>
-    <string name="glass_material_subtitle">Kính lấy mẫu và khúc xạ nền phía sau; bề mặt đặc thay thế hiệu ứng này để giảm tải GPU.</string>
     <string name="glass_material_glass">Kính</string>
     <string name="glass_material_solid">Đặc</string>
     <string name="update_screen_version">v%1$s</string>

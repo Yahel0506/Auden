@@ -38,6 +38,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ObserverModifierNode
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -552,7 +553,9 @@ private class DrawBackdropNode(
 
     override fun ContentDrawScope.draw() {
         if (effectScope.update(this, backdropScale)) {
-            updateEffects()
+            // Vendored change: observed here too. This is the first run with a size, so what the effects read is often read
+            // for the first time now, and unobserved a change in it left the glass as it was until it was resized.
+            observeEffects()
         }
 
         onDrawBehind?.invoke(this)
@@ -589,6 +592,8 @@ private class DrawBackdropNode(
 
     override fun onObservedReadsChanged() {
         invalidateDrawCache()
+        // Vendored addition: new effects on the layers are not drawn until something asks for a frame.
+        invalidateDraw()
     }
 
     fun invalidateDrawCache() {

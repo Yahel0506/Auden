@@ -2001,7 +2001,6 @@
     <string name="settings_block_local_filters">Filtros</string>
     <string name="settings_block_home_sections">Secciones visibles</string>
     <string name="settings_block_home_mix">Mezcla con tu biblioteca</string>
-    <string name="settings_block_style">Tema y estilo</string>
     <string name="settings_block_player_art">Fondo y portada del reproductor</string>
     <string name="settings_block_player_controls">Controles e información del reproductor</string>
     <string name="settings_block_pages">Páginas de álbum y artista</string>
@@ -2081,7 +2080,8 @@
     <string name="welcome_start">Empezar a escuchar</string>
     <string name="glass_opacity">Opacidad del cristal</string>
     <string name="glass_material">Material</string>
-    <string name="glass_material_subtitle">El cristal muestra y deforma lo que hay detrás; el sólido rellena cada superficie, y es más ligero para la GPU.</string>
+    <string name="material_settings">Configuración del material</string>
+    <string name="glass_accent_tint">Teñir del color de acento</string>
     <string name="glass_material_glass">Cristal</string>
     <string name="glass_material_solid">Sólido</string>
     <string name="update_screen_version">v%1$s</string>

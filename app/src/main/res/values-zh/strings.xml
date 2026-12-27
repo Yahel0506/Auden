@@ -1921,7 +1921,6 @@
     <string name="settings_block_local_filters">筛选器</string>
     <string name="settings_block_home_sections">显示的版块</string>
     <string name="settings_block_home_mix">与媒体库混合</string>
-    <string name="settings_block_style">主题与样式</string>
     <string name="settings_block_player_art">播放器背景与封面</string>
     <string name="settings_block_player_controls">播放器控件与信息</string>
     <string name="settings_block_pages">专辑与艺人页面</string>
@@ -1997,7 +1996,6 @@
     <string name="welcome_start">开始聆听</string>
     <string name="glass_opacity">玻璃透明度</string>
     <string name="glass_material">材质</string>
-    <string name="glass_material_subtitle">玻璃会采样并折射背后的画面；纯色会覆盖整个表面，GPU 负载更低。</string>
     <string name="glass_material_glass">玻璃</string>
     <string name="glass_material_solid">纯色</string>
     <string name="update_screen_version">v%1$s</string>

@@ -4085,6 +4085,7 @@ private fun BitChordApp(
                             val settingsSection = (pageRoute as? AppRoute.SettingsSection)?.category
                             SettingsScreen(
                                 section = settingsSection,
+                                currentSong = player.song,
                                 playerPreview = if (settingsSection == SettingsCategory.APPEARANCE) {
                                     rememberPlayerPreviewData(
                                         song = player.song,

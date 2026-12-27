@@ -1945,7 +1945,6 @@
     <string name="settings_block_local_filters">Filtri</string>
     <string name="settings_block_home_sections">Sezioni mostrate</string>
     <string name="settings_block_home_mix">Mix con la tua raccolta</string>
-    <string name="settings_block_style">Tema e stile</string>
     <string name="settings_block_player_art">Sfondo e copertina del player</string>
     <string name="settings_block_player_controls">Controlli e informazioni del player</string>
     <string name="settings_block_pages">Pagine di album e artisti</string>
@@ -2025,7 +2024,6 @@
     <string name="welcome_start">Inizia ad ascoltare</string>
     <string name="glass_opacity">Opacità del vetro</string>
     <string name="glass_material">Materiale</string>
-    <string name="glass_material_subtitle">Il vetro campiona e rifrange ciò che ha dietro; la modalità piena riempie ogni superficie ed è più leggera per la GPU.</string>
     <string name="glass_material_glass">Vetro</string>
     <string name="glass_material_solid">Pieno</string>
     <string name="update_screen_version">v%1$s</string>

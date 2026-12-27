@@ -125,7 +125,7 @@ fun navGlassTint(
     } else {
         Color(0xFFFFFFFF).copy(alpha = 0.66f)
     }
-    return base.copy(alpha = (base.alpha * opacity).coerceIn(0f, 0.97f))
+    return (GlassTint.colour(dark) ?: base).copy(alpha = (base.alpha * opacity).coerceIn(0f, 0.97f))
 }
 
 /** How much denser the film of an alert or a menu is than the nav bar's. */

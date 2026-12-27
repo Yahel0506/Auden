@@ -1929,7 +1929,6 @@
     <string name="settings_block_local_filters">Filters</string>
     <string name="settings_block_home_sections">Sections shown</string>
     <string name="settings_block_home_mix">Mix with your library</string>
-    <string name="settings_block_style">Theme and style</string>
     <string name="settings_block_player_art">Player background and cover</string>
     <string name="settings_block_player_controls">Player controls and info</string>
     <string name="settings_block_pages">Album and artist pages</string>
@@ -2009,7 +2008,8 @@
     <string name="welcome_start">Start listening</string>
     <string name="glass_opacity">Glass opacity</string>
     <string name="glass_material">Material</string>
-    <string name="glass_material_subtitle">Glass samples and bends what is behind it; solid fills every surface instead, which is lighter on the GPU.</string>
+    <string name="material_settings">Material settings</string>
+    <string name="glass_accent_tint">Tint with accent color</string>
     <string name="glass_material_glass">Glass</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>

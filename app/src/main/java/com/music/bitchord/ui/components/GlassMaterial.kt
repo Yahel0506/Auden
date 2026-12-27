@@ -20,6 +20,10 @@
  */
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.graphics.BlendMode
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -107,7 +111,14 @@ internal data class GlassMaterial(
     val lightSpread: Float,
     val sideSpread: Float,
     val dark: Boolean,
+    /** A colour laid over the face and the bleed, [washAmount] of it: the accent, where the glass is tinted with it. */
+    val wash: Color? = null,
+    val washAmount: Float = 0f,
 ) {
+    fun face(): Array<FloatArray> = glassColorMatrix(white, black, saturation, filmWhite, filmOpacity).washed(wash, washAmount)
+
+    fun spill(): Array<FloatArray> = glassColorMatrix(bleedWhite, bleedBlack, bleedSaturation).washed(wash, washAmount)
+
     /** How far outside the piece the page is read. */
     val margin: Float get() = max(outerAmount, if (bleedOpacity > 0f) bleed else 0f)
 
@@ -185,6 +196,31 @@ internal fun glassColorMatrix(
     }
 }
 
+private fun Array<FloatArray>.washed(color: Color?, amount: Float): Array<FloatArray> {
+    if (color == null) return this
+    val channels = floatArrayOf(color.red, color.green, color.blue)
+    return Array(3) { row -> FloatArray(4) { col -> this[row][col] * (1f - amount) + if (col == 3) channels[row] * amount else 0f } }
+}
+
+/**
+ * "Tint with the accent colour". Snapshot state, so that every piece of glass, which observes what it reads as it
+ * builds its effects, is redrawn as either changes. Set by AppSettings.
+ */
+internal object GlassTint {
+    var on by mutableStateOf(false)
+    var accent by mutableStateOf(AccentChoice.BLUE)
+
+    /** The accent as glass wears it: deep under the dark theme's white ink, pale under the light one's black. */
+    fun colour(dark: Boolean): Color? = when {
+        !on -> null
+        dark -> lerp(accent.color, Color.Black, 0.6f)
+        else -> lerp(accent.color, Color.White, 0.65f)
+    }
+
+    /** How much of it, by how tinted the glass is set (see [GlassMaterial.tintOf]). */
+    fun amount(tint: Float): Float = 0.3f + 0.3f * tint
+}
+
 /** Skia's blur radius for a [sigma] in pixels. */
 private fun blurRadius(sigma: Float): Float = ((sigma - 0.5f) / 0.57735f).coerceAtLeast(0f)
 
@@ -222,6 +258,7 @@ internal fun BackdropEffectScope.glassMaterial(
     val tint = GlassMaterial.tintOf(opacity)
     val side = drops?.side ?: size.minDimension
     val material = GlassMaterial.resolve(side / density, dark, tint)
+        .copy(wash = GlassTint.colour(dark), washAmount = GlassTint.amount(tint))
     // Whole pixels, so the page's letters are recorded on the grid the page draws them on. A drop's is its full size's
     // from the start: it is what the layer is allocated by.
     val margin = if (drops == null) material.margin else GlassMaterial.resolve(drops.fullSide / density, dark, tint).margin
@@ -316,11 +353,9 @@ private fun BackdropEffectScope.refracted(
     shader.setFloatUniform("filling", material.fillBlend, material.fillOpacity)
     shader.setFloatUniform("outer", material.outerAmount * density, material.outerHeight * density, material.outerOpacity)
     shader.setFloatUniform("maxLuminance", material.maxLuminance)
-    glassColorMatrix(material.white, material.black, material.saturation, material.filmWhite, material.filmOpacity)
-        .forEachIndexed { i, row -> shader.setFloatUniform("face$i", row) }
+    material.face().forEachIndexed { i, row -> shader.setFloatUniform("face$i", row) }
     shader.setFloatUniform("bleed", material.bleed * density, material.bleedOpacity)
-    glassColorMatrix(material.bleedWhite, material.bleedBlack, material.bleedSaturation)
-        .forEachIndexed { i, row -> shader.setFloatUniform("spill$i", row) }
+    material.spill().forEachIndexed { i, row -> shader.setFloatUniform("spill$i", row) }
     shader.setFloatUniform("spread", cosine(material.lightSpread), cosine(material.lightSpread * DIFFUSE_SPREAD))
 
     val fill = material.fillBlur * gain * density
@@ -365,7 +400,7 @@ private fun BackdropEffectScope.flat(material: GlassMaterial, gain: Float): Rend
     val blend = if (material.dark) BlendMode.DARKEN else BlendMode.LIGHTEN
     val blended = RenderEffect.createBlendModeEffect(seen, faded(material.fillBlend) after fill, blend)
     val filled = RenderEffect.createBlendModeEffect(blended, faded(material.fillOpacity) after fill, BlendMode.SRC_OVER)
-    val rows = glassColorMatrix(material.white, material.black, material.saturation, material.filmWhite, material.filmOpacity)
+    val rows = material.face()
     // The luminance ceiling as a plain dimming: exact for white, a little darker than it should be for the rest.
     val values = FloatArray(20)
     for (row in 0..2) {

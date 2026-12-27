@@ -1923,7 +1923,6 @@
     <string name="settings_block_local_filters">篩選器</string>
     <string name="settings_block_home_sections">顯示的版塊</string>
     <string name="settings_block_home_mix">與媒體庫混合</string>
-    <string name="settings_block_style">主題與樣式</string>
     <string name="settings_block_player_art">播放器背景與封面</string>
     <string name="settings_block_player_controls">播放器控制元件與資訊</string>
     <string name="settings_block_pages">專輯與藝人頁面</string>
@@ -1999,7 +1998,6 @@
     <string name="welcome_start">開始聆聽</string>
     <string name="glass_opacity">玻璃透明度</string>
     <string name="glass_material">材質</string>
-    <string name="glass_material_subtitle">玻璃會取樣並折射背後的畫面；純色會覆蓋整個表面，GPU 負載更低。</string>
     <string name="glass_material_glass">玻璃</string>
     <string name="glass_material_solid">純色</string>
     <string name="update_screen_version">v%1$s</string>

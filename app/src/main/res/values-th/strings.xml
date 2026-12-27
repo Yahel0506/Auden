@@ -2045,7 +2045,6 @@
     <string name="settings_block_local_filters">ตัวกรอง</string>
     <string name="settings_block_home_sections">ส่วนที่แสดง</string>
     <string name="settings_block_home_mix">ผสมกับคลังเพลงของคุณ</string>
-    <string name="settings_block_style">ธีมและสไตล์</string>
     <string name="settings_block_player_art">พื้นหลังและปกของโปรแกรมเล่น</string>
     <string name="settings_block_player_controls">ปุ่มควบคุมและข้อมูลของโปรแกรมเล่น</string>
     <string name="settings_block_pages">หน้าอัลบั้มและศิลปิน</string>
@@ -2122,7 +2121,6 @@
     <string name="welcome_start">เริ่มฟังเพลง</string>
     <string name="glass_opacity">ความทึบของกระจก</string>
     <string name="glass_material">วัสดุ</string>
-    <string name="glass_material_subtitle">กระจกจะหักเหและแสดงภาพด้านหลัง ส่วนแบบทึบจะเติมสีเต็มพื้นผิวและใช้ GPU น้อยกว่า</string>
     <string name="glass_material_glass">กระจก</string>
     <string name="glass_material_solid">ทึบ</string>
     <string name="update_screen_version">v%1$s</string>

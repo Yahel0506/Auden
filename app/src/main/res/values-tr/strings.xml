@@ -2005,7 +2005,6 @@
     <string name="settings_block_local_filters">Filtreler</string>
     <string name="settings_block_home_sections">Gösterilen bölümler</string>
     <string name="settings_block_home_mix">Kitaplığınla karıştır</string>
-    <string name="settings_block_style">Tema ve stil</string>
     <string name="settings_block_player_art">Oynatıcı arka planı ve kapak</string>
     <string name="settings_block_player_controls">Oynatıcı denetimleri ve bilgileri</string>
     <string name="settings_block_pages">Albüm ve sanatçı sayfaları</string>
@@ -2081,7 +2080,6 @@
     <string name="welcome_start">Dinlemeye başla</string>
     <string name="glass_opacity">Cam opaklığı</string>
     <string name="glass_material">Malzeme</string>
-    <string name="glass_material_subtitle">Cam arkadakileri gösterip büker; düz yüzey ise her alanı doldurur ve GPU\'yu daha az yorar.</string>
     <string name="glass_material_glass">Cam</string>
     <string name="glass_material_solid">Düz</string>
     <string name="update_screen_version">v%1$s</string>

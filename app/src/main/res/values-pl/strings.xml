@@ -1949,7 +1949,6 @@
     <string name="settings_block_local_filters">Filtry</string>
     <string name="settings_block_home_sections">Widoczne sekcje</string>
     <string name="settings_block_home_mix">Mix z Twoją biblioteką</string>
-    <string name="settings_block_style">Motyw i styl</string>
     <string name="settings_block_player_art">Tło odtwarzacza i okładka</string>
     <string name="settings_block_player_controls">Przyciski i informacje odtwarzacza</string>
     <string name="settings_block_pages">Strony albumów i wykonawców</string>
@@ -2342,7 +2341,6 @@
     <string name="voice_search">Wyszukiwanie głosowe</string>
     <string name="glass_opacity">Krycie szkła</string>
     <string name="glass_material">Materiał</string>
-    <string name="glass_material_subtitle">Szklane powierzchnie przepuszczają światło i załamują obraz tła. Pełne wypełnienie pokrywa całą powierzchnię i mniej obciąża GPU.</string>
     <string name="glass_material_glass">Szkło</string>
     <string name="glass_material_solid">Pełne wypełnienie</string>
     <string name="update_screen_version">v%1$s</string>

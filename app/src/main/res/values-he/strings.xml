@@ -2013,7 +2013,6 @@
     <string name="settings_block_local_filters">מסננים</string>
     <string name="settings_block_home_sections">מקטעים מוצגים</string>
     <string name="settings_block_home_mix">ערבוב עם הספרייה שלכם</string>
-    <string name="settings_block_style">ערכת נושא וסגנון</string>
     <string name="settings_block_player_art">רקע ונראות הנגן</string>
     <string name="settings_block_player_controls">פקדי הנגן והמידע</string>
     <string name="settings_block_pages">עמודי אלבומים ואמנים</string>
@@ -2093,7 +2092,6 @@
     <string name="welcome_start">מתחילים להאזין</string>
     <string name="glass_opacity">אטימות הזכוכית</string>
     <string name="glass_material">חומר</string>
-    <string name="glass_material_subtitle">הזכוכית מציגה דוגמאות ומעוותת את מה שמאחוריה; משטח אחיד מכסה כל אזור במקום זאת ומקל על המעבד הגרפי.</string>
     <string name="glass_material_glass">זכוכית</string>
     <string name="glass_material_solid">אחיד</string>
     <string name="update_screen_version">גרסה %1$s</string>

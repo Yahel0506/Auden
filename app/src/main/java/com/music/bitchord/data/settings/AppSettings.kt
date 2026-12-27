@@ -588,6 +588,9 @@ object AppSettings {
      */
     val glassOpacity = MutableStateFlow(0.9f)
 
+    /** Whether the glass takes the accent's colour. */
+    val glassAccentTint = MutableStateFlow(false)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1302,6 +1305,8 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         glassOpacity.value = prefs.getFloat(KEY_GLASS_OPACITY, 0.9f).coerceIn(0f, 1.5f)
+        glassAccentTint.value = prefs.getBoolean(KEY_GLASS_ACCENT_TINT, false)
+        com.music.bitchord.ui.components.GlassTint.on = glassAccentTint.value
         showDjTab.value = prefs.getBoolean(KEY_SHOW_DJ_TAB, true)
         showLibraryStats.value = prefs.getBoolean(KEY_SHOW_LIBRARY_STATS, false)
         recentSources.value = runCatching {
@@ -1323,6 +1328,7 @@ object AppSettings {
         lyricsBlurAmount.value = prefs.getInt(KEY_LYRICS_BLUR_AMOUNT, DEFAULT_LYRICS_BLUR_AMOUNT).coerceIn(0, 100)
         accentColor.value = com.music.bitchord.ui.components.AccentChoice.fromKey(prefs.getString(KEY_ACCENT_COLOR, null))
         com.music.bitchord.ui.components.AppAccent.set(accentColor.value)
+        com.music.bitchord.ui.components.GlassTint.accent = accentColor.value
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -1956,6 +1962,12 @@ object AppSettings {
         prefs.edit().putString(KEY_WELCOME_SEEN, WELCOME_ID).apply()
     }
 
+    fun setGlassAccentTint(value: Boolean) {
+        glassAccentTint.value = value
+        com.music.bitchord.ui.components.GlassTint.on = value
+        prefs.edit().putBoolean(KEY_GLASS_ACCENT_TINT, value).apply()
+    }
+
     fun setGlassOpacity(value: Float) {
         val clamped = value.coerceIn(0f, 1.5f)
         glassOpacity.value = clamped
@@ -2030,6 +2042,7 @@ object AppSettings {
     fun setAccentColor(choice: com.music.bitchord.ui.components.AccentChoice) {
         accentColor.value = choice
         com.music.bitchord.ui.components.AppAccent.set(choice)
+        com.music.bitchord.ui.components.GlassTint.accent = choice
         prefs.edit().putString(KEY_ACCENT_COLOR, choice.key).apply()
     }
 
@@ -2983,6 +2996,7 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_GLASS_OPACITY = "glass_opacity"
+    private const val KEY_GLASS_ACCENT_TINT = "glass_accent_tint"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
     private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"
 

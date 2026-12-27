@@ -2093,7 +2093,6 @@
     <string name="settings_block_local_filters">필터</string>
     <string name="settings_block_home_sections">표시할 항목</string>
     <string name="settings_block_home_mix">라이브러리 음악과 섞기</string>
-    <string name="settings_block_style">테마 및 스타일</string>
     <string name="settings_block_player_art">플레이어 배경 및 커버</string>
     <string name="settings_block_player_controls">플레이어 제어 및 정보</string>
     <string name="settings_block_pages">앨범 및 아티스트 페이지</string>
@@ -2294,7 +2293,6 @@
     <string name="welcome_start">음악 듣기</string>
     <string name="glass_opacity">유리 불투명도</string>
     <string name="glass_material">재질</string>
-    <string name="glass_material_subtitle">유리는 뒤의 화면을 비추고 굴절시킵니다. 단색은 모든 영역을 채우며 GPU 부하가 적습니다.</string>
     <string name="glass_material_glass">유리</string>
     <string name="glass_material_solid">단색</string>
     <string name="update_screen_version">v%1$s</string>

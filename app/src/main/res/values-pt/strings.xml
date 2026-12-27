@@ -2073,7 +2073,6 @@
     <string name="settings_block_local_filters">Filtros</string>
     <string name="settings_block_home_sections">Seções exibidas</string>
     <string name="settings_block_home_mix">Mix com sua biblioteca</string>
-    <string name="settings_block_style">Tema e estilo</string>
     <string name="settings_block_player_art">Plano de fundo e capa do player</string>
     <string name="settings_block_player_controls">Controles e informações do player</string>
     <string name="settings_block_pages">Páginas de álbuns e artistas</string>
@@ -2149,7 +2148,6 @@
     <string name="welcome_start">Começar a ouvir</string>
     <string name="glass_opacity">Opacidade do vidro</string>
     <string name="glass_material">Material</string>
-    <string name="glass_material_subtitle">O vidro refrata o que está por trás dele; o preenchimento sólido cobre toda a superfície e exige menos da GPU.</string>
     <string name="glass_material_glass">Vidro</string>
     <string name="glass_material_solid">Sólido</string>
     <string name="update_screen_version">v%1$s</string>

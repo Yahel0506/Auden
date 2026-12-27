@@ -1992,7 +1992,6 @@
     <string name="settings_block_local_filters">फ़िल्टर</string>
     <string name="settings_block_home_sections">दिखाए गए अनुभाग</string>
     <string name="settings_block_home_mix">अपनी लाइब्रेरी के साथ मिलाएँ</string>
-    <string name="settings_block_style">थीम और शैली</string>
     <string name="settings_block_player_art">प्लेयर बैकग्राउंड और कवर</string>
     <string name="settings_block_player_controls">प्लेयर नियंत्रण और जानकारी</string>
     <string name="settings_block_pages">एल्बम और कलाकार पेज</string>
@@ -2195,7 +2194,6 @@
     <string name="welcome_start">सुनना शुरू करें</string>
     <string name="glass_opacity">ग्लास की अपारदर्शिता</string>
     <string name="glass_material">मटेरियल</string>
-    <string name="glass_material_subtitle">ग्लास पीछे की सामग्री को दिखाकर उसे मोड़ता है; सॉलिड इसके बजाय हर सतह को ठोस रंग से भरता है, जिससे GPU पर कम भार पड़ता है।</string>
     <string name="glass_material_glass">ग्लास</string>
     <string name="glass_material_solid">सॉलिड</string>
     <string name="update_screen_version">v%1$s</string>

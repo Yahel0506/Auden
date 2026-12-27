@@ -2008,7 +2008,6 @@
     <string name="settings_block_local_filters">Filter</string>
     <string name="settings_block_home_sections">Bagian yang ditampilkan</string>
     <string name="settings_block_home_mix">Campur dengan koleksi Anda</string>
-    <string name="settings_block_style">Tema dan gaya</string>
     <string name="settings_block_player_art">Latar belakang dan sampul pemutar</string>
     <string name="settings_block_player_controls">Kontrol dan info pemutar</string>
     <string name="settings_block_pages">Halaman album dan artis</string>
@@ -2088,7 +2087,6 @@
     <string name="welcome_start">Mulai mendengarkan</string>
     <string name="glass_opacity">Opasitas kaca</string>
     <string name="glass_material">Material</string>
-    <string name="glass_material_subtitle">Kaca menangkap dan membiaskan tampilan di baliknya; warna solid mengisi seluruh permukaan dan lebih ringan bagi GPU.</string>
     <string name="glass_material_glass">Kaca</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>

@@ -9,6 +9,7 @@
 
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.combinedClickable
@@ -158,7 +159,8 @@ fun GlassNavBar(
     val pillShape = remember { SquirclePillShape() }
     val contentColor = glassContentColor()
     val selectedColor = contentColor
-    val navAccent = navAccentColor()
+    // On glass of the accent's own colour the accent is taken further towards the ink, to stay apart from it.
+    val navAccent = navAccentColor().let { if (GlassTint.on) lerp(it, contentColor, 0.45f) else it }
     // Near full strength, as Apple's: over clear glass a dimmed label is lost in the page behind it.
     val unselectedColor = contentColor.copy(alpha = 0.92f)
     val haptics = rememberHaptics()

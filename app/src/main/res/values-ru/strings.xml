@@ -2201,7 +2201,6 @@
     <string name="settings_block_local_filters">Фильтры</string>
     <string name="settings_block_home_sections">Показываемые разделы</string>
     <string name="settings_block_home_mix">Смешивать с вашей библиотекой</string>
-    <string name="settings_block_style">Тема и стиль</string>
     <string name="settings_block_player_art">Фон плеера и обложка</string>
     <string name="settings_block_player_controls">Управление плеером и сведения</string>
     <string name="settings_block_pages">Страницы альбомов и исполнителей</string>
@@ -2405,7 +2404,6 @@
     <string name="app_icon_yellow">Жёлтый</string>
     <string name="glass_opacity">Непрозрачность стекла</string>
     <string name="glass_material">Материал</string>
-    <string name="glass_material_subtitle">Стекло преломляет и показывает фон за ним. Сплошная заливка покрывает поверхность целиком и меньше нагружает графический процессор.</string>
     <string name="glass_material_glass">Стекло</string>
     <string name="glass_material_solid">Сплошная заливка</string>
     <string name="pipeline_pcm_data_rate">Скорость передачи данных PCM</string>

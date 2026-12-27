@@ -2350,7 +2350,6 @@
     <string name="settings_block_local_filters">フィルター</string>
     <string name="settings_block_home_sections">表示するセクション</string>
     <string name="settings_block_home_mix">ライブラリとミックス</string>
-    <string name="settings_block_style">テーマとスタイル</string>
     <string name="settings_block_player_art">プレーヤーの背景とカバー画像</string>
     <string name="settings_block_player_controls">プレーヤーの操作と情報</string>
     <string name="settings_block_pages">アルバムとアーティストのページ</string>
@@ -2407,7 +2406,6 @@
     <string name="app_icon_yellow">黄</string>
     <string name="glass_opacity">ガラスの不透明度</string>
     <string name="glass_material">マテリアル</string>
-    <string name="glass_material_subtitle">ガラス効果は背後の色を取り込み、ゆがめます。単色表示ならGPUへの負荷を抑えられます。</string>
     <string name="glass_material_glass">ガラス</string>
     <string name="glass_material_solid">単色</string>
     <string name="update_screen_version">v%1$s</string>

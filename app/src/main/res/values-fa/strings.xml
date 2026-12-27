@@ -1957,7 +1957,6 @@
     <string name="settings_block_local_filters">فیلترها</string>
     <string name="settings_block_home_sections">بخش‌های نمایش‌داده‌شده</string>
     <string name="settings_block_home_mix">ترکیب با کتابخانه شما</string>
-    <string name="settings_block_style">تم و سبک</string>
     <string name="settings_block_player_art">پس‌زمینه و کاور پخش‌کننده</string>
     <string name="settings_block_player_controls">کنترل‌ها و اطلاعات پخش‌کننده</string>
     <string name="settings_block_pages">صفحات آلبوم و هنرمند</string>
@@ -2037,7 +2036,6 @@
     <string name="welcome_start">شروع به گوش دادن</string>
     <string name="glass_opacity">کدورت شیشه</string>
     <string name="glass_material">جنس</string>
-    <string name="glass_material_subtitle">شیشه آنچه پشت آن است را نمونه‌برداری و خم می‌کند؛ حالت یکدست، به‌جای آن همه سطوح را پر می‌کند که برای پردازنده گرافیکی سبک‌تر است.</string>
     <string name="glass_material_glass">شیشه</string>
     <string name="glass_material_solid">یکدست</string>
     <string name="update_screen_version">v%1$s</string>

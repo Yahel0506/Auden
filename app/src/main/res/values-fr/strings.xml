@@ -2009,7 +2009,6 @@
     <string name="settings_block_local_filters">Filtres</string>
     <string name="settings_block_home_sections">Sections affichées</string>
     <string name="settings_block_home_mix">Mélanger avec votre bibliothèque</string>
-    <string name="settings_block_style">Thème et style</string>
     <string name="settings_block_player_art">Arrière-plan et pochette du lecteur</string>
     <string name="settings_block_player_controls">Commandes et informations du lecteur</string>
     <string name="settings_block_pages">Pages d’albums et d’artistes</string>
@@ -2089,7 +2088,6 @@
     <string name="welcome_start">Commencer à écouter</string>
     <string name="glass_opacity">Opacité du verre</string>
     <string name="glass_material">Matériau</string>
-    <string name="glass_material_subtitle">Le verre échantillonne et réfracte l’arrière-plan ; le matériau uni le recouvre entièrement et sollicite moins le GPU.</string>
     <string name="glass_material_glass">Verre</string>
     <string name="glass_material_solid">Uni</string>
     <string name="update_screen_version">v%1$s</string>

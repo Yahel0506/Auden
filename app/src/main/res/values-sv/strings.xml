@@ -1957,7 +1957,6 @@
     <string name="settings_block_local_filters">Filter</string>
     <string name="settings_block_home_sections">Visade sektioner</string>
     <string name="settings_block_home_mix">Mix med ditt bibliotek</string>
-    <string name="settings_block_style">Tema och stil</string>
     <string name="settings_block_player_art">Bakgrund och omslag i spelaren</string>
     <string name="settings_block_player_controls">Spelarens kontroller och info</string>
     <string name="settings_block_pages">Album- och artistsidor</string>
@@ -2037,7 +2036,6 @@
     <string name="welcome_start">Börja lyssna</string>
     <string name="glass_opacity">Glasets opacitet</string>
     <string name="glass_material">Material</string>
-    <string name="glass_material_subtitle">Glas samplar och böjer det som finns bakom det; solid fyller i stället varje yta, vilket är lättare för GPU:n.</string>
     <string name="glass_material_glass">Glas</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>

@@ -306,6 +306,8 @@ fun SettingsScreen(
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** The player as it is, for the small preview that opens its editor from Appearance. */
     playerPreview: PlayerPreviewData? = null,
+    /** What the material's page shows its glass over. */
+    currentSong: com.music.bitchord.data.model.Song? = null,
     /** Opens the player's editor, on one of its parts or, with null, as it stands. */
     onOpenPlayerEditor: (PlayerEditorZone?, PlayerEditorOption?) -> Unit = { _, _ -> },
 ) {
@@ -340,7 +342,6 @@ fun SettingsScreen(
     val showLibraryStats by AppSettings.showLibraryStats.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
-    val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
@@ -549,6 +550,12 @@ fun SettingsScreen(
             isFirstSearchComposition = false
             scrollState.scrollTo(0)
         }
+    }
+
+    // Its own shape: the preview holds still and only what is under it scrolls.
+    if (section == SettingsCategory.MATERIAL) {
+        MaterialSettingsPage(currentSong, contentPadding, modifier)
+        return
     }
 
     Column(
@@ -1624,12 +1631,13 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.settings_block_style),
+            header = stringResource(R.string.theme),
             dividerStart = ROW_INSET,
         ) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(title = themeTitle)
+                // Named by the block's header: the tiles come straight under it.
+                Spacer(Modifier.height(12.dp))
                 PreviewTiles(
                     items = ThemeMode.entries.toList(),
                     selected = theme,
@@ -1659,15 +1667,21 @@ fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.app_icon),
+            dividerStart = ROW_INSET,
+        ) {
             val appIconTitle = stringResource(R.string.app_icon)
             row(appIconTitle, "icon", "launcher", "logo") {
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
-                SettingsRow(title = appIconTitle)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                        .padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AppIcon.entries.forEach { option ->
@@ -1720,37 +1734,47 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.glass_material),
+            // Only why there is no choosing, where there isn't.
+            footer = if (liquidGlassSupported) null else stringResource(R.string.liquid_glass_unavailable),
+            dividerStart = ROW_INSET,
+        ) {
             val materialTitle = stringResource(R.string.glass_material)
             row(materialTitle, "glass", "solid", "blur", "material", "liquid") {
-                SettingsRow(
-                    title = materialTitle,
-                    subtitle = stringResource(
-                        if (liquidGlassSupported) R.string.glass_material_subtitle else R.string.liquid_glass_unavailable,
-                    ),
-                )
                 SegmentedControl(
                     options = listOf(stringResource(R.string.glass_material_glass), stringResource(R.string.glass_material_solid)),
                     // Solid is what "reduce dynamic blur" was: every surface filled instead of sampled.
                     selectedIndex = if (reduceDynamicBlur || !liquidGlassSupported) 1 else 0,
                     onSelect = { AppSettings.setReduceDynamicBlur(it == 1) },
                     enabled = liquidGlassSupported,
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp),
                 )
             }
-            // The opacity only means something while the material is glass.
+            // There is only something to configure while the material is glass.
             if (!reduceDynamicBlur && liquidGlassSupported) {
-                val glassOpacityTitle = stringResource(R.string.glass_opacity)
-                row(glassOpacityTitle, "glass", "opacity", "transparency", "tint", divided = false) {
-                    SliderRow(
-                        title = glassOpacityTitle,
-                        // Shown as 0-100%: the stored value runs to 1.5 times the designed opacity, and 100% is that top.
-                        value = "${(glassOpacity / 1.5f * 100).roundToInt()}%",
-                        sliderValue = glassOpacity / 1.5f,
-                        onSliderValue = { AppSettings.setGlassOpacity((it * 20).roundToInt() / 20f * 1.5f) },
-                        valueRange = 0f..1f,
-                        steps = 19,
-                    )
+                val configTitle = stringResource(R.string.material_settings)
+                row(configTitle, "glass", "material") {
+                    SettingsRow(title = configTitle, onClick = { onOpenSection(SettingsCategory.MATERIAL) }, trailing = { Chevron() })
                 }
+            }
+        }
+
+        if (shows(SettingsCategory.MATERIAL) && !reduceDynamicBlur && liquidGlassSupported) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.glass_material),
+            dividerStart = ROW_INSET,
+        ) {
+            val glassOpacityTitle = stringResource(R.string.glass_opacity)
+            row(glassOpacityTitle, "glass", "opacity", "transparency", "tint") {
+                GlassOpacityRow()
+            }
+            val glassAccentTitle = stringResource(R.string.glass_accent_tint)
+            row(glassAccentTitle, "glass", "accent", "color", "tint") {
+                GlassAccentRow()
             }
         }
 
@@ -3108,6 +3132,29 @@ internal fun SettingsPageTitle(text: String) {
     com.music.bitchord.ui.components.LargePageTitle(com.music.bitchord.ui.components.rememberPageTitle(text))
 }
 
+@Composable
+internal fun GlassAccentRow() {
+    val tinted by AppSettings.glassAccentTint.collectAsStateWithLifecycle()
+    SettingsRow(
+        title = stringResource(R.string.glass_accent_tint),
+        trailing = { IosSwitch(checked = tinted, onCheckedChange = AppSettings::setGlassAccentTint) },
+    )
+}
+
+@Composable
+internal fun GlassOpacityRow() {
+    val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    SliderRow(
+        title = stringResource(R.string.glass_opacity),
+        // Shown as 0-100%: the stored value runs to 1.5 times the designed opacity, and 100% is that top.
+        value = "${(opacity / 1.5f * 100).roundToInt()}%",
+        sliderValue = opacity / 1.5f,
+        onSliderValue = { AppSettings.setGlassOpacity((it * 20).roundToInt() / 20f * 1.5f) },
+        valueRange = 0f..1f,
+        steps = 19,
+    )
+}
+
 /**
  * One inset card of rows, with an uppercase header above and an optional
  * plain-language [footer] below. Rows are separated by [RowDivider].
@@ -3457,6 +3504,9 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     AUDIO_QUALITY(R.string.audio_quality),
     DJ(R.string.dj_title),
     APPEARANCE(R.string.appearance),
+
+    /** How the glass is, opened from Appearance's material block. */
+    MATERIAL(R.string.material_settings),
     NOW_PLAYING(R.string.now_playing),
     LYRICS(R.string.settings_block_lyrics),
     LIBRARY(R.string.library),
@@ -3475,7 +3525,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             PLAYBACK -> Icons.Rounded.PlayArrow
             AUDIO_QUALITY -> Icons.Rounded.GraphicEq
             DJ -> BitChordIcons.DjRing
-            APPEARANCE -> Icons.Rounded.Palette
+            APPEARANCE, MATERIAL -> Icons.Rounded.Palette
             NOW_PLAYING -> Icons.Rounded.Album
             LYRICS -> Icons.Rounded.Lyrics
             LIBRARY -> androidx.compose.material.icons.Icons.Rounded.LibraryMusic
