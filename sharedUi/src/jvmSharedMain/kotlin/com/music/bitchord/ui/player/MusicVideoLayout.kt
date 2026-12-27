@@ -332,7 +332,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (active) 0.10f else 0.05f))
+            .background(sheetInk.copy(alpha = if (active) 0.10f else 0.05f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -349,7 +349,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             ),
-            color = Color.White.copy(alpha = if (active) 1f else 0.85f),
+            color = sheetInk.copy(alpha = if (active) 1f else 0.85f),
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
@@ -357,7 +357,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
             Text(
                 text = detail,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = sheetInk.copy(alpha = 0.55f),
                 modifier = Modifier.padding(horizontal = 10.dp),
             )
         }
@@ -366,7 +366,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = sheetInk,
                     modifier = Modifier.size(20.dp),
                 )
             }

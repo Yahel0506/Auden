@@ -77,7 +77,7 @@ internal class AlertMotion(val origin: AlertOrigin?) {
         when {
             still -> morph.fade(open = false)
             home == null -> morph.rise(open = false)
-            else -> morph.close()
+            else -> morph.close({ home.source?.isThere != false }) { home.source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
         }
         after?.invoke()
         after = null
@@ -142,6 +142,8 @@ internal fun MorphAlert(
             withFrameNanos { }
             (backdrop as? SnapshotBackdrop)?.let { taken ->
                 withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { taken.hasStill }.first { it } }
+                withFrameNanos { }
+                withFrameNanos { }
             }
             motion.enter(still)
         } else {

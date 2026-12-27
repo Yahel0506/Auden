@@ -81,6 +81,9 @@ internal data class GlassDrops(
     /** The side the glass is as deep as now, and the open panel's: it deepens as the drop grows. */
     override val side: Float,
     override val fullSide: Float,
+    /** The side of the bubble the button's drop is, and how much of its shadow that has under it. */
+    val bubbleSide: Float = 0f,
+    val shade: Float = 0f,
 ) : GlassForm {
     val panelRound: RoundRect get() = RoundRect(panel, CornerRadius(panelRadius))
     val buttonRound: RoundRect get() = RoundRect(button, CornerRadius(buttonRadius))
@@ -215,6 +218,12 @@ internal class LiquidMorph(
     private val shown = Channel(0f)
     private val fusion = Channel(0f)
     private val faded = Channel(1f)
+
+    /** How far it has handed over to the bubble itself, back in its place under this. */
+    private val handing = Channel(0f)
+    private var isHanding = false
+    private var isThere: () -> Boolean = { true }
+    private var onLanded: () -> Unit = {}
     private var visible by mutableStateOf(false)
     private var opening = false
     private var time = 0f
@@ -318,8 +327,14 @@ internal class LiquidMorph(
         run()
     }
 
-    /** Goes back into the button. Returns once there is nothing left of it. */
-    suspend fun close() {
+    /**
+     * Goes back into the button. Returns once there is nothing left of it. A bubble is to be in its place again from
+     * [onLanded]: this lies over it then, and melts into it. Where it no longer [isThere] there is nothing to go back to,
+     * and it is gone at once.
+     */
+    suspend fun close(isThere: () -> Boolean = { true }, onLanded: () -> Unit = {}) {
+        this.isThere = isThere
+        this.onLanded = onLanded
         startClosing()
         run()
     }
@@ -358,6 +373,7 @@ internal class LiquidMorph(
         }
         visible = true
         opening = true
+        faded.aim(1f, FADE)
         begin()
         aim(PanelForm.Pill, ButtonForm.Swallowed, EJECT)
         shown.aim(1f, EJECT)
@@ -387,6 +403,8 @@ internal class LiquidMorph(
 
     private fun begin() {
         time = 0f
+        isHanding = false
+        handing.snap(0f)
         steps.clear()
         fusion.aim(if (isCard) 0f else FUSION * density, FUSE)
         moving = true
@@ -413,7 +431,9 @@ internal class LiquidMorph(
         buttonDrop.advance(seconds)
         shown.advance(seconds)
         fusion.advance(seconds)
+        if (!opening && faded.target != 0f && !isThere()) faded.aim(0f, GONE)
         faded.advance(seconds)
+        handing.advance(seconds)
         time += seconds
         while (steps.isNotEmpty() && steps.first().first <= time) steps.removeFirst().second()
         frame++
@@ -424,7 +444,18 @@ internal class LiquidMorph(
         val home = steps.isEmpty() && panelDrop.rests && buttonDrop.rests && fusion.rests(0.1f) &&
             shown.rests(0.001f) && faded.rests(0.002f)
         val gone = !opening && faded.target == 0f && faded.value < 0.004f
-        if (!back && !home && !gone) return true
+        if (isHanding && !gone) {
+            if (handing.value < 0.99f) return true
+        } else if (!back && !home && !gone) {
+            return true
+        } else if (!opening && !gone && bubble != null && buttonForm == ButtonForm.Button) {
+            isHanding = true
+            handing.aim(1f, HAND)
+            onLanded()
+            return true
+        }
+        isHanding = false
+        handing.snap(0f)
         steps.clear()
         panelDrop.snap(form(panelForm))
         buttonDrop.snap(form(buttonForm))
@@ -450,7 +481,16 @@ internal class LiquidMorph(
             side = bubble?.let { it.minDimension + (panel.minDimension - it.minDimension) * shown.value.coerceIn(0f, 1f) }
                 ?: panelDrop.rect.minDimension,
             fullSide = panel.minDimension,
+            bubbleSide = bubble?.minDimension ?: 0f,
+            shade = bubbleShade(),
         )
+    }
+
+    /** All of it where the drop is the bubble, as the one in its place has; that one casts it from when it is back there. */
+    private fun bubbleShade(): Float {
+        val from = bubble ?: return 0f
+        if (isHanding) return 0f
+        return ((buttonDrop.rect.height / max(1f, from.height) - 0.35f) / 0.6f).coerceIn(0f, 1f)
     }
 
     /** How much of the open panel there is, 0 to 1: what the page behind dims by and the rows fade in with. */
@@ -465,6 +505,12 @@ internal class LiquidMorph(
             frame
             return visible
         }
+
+    /** How much of it there is still to see as it melts into the bubble it came back to. */
+    fun held(): Float {
+        frame
+        return 1f - handing.value.coerceIn(0f, 1f)
+    }
 
     /** How solid the glass is: a bubble's always, a glyph's as far as the drop has outgrown the glyph. */
     fun presence(): Float {
@@ -481,16 +527,16 @@ internal class LiquidMorph(
         frame
         if (!visible) return Glyphs(Offset.Zero, 1f, 1f)
         if (isCard) {
-            return Glyphs(panelDrop.rect.topLeft - button.topLeft, 1f, 1f - (shown.value / CARD_GONE).coerceIn(0f, 1f))
+            return Glyphs(panelDrop.rect.topLeft - button.topLeft, 1f, (1f - (shown.value / CARD_GONE).coerceIn(0f, 1f)) * faded.value.coerceIn(0f, 1f))
         }
         val from = bubble
         if (from != null) {
             // They shrink with the bubble's own drop, and are gone by the time it is swallowed.
             val size = (buttonDrop.rect.height / max(1f, from.height)).coerceAtLeast(0f)
-            return Glyphs(buttonDrop.rect.center - from.center, size, ((size - 0.35f) / 0.6f).coerceIn(0f, 1f))
+            return Glyphs(buttonDrop.rect.center - from.center, size, ((size - 0.35f) / 0.6f).coerceIn(0f, 1f) * faded.value.coerceIn(0f, 1f))
         }
         val grown = panelDrop.rect.minDimension / max(1f, button.height * 0.5f)
-        return Glyphs(panelDrop.rect.center - button.center, grown.coerceIn(1f, 1.8f), 1f - (shown.value / 0.4f).coerceIn(0f, 1f))
+        return Glyphs(panelDrop.rect.center - button.center, grown.coerceIn(1f, 1.8f), (1f - (shown.value / 0.4f).coerceIn(0f, 1f)) * faded.value.coerceIn(0f, 1f))
     }
 
     class Glyphs(val away: Offset, val scale: Float, val alpha: Float)
@@ -541,6 +587,8 @@ internal class LiquidMorph(
         val FUSE = Pull(1f, 0.1f)
         val PART = Pull(1f, 0.6f)
         val FADE = Pull(1f, 0.25f)
+        val GONE = Pull(1f, 0.16f)
+        val HAND = Pull(1f, 0.18f)
         val RISE = Pull(0.82f, 0.25f)
     }
 }

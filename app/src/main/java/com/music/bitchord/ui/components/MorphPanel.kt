@@ -38,8 +38,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasureScope
@@ -62,8 +64,10 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
 import com.music.bitchord.ui.utils.containSheetGestures
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.round
 
 /** What a panel comes out of: the bounds of what was pressed, in the window, and that itself where it can be moved. */
 internal class MorphOrigin(
@@ -93,7 +97,12 @@ private fun Modifier.dropsSurface(
     morph: LiquidMorph, backdrop: Backdrop?, frost: Modifier?, fill: Color, rim: Color, fromBubble: Boolean,
 ): Modifier {
     val drops = morph::drops
-    val shown = graphicsLayer { alpha = morph.presence() }
+    val shown = graphicsLayer {
+        alpha = morph.primed { presence() * held() }
+        // The line round the glass and the glass lie side by side, so there is nothing to fade as one: a picture of all of
+        // it, for only the moments it comes in and melts away, is memory asked for just then.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
     if (frost != null) return shown.clipToDrops(drops).then(frost)
     if (backdrop == null) {
         // From the fill of the bar's bubbles to the panel's.
@@ -109,7 +118,7 @@ private fun Modifier.dropsSurface(
         .drawBackdrop(
             backdrop = backdrop,
             shape = { RectangleShape },
-            effects = { glassMaterial(dark, opacity, drops = morph.drops(), room = MORPH_ROOM.toPx()) },
+            effects = { glassMaterial(dark, opacity, drops = morph.drops(), room = MORPH_ROOM.toPx(), coarse = backdrop.isCoarse) },
             highlight = null,
             shadow = null,
             // Read as it is drawn too, so that every move of theirs is a new frame of it.
@@ -165,7 +174,11 @@ internal fun MorphPanel(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = morph.share() }
+                    .graphicsLayer {
+                        alpha = morph.share()
+                        // One colour fades as well without a picture of the whole screen to fade it in.
+                        if (behind === Modifier) compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
                     .then(behind)
                     .background(scrim)
                     // Not there at all on the way out: the page is answered again from the moment it is closed.
@@ -187,7 +200,8 @@ internal fun MorphPanel(
             Box(
                 Modifier.graphicsLayer {
                     val drops = morph.drops()
-                    alpha = morph.presence()
+                    // The panel's, which a button has none of: it comes with it.
+                    alpha = morph.primed { presence() * held() * min(1f, share() * 3f) }
                     shadowElevation = 24.dp.toPx()
                     ambientShadowColor = Color.Black.copy(alpha = 0.30f)
                     spotShadowColor = Color.Black.copy(alpha = 0.30f)
@@ -229,7 +243,7 @@ internal fun MorphPanel(
                 // In a layer of its own: drawn once, full size, and only scaled. It comes into focus as the drop opens.
                 fun Modifier.focused(added: Boolean) = graphicsLayer {
                     val share = morph.share()
-                    alpha = share
+                    alpha = morph.primed { share }
                     compositingStrategy = CompositingStrategy.Offscreen
                     if (added) blendMode = BlendMode.Plus
                     renderEffect = if (blurs) softened(share) else null
@@ -268,16 +282,16 @@ internal fun MorphPanel(
         // The box the drops move in: round both, with room for the swing past either. Once open, only round the panel:
         // all that is in it is drawn anew with the page behind.
         val room = MORPH_ROOM.roundToPx()
-        val area = if (morph.isSettled) {
-            IntRect(panelRect.left - room, panelRect.top - room, panelRect.right + room, panelRect.bottom + room)
-        } else {
-            IntRect(
-                min(panelRect.left, from.left) - room,
-                min(panelRect.top, from.top) - room,
-                max(panelRect.right, from.right) + room,
-                max(panelRect.bottom, from.bottom) + room,
-            )
-        }
+        val lone = IntRect(panelRect.left - room, panelRect.top - room, panelRect.right + room, panelRect.bottom + room)
+        val both = IntRect(
+            min(lone.left, from.left - room),
+            min(lone.top, from.top - room),
+            max(lone.right, from.right + room),
+            max(lone.bottom, from.bottom + room),
+        )
+        // Not for a little: another box is all of its pictures made anew, on the last frame of the way and the first back.
+        val much = both.width.toLong() * both.height > lone.width.toLong() * lone.height * 5 / 4
+        val area = if (morph.isSettled && much) lone else both
         val shadowPlate = measurables[1].measure(Constraints.fixed(area.width, area.height))
         val surface = measurables[2].measure(Constraints.fixed(area.width, area.height))
         val glyphs = measurables[3].measure(Constraints.fixed(area.width, area.height))
@@ -327,22 +341,41 @@ internal val HELD_COVER_INSET = 16.dp
 /** How many times wider than tall a row is and a button isn't. */
 private const val WIDE = 2.2f
 
-private fun GraphicsLayerScope.softened(share: Float): BlurEffect? {
-    val soft = ROWS_BLUR.toPx() * (1f - share)
+/**
+ * How much of a part there is: [of] once it is out, and until then the least that is drawn at all. What is not is only made
+ * ready — its pictures, its shaders, its letters — on the first frame it is seen, which is the first of the way.
+ */
+private inline fun LiquidMorph.primed(of: LiquidMorph.() -> Float): Float = if (isOut) of() else UNSEEN
+
+/** One level in 255. */
+private const val UNSEEN = 0.005f
+
+/** In whole pixels, so that frames next to each other mostly share one blurred picture. */
+private fun Density.softened(share: Float): BlurEffect? {
+    val soft = round(ROWS_BLUR.toPx() * (1f - share))
     return if (soft > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(soft, soft, TileMode.Decal) else null
 }
 
-private fun Modifier.sourceGlyphs(morph: LiquidMorph, source: MenuSource, stand: () -> Rect): Modifier = this
-    .graphicsLayer {
-        alpha = morph.glyphs().alpha
-        renderEffect = softened(alpha)
+@Composable
+private fun Modifier.sourceGlyphs(morph: LiquidMorph, source: MenuSource, stand: () -> Rect): Modifier {
+    val picture = rememberGraphicsLayer()
+    // A card's cover goes far, and is soft and fades with all it moves in. What is on a button is a small thing in that
+    // box, and has a picture of its own size.
+    val whole = if (source.isCard) {
+        graphicsLayer {
+            alpha = morph.glyphs().alpha * morph.held()
+            renderEffect = softened(alpha)
+        }
+    } else {
+        this
     }
-    .drawBehind {
+    return whole.drawBehind {
         // Read first: it is what tells of a new place.
         val glyphs = morph.glyphs()
         val place = stand()
         if (!morph.isOut) {
-            translate(place.left, place.top) { with(source) { drawWhole() } }
+            // Not once it has its place back, or has none any more.
+            if (MenuAnchor.out === source && source.isThere) translate(place.left, place.top) { with(source) { drawWhole() } }
             return@drawBehind
         }
         if (glyphs.alpha <= 0f) return@drawBehind
@@ -371,9 +404,30 @@ private fun Modifier.sourceGlyphs(morph: LiquidMorph, source: MenuSource, stand:
         val draw: DrawScope.() -> Unit = {
             translate(place.left + away.x, place.top + away.y) { scale(grown, pivot = pivot) { with(source) { drawGlyphs() } } }
         }
-        if (source.isBubble) {
-            clipPath(Path().apply { addRoundRect(morph.drops().buttonRound) }) { draw() }
-        } else {
-            draw()
+        val shown = glyphs.alpha * morph.held()
+        val soft = softened(shown)
+        // As large from the first frame as it can get, so that it is one picture all the way.
+        val edge = 2f * GLYPHS_EDGE.toPx()
+        val most = if (row) 1.05f else GLYPHS_GROWN
+        val box = IntSize(ceil(place.width * most + edge).toInt(), ceil(place.height * most + edge).toInt())
+        val middle = place.topLeft + away + pivot + (Offset(place.width / 2f, place.height / 2f) - pivot) * grown
+        // On whole pixels: what is in it is drawn where it would be without it.
+        val at = Offset(round(middle.x - box.width / 2f), round(middle.y - box.height / 2f))
+        picture.alpha = shown.coerceIn(0f, 1f)
+        picture.renderEffect = soft
+        picture.record(size = box) {
+            translate(-at.x, -at.y) {
+                if (source.isBubble) {
+                    clipPath(Path().apply { addRoundRect(morph.drops().buttonRound) }) { draw() }
+                } else {
+                    draw()
+                }
+            }
         }
+        translate(at.x, at.y) { drawLayer(picture) }
     }
+}
+
+/** The most a button's glyphs grow on their way, and the room their blur takes round them. */
+private const val GLYPHS_GROWN = 1.8f
+private val GLYPHS_EDGE = 12.dp

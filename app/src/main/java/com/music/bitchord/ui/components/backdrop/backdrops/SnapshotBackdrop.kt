@@ -73,6 +73,8 @@ class SnapshotBackdrop internal constructor() : Backdrop {
 
     override val isCoordinatesDependent: Boolean = true
 
+    override val isCoarse: Boolean get() = true
+
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,
@@ -85,17 +87,7 @@ class SnapshotBackdrop internal constructor() : Backdrop {
             if (layerBlock != null) {
                 with(obtainInverseLayerScope()) { inverseTransform(density, layerBlock) }
             }
-            val (offset, panelScale) =
-                try {
-                    // Where the panel's origin, and a point a step along from it,
-                    // land in the source: their distance is the scale anything
-                    // above the panel has it at — a menu growing in on a spring.
-                    val origin = source.localPositionOf(coordinates)
-                    val step = source.localPositionOf(coordinates, Offset(SCALE_PROBE_PX, 0f))
-                    origin to ((step.x - origin.x) / SCALE_PROBE_PX).takeIf { it > 0f }
-                } catch (_: Exception) {
-                    (coordinates.positionInWindow() - source.positionInWindow()) to null
-                }
+            val (offset, panelScale) = placeIn(source, coordinates)
             // Undone, so the still stays where it is on screen while the panel
             // grows over it, rather than zooming in and out with the panel.
             if (panelScale != null && panelScale != 1f) scale(1f / panelScale, pivot = Offset.Zero)
@@ -103,6 +95,26 @@ class SnapshotBackdrop internal constructor() : Backdrop {
         }) {
             scale(1f / SNAPSHOT_SCALE, pivot = Offset.Zero) { drawImage(image) }
         }
+    }
+
+    /** Where the panel's origin lands in the source, and the scale anything above the panel has it at. */
+    private fun placeIn(source: LayoutCoordinates, coordinates: LayoutCoordinates): Pair<Offset, Float?> =
+        try {
+            // The scale is the distance between where the origin and a point a step along from it land: a menu growing
+            // in on a spring.
+            val origin = source.localPositionOf(coordinates)
+            val step = source.localPositionOf(coordinates, Offset(SCALE_PROBE_PX, 0f))
+            origin to ((step.x - origin.x) / SCALE_PROBE_PX).takeIf { it > 0f }
+        } catch (_: Exception) {
+            (coordinates.positionInWindow() - source.positionInWindow()) to null
+        }
+
+    /** The still there is and where the panel lies on it: the same until either is another. */
+    override fun picture(coordinates: LayoutCoordinates?): Any? {
+        val image = image ?: return null
+        val at = coordinates ?: return null
+        val source = sourceCoordinates?.takeIf { it.isAttached } ?: return null
+        return image to placeIn(source, at)
     }
 
     private fun obtainInverseLayerScope(): InverseLayerScope {

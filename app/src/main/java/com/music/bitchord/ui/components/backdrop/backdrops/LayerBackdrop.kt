@@ -33,16 +33,18 @@ private val DefaultOnDraw: ContentDrawScope.() -> Unit = { drawContent() }
 @Composable
 fun rememberLayerBackdrop(
     graphicsLayer: GraphicsLayer = rememberGraphicsLayer(),
+    isCoarse: Boolean = false,
     onDraw: ContentDrawScope.() -> Unit = DefaultOnDraw
 ): LayerBackdrop {
-    return remember(graphicsLayer, onDraw) {
-        LayerBackdrop(graphicsLayer, onDraw)
+    return remember(graphicsLayer, isCoarse, onDraw) {
+        LayerBackdrop(graphicsLayer, isCoarse, onDraw)
     }
 }
 
 @Stable
 class LayerBackdrop internal constructor(
     val graphicsLayer: GraphicsLayer,
+    override val isCoarse: Boolean,
     internal val onDraw: ContentDrawScope.() -> Unit
 ) : Backdrop {
 

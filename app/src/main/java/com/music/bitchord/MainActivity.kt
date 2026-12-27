@@ -1061,7 +1061,7 @@ private fun BitChordApp(
      * keeps playing under the ⋯ menu, and a still of it would freeze under the
      * panel. Recorded only while that is the case — see the player's sheet.
      */
-    val livePlayerBackdrop = rememberLayerBackdrop()
+    val livePlayerBackdrop = rememberLayerBackdrop(isCoarse = true)
     var playerLiveCanvas by remember { mutableStateOf(false) }
     /**
      * The same for a ⋮ or ⋯ menu over a page: a still of everything under it —
@@ -4933,6 +4933,7 @@ private fun BitChordApp(
                             LocalPlayingBarsMotion provides barsMotion,
                             com.music.bitchord.ui.components.LocalNowPlayingList provides nowPlayingList,
                             com.music.bitchord.ui.components.LocalOfflineBlocked provides offlineBlocked,
+                            com.music.bitchord.ui.components.LocalAnchorLeaving provides remember(transition) { { transition.targetState == EnterExitState.PostExit } },
                         ) {
                             // A tab's is never dropped: its rows are found where they were left, with the card a page goes back to.
                             if (destination !is AppDestination.Tab) pageKeysSeen += key

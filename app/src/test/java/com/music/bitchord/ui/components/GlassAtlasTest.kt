@@ -23,6 +23,19 @@ class GlassAtlasTest {
     }
 
     @Test
+    fun `half a page leaves room for its blurs and for all of the glass`() {
+        for (side in listOf(1, 7, 101, 1080)) {
+            val place = AtlasPlace(IntRect(0, 0, side, side + 3), isSoft = true, hasBleed = true, by = 2)
+            assertEquals(place.half, place.page)
+            assertTrue(place.strip > place.page.width)
+            assertTrue(place.size.width >= maxOf(side, place.strip + place.fill.width))
+            assertTrue(place.size.height >= maxOf(side + 3, place.bleedTop + place.bleed.height))
+        }
+        // Of a panel, no more than the glass over it is.
+        assertEquals(IntSize(1000, 2000), AtlasPlace(IntRect(0, 0, 1000, 2000), isSoft = true, hasBleed = true, by = 2).size)
+    }
+
+    @Test
     fun `a pool is given the smallest shader that holds it`() {
         fun held(count: Int) = GlassPool(List(count) { Rect(0f, 0f, 10f, 10f) }, 0f, 10f)
         assertEquals(listOf(1, 1, 2, 4, 4, 6, 6, 6), (0..7).map { held(it).held })

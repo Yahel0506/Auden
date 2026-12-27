@@ -9,6 +9,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -168,8 +169,27 @@ internal class Picture(private val context: GraphicsContext) : RememberObserver 
     }
 }
 
+/** Whether what is composed in this is on its way off the screen: a page another is taking the place of. */
+val LocalAnchorLeaving = compositionLocalOf<() -> Boolean> { { false } }
+
+/** All of it in the window, cut by nothing. */
+private fun LayoutCoordinates.wholeInWindow(): Rect {
+    val a = localToWindow(Offset.Zero)
+    val b = localToWindow(Offset(size.width.toFloat(), size.height.toFloat()))
+    return Rect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+}
+
+/** Whether most of it is on the screen, neither scrolled off nor cut away. */
+private fun LayoutCoordinates.isSeen(): Boolean {
+    if (!isAttached) return false
+    val whole = wholeInWindow()
+    val seen = boundsInWindow()
+    return seen.width * seen.height >= whole.width * whole.height * 0.5f && whole.width > 0f && whole.height > 0f
+}
+
 private class MenuBubble(val whole: Picture, val glyphs: Picture) {
     var coordinates: LayoutCoordinates? = null
+    var leaving: () -> Boolean = { false }
     var bounds by mutableStateOf(Rect.Zero)
 
     /** This, at [around], as what a menu opened from [button] in it is made of. */
@@ -177,7 +197,9 @@ private class MenuBubble(val whole: Picture, val glyphs: Picture) {
         glyphs.prepare()
         whole.prepare()
         bounds = around
-        return MenuSource(button, { bounds }, true, this, { glyphs.layer }, { whole.layer }, touch) { coordinates?.isAttached == true }
+        return MenuSource(button, { bounds }, true, this, { glyphs.layer }, { whole.layer }, touch) {
+            !leaving() && coordinates?.isSeen() == true
+        }
     }
 }
 
@@ -186,20 +208,24 @@ private val LocalMenuBubble = compositionLocalOf<MenuBubble?> { null }
 /**
  * A bubble of glass with several buttons in it. Whichever of them opens a menu, it is the bubble that turns into it.
  * [content] is given two modifiers: one to go before the bubble's glass, over all of it, and one right after it, over
- * what the glass holds.
+ * what the glass holds. While it is [leaving] no menu goes back into it.
  */
 @Composable
-fun MenuBubbleScope(content: @Composable (around: Modifier, inside: Modifier) -> Unit) {
+fun MenuBubbleScope(leaving: Boolean = false, content: @Composable (around: Modifier, inside: Modifier) -> Unit) {
     val context = LocalGraphicsContext.current
     val whole = remember(context) { Picture(context) }
     val glyphs = remember(context) { Picture(context) }
     val bubble = remember(whole, glyphs) { MenuBubble(whole, glyphs) }
+    val pageLeaving = LocalAnchorLeaving.current
+    val now by rememberUpdatedState(leaving)
+    bubble.leaving = { now || pageLeaving() }
     CompositionLocalProvider(LocalMenuBubble provides bubble) {
         content(
             Modifier
                 .onPlaced { bubble.coordinates = it }
                 .onGloballyPositioned {
-                    if (MenuAnchor.taken === bubble) it.boundsInWindow().takeIf { now -> !now.isEmpty }?.let { now -> bubble.bounds = now }
+                    // Whole even where it is cut: what is left of one half scrolled away is no bubble to go back into.
+                    if (MenuAnchor.taken === bubble) it.wholeInWindow().takeIf { now -> !now.isEmpty }?.let { now -> bubble.bounds = now }
                 }
                 .drawWithContent {
                     if (MenuAnchor.taken === bubble) with(whole) { take() } else drawContent()
@@ -229,6 +255,7 @@ fun Modifier.menuAnchor(): Modifier {
     val picture = remember(context) { Picture(context) }
     val anchor = remember { AnchorCoordinates() }
     val bubble = LocalMenuBubble.current
+    val leaving by rememberUpdatedState(LocalAnchorLeaving.current)
     return this
         .onPlaced { anchor.coordinates = it }
         .pointerInput(bubble) {
@@ -237,14 +264,14 @@ fun Modifier.menuAnchor(): Modifier {
                 val placed = anchor.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
                 val button = placed.boundsInWindow()
                 val touch = placed.localToWindow(down.position)
-                val around = bubble?.coordinates?.takeIf { it.isAttached }?.boundsInWindow()
+                val around = bubble?.coordinates?.takeIf { it.isAttached }?.wholeInWindow()
                 MenuAnchor.record(
                     if (bubble != null && around != null) {
                         bubble.source(button, around, touch)
                     } else {
                         picture.prepare()
                         MenuSource(button, { button }, false, anchor, { picture.layer }, { picture.layer }, touch) {
-                            anchor.coordinates?.isAttached == true
+                            !leaving() && anchor.coordinates?.isSeen() == true
                         }
                     },
                 )
@@ -266,7 +293,7 @@ fun Modifier.heldBubbleAnchor(): Modifier {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val placed = bubble.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
-            val around = placed.boundsInWindow()
+            val around = placed.wholeInWindow()
             MenuAnchor.heldBubble = bubble.source(around, around, placed.localToWindow(down.position))
         }
     }

@@ -197,4 +197,47 @@ class LiquidMorphTest {
             assertTrue(!morph.isOut)
         }
     }
+
+    @Test
+    fun aBubbleIsBackInItsPlaceBeforeTheGlassOverItIsGone() = kotlinx.coroutines.runBlocking {
+        val morph = morph(bubble = bubble)
+        morph.startOpening()
+        morph.settle()
+        var landed = 0
+        var heldAtLanding = 0f
+        var last = 1f
+        kotlinx.coroutines.withContext(Frames()) {
+            morph.close(onLanded = { landed++; heldAtLanding = morph.held(); assertRect(bubble, morph.drops().button, within = 1f) })
+        }
+        assertEquals(1, landed)
+        assertEquals("it is gone the moment the bubble is back", 1f, heldAtLanding, 0f)
+        assertTrue(!morph.isOut)
+        last = morph.held()
+        assertEquals("the next opening starts whole", 1f, last, 0f)
+    }
+
+    @Test
+    fun withNowhereToGoBackToItIsGoneAtOnce() = kotlinx.coroutines.runBlocking {
+        val morph = morph(bubble = bubble)
+        morph.startOpening()
+        morph.settle()
+        val frames = Frames()
+        var landed = false
+        kotlinx.coroutines.withContext(frames) { morph.close(isThere = { frames.count < 10 }, onLanded = { landed = true }) }
+        assertTrue("a drop is left lying for ${frames.count} frames", frames.count < 40)
+        assertTrue("it went back into nothing", !landed)
+        assertTrue(!morph.isOut)
+        // And opened again it is all there.
+        morph.startOpening()
+        morph.settle()
+        assertEquals(1f, morph.presence(), 0f)
+    }
+
+    private inner class Frames : androidx.compose.runtime.MonotonicFrameClock {
+        var count = 0
+        override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+            kotlinx.coroutines.yield()
+            return onFrame(++count * (frame * 1_000_000_000L).toLong())
+        }
+    }
 }

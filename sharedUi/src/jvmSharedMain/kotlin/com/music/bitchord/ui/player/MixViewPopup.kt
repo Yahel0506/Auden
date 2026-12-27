@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.continuous
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -127,9 +131,28 @@ private class WaveColors(val low: Color, val mid: Color, val high: Color)
 private val DefaultWaveColors = WaveColors(LowColor, MidColor, HighColor)
 private val FrameColor = Color(0xFF3A9BDC)
 private val FaderColor = Color(0xFFF2C230)
-private val PanelColor = Color(0xFF1E1E1E)
-private val ChipColor = Color(0xFF2A2A2A)
-private val SecondaryText = Color.White.copy(alpha = 0.55f)
+
+/** What of the card changes with the app's theme: the ink, the well behind the overlap, its chip and the faders. */
+private class MixPalette(
+    val light: Boolean,
+    val ink: Color,
+    val card: Color,
+    val panel: Color,
+    val chip: Color,
+    val fader: Color,
+) {
+    val secondary = ink.copy(alpha = 0.55f)
+}
+
+private val DarkMix = MixPalette(false, Color.White, PopupColor, Color(0xFF1E1E1E), Color(0xFF2A2A2A), FaderColor)
+
+/** The faders a deeper yellow, which the pale well would otherwise swallow. */
+private val LightMix =
+    MixPalette(true, Color.Black, Color(0xFFF6F6F7), Color(0xFFE2E2E7), Color.White, Color(0xFFC98A00))
+
+private val mixPalette: MixPalette
+    @Composable @ReadOnlyComposable
+    get() = if (MaterialTheme.colorScheme.surface.luminance() <= 0.5f) DarkMix else LightMix
 
 /**
  * Where the blend sits across the deck's width. Matches the controller's
@@ -166,6 +189,7 @@ internal fun MixViewPopup(
     val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = LocalPlayerFrost.current
+    val card = mixPalette.card
 
     Box(
         modifier = modifier
@@ -199,22 +223,22 @@ internal fun MixViewPopup(
                     .then(if (frost != null) with(frost) { Modifier.frostPress(PopupShape) } else Modifier)
                     .then(
                         if (reduceDynamicBlur) {
-                            Modifier.clip(PopupShape).background(PopupColor)
+                            Modifier.clip(PopupShape).background(card)
                         } else if (frost != null) {
                             // The player's own glass, as the menus and the output popups have it.
-                            with(frost) { Modifier.frostPanel(PopupShape, PopupColor.copy(alpha = 0.9f)) }
+                            with(frost) { Modifier.frostPanel(PopupShape, card.copy(alpha = 0.9f)) }
                         } else {
                             Modifier
                                 .clip(PopupShape)
                                 .optimizedHazeEffect(
                                     state = hazeState,
-                                    style = HazeMaterials.regular(PopupColor),
+                                    style = HazeMaterials.regular(card),
                                 ) {
                                     // Laid beside the player, never in it, so every
                                     // one of its sources — see [liveMenuFrost].
                                     canDrawArea = { true }
                                 }
-                                .background(PopupColor.copy(alpha = 0.94f))
+                                .background(card.copy(alpha = 0.94f))
                         },
                     )
                     .clip(PopupShape)
@@ -287,16 +311,17 @@ private fun rememberSkeletonSweep(active: Boolean): State<Float> {
 
 private const val SKELETON_SWEEP_MS = 1400
 
-/** The skeletons' grey on the dark card, and the highlight that sweeps across it. */
-private val SkeletonBase = Color.White.copy(alpha = 0.08f)
-private val SkeletonHighlight = Color.White.copy(alpha = 0.18f)
+/** How much of the ink the skeletons' grey is, and the highlight that sweeps across it. */
+private const val SKELETON_BASE = 0.08f
+private const val SKELETON_HIGHLIGHT = 0.18f
 
 /** The highlight band across [width] at [sweep]: from fully off one edge to fully off the other. */
-private fun skeletonBrush(width: Float, sweep: Float): Brush {
+private fun skeletonBrush(width: Float, sweep: Float, ink: Color): Brush {
     val band = width * 0.5f
+    val base = ink.copy(alpha = SKELETON_BASE)
     val startX = -band + sweep * (width + band * 2)
     return Brush.horizontalGradient(
-        colors = listOf(SkeletonBase, SkeletonHighlight, SkeletonBase),
+        colors = listOf(base, ink.copy(alpha = SKELETON_HIGHLIGHT), base),
         startX = startX,
         endX = startX + band,
     )
@@ -305,10 +330,11 @@ private fun skeletonBrush(width: Float, sweep: Float): Brush {
 /** A placeholder block, the sweep read in draw so it never recomposes the card. */
 @Composable
 private fun SkeletonBlock(sweep: State<Float>, modifier: Modifier, shape: Shape = RoundedCornerShape(4.dp)) {
+    val ink = mixPalette.ink
     Box(
         modifier
             .clip(shape)
-            .drawBehind { drawRect(skeletonBrush(size.width, sweep.value)) },
+            .drawBehind { drawRect(skeletonBrush(size.width, sweep.value, ink)) },
     )
 }
 
@@ -330,7 +356,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(mixPalette.ink.copy(alpha = 0.08f)),
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -342,7 +368,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
             } else {
                 Text(
                     text = deck.title,
-                    color = Color.White,
+                    color = mixPalette.ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -351,7 +377,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = deck.artist,
-                    color = SecondaryText,
+                    color = mixPalette.secondary,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -371,7 +397,7 @@ private fun DeckHeader(deck: MixDeck, sweep: State<Float>, modifier: Modifier = 
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = formatDeckDuration(deck.durationMs),
-                            color = SecondaryText,
+                            color = mixPalette.secondary,
                             fontSize = 13.sp,
                         )
                     }
@@ -390,7 +416,7 @@ private fun DeckNumbers(deck: MixDeck) {
         if (deck.bpm > 0) {
             Text(
                 text = stringResource(Res.string.mix_view_bpm, deck.bpm.roundToInt()),
-                color = Color.White,
+                color = mixPalette.ink,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -412,7 +438,7 @@ private fun DeckNumbers(deck: MixDeck) {
             }
             Text(
                 text = formatDeckDuration(deck.durationMs),
-                color = SecondaryText,
+                color = mixPalette.secondary,
                 fontSize = 13.sp,
             )
         }
@@ -422,6 +448,7 @@ private fun DeckNumbers(deck: MixDeck) {
 /** The two waveform decks, the transition frame across them, and the blend's length under them. */
 @Composable
 private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Boolean, sweep: State<Float>) {
+    val palette = mixPalette
     val outColors = rememberWaveColors(view.outgoing.artworkUrl)
     val inColors = rememberWaveColors(view.incoming.artworkUrl)
     val pending = view.outgoing.analysing || view.incoming.analysing
@@ -440,20 +467,20 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                 .width(panelWidth)
                 .height(DecksHeight - 20.dp)
                 .clip(RoundedCornerShape(17.dp))
-                .background(PanelColor.copy(alpha = 0.85f)),
+                .background(palette.panel.copy(alpha = 0.85f)),
         )
         Canvas(Modifier.fillMaxSize()) {
             val deckHeight = DeckHeight.toPx()
             val topDeck = DeckTop.toPx()
             val bottomDeck = size.height - DeckBottomInset.toPx() - deckHeight
-            drawDeck(view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep)
-            drawDeck(view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep)
+            drawDeck(view, outgoing = true, top = topDeck, height = deckHeight, colors = outColors, sweep = sweep, palette = palette)
+            drawDeck(view, outgoing = false, top = bottomDeck, height = deckHeight, colors = inColors, sweep = sweep, palette = palette)
             // The playhead, through both decks at once: they are the same moment.
             // Gone once the blend is over rather than parked at its end.
             if (live) {
                 val x = size.width * (BoxStart + (BoxEnd - BoxStart) * progress.value.coerceIn(0f, 1f))
                 drawLine(
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = palette.ink.copy(alpha = 0.9f),
                     start = Offset(x, topDeck - 6.dp.toPx()),
                     end = Offset(x, bottomDeck + deckHeight + 6.dp.toPx()),
                     strokeWidth = 1.5.dp.toPx(),
@@ -465,7 +492,7 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                 .align(Alignment.BottomCenter)
                 .offset(x = width * ((BoxStart + BoxEnd) / 2f) - width / 2)
                 .clip(RoundedCornerShape(17.dp))
-                .background(ChipColor)
+                .background(palette.chip)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -481,7 +508,7 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                         bars == 1 -> stringResource(Res.string.mix_view_one_bar)
                         else -> stringResource(Res.string.mix_view_bars, bars)
                     },
-                    color = Color.White,
+                    color = mixPalette.ink,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 )
@@ -505,6 +532,7 @@ private fun DrawScope.drawDeck(
     height: Float,
     colors: WaveColors,
     sweep: State<Float>,
+    palette: MixPalette,
 ) {
     val deck = if (outgoing) view.outgoing else view.incoming
     val boxLeft = size.width * BoxStart
@@ -520,7 +548,7 @@ private fun DrawScope.drawDeck(
         view.beatMarks.forEachIndexed { index, mark ->
             val x = boxLeft + boxWidth * mark
             drawLine(
-                color = Color.White.copy(alpha = if (index % 4 == 0) 0.14f else 0.06f),
+                color = palette.ink.copy(alpha = if (index % 4 == 0) 0.14f else 0.06f),
                 start = Offset(x, top),
                 end = Offset(x, floor),
                 strokeWidth = 1.dp.toPx(),
@@ -563,7 +591,7 @@ private fun DrawScope.drawDeck(
         }
     } else if (deck.analysing || deck.decoding) {
         // Still being analysed or decoded: a skeleton of a waveform where this one will be.
-        drawWaveSkeleton(centre, half, sweep.value)
+        drawWaveSkeleton(centre, half, sweep.value, palette.ink)
     } else {
         // Nothing coming — the decode failed: a flat line where the waveform would be.
         drawLine(
@@ -597,15 +625,15 @@ private fun DrawScope.drawDeck(
             val y = floor - (floor - centre) * level
             if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
         }
-        drawPath(line, FaderColor, style = frame)
+        drawPath(line, palette.fader, style = frame)
     }
 }
 
 /**
  * A deck's waveform colours taken from its cover: the most vivid colour on the
  * outside (the lows), the colour furthest from it in hue in the middle, and a
- * pale tint of the first at the core. Each is lifted so it reads on the dark
- * card whatever the sleeve; a black-and-white sleeve gets greys.
+ * pale tint of the first at the core (a deep one on the light card). Each is lifted so
+ * it reads on the card whatever the sleeve; a black-and-white sleeve gets greys.
  *
  * The reference palette holds until the cover's own colours are actually
  * known, then crossfades into them — never through a stand-in palette, which
@@ -636,7 +664,9 @@ private fun rememberWaveColors(artworkUrl: String?): WaveColors {
     val low by animateColorAsState(target.low, fade, label = "waveLow")
     val mid by animateColorAsState(target.mid, fade, label = "waveMid")
     val high by animateColorAsState(target.high, fade, label = "waveHigh")
-    return WaveColors(low, mid, high)
+    if (!mixPalette.light) return WaveColors(low, mid, high)
+    // On the light card the core is the deep tone and the layers round it a little darker, or the pale ones are lost.
+    return WaveColors(lerp(low, Color.Black, 0.1f), lerp(mid, Color.Black, 0.15f), lerp(low, Color.Black, 0.55f))
 }
 
 /** Cover colours already worked out, by artwork URL. Two covers a blend; a handful a session. */
@@ -700,8 +730,8 @@ private fun hsvOf(color: Color): FloatArray {
  * the skeletons' highlight sweeping through them — reads as "a waveform is
  * coming" where a flat line read as silence.
  */
-private fun DrawScope.drawWaveSkeleton(centre: Float, half: Float, sweep: Float) {
-    val brush = skeletonBrush(size.width, sweep)
+private fun DrawScope.drawWaveSkeleton(centre: Float, half: Float, sweep: Float, ink: Color) {
+    val brush = skeletonBrush(size.width, sweep, ink)
     val column = 2.dp.toPx()
     val step = 4.dp.toPx()
     val corner = CornerRadius(column / 2f)

@@ -102,14 +102,13 @@ fun LyricsProviderAlert(
     var requestedSource by remember(songTitle) { mutableStateOf<LyricsSource?>(null) }
     val dismiss: () -> Unit = { state.open = false }
 
-    AlertScaffold(hazeState = hazeState, onDismiss = dismiss, width = 300.dp, dark = true) {
+    AlertScaffold(hazeState = hazeState, onDismiss = dismiss, width = 300.dp) {
         val close = animatedExit(dismiss)
         // Ahead of the player's own back handlers, so back closes this before the lyrics under it.
         PlayerBackHandler(enabled = true, onBack = close)
         LaunchedEffect(currentSource, requestedSource) {
             if (requestedSource != null && currentSource == requestedSource) close()
         }
-        // Read in here: the alert's dark palette is only in force inside it.
         val onSurface = MaterialTheme.colorScheme.onSurface
 
         Column(

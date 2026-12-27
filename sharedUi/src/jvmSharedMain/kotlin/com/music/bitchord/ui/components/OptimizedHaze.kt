@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -88,5 +92,14 @@ private const val LIVE_FROST_INPUT_SCALE = 0.10f
 /** How much of the slab covers the frost on the player's drawers and popups. */
 const val MENU_FROST_ALPHA = 0.80f
 
-/** The menu panel's charcoal, and the player's — which is dark whatever the theme. */
+/** The menu panel's charcoal, on the dark theme. */
 val MenuFrostDark = Color(0xFF1C1C1E)
+
+/** The menu panel's near-white, on the light one. */
+val MenuFrostLight = Color(0xFFF6F6F7)
+
+/** What the player's drawers and popups are filled with: the menus' own colour for the theme in force. */
+@Composable
+@ReadOnlyComposable
+fun menuFrostFill(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() <= 0.5f) MenuFrostDark else MenuFrostLight

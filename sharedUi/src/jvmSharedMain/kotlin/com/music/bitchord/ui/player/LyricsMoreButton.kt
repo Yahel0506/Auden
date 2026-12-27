@@ -182,7 +182,7 @@ internal fun LyricsMoreButton(
     val fill = if (glass != null) 0f else 0.18f
 
     // The upper button turns into the alert it opens.
-    MenuBubbleScope { around, inside ->
+    MenuBubbleScope(leaving = !enabled) { around, inside ->
         val taken = menuBubbleTaken()
         Box(Modifier.size(side).wrapContentSize(Alignment.BottomStart, unbounded = true)) {
             if (drops != null) {

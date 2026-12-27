@@ -25,19 +25,25 @@ class BackdropAtlas internal constructor(
 )
 
 /** Where in the picture each is. [region] is the part of the recorded backdrop it is made of, in its pixels. */
-internal data class AtlasPlace(val region: IntRect, val isSoft: Boolean, val hasBleed: Boolean) {
+internal data class AtlasPlace(
+    val region: IntRect, val isSoft: Boolean, val hasBleed: Boolean,
+    /** How many times smaller than [region] the page itself is: 1, or 2 where half of it is enough. */
+    val by: Int = 1,
+) {
+    val page = shrunk(by)
     val half = shrunk(2)
     val fill = shrunk(4)
     val bleed = shrunk(8)
 
     /** Left of the strip. */
-    val strip = region.width + GAP
+    val strip = page.width + GAP
 
     /** The bleed's top, under the fill. */
     val bleedTop = fill.height + GAP
 
     val size = IntSize(
-        strip + fill.width,
+        // The shader leaves the glass over the region, so there is never less of it than that.
+        maxOf(region.width, strip + fill.width),
         maxOf(region.height, if (hasBleed) bleedTop + bleed.height else fill.height),
     )
 

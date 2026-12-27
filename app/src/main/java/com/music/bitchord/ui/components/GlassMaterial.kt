@@ -191,16 +191,31 @@ private fun blurRadius(sigma: Float): Float = ((sigma - 0.5f) / 0.57735f).coerce
 private fun blurred(sigma: Float): RenderEffect? =
     blurRadius(sigma).takeIf { it > 0f }?.let { RenderEffect.createBlurEffect(it, it, Shader.TileMode.CLAMP) }
 
+/**
+ * [blurred], the same one for the same radius: set again on a layer it changes nothing, where another as strong would have
+ * the layer drawn and blurred anew. Only from the main thread.
+ */
+@RequiresApi(Build.VERSION_CODES.S)
+private fun keptBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect? {
+    val radius = blurRadius(sigma)
+    if (radius <= 0f) return null
+    return blurs.getOrPut(radius) { RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP).asComposeRenderEffect() }
+}
+
+private val blurs = object : LinkedHashMap<Float, androidx.compose.ui.graphics.RenderEffect>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Float, androidx.compose.ui.graphics.RenderEffect>) = size > 48
+}
+
 private infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
     if (first == null) this else RenderEffect.createChainEffect(this, first)
 
 /**
  * The material over what the backdrop recorded. [gain] multiplies its blurs, 1 as designed. With [drops] it is drawn as
  * those, run together, instead of in the surface's own outline, which is then only the box they move in, [room] pixels
- * larger all round than where they come to rest.
+ * larger all round than where they come to rest. [coarse] is the backdrop's own word: see `Backdrop.isCoarse`.
  */
 internal fun BackdropEffectScope.glassMaterial(
-    dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassForm? = null, room: Float = 0f,
+    dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassForm? = null, room: Float = 0f, coarse: Boolean = false,
 ) {
     // Of no size at all yet when it is attached, which is no number either.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !(size.minDimension >= 1f)) return
@@ -212,7 +227,7 @@ internal fun BackdropEffectScope.glassMaterial(
     val margin = if (drops == null) material.margin else GlassMaterial.resolve(drops.fullSide / density, dark, tint).margin
     padding = round((margin * density - room).coerceAtLeast(0f))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        atlas = refracted(material, gain, drops, margin * density)
+        atlas = refracted(material, gain, drops, margin * density, coarse)
     } else {
         renderEffect = flat(material, gain).asComposeRenderEffect()
     }
@@ -246,13 +261,19 @@ private fun android.graphics.RuntimeShader.setPool(pool: GlassPool, margin: Floa
 /** The whole material in one shader, over the page and its blurs side by side. [reach] is how far it reads round a piece. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun BackdropEffectScope.refracted(
-    material: GlassMaterial, gain: Float, drops: GlassForm?, reach: Float,
+    material: GlassMaterial, gain: Float, drops: GlassForm?, reach: Float, coarse: Boolean,
 ): BackdropAtlas {
     // As large as the backdrop is recorded: the surface in whole pixels, and the padding round it.
     val layer = IntSize(
         (size.width.toInt() + 2 * padding.toInt()).coerceAtLeast(1), (size.height.toInt() + 2 * padding.toInt()).coerceAtLeast(1),
     )
-    val soft = blurred(material.blur * gain * density)
+    // While a drop grows its blur goes up in steps too small to see, rather than being another on every frame.
+    val growing = drops is GlassDrops && drops.side < drops.fullSide - 0.5f
+    fun stepped(sigma: Float, step: Float) = if (growing) round(sigma / step) * step else sigma
+    val by = if (coarse && drops is GlassDrops) 2 else 1
+    val soft = keptBlur(stepped(material.blur * gain * density, 1f) / by)
+    // What it will need open it has from the start: a picture that comes in on the way is a stumble on the way.
+    val full = if (drops is GlassDrops) GlassMaterial.resolve(drops.fullSide / density, material.dark, 0.5f) else material
     val place = AtlasPlace(
         // Two drops grow into their box: theirs is that from the start, rather than a larger picture on every frame.
         region = if (drops is GlassPool) {
@@ -260,8 +281,9 @@ private fun BackdropEffectScope.refracted(
         } else {
             IntRect(0, 0, layer.width, layer.height)
         },
-        isSoft = soft != null,
-        hasBleed = material.bleedOpacity > 0f,
+        isSoft = soft != null || full.blur > 0f && drops is GlassDrops,
+        hasBleed = material.bleedOpacity > 0f || full.bleedOpacity > 0f,
+        by = by,
     )
 
     val shader = when (drops) {
@@ -281,7 +303,9 @@ private fun BackdropEffectScope.refracted(
     }
     val region = place.region
     shader.setFloatUniform("origin", region.left.toFloat(), region.top.toFloat())
-    shader.setFloatUniform("pageAt", 0f, 0f, region.width.toFloat(), region.height.toFloat())
+    shader.setFloatUniform("extent", region.width.toFloat(), region.height.toFloat())
+    shader.setFloatUniform("pageAt", 0f, 0f, place.page.width.toFloat(), place.page.height.toFloat())
+    shader.setFloatUniform("pageScale", 1f / by)
     shader.setFloatUniform("fillAt", place.strip.toFloat(), 0f, place.fill.width.toFloat(), place.fill.height.toFloat())
     shader.setFloatUniform(
         "bleedAt", place.strip.toFloat(), place.bleedTop.toFloat(), place.bleed.width.toFloat(), place.bleed.height.toFloat(),
@@ -303,10 +327,10 @@ private fun BackdropEffectScope.refracted(
     val bleed = material.bleedBlur * density
     return BackdropAtlas(
         place = place,
-        soft = soft?.asComposeRenderEffect(),
-        fill = blurred(fill / 4f)?.asComposeRenderEffect(),
+        soft = soft,
+        fill = keptBlur(fill / 4f),
         // Of what is blurred by that already: one blur over another is one of the root of their squares.
-        bleed = blurred(sqrt(max(0f, bleed * bleed - fill * fill)) / 8f)?.asComposeRenderEffect(),
+        bleed = keptBlur(stepped(sqrt(max(0f, bleed * bleed - fill * fill)) / 8f, 0.5f)),
         finish = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect(),
     )
 }
@@ -419,6 +443,8 @@ internal fun Modifier.glassDropsSideLine(dark: Boolean, drops: () -> GlassDrops)
             val now = drops()
             shader.setDrops(now, 0f, 0f)
             shader.setFloatUniform("spread", cosine(GlassMaterial.resolve(now.side / density, dark, 0.5f).sideSpread))
+            val bubble = GlassMaterial.resolve(now.bubbleSide / density, dark, 0.5f)
+            shader.setFloatUniform("shadow", 8f * density, 2f * bubble.shadowRadius * density, bubble.shadowOpacity * now.shade)
             drawRect(brush)
         }
     }
@@ -564,9 +590,18 @@ float3 field(float2 coord) {
 float cover(float3 f) { return 1.0; }
 """ + BEVEL
 
-/** One drop: a rounded rectangle about the origin, by half its size. Its distance and direction, as `field`'s. */
+/** One drop: a rounded rectangle with continuous corners about the origin, by half its size. Its distance and direction, as `field`'s. */
 @Language("AGSL")
 private const val DROP = """
+// How far inside the round corner the continuous one lies (ContinuousCornerShape's, as SquirclePillShape has it), in radii:
+// `at` is along an edge from where the round corner would leave it, `run` how much of that edge is straight.
+float eased(float at, float run) {
+    float s = min(0.82, run);
+    if (s < 0.01) return 0.0;
+    float v = clamp((at + s) / (s + sin(0.7854 * s)), 0.0, 1.0);
+    return 0.166 * s * s * v * v * (1.0 - v);
+}
+
 float3 drop(float2 p, float2 halfSize, float radius) {
     float2 q = abs(p) - (halfSize - radius);
     float2 outside = max(q, float2(0.0));
@@ -581,7 +616,10 @@ float3 drop(float2 p, float2 halfSize, float radius) {
         float len = length(mixed);
         normal = len > 0.0001 ? mixed / len : normal;
     }
-    return float3(reach + min(max(q.x, q.y), 0.0) - radius, normal);
+    float r = max(radius, 0.5);
+    float2 run = (halfSize - radius) / r;
+    float inside = r * (eased(q.x / r, run.x) + eased(q.y / r, run.y));
+    return float3(reach + min(max(q.x, q.y), 0.0) - radius + inside, normal);
 }
 
 // Two of them run together where they are nearer than `reach`.
@@ -653,7 +691,9 @@ float cover(float3 f) { return clamp(0.5 - f.x, 0.0, 1.0); }
 private const val MATERIAL_BODY = """
 uniform shader content;
 uniform float2 origin;
+uniform float2 extent;
 uniform float4 pageAt;
+uniform float pageScale;
 uniform float4 fillAt;
 uniform float4 bleedAt;
 uniform float density;
@@ -697,15 +737,15 @@ float lobe(float depth, float height, float facing, float cosine) {
 }
 
 half4 main(float2 p) {
-    // The strip beside the page, which is only there to be read.
-    if (p.x >= pageAt.z || p.y >= pageAt.w) return half4(0.0);
+    // Past the glass, where there are only pictures to be read.
+    if (p.x >= extent.x || p.y >= extent.y) return half4(0.0);
     float2 coord = p + origin;
     float3 f = field(coord);
     // Well outside the edge, where it is cut away whatever its corners are like.
     if (f.x > 6.0 * density) return half4(0.0);
     float depth = -f.x;
 
-    float3 c = page(p + bevel(depth, lens.x, lens.y) * f.yz, pageAt, 1.0);
+    float3 c = page(p + bevel(depth, lens.x, lens.y) * f.yz, pageAt, pageScale);
     float3 blurred = page(p, fillAt, 0.25);
     c = mix(c, darken > 0.5 ? min(c, blurred) : max(c, blurred), filling.x);
     float band = smoothstep(-density, 0.0, f.x) * outer.z;
@@ -785,6 +825,25 @@ half4 main(float2 coord) {
     return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)) * (1.0 - shade));
 }"""
 
+/** The dark line round both drops, and the shadow a bubble has at rest under the button's: as in [POOL_EDGE_BODY]. */
+@Language("AGSL")
+private const val DROPS_EDGE_BODY = """
+uniform float spread;
+uniform float3 shadow;
+
+half4 main(float2 coord) {
+    float3 f = field(coord);
+    float outside = clamp(f.x + 0.5, 0.0, 1.0);
+    float lobe = pow(clamp((abs(f.y) - spread) / (1.0 - spread), 0.0, 1.0), 1.4);
+    float line = outside * clamp(mix(0.85, 1.25, lobe) - f.x + 0.5, 0.0, 1.0);
+    float shade = 0.0;
+    if (shadow.z > 0.0) {
+        float under = drop(coord - margin - button.xy - float2(0.0, shadow.x), button.zw, corners.y).x;
+        shade = outside * shadow.z * (1.0 - smoothstep(-shadow.y, shadow.y, under));
+    }
+    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)) * (1.0 - shade));
+}"""
+
 @Language("AGSL")
 private const val POOL_WASH_BODY = """
 uniform float4 held;
@@ -814,7 +873,7 @@ private const val MATERIAL_ALONE = FIELD + MATERIAL_BODY
 private const val MATERIAL_DROPS = DROPS + MATERIAL_BODY
 private val MATERIAL_POOL = GlassPool.SIZES.associateWith { poolOf(it) + MATERIAL_BODY }
 private const val SIDE_LINE_ALONE = FIELD + SIDE_LINE_BODY
-private const val SIDE_LINE_DROPS = DROPS + SIDE_LINE_BODY
+private const val SIDE_LINE_DROPS = DROPS + DROPS_EDGE_BODY
 private val POOL_EDGE = GlassPool.SIZES.associateWith { poolOf(it) + POOL_EDGE_BODY }
 private val POOL_SOLID = GlassPool.SIZES.associateWith { poolOf(it) + SOLID_BODY }
 private val POOL_WASH = GlassPool.SIZES.associateWith { poolOf(it) + POOL_WASH_BODY }

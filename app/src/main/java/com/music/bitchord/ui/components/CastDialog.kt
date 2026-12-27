@@ -131,7 +131,7 @@ private fun CastDeviceRow(
             .fillMaxWidth()
             .heightIn(min = 58.dp)
             .clip(RoundedCornerShape(POPUP_BOX_CORNER).continuous())
-            .background(if (connected) Color.White.copy(alpha = 0.28f) else if (pressed) Color.White.copy(alpha = 0.16f) else PopupBoxFill)
+            .background(if (connected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f) else if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f) else PopupBoxFill)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -140,7 +140,7 @@ private fun CastDeviceRow(
             Icon(
                 imageVector = if (connected) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (connected) 1f else 0.8f),
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (connected) 1f else 0.8f),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -152,7 +152,7 @@ private fun CastDeviceRow(
                     fontSize = 16.sp,
                     fontWeight = if (connected) FontWeight.W600 else FontWeight.Normal,
                 ),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -163,20 +163,20 @@ private fun CastDeviceRow(
                     ),
                     modifier = Modifier.padding(top = 1.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
             }
         }
         when {
             connecting -> CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
-                color = Color.White.copy(alpha = 0.8f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                 strokeWidth = 1.75.dp,
             )
             connected -> Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -196,20 +196,20 @@ private fun SearchingRow() {
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(20.dp),
-            color = Color.White.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             strokeWidth = 2.dp,
         )
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.cast_searching),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = stringResource(R.string.cast_searching_hint),
             modifier = Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
-            color = Color.White.copy(alpha = 0.6f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }

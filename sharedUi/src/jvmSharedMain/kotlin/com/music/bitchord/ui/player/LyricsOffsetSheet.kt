@@ -55,7 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.utils.containSheetGestures
 import com.music.bitchord.ui.components.MENU_FROST_ALPHA
-import com.music.bitchord.ui.components.MenuFrostDark
+import com.music.bitchord.ui.components.menuFrostFill
 import com.music.bitchord.ui.components.liveMenuFrost
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -97,6 +97,7 @@ internal fun LyricsOffsetSheet(
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = LocalPlayerFrost.current
 
+    val fill = menuFrostFill()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -125,11 +126,11 @@ internal fun LyricsOffsetSheet(
                     // [PlayerDrawer].
                     .then(
                         when {
-                            reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                            reduceDynamicBlur -> Modifier.background(fill)
                             frost != null -> with(frost) {
-                                Modifier.frostPanel(DrawerShape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
+                                Modifier.frostPanel(DrawerShape, fill.copy(alpha = MENU_FROST_ALPHA))
                             }
-                            else -> Modifier.liveMenuFrost(hazeState, MenuFrostDark)
+                            else -> Modifier.liveMenuFrost(hazeState, fill)
                         },
                     )
                     .clickable(
@@ -159,7 +160,7 @@ internal fun LyricsOffsetSheet(
                         .padding(bottom = 12.dp)
                         .size(width = 36.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.25f)),
+                        .background(sheetInk.copy(alpha = 0.25f)),
                 )
                 Text(
                     text = stringResource(Res.string.lyrics_offset),
@@ -167,13 +168,13 @@ internal fun LyricsOffsetSheet(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = Color.White,
+                    color = sheetInk,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 )
                 Text(
                     text = stringResource(Res.string.lyrics_offset_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = sheetInk.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
@@ -198,7 +199,7 @@ internal fun LyricsOffsetSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ControlShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(sheetInk.copy(alpha = 0.05f))
                         .padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -207,7 +208,7 @@ internal fun LyricsOffsetSheet(
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = Color.White,
+                        color = sheetInk,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -226,6 +227,8 @@ internal fun LyricsOffsetSheet(
                         ThinSlider(
                             value = offsetToFraction(offsetMs),
                             onValueChange = { PlayerSettings.setLyricsOffsetMs(fractionToOffset(it)) },
+                            activeColor = sheetInk.copy(alpha = 0.92f),
+                            inactiveColor = sheetInk.copy(alpha = 0.26f),
                             modifier = Modifier.weight(1f),
                         )
                         OffsetButton(
@@ -242,7 +245,7 @@ internal fun LyricsOffsetSheet(
                 Text(
                     text = stringResource(Res.string.lyrics_offset_reset),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
+                    color = sheetInk.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .clip(CircleShape)
@@ -262,7 +265,7 @@ private fun ScopePill(label: String, selected: Boolean, modifier: Modifier, onCl
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (selected) 0.22f else 0.06f))
+            .background(sheetInk.copy(alpha = if (selected) 0.22f else 0.06f))
             .clickable(onClick = onClick)
             .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center,
@@ -270,7 +273,7 @@ private fun ScopePill(label: String, selected: Boolean, modifier: Modifier, onCl
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = if (selected) 1f else 0.6f),
+            color = sheetInk.copy(alpha = if (selected) 1f else 0.6f),
         )
     }
 }
@@ -290,7 +293,7 @@ private fun OffsetButton(
         Text(
             text = label,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White.copy(alpha = if (enabled) 0.85f else 0.25f),
+            color = sheetInk.copy(alpha = if (enabled) 0.85f else 0.25f),
         )
     }
 }

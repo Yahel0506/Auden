@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -55,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.MENU_FROST_ALPHA
-import com.music.bitchord.ui.components.MenuFrostDark
+import com.music.bitchord.ui.components.menuFrostFill
 import com.music.bitchord.ui.components.liveMenuFrost
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
@@ -79,6 +80,10 @@ internal val DRAWER_MAX_WIDTH = 640.dp
 internal val ROW_SHAPE = RoundedCornerShape(19.dp)
 internal val SCRIM_COLOR = Color.Black.copy(alpha = 0.5f)
 
+/** What the player's drawers write and fill their rows with: white on the dark theme, black on the light one. */
+internal val sheetInk: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
+
 /**
  * How much of its own height the drawer has to be dragged before letting go
  * dismisses it rather than springing back. A quarter is enough to be a decision
@@ -88,7 +93,7 @@ private const val DISMISS_DRAG_FRACTION = 0.25f
 
 /**
  * The bottom-edge drawer shell every player sheet in this package puts up —
- * [AudioOutputSheet] and [ListenTogetherMembersSheet] alike: dark over a
+ * [AudioOutputSheet] and [ListenTogetherMembersSheet] alike: the theme's own colours over a
  * scrim, a grab handle, a title, drag down to put it away. Pulled out because
  * the drag gesture, the scrim fade tied to it, and the haze background are
  * identical between the two and worth keeping in exactly one place.
@@ -184,6 +189,7 @@ fun PlayerDrawer(
         }
     }
 
+    val fill = menuFrostFill()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -219,11 +225,11 @@ fun PlayerDrawer(
                     // material over the player — its own where the player is
                     // recorded for it, else the same look through the haze.
                     when {
-                        reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                        reduceDynamicBlur -> Modifier.background(fill)
                         frost != null -> with(frost) {
-                            Modifier.frostPanel(DRAWER_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
+                            Modifier.frostPanel(DRAWER_SHAPE, fill.copy(alpha = MENU_FROST_ALPHA))
                         }
-                        else -> Modifier.liveMenuFrost(hazeState, MenuFrostDark)
+                        else -> Modifier.liveMenuFrost(hazeState, fill)
                     }
                 )
                 .clickable(
@@ -256,7 +262,7 @@ fun PlayerDrawer(
                     .padding(bottom = 12.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.25f)),
+                    .background(sheetInk.copy(alpha = 0.25f)),
             )
             Text(
                 text = title,
@@ -264,7 +270,7 @@ fun PlayerDrawer(
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = Color.White,
+                color = sheetInk,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 4.dp, bottom = titleGap),

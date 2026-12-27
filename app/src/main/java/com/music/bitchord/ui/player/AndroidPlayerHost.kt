@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberCombinedBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
@@ -316,8 +317,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             isPlaying = isPlaying,
         )
 
-    // The Automix mix view, as one of the app's alerts: the same card, glass and capsule to close it, in the player's
-    // dark palette and glass.
+    // The Automix mix view, as one of the app's alerts: the same card, glass and capsule to close it, over the
+    // player's own still.
     @Composable
     override fun MixViewDialog(
         hazeState: HazeState,
@@ -331,7 +332,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             hazeState = hazeState,
             onDismiss = onDismiss,
             width = 360.dp,
-            dark = true,
             fitScreen = true,
             // Drawn in the player's overlays.
             overPlayerLive = true,
@@ -524,9 +524,9 @@ internal class BackdropPlayerFrost(val backdrop: SnapshotBackdrop) : PlayerFrost
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
 
-    // The player's panels are dark whatever the theme.
     @Composable
-    override fun Modifier.frostPress(shape: Shape): Modifier = glassPress(shape, dark = true)
+    override fun Modifier.frostPress(shape: Shape): Modifier =
+        glassPress(shape, dark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
 }
 
 private class BackdropPlayerGlass(

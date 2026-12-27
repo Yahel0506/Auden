@@ -9,6 +9,8 @@
  */
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -258,14 +260,14 @@ fun DacVolumeHud(hazeState: HazeState) {
                     .clip(SquirclePillShape())
                     .then(
                         if (reduceBlur) {
-                            Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
+                            Modifier.background(menuFrostFill().copy(alpha = 0.82f))
                         } else {
                             // A light frost, as iOS draws it: the page shows
                             // through, blurred and only slightly darkened.
                             Modifier.alertGlass(SquirclePillShape())
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), SquirclePillShape())
+                    .border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), SquirclePillShape())
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f
@@ -308,7 +310,8 @@ fun DacVolumeHud(hazeState: HazeState) {
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .fillMaxHeight(fill.coerceIn(0f, 1f))
-                        .background(Color.White),
+                        // Dark on the light glass, where white would not be seen.
+                        .background(MaterialTheme.colorScheme.onSurface),
                 )
                 if (width > COMPACT_WIDTH + 18.dp) {
                     Icon(
@@ -318,8 +321,12 @@ fun DacVolumeHud(hazeState: HazeState) {
                             else -> Icons.AutoMirrored.Rounded.VolumeUp
                         },
                         contentDescription = null,
-                        // Dark where the white fill is behind it, as on iOS.
-                        tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Color.White,
+                        // The other way round where the fill is behind it, as on iOS.
+                        tint = when {
+                            fill <= 0.12f -> MaterialTheme.colorScheme.onSurface
+                            MaterialTheme.colorScheme.onSurface.luminance() > 0.5f -> Color(0xFF3A3A3C)
+                            else -> Color.White
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 12.dp)

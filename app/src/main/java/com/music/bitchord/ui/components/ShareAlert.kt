@@ -65,7 +65,8 @@ internal fun ShareAlert(
     hazeState: HazeState,
     title: String,
     onDismiss: () -> Unit,
-    dark: Boolean,
+    /** Dark whatever the theme is: over a story, which always is. */
+    dark: Boolean = false,
     overPlayerLive: Boolean = false,
     /** The preview's height, as a share of the screen's. */
     previewHeight: Float,

@@ -312,6 +312,9 @@ private class DrawBackdropNode(
     /** Read as it is drawn: another place is another recording. */
     private var atlasPlace by mutableStateOf<AtlasPlace?>(null)
 
+    /** What the atlas's layers hold, if that can be told. */
+    private var recorded: AtlasPicture? = null
+
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
         shape = shapeProvider.shape
@@ -362,40 +365,50 @@ private class DrawBackdropNode(
     private fun DrawScope.drawAtlas(page: GraphicsLayer, place: AtlasPlace) {
         val node = this@DrawBackdropNode
         val region = place.region
-        val whole = IntSize(region.width, region.height)
-        page.topLeft = IntOffset.Zero
-        recordLayer(node, page, size = whole) {
-            translate(-region.left.toFloat(), -region.top.toFloat()) { recordBackdropBlock() }
-        }
-        val half = atlasLayer(ATLAS_HALF)
-        recordLayer(node, half, size = place.half) { scale(0.5f, pivot = Offset.Zero) { drawLayer(page) } }
-        val fill = atlasLayer(ATLAS_FILL)
-        recordLayer(node, fill, size = place.fill) { scale(0.5f, pivot = Offset.Zero) { drawLayer(half) } }
-        val bleed = if (place.hasBleed) atlasLayer(ATLAS_BLEED) else null
-        if (bleed != null) {
-            recordLayer(node, bleed, size = place.bleed) { scale(0.5f, pivot = Offset.Zero) { drawLayer(fill) } }
-        }
-        val seen = if (place.isSoft) atlasLayer(ATLAS_SOFT) else page
-        if (seen !== page) recordLayer(node, seen, size = whole) { drawLayer(page) }
+        val whole = place.page
+        // A drop that moves over a still changes only what the shader makes of the picture, not the picture: its blurs are
+        // made once, not on every frame of the way.
+        val picture = if (layerBlock == null) backdrop.picture(layoutCoordinates) else null
+        val now = picture?.let { AtlasPicture(it, place, padding, backdropScale, density) }
+        if (now == null || now != recorded) {
+            page.topLeft = IntOffset.Zero
+            recordLayer(node, page, size = whole) {
+                scale(1f / place.by, pivot = Offset.Zero) {
+                    translate(-region.left.toFloat(), -region.top.toFloat()) { recordBackdropBlock() }
+                }
+            }
+            val half = if (place.by == 2) page else atlasLayer(ATLAS_HALF)
+            if (half !== page) recordLayer(node, half, size = place.half) { scale(0.5f, pivot = Offset.Zero) { drawLayer(page) } }
+            val fill = atlasLayer(ATLAS_FILL)
+            recordLayer(node, fill, size = place.fill) { scale(0.5f, pivot = Offset.Zero) { drawLayer(half) } }
+            val bleed = if (place.hasBleed) atlasLayer(ATLAS_BLEED) else null
+            if (bleed != null) {
+                recordLayer(node, bleed, size = place.bleed) { scale(0.5f, pivot = Offset.Zero) { drawLayer(fill) } }
+            }
+            val seen = if (place.isSoft) atlasLayer(ATLAS_SOFT) else page
+            if (seen !== page) recordLayer(node, seen, size = whole) { drawLayer(page) }
 
-        val atlas = atlasLayer(ATLAS_WHOLE)
-        recordLayer(node, atlas, size = place.size) {
-            // A blur reaches past its own picture, which here is into the next one.
-            clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) { drawLayer(seen) }
-            translate(place.strip.toFloat(), 0f) {
-                clipRect(0f, 0f, place.fill.width.toFloat(), place.fill.height.toFloat()) { drawLayer(fill) }
-                if (bleed != null) {
-                    translate(0f, place.bleedTop.toFloat()) {
-                        clipRect(0f, 0f, place.bleed.width.toFloat(), place.bleed.height.toFloat()) { drawLayer(bleed) }
+            val atlas = atlasLayer(ATLAS_WHOLE)
+            recordLayer(node, atlas, size = place.size) {
+                // A blur reaches past its own picture, which here is into the next one.
+                clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) { drawLayer(seen) }
+                translate(place.strip.toFloat(), 0f) {
+                    clipRect(0f, 0f, place.fill.width.toFloat(), place.fill.height.toFloat()) { drawLayer(fill) }
+                    if (bleed != null) {
+                        translate(0f, place.bleedTop.toFloat()) {
+                            clipRect(0f, 0f, place.bleed.width.toFloat(), place.bleed.height.toFloat()) { drawLayer(bleed) }
+                        }
                     }
                 }
             }
         }
+        recorded = now
         // The shader is only given what it is drawn over, so it is drawn over all of it, here.
         val drawn = wholeLayer ?: requireGraphicsContext().createGraphicsLayer().also {
             it.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
             wholeLayer = it
         }
+        val atlas = atlasLayer(ATLAS_WHOLE)
         recordLayer(node, drawn, size = place.size) { drawLayer(atlas) }
         drawn.topLeft = IntOffset(region.left - padding.toInt(), region.top - padding.toInt())
         drawRecordedBackdrop()
@@ -407,6 +420,7 @@ private class DrawBackdropNode(
         if (layer != null && place != null) {
             drawAtlas(layer, place)
         } else if (layer != null) {
+            recorded = null
             val padding = padding
             val scale = backdropScale
 
@@ -628,12 +642,18 @@ private class DrawBackdropNode(
             atlasLayers[i]?.let(graphicsContext::releaseGraphicsLayer)
             atlasLayers[i] = null
         }
+        recorded = null
 
         effectScope.reset()
         layoutCoordinates = null
         exportedBackdrop?.layerCoordinates = null
     }
 }
+
+/** All that a recording of the backdrop into an atlas depends on. */
+private data class AtlasPicture(
+    val of: Any, val place: AtlasPlace, val padding: Float, val scale: Float, val density: Float,
+)
 
 private const val ATLAS_HALF = 0
 private const val ATLAS_FILL = 1

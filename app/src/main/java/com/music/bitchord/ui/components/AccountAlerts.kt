@@ -1121,7 +1121,7 @@ internal fun AlertScaffold(
     width: androidx.compose.ui.unit.Dp = ALERT_WIDTH,
     /** Softly blurs the screen behind as well as dimming it. */
     blurBackdrop: Boolean = false,
-    /** The player's own dark palette whatever the app's theme is, for an alert opened over the player. */
+    /** Dark whatever the app's theme is: only for an alert over something that always is, as the stories are. */
     dark: Boolean = false,
     /** Fills the screen's width less a margin, up to [width] — for a card whose content is wider than an alert's. */
     fitScreen: Boolean = false,
@@ -1179,7 +1179,7 @@ private fun AlertScaffoldBody(
             still != null -> still
             else -> LocalAppBackdrop.current
         },
-        frost = if (live) Modifier.liveMenuFrost(hazeState, MenuFrostDark) else null,
+        frost = if (live) Modifier.liveMenuFrost(hazeState, menuFrostFill()) else null,
         behind = if (blurBackdrop && !reduceDynamicBlur) {
             // The screen behind, softly blurred, arriving with the scrim.
             Modifier.optimizedHazeEffect(

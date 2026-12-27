@@ -137,6 +137,11 @@ internal class LiquidPieces {
         isMoving = true
     }
 
+    /** [owner]'s drop is not here to run into another or drain away: it is a menu somewhere else. */
+    fun forget(owner: Any) {
+        pieces = pieces.filter { it.owner !== owner }
+    }
+
     /** The same bubbles, only nudged — a ring opening beside an icon — which they go along with as they are. */
     private fun follows(bubbles: List<Bubble>): Boolean {
         val own = pieces.filter { it.owner != null }

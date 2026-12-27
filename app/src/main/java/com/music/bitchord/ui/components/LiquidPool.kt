@@ -159,6 +159,7 @@ internal class LiquidPool(
         slots -= slot
         val piece = motion.of(slot)
         if (piece != null && !slot.isNew && !closed) haunt(slot, piece)
+        if (slot.away()) motion.forget(slot)
         slot.picture?.let(graphics::releaseGraphicsLayer)
         slot.picture = null
         touch()
@@ -185,6 +186,7 @@ internal class LiquidPool(
             if (slot in here || slot.isNew) continue
             // Its bubble is gone, though it is still there to have one again.
             motion.of(slot)?.let { haunt(slot, it) }
+            if (slot.away()) motion.forget(slot)
             slot.isNew = true
         }
         for (slot in here) {

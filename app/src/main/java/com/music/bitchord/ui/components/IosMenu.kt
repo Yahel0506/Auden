@@ -510,6 +510,8 @@ internal fun <T : Any> MorphMenu(
     }
     LaunchedEffect(open) {
         if (open) {
+            // Opened again while it was melting back into its bubble, which has its place already.
+            source?.let(MenuAnchor::take)
             // The opening frame is the heaviest the menu has: every row
             // composed and measured, the player pausing its canvas, and the
             // still the glass is drawn from taken and read back. So the menu
@@ -521,12 +523,20 @@ internal fun <T : Any> MorphMenu(
                 withFrameNanos { }
                 (backdrop as? SnapshotBackdrop)?.takeIf { glass }?.let { still ->
                     withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { still.hasStill }.first { it } }
+                    // Drawn over it once, still unseen (see MorphPanel's primed), before it moves.
+                    withFrameNanos { }
+                    withFrameNanos { }
                 }
             }
             if (reduceMotion) morph.fade(open = true) else morph.open()
         } else {
             if (menuAnchor != null) PressOrigin.leaveMenu(MorphOrigin(menuAnchor, source))
-            if (reduceMotion) morph.fade(open = false) else morph.close()
+            when {
+                reduceMotion -> morph.fade(open = false)
+                // Scrolled away, or its page is leaving: there is nothing to go back into.
+                source?.isThere == false -> morph.rise(open = false)
+                else -> morph.close({ source?.isThere != false }) { source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
+            }
             last = null
         }
     }

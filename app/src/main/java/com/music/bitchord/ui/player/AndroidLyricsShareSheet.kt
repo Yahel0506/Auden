@@ -79,7 +79,7 @@ import kotlinx.coroutines.withContext
 /**
  * The picked lines, drawn, with the looks the picture can take and the two things to do with it.
  *
- * One of the app's alerts ([ShareAlert]), drawn in the player's overlays and dark as the player is.
+ * One of the app's alerts ([ShareAlert]), drawn in the player's overlays.
  *
  * The render happens on a background dispatcher and the preview draws the same
  * painter — no second layout pass, no offscreen Compose, and the identical
@@ -191,7 +191,6 @@ internal fun AndroidLyricsShareSheet(
         hazeState = hazeState,
         title = stringResource(R.string.lyrics_share_title),
         onDismiss = onDismiss,
-        dark = true,
         overPlayerLive = true,
         previewHeight = PREVIEW_SCREEN_SHARE,
         options = {
@@ -322,14 +321,14 @@ internal fun AndroidLyricsShareSheet(
             .clip(RoundedCornerShape(18.dp).continuous())
         if (card == null) {
             Box(
-                modifier = frame.background(Color.White.copy(alpha = 0.06f)),
+                modifier = frame.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!failed) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(26.dp),
                         strokeWidth = 2.5.dp,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                     )
                 }
             }

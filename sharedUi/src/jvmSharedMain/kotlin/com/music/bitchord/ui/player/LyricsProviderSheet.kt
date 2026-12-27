@@ -132,7 +132,7 @@ private fun LyricsProviderRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (current) 0.10f else 0.05f))
+            .background(sheetInk.copy(alpha = if (current) 0.10f else 0.05f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -148,31 +148,31 @@ private fun LyricsProviderRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (current) 0.16f else 0.08f)),
+                .background(sheetInk.copy(alpha = if (current) 0.16f else 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
             when {
                 state == LyricsProviderState.FETCHING -> CircularProgressIndicator(
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = sheetInk.copy(alpha = 0.8f),
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp),
                 )
                 current || state == LyricsProviderState.FOUND -> Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = if (current) 1f else 0.75f),
+                    tint = sheetInk.copy(alpha = if (current) 1f else 0.75f),
                     modifier = Modifier.size(21.dp),
                 )
                 state == LyricsProviderState.NOT_FOUND -> Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.4f),
+                    tint = sheetInk.copy(alpha = 0.4f),
                     modifier = Modifier.size(20.dp),
                 )
                 else -> Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
+                    tint = sheetInk.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -184,14 +184,14 @@ private fun LyricsProviderRow(
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (current) 1f else 0.85f),
+                color = sheetInk.copy(alpha = if (current) 1f else 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
+                color = sheetInk.copy(alpha = if (current) 0.7f else 0.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -204,7 +204,7 @@ private fun LyricsProviderRow(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(sheetInk.copy(alpha = 0.08f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -217,20 +217,20 @@ private fun LyricsProviderRow(
             ) {
                 when {
                     downloading -> CircularProgressIndicator(
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = sheetInk.copy(alpha = 0.8f),
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp),
                     )
                     stored -> Icon(
                         imageVector = Icons.Rounded.DownloadDone,
                         contentDescription = stringResource(Res.string.lyrics_provider_remove),
-                        tint = Color.White.copy(alpha = 0.9f),
+                        tint = sheetInk.copy(alpha = 0.9f),
                         modifier = Modifier.size(19.dp),
                     )
                     else -> Icon(
                         imageVector = Icons.Rounded.Download,
                         contentDescription = stringResource(Res.string.lyrics_provider_download),
-                        tint = Color.White.copy(alpha = 0.7f),
+                        tint = sheetInk.copy(alpha = 0.7f),
                         modifier = Modifier.size(19.dp),
                     )
                 }

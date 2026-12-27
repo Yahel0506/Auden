@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -36,7 +37,8 @@ private val POPUP_CONTENT_MAX_HEIGHT = 420.dp
 internal val POPUP_BOX_CORNER = ALERT_CORNER - ALERT_ACTION_INSET
 
 /** The fill of a box inside the glass, at rest. */
-internal val PopupBoxFill = Color.White.copy(alpha = 0.09f)
+internal val PopupBoxFill: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
 
 /**
  * What the audio output menu leads to — the pipeline's readout, the receivers — as one of the app's alerts over the
@@ -55,7 +57,7 @@ internal fun AudioPopupCard(
     /** Over the capsule that closes it. */
     actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
-) = AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = POPUP_WIDTH, dark = true, overPlayerLive = true) {
+) = AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = POPUP_WIDTH, overPlayerLive = true) {
     val close = animatedExit(onDismiss)
     // Ahead of the player's own, which would take it away with no way out.
     PlayerBackHandler(enabled = true, onBack = close)
