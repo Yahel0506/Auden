@@ -313,6 +313,36 @@ internal fun relativeLuminance(argb: Int): Float {
         0.0722f * linear(argb and 0xFF)
 }
 
+/** The contrast body text needs to be read (WCAG AA). */
+private const val READABLE_CONTRAST = 4.5f
+
+/** As far as a veil goes: past this there is nothing left of what is behind it. */
+private const val VEIL_MAX = 0.9f
+
+/**
+ * How opaque a veil of [page] has to be over [behind] for [ink] to be read on it. Zero where it is read as it is. All
+ * three are opaque ARGB; [ink] is one that is read on [page] itself.
+ */
+internal fun veilNeeded(behind: Int, page: Int, ink: Int): Float {
+    val inkLuminance = relativeLuminance(ink)
+    fun reads(alpha: Float): Boolean {
+        fun channel(shift: Int): Int {
+            val from = (behind shr shift) and 0xFF
+            return (from + (((page shr shift) and 0xFF) - from) * alpha).toInt() shl shift
+        }
+        val ground = relativeLuminance(channel(16) or channel(8) or channel(0))
+        return (maxOf(ground, inkLuminance) + 0.05f) / (minOf(ground, inkLuminance) + 0.05f) >= READABLE_CONTRAST
+    }
+    if (reads(0f)) return 0f
+    var low = 0f
+    var high = VEIL_MAX
+    repeat(7) {
+        val middle = (low + high) / 2f
+        if (reads(middle)) high = middle else low = middle
+    }
+    return high
+}
+
 /**
  * Maps artwork luminance to top scrim opacity to keep white status bar
  * icons legible over light album covers while staying subtle on dark ones.
@@ -358,7 +388,7 @@ private fun Seed.toPalette(dark: Boolean): ArtworkPalette = if (dark) {
         // enough that it still clears contrast on [background].
         onBackgroundVariant = dominant.withHsl(
             saturation = { adaptedArtworkSaturation(it, minimum = 0.22f, maximum = 0.50f) },
-            lightness = { 0.80f },
+            lightness = { 0.84f },
         ),
         divider = Color.White.copy(alpha = 0.12f),
     )
@@ -384,7 +414,7 @@ private fun Seed.toPalette(dark: Boolean): ArtworkPalette = if (dark) {
         // The same hue taken down rather than up, for the pale page.
         onBackgroundVariant = dominant.withHsl(
             saturation = { adaptedArtworkSaturation(it, minimum = 0.22f, maximum = 0.55f) },
-            lightness = { 0.34f },
+            lightness = { 0.26f },
         ),
         divider = Color.Black.copy(alpha = 0.10f),
     )

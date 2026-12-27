@@ -112,6 +112,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
@@ -676,6 +678,7 @@ fun DetailScreen(
                         seam = continuationSeam,
                         length = pageHeight * COVER_CONTINUATION_LENGTH,
                         pageColor = pageColor,
+                        ink = palette.onBackgroundVariant,
                         framed = !isArtist && !fullBleedSleeve,
                         listState = listState,
                         modifier = Modifier.matchParentSize(),
@@ -2123,7 +2126,8 @@ private fun SleevePicture(
  *
  * Above [seam] the mesh holds the cover's bottom row, so a full-bleed sleeve dissolving into it, or the
  * sides of a framed one, meet exactly the colour the artwork ended on. A veil of the page's colour over
- * all of it keeps the title and rows legible against a bright sleeve.
+ * all of it keeps the title and rows legible: a light one, and as much more as this cover needs where it is dark under
+ * dark text or bright under white.
  */
 @Composable
 private fun CoverContinuation(
@@ -2136,6 +2140,8 @@ private fun CoverContinuation(
     seam: Dp,
     length: Dp,
     pageColor: Color,
+    /** The faintest of the text written on it, which the veil has to leave readable. */
+    ink: Color,
     framed: Boolean,
     listState: LazyListState,
     modifier: Modifier = Modifier,
@@ -2175,6 +2181,10 @@ private fun CoverContinuation(
         }
     }
     val mesh = liveMesh ?: staticMesh
+    val needed = remember(mesh, pageColor, ink) { mesh?.veil(pageColor, ink, CONTINUATION_VEIL_STOPS) }
+    val veil = remember { ContinuationVeil(mesh, needed) }
+    // The colours of a moving cover fade from one frame of it to the next, and the veil with them.
+    LaunchedEffect(mesh, needed) { veil.goTo(mesh, needed) }
     val total = seam + length
     val seamFraction = (seam / total).coerceIn(0f, 0.95f)
     Box(modifier.clipToBounds()) {
@@ -2191,25 +2201,64 @@ private fun CoverContinuation(
                 animated = false,
                 darken = false,
             )
-            val stops = buildList {
-                add(0f to pageColor.copy(alpha = if (framed) CONTINUATION_TOP_VEIL else CONTINUATION_VEIL))
-                add(seamFraction to pageColor.copy(alpha = CONTINUATION_VEIL))
-                for (i in 1..FADE_CURVE_STOPS) {
-                    val t = i / FADE_CURVE_STOPS.toFloat()
-                    add(
-                        (seamFraction + (1f - seamFraction) * t) to
-                            pageColor.copy(alpha = CONTINUATION_VEIL + (1f - CONTINUATION_VEIL) * smootherStep(t)),
-                    )
-                }
-            }
             Box(
                 Modifier
                     .matchParentSize()
-                    .background(Brush.verticalGradient(colorStops = stops.toTypedArray())),
+                    .drawWithCache {
+                        val needed = veil.now()
+                        val brush = Brush.verticalGradient(
+                            colorStops = Array(CONTINUATION_VEIL_STOPS + 1) { i ->
+                                if (i == 0) {
+                                    val top = if (framed) CONTINUATION_TOP_VEIL else CONTINUATION_VEIL
+                                    0f to pageColor.copy(alpha = maxOf(top, needed[0]))
+                                } else {
+                                    val t = (i - 1) / (CONTINUATION_VEIL_STOPS - 1f)
+                                    val own = CONTINUATION_VEIL + (1f - CONTINUATION_VEIL) * smootherStep(t)
+                                    (seamFraction + (1f - seamFraction) * t) to pageColor.copy(alpha = maxOf(own, needed[i - 1]))
+                                }
+                            },
+                        )
+                        onDrawBehind { drawRect(brush) }
+                    },
             )
         }
     }
 }
+
+/** The veil over a cover's continuation, on its way from what one mesh needs to what the next does. */
+private class ContinuationVeil(private var mesh: Any?, needed: FloatArray?) {
+    private var from = needed ?: FloatArray(CONTINUATION_VEIL_STOPS)
+    private var to by mutableStateOf(from)
+    private val way = Animatable(1f)
+
+    fun now(): FloatArray {
+        val target = to
+        val t = way.value
+        return if (t >= 1f) target else FloatArray(target.size) { from[it] + (target[it] - from[it]) * t }
+    }
+
+    suspend fun goTo(mesh: Any?, needed: FloatArray?) {
+        if (needed == null) return
+        val isNewCover = this.mesh != null && this.mesh !== mesh
+        // Only the page's own colour has changed, which has a fade of its own.
+        val isSettled = way.value >= 1f
+        this.mesh = mesh
+        if (!isNewCover && isSettled) {
+            to = needed
+            return
+        }
+        val shown = now()
+        way.snapTo(0f)
+        from = shown
+        to = needed
+        way.animateTo(1f, tween(CONTINUATION_VEIL_MS, easing = FastOutSlowInEasing))
+    }
+}
+
+private const val CONTINUATION_VEIL_STOPS = 24
+
+/** The mesh's own fade. */
+private const val CONTINUATION_VEIL_MS = 900
 
 private const val FOLDER_MESH_PX = 64
 

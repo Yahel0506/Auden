@@ -57,6 +57,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import com.music.bitchord.ui.theme.veilNeeded
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -99,7 +102,25 @@ class ArtworkMesh internal constructor(
     internal val image: ImageBitmap,
     /** What stands behind the artwork itself: the cover, blurred, the right way up, ending in [image]'s first row. */
     internal val cover: ImageBitmap,
+    /** The darkest and the lightest colour of each row of [image], from the seam down. */
+    private val darkest: IntArray,
+    private val lightest: IntArray,
 ) {
+    /**
+     * How opaque a veil of [page] has to be for [ink] to be read anywhere on the mesh, at [count] places evenly spaced
+     * from the seam to its foot. Between two of them a straight line is enough.
+     */
+    fun veil(page: Color, ink: Color, count: Int): FloatArray {
+        val behind = if (ink.luminance() < page.luminance()) darkest else lightest
+        val needed = FloatArray(behind.size) { veilNeeded(behind[it], page.toArgb(), ink.toArgb()) }
+        val step = (behind.size - 1) / (count - 1f)
+        return FloatArray(count) { i ->
+            val from = floor((i - 1) * step).toInt().coerceAtLeast(0)
+            val to = kotlin.math.ceil((i + 1) * step).toInt().coerceAtMost(behind.lastIndex)
+            (from..to).maxOf { needed[it] }
+        }
+    }
+
     /** The same mesh blurred further, for the lyrics and the queue to stand on — made once, when first wanted. */
     internal val soft: ImageBitmap by lazy { image.boxBlurred(MESH_SOFT_PASSES) }
 
@@ -926,8 +947,16 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
     return ArtworkMesh(
         image = imageBitmapOf(texels, MESH_TEX, MESH_TEX),
         cover = imageBitmapOf(coverOver(source, texels), MESH_TEX, MESH_TEX),
+        darkest = IntArray(MESH_TEX) { row -> texels.rowOf(row).minBy(::luma) },
+        lightest = IntArray(MESH_TEX) { row -> texels.rowOf(row).maxBy(::luma) },
     )
 }
+
+private fun IntArray.rowOf(row: Int): List<Int> = asList().subList(row * MESH_TEX, (row + 1) * MESH_TEX)
+
+/** Enough to tell which of two colours is the lighter. */
+private fun luma(argb: Int): Int =
+    ((argb shr 16) and 0xFF) * 54 + ((argb shr 8) and 0xFF) * 183 + (argb and 0xFF) * 19
 
 /**
  * [source] blurred, the right way up, for the stretch of the backdrop behind the artwork. Its foot turns into the
