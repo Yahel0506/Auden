@@ -234,7 +234,9 @@ import com.music.bitchord.ui.components.removeQueueRowWithUndo
 import com.music.bitchord.ui.screens.DriveBackupAlertsHost
 import com.music.bitchord.ui.screens.DriveBackupPages
 import com.music.bitchord.ui.screens.isDriveRoute
-import com.music.bitchord.ui.screens.AccountAndScrobblingScreen
+import com.music.bitchord.ui.screens.IntegrationAsk
+import com.music.bitchord.ui.screens.IntegrationPages
+import com.music.bitchord.ui.screens.label
 import com.music.bitchord.ui.screens.TransferPage
 import com.music.bitchord.ui.screens.DiscordDialog
 import com.music.bitchord.ui.screens.DiscordDialogHost
@@ -3993,12 +3995,26 @@ private fun BitChordApp(
                                 onOpenDialog = { discordDialog = it },
                                 contentPadding = listPadding,
                             )
-                        } else if (pageRoute == AppRoute.AccountScrobbling) {
-                            AccountAndScrobblingScreen(
-                                onOpenListenBrainzLogin = { showListenBrainzLogin = true },
-                                onOpenLastfmLogin = { showLastfmLogin = true },
-                                onOpenResonanceLogin = { showResonanceLogin = true },
-                                onOpenDiscord = { navigator.push(AppRoute.Discord) },
+                        } else if (pageRoute == AppRoute.AccountScrobbling || pageRoute is AppRoute.Integration) {
+                            IntegrationPages(
+                                route = pageRoute,
+                                ytConnected = signedIn,
+                                ytProfile = selectedChannelName,
+                                onOpen = navigator::push,
+                                onAsk = { ask ->
+                                    when (ask) {
+                                        IntegrationAsk.CONNECT_YT -> webSession = WebSessionMode.SIGN_IN
+                                        IntegrationAsk.SWITCH_YT_PROFILE -> {
+                                            viewModel.loadChannels()
+                                            showAccountSelector = true
+                                        }
+                                        IntegrationAsk.SIGN_OUT_YT -> viewModel.signOut()
+                                        IntegrationAsk.CONNECT_SPOTIFY -> showSpotifyLogin = true
+                                        IntegrationAsk.LASTFM -> showLastfmLogin = true
+                                        IntegrationAsk.LISTENBRAINZ -> showListenBrainzLogin = true
+                                        IntegrationAsk.RESONANCE -> showResonanceLogin = true
+                                    }
+                                },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Transfer) {
@@ -5038,7 +5054,8 @@ private fun BitChordApp(
                         is AppRoute.LibraryOther -> stringResource(R.string.library_other)
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+                        AppRoute.AccountScrobbling -> stringResource(R.string.account_integrations)
+                        is AppRoute.Integration -> route.which.label()
                         AppRoute.Transfer -> stringResource(R.string.transfer_title)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
@@ -7570,7 +7587,10 @@ private fun BitChordApp(
                 onSession = { session, done -> viewModel.onWebSession(session, mode) { accepted -> done(accepted) } },
                 onAccepted = {
                     webSession = null
-                    if (mode == WebSessionMode.SIGN_IN && !onboardingAuthOrigin) {
+                    if (AppRoute.AccountScrobbling in navigator && !onboardingAuthOrigin) {
+                        // Connected from "Account & integrations": on to what can be done with it, not away from there.
+                        if (mode == WebSessionMode.SIGN_IN) navigator.push(AppRoute.Integration(com.music.bitchord.ui.screens.Integration.YT_MUSIC))
+                    } else if (mode == WebSessionMode.SIGN_IN && !onboardingAuthOrigin) {
                         navigator.clear()
                         selectedTab = TAB_LIBRARY
                     }
@@ -8476,7 +8496,7 @@ private const val NAV_SHRINK = 0.06f
 
 /** Whether a route is one of the settings screens: Settings and the pages opened from it. */
 private fun AppRoute?.isSettingsRoute(): Boolean =
-    this == AppRoute.Settings || this is AppRoute.SettingsSection || this is AppRoute.PlayerEditor || this == AppRoute.AccountScrobbling ||
+    this == AppRoute.Settings || this is AppRoute.SettingsSection || this is AppRoute.PlayerEditor || this == AppRoute.AccountScrobbling || this is AppRoute.Integration ||
         this == AppRoute.Sources || this == AppRoute.ListenTogether || this == AppRoute.WearOs ||
         this == AppRoute.Equalizer || this == AppRoute.EqualizerPresets || this == AppRoute.Discord || this == AppRoute.Transfer ||
         this.isDriveRoute()

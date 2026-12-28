@@ -2933,4 +2933,8 @@
     <string name="download_clips_existing_new">Solo para las nuevas</string>
     <string name="automix_transition">Transición</string>
     <string name="automix_transition_footer">Cuando a dos canciones no les queda la que elegiste, Automix usa la suya. También puedes cambiar solo la siguiente desde el resumen de Automix, en el reproductor.</string>
+    <string name="integrations">Integraciones</string>
+    <string name="integration_off">Desactivado</string>
+    <string name="integration_use">Usar %1$s</string>
+    <string name="integration_change_token">Cambiar el token</string>
 </resources>
