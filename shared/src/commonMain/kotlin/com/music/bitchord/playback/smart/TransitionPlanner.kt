@@ -22,6 +22,7 @@
 
 package com.music.bitchord.playback.smart
 
+import com.music.bitchord.data.settings.MixChoice
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -1438,6 +1439,10 @@ private fun analysisReadyForTrack(analysis: TrackAnalysis, track: TransitionTrac
  * @param mixWindow Confine the mix to the last and first [MIX_WINDOW_SECONDS] of the pair — see
  *   [clampToMixWindow]. The desktop asks for it; the phone leaves it off, so its plans are
  *   unchanged.
+ * @param choice The transition the listener asked for. One the pair can't take — a blend of two
+ *   tempi too far apart, an echo with no beat to repeat on — is planned as [MixChoice.AUTO], which
+ *   leaves every plan as it always was. [MixChoice.LOOP] is another planner's ([LoopMix]) and is
+ *   [MixChoice.AUTO] here.
  */
 fun planTransition(
     analysis: TrackAnalysis = TrackAnalysis(),
@@ -1453,6 +1458,7 @@ fun planTransition(
     advanced: Boolean = false,
     phraseBars: Int = 0,
     mixWindow: Boolean = false,
+    choice: MixChoice = MixChoice.AUTO,
 ): TransitionPlan {
     val plan = planTransitionInner(
         analysis = analysis,
@@ -1467,6 +1473,7 @@ fun planTransition(
         albumSequential = albumSequential,
         advanced = advanced,
         phraseBars = phraseBars,
+        choice = choice,
     )
     if (!mixWindow) return plan
     return clampToMixWindow(
@@ -1515,6 +1522,7 @@ private fun planTransitionInner(
     albumSequential: Boolean = false,
     advanced: Boolean = false,
     phraseBars: Int = 0,
+    choice: MixChoice = MixChoice.AUTO,
 ): TransitionPlan {
     val length = max(duration.orZero(), trackDurationSeconds(currentTrack))
     val playbackTime = max(0.0, currentTime.orZero())
@@ -1561,6 +1569,17 @@ private fun planTransitionInner(
         return blocked("blocked-speech-or-live")
     }
 
+    if (choice == MixChoice.NONE) {
+        val transitionStart = max(0.0, length - 0.45)
+        return TransitionPlan(
+            transitionStart = transitionStart,
+            transitionEnd = length,
+            fadeSeconds = 0.12,
+            transitionStyle = TransitionStyle.GAPLESS,
+            reason = "chosen-none",
+        )
+    }
+
     if (!analysisReadyForTrack(analysis, currentTrack) ||
         !analysisReadyForTrack(nextAnalysis, nextTrack)
     ) {
@@ -1573,6 +1592,22 @@ private fun planTransitionInner(
         )
     }
 
+    if (choice == MixChoice.CROSSFADE) {
+        val transitionStart = max(0.0, finalMixAnchor - standardFade)
+        val incomingCueTime = incomingStartPoint(nextAnalysis)
+        return TransitionPlan(
+            shouldStart = playbackTime >= transitionStart,
+            markerVisible = true,
+            transitionStart = transitionStart,
+            transitionEnd = finalMixAnchor,
+            fadeSeconds = finalMixAnchor - transitionStart,
+            transitionStyle = TransitionStyle.EQUAL_POWER,
+            incomingCueTime = incomingCueTime,
+            incomingHandoffTime = incomingCueTime,
+            reason = "chosen-crossfade",
+        )
+    }
+
     val preferredMixAnchor = min(length, mixOutAnchor.time)
     val mixAnchor =
         if (playbackTime >= preferredMixAnchor - 0.05 && preferredMixAnchor < finalMixAnchor - 1) {
@@ -1580,6 +1615,22 @@ private fun planTransitionInner(
         } else {
             preferredMixAnchor
         }
+
+    if (choice != MixChoice.AUTO && choice != MixChoice.LOOP) {
+        val nextLength = max(nextAnalysis.duration.orZero(), trackDurationSeconds(nextTrack))
+        chosenPlan(choice, analysis, nextAnalysis, length, nextLength, mixAnchor, mixOutAnchor.type, advanced)
+            ?.takeIf { playbackTime < it.transitionEnd }
+            ?.let { plan ->
+                return capIncomingSkip(
+                    plan.copy(
+                        shouldStart = playbackTime >= plan.transitionStart,
+                        reason = "chosen-${choice.name.lowercase()}",
+                    ),
+                    nextAnalysis,
+                    nextLength,
+                )
+            }
+    }
 
     val policy = assessTransitionTier(analysis, nextAnalysis, advanced)
     if (policy.tier == TransitionTier.PLAIN_CROSSFADE) {
@@ -1708,6 +1759,32 @@ private fun planTransitionInner(
     )
 }
 
+/** The gesture [choice] asks for at this pair's exit, or null when the pair can't take it. */
+private fun chosenPlan(
+    choice: MixChoice,
+    analysis: TrackAnalysis,
+    nextAnalysis: TrackAnalysis,
+    length: Double,
+    nextLength: Double,
+    mixAnchor: Double,
+    mixOutType: String,
+    advanced: Boolean,
+): TransitionPlan? {
+    val traits = if (advanced) PairTraits(analysis, nextAnalysis) else null
+    fun at(anchor: Double) = mixPlan(analysis, nextAnalysis, anchor, mixOutType, nextLength, traits, choice)
+    return when (choice) {
+        MixChoice.BLEND ->
+            phraseSwitch(analysis, nextAnalysis, length, nextLength, advanced)
+                ?: at(mixAnchor).takeIf { it.transitionStyle == TransitionStyle.DJ_BLEND }
+        // Its repeats are made of the outgoing song's own time after the exit, so it leaves that much of it.
+        MixChoice.ECHO -> {
+            val echo = at(mixAnchor).echoSeconds
+            if (echo <= 0.0) null else at(min(mixAnchor, length - echoTailSeconds(echo))).takeIf { it.fadeSeconds >= 4 * echo }
+        }
+        else -> at(mixAnchor)
+    }
+}
+
 /**
  * The adaptive overlap ending at [mixAnchor]: a beat-matched blend when the
  * tempi agree, a filter ride when they don't. Timing only; the caller
@@ -1720,11 +1797,20 @@ private fun mixPlan(
     mixOutType: String,
     nextLength: Double,
     traits: PairTraits?,
+    choice: MixChoice = MixChoice.AUTO,
 ): TransitionPlan {
+    val chosenFilter = when (choice) {
+        MixChoice.FILTER -> FilterTransitionVariant.SWEEP
+        MixChoice.BASS -> FilterTransitionVariant.BASS_HANDOFF
+        MixChoice.ECHO -> FilterTransitionVariant.ECHO_RIDE
+        else -> null
+    }
     val currentBpm = analysis.bpm.orZero()
     val nextBpm = nextAnalysis.bpm.orZero()
     val gridBeatSeconds = if (traits?.outgoingGrid == true) 60 / currentBpm else 0.0
-    val filterVariant = if (traits != null) {
+    val filterVariant = if (chosenFilter != null) {
+        chosenFilter
+    } else if (traits != null) {
         fallbackVariantFor(analysis, nextAnalysis, mixAnchor, if (currentBpm > 0) 60 / currentBpm else 0.0)
     } else {
         FilterTransitionVariant.SWEEP
@@ -1741,8 +1827,9 @@ private fun mixPlan(
     // Advanced also blends any pair a speed-up matches on two trusted grids —
     // the 5-10% apart that used to be left to a filter ride.
     val tempoGapLeft = currentBpm > 0 && nextBpm > 0 && !gridSharedAfter(normalizedTempoRatio(currentBpm, nextBpm), incomingPlaybackRate)
-    val sameBeatBlend = !tempoGapLeft && (traits == null || incomingPlaybackRate <= 1.02) && (
-        currentBpm > 0 && nextBpm > 0 &&
+    val sameBeatBlend = chosenFilter == null && !tempoGapLeft && (traits == null || incomingPlaybackRate <= 1.02) && (
+        choice == MixChoice.BLEND && currentBpm > 0 && nextBpm > 0 ||
+            currentBpm > 0 && nextBpm > 0 &&
             abs(1 - normalizedTempoRatio(currentBpm, nextBpm)) <= 0.05 &&
             (analysis.beatConfidence.orZero() >= 0.2 || nextAnalysis.beatConfidence.orZero() >= 0.2) ||
             traits?.phaseLockable == true
@@ -1864,11 +1951,11 @@ private fun mixPlan(
             (analysis.vocalActivityMask.isEmpty() || nextAnalysis.vocalActivityMask.isEmpty())
         ) VOCAL_MASK_MISSING_PROTECTION else 0.0,
     )
-    val vocalSafeFallback = !sameBeatBlend && vocalOverlap >= VOCAL_SAFE_FALLBACK_THRESHOLD
-    // No echo out: the only plans that ever asked for one were these unmatched
+    val vocalSafeFallback = chosenFilter == null && !sameBeatBlend && vocalOverlap >= VOCAL_SAFE_FALLBACK_THRESHOLD
+    // No echo out unless it is asked for: the only plans that ever asked for one were these unmatched
     // pairs, where repeats on the outgoing beat flam against the incoming grid
     // and the dry kill under them was heard as the song cutting out.
-    val echoSeconds = 0.0
+    val echoSeconds = if (choice == MixChoice.ECHO) min(gridBeatSeconds, MAX_ECHO_SECONDS) else 0.0
     val resolvedFilterVariant = if (vocalSafeFallback) FilterTransitionVariant.SWEEP else filterVariant
     return TransitionPlan(
         markerVisible = true,

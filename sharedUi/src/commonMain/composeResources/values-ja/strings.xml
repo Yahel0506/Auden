@@ -338,4 +338,22 @@
     <string name="keep_playing">続けて再生</string>
     <string name="keep_playing_from">%1$s から</string>
     <string name="song_info">曲の情報</string>
+    <string name="mix_transition">Transition</string>
+    <string name="mix_auto">Automatic</string>
+    <string name="mix_auto_is">Automatic · %1$s</string>
+    <string name="mix_loop">Loop</string>
+    <string name="mix_blend">On the beat</string>
+    <string name="mix_filter">Filter</string>
+    <string name="mix_bass">Bass swap</string>
+    <string name="mix_echo">Echo</string>
+    <string name="mix_crossfade">Crossfade</string>
+    <string name="mix_none">No mix</string>
+    <string name="mix_auto_detail">Chosen for each pair of songs</string>
+    <string name="mix_loop_detail">A few bars of both songs repeat over each other</string>
+    <string name="mix_blend_detail">Both songs on the same beat</string>
+    <string name="mix_filter_detail">One song goes muffled as the next one opens up</string>
+    <string name="mix_bass_detail">The bass jumps from one song to the other</string>
+    <string name="mix_echo_detail">The last beat echoes away over the next song</string>
+    <string name="mix_crossfade_detail">One song fades out while the next fades in</string>
+    <string name="mix_none_detail">The next song starts when this one ends</string>
 </resources>

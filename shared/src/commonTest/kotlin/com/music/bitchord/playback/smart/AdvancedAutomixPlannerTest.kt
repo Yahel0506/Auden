@@ -1,5 +1,6 @@
 package com.music.bitchord.playback.smart
 
+import com.music.bitchord.data.settings.MixChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -40,7 +41,12 @@ class AdvancedAutomixPlannerTest {
         )
     }
 
-    private fun plan(current: TrackAnalysis, next: TrackAnalysis, advanced: Boolean) = planTransition(
+    private fun plan(
+        current: TrackAnalysis,
+        next: TrackAnalysis,
+        advanced: Boolean,
+        choice: MixChoice = MixChoice.AUTO,
+    ) = planTransition(
         analysis = current,
         nextAnalysis = next,
         currentTrack = TransitionTrackInfo(current.trackId, (current.duration * 1000).toLong()),
@@ -49,6 +55,7 @@ class AdvancedAutomixPlannerTest {
         duration = current.duration,
         mode = CrossfadeMode.SMART,
         advanced = advanced,
+        choice = choice,
     )
 
     @Test
@@ -223,5 +230,45 @@ class AdvancedAutomixPlannerTest {
         val bars = plan.fadeSeconds / (4 * plan.beatSeconds)
         assertEquals(bars.toInt().toDouble(), bars, 1e-6, "overlap of $bars bars")
         assertTrue(!plan.phaseLock, "phase correction must not pulse AudioTrack speed while audible")
+    }
+
+    // ---- A transition the listener asks for ----------------------------------------------------------------
+
+    @Test
+    fun whatIsAskedFor_isWhatIsPlanned() {
+        val current = track("a", 120.0, "C major", vocal = 0.1, bass = 1.0)
+        val same = track("b", 120.0, "C major", vocal = 0.1, bass = 1.0)
+        val far = track("c", 94.0, "F♯ major", vocal = 0.9, bass = 1.0)
+        for (next in listOf(same, far)) {
+            for (choice in listOf(MixChoice.FILTER, MixChoice.BASS, MixChoice.ECHO, MixChoice.CROSSFADE, MixChoice.NONE)) {
+                val plan = plan(current, next, advanced = true, choice = choice)
+                assertEquals(choice, MixChoice.of(plan), "$choice into ${next.trackId}: ${plan.reason}")
+                assertTrue(plan.transitionEnd <= current.duration && plan.transitionStart >= 0.0)
+                assertTrue(plan.fadeSeconds > 0.0)
+            }
+        }
+        assertEquals(MixChoice.BLEND, MixChoice.of(plan(current, same, advanced = true, choice = MixChoice.BLEND)))
+    }
+
+    @Test
+    fun anEcho_leavesTheOutgoingSongTheTimeItsRepeatsTake() {
+        val current = track("a", 120.0, "C major", vocal = 0.1, bass = 1.0)
+        val plan = plan(current, track("b", 94.0, "C major", vocal = 0.1, bass = 1.0), advanced = true, choice = MixChoice.ECHO)
+        assertEquals(0.5, plan.echoSeconds, 1e-6)
+        assertTrue(current.duration - plan.transitionEnd >= echoTailSeconds(plan.echoSeconds) - 1e-6)
+    }
+
+    @Test
+    fun whatAPairCannotTake_isLeftToAutomix() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val far = track("b", 94.0, "C major", vocal = 0.1)
+        val auto = plan(current, far, advanced = true)
+        assertEquals(auto, plan(current, far, advanced = true, choice = MixChoice.BLEND))
+        assertEquals(auto, plan(current, far, advanced = true, choice = MixChoice.LOOP))
+        val unmeasured = TrackAnalysis()
+        assertEquals(
+            plan(track("a", 120.0, "C major", 0.1), unmeasured, advanced = true),
+            plan(track("a", 120.0, "C major", 0.1), unmeasured, advanced = true, choice = MixChoice.ECHO),
+        )
     }
 }

@@ -53,6 +53,9 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
+import com.music.bitchord.data.settings.PairMix
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.MusicOnlyPlayback
@@ -153,6 +156,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun downloadLyricsProvider(source: LyricsSource) = dev.auden.library.lyrics.CurrentLyrics.onDownload(source)
         override fun removeStoredLyrics(source: LyricsSource) = dev.auden.library.lyrics.CurrentLyrics.onRemove(source)
         override fun setSmartFadeEnabled(value: Boolean) = AppSettings.setSmartFadeEnabled(value)
+        override fun setPairMix(menu: MixMenu, choice: MixChoice) {
+            AppSettings.pairMix.value = PairMix(menu.outgoing, menu.incoming, choice)
+        }
+
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }

@@ -239,6 +239,9 @@ import com.music.bitchord.data.sources.DeviceCodecs
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.canvas.ClipKind
 import com.music.bitchord.data.settings.DownloadQuality
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.ui.player.description
+import com.music.bitchord.ui.player.label
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
@@ -1049,6 +1052,20 @@ fun SettingsScreen(
                     )
                     val inkColor = MaterialTheme.colorScheme.onSurface
                     IllustrationCard(height = 72.dp) { transitionPreview(crossfade, smartFade, inkColor) }
+                }
+            }
+            if (smartFade) {
+                val transitionTitle = stringResource(R.string.automix_transition)
+                row(transitionTitle, "automix", "loop", "filter", "echo", "bass", "crossfade", "gapless", "mix") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        val transition by AppSettings.automixTransition.collectAsStateWithLifecycle()
+                        SettingsRow(
+                            icon = SfIcons.Waves,
+                            title = transitionTitle,
+                            value = transition.label(),
+                            onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_TRANSITION) },
+                        )
+                    }
                 }
             }
             val automixPerformanceTitle = stringResource(R.string.automix_performance)
@@ -3614,6 +3631,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
+    AUTOMIX_TRANSITION(R.string.automix_transition),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
@@ -3740,6 +3758,20 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.download_quality_dialog_subtitle),
                 ) { quality ->
                     AppSettings.setDownloadQuality(quality)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.AUTOMIX_TRANSITION -> {
+                val selected by AppSettings.automixTransition.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = MixChoice.entries,
+                    selected = selected,
+                    label = { it.label() },
+                    detail = { it.description() },
+                    footer = stringResource(R.string.automix_transition_footer),
+                ) { choice ->
+                    AppSettings.setAutomixTransition(choice)
                     onChosen()
                 }
             }

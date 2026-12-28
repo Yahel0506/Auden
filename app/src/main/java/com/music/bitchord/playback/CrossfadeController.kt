@@ -10,6 +10,9 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
+import com.music.bitchord.data.settings.PairMix
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.MixDeck
@@ -875,6 +878,11 @@ class CrossfadeController(
         // the tempo walks back while the old track is still fading out, not after it is gone.
         if (easing != null && (phase == Phase.IDLE || (phase == Phase.FADING && handedOff))) driveEase()
 
+        // Another transition asked for while the last one was being got ready, which nobody has heard yet: ready that one.
+        if (phase == Phase.ARMING || phase == Phase.LOOP_ARMING) {
+            armedMix?.let { if (smartFadeActive && AppSettings.mixChoiceFor(it.outgoing, it.incoming) != it.choice) bail() }
+        }
+
         when (phase) {
             Phase.IDLE -> considerAutoTransition()
             Phase.ARMING -> driveArming()
@@ -942,6 +950,7 @@ class CrossfadeController(
         val fingerprint = listOf(
             item.mediaId, player.nextMediaItemIndex, duration, player.currentPosition,
             configuredFadeMs(), AppSettings.smartAnalysis.value, AppSettings.mixViewOpen.value,
+            AppSettings.automixTransition.value, AppSettings.pairMix.value,
             player.getMediaItemCount(),
         )
         if (fingerprint == pausedMarkerFingerprint && now - pausedMarkerPlannedAt < PAUSED_REPLAN_MS) return
@@ -966,6 +975,9 @@ class CrossfadeController(
         plannedTransition?.takeIf { it.first == mediaId }?.second
 
     private var plannedTransition: Pair<String, Long>? = null
+
+    /** The pair last planned and what was asked for it, for [tick] to see that change once it is armed. */
+    private var armedMix: PairMix? = null
 
     private fun planAutoTransition(player: ExoPlayer) {
         plannedTransition = null
@@ -1128,8 +1140,10 @@ class CrossfadeController(
         val analysisState = AppSettings.smartAnalysis.value
         // The DJ planner is Automix now; there is no separate mode switch.
         val advanced = true
+        // What the listener asked for between these two: Automix's own choice, unless they said otherwise.
+        val choice = AppSettings.mixChoiceFor(currentItem.mediaId, nextItem.mediaId)
 
-        val plan = planTransition(
+        fun planAs(wanted: MixChoice) = planTransition(
             analysis = currentAnalysis,
             nextAnalysis = nextAnalysis,
             currentTrack = currentItem.toTransitionInfo(duration),
@@ -1139,10 +1153,12 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
+            choice = wanted,
         )
+        val plan = planAs(choice)
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
-        val verdict = "${plan.reason}|${plan.transitionStyle}|fade=${plan.fadeMs}" +
+        val verdict = "$choice|${plan.reason}|${plan.transitionStyle}|fade=${plan.fadeMs}" +
             "|cue=${plan.incomingCueTime}|rate=${plan.incomingPlaybackRate}" +
             "|vocalOverlap=${"%.2f".format(Locale.ROOT, plan.vocalOverlap)}" +
             "|advanced=$advanced|lock=${plan.phaseLock}|variant=${plan.filterVariant}|echo=${plan.echoSeconds}" +
@@ -1159,13 +1175,43 @@ class CrossfadeController(
 
         lastSmartPlan = plan
         lastSmartPlanStartMs = (plan.transitionStart * 1000).roundToLong()
-        publishMixPreview(currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced)
+        // The loop mix first: a pair it can do never reaches the blend below, unless another was asked for. With the mix
+        // view open it is planned all the same, for the menu there to know whether it can be asked for.
+        val wantsLoop = choice == MixChoice.AUTO || choice == MixChoice.LOOP
+        val loop = if (wantsLoop || AppSettings.mixViewOpen.value) {
+            loopPlanFor(player, currentItem, nextItem, currentAnalysis, nextAnalysis, duration, nextDuration, analysisState)
+        } else {
+            null
+        }
+        val loops = wantsLoop && loop != null && nextStreamReady(nextItem)
+        publishMixPreview(
+            currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced,
+            mode = if (loops) MixChoice.LOOP else MixChoice.of(plan),
+        ) {
+            MixMenu(
+                outgoing = currentItem.mediaId,
+                incoming = nextItem.mediaId,
+                chosen = choice,
+                available = buildSet {
+                    add(MixChoice.AUTO)
+                    add(MixChoice.NONE)
+                    if (loop != null) add(MixChoice.LOOP)
+                    if (plan.blocked) return@buildSet
+                    add(MixChoice.CROSSFADE)
+                    if (!currentAnalysis.isUsable || !nextAnalysis.isUsable) return@buildSet
+                    listOf(MixChoice.BLEND, MixChoice.FILTER, MixChoice.BASS, MixChoice.ECHO)
+                        .filterTo(this) { MixChoice.of(planAs(it)) == it }
+                },
+            )
+        }
+        armedMix = PairMix(currentItem.mediaId, nextItem.mediaId, choice)
+        if (choice == MixChoice.NONE) {
+            // Nothing to arm: the player goes on to the next song by itself.
+            AppSettings.smartTransitionWindow.value = null
+            return
+        }
 
-        // The loop mix first: a pair it can do never reaches the blend below.
-        val loop = loopPlanFor(
-            player, currentItem, nextItem, currentAnalysis, nextAnalysis, duration, nextDuration, analysisState,
-        )
-        if (loop != null && nextStreamReady(nextItem)) {
+        if (loop != null && loops) {
             val loopStartMs = (loop.out.loopStart * 1000).roundToLong()
             AppSettings.smartTransitionWindow.value = TransitionWindow(
                 start = (loopStartMs.toFloat() / duration).coerceIn(0f, 1f),
@@ -2160,8 +2206,11 @@ class CrossfadeController(
         state: SmartAnalysis,
         plan: TransitionPlan,
         advanced: Boolean,
+        mode: MixChoice,
+        menuOf: () -> MixMenu,
     ) {
         if (!AppSettings.mixViewOpen.value || AppSettings.smartMixView.value != null) return
+        val menu = menuOf()
         mixPreviewAt = SystemClock.elapsedRealtime()
         val outStart = plan.transitionStart
         val outEnd = maxOf(plan.transitionEnd, outStart + 0.5)
@@ -2183,7 +2232,7 @@ class CrossfadeController(
         val ids = currentItem.mediaId to nextItem.mediaId
         val key = "${ids.first}|${ids.second}|${round(outStart * 20)}|${round(outEnd * 20)}|${round(inStart * 20)}|" +
             "$beats|$currentAnalysing|$nextAnalysing|${currentAnalysis.bpm}|${nextAnalysis.bpm}|" +
-            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}"
+            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}|$mode|$menu"
         if (key == mixPreviewKey && mixPreviewIds == ids && AppSettings.smartMixPreview.value != null) return
         mixPreviewKey = key
 
@@ -2236,6 +2285,8 @@ class CrossfadeController(
                     planned.bassSwap -> planned.swapAtF
                     else -> -1f
                 },
+                mode = mode,
+                menu = menu,
             ),
             ids,
         )
@@ -2325,6 +2376,7 @@ class CrossfadeController(
                 render.bassSwap -> render.swapAtF
                 else -> -1f
             },
+            mode = MixChoice.of(plan),
         )
         republishWaves()
     }

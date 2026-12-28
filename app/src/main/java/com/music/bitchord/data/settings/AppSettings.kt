@@ -313,6 +313,16 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /** The transition Automix makes between songs: its own choice, or always the same one where the pair can take it. */
+    val automixTransition = MutableStateFlow(MixChoice.AUTO)
+
+    /** One chosen for the next transition alone, from the mix view. Not kept: it goes with the pair. */
+    val pairMix = MutableStateFlow<PairMix?>(null)
+
+    /** What was asked for between these two queue items. */
+    fun mixChoiceFor(outgoing: String, incoming: String): MixChoice =
+        pairMix.value?.takeIf { it.outgoing == outgoing && it.incoming == incoming }?.choice ?: automixTransition.value
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1219,6 +1229,8 @@ object AppSettings {
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
+        automixTransition.value = MixChoice.entries.firstOrNull { it.name == prefs.getString(KEY_AUTOMIX_TRANSITION, null) }
+            ?: MixChoice.AUTO
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1635,6 +1647,13 @@ object AppSettings {
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
+    }
+
+    fun setAutomixTransition(value: MixChoice) {
+        automixTransition.value = value
+        // The last word: one chosen before for the pair coming up no longer stands.
+        pairMix.value = null
+        prefs.edit().putString(KEY_AUTOMIX_TRANSITION, value.name).apply()
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -2958,6 +2977,7 @@ object AppSettings {
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
+    private const val KEY_AUTOMIX_TRANSITION = "automix_transition"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

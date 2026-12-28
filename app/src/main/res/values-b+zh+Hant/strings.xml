@@ -2870,4 +2870,6 @@
     <string name="download_covers_existing_message">You have %1$d downloaded songs without their animated cover.</string>
     <string name="download_clips_existing_all">Download them too</string>
     <string name="download_clips_existing_new">Only for new ones</string>
+    <string name="automix_transition">Transition</string>
+    <string name="automix_transition_footer">When two songs can\'t take the one you chose, Automix uses its own. You can also change just the next one from the Automix overview in the player.</string>
 </resources>

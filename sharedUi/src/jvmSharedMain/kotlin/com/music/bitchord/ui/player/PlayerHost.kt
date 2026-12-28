@@ -16,6 +16,8 @@ import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.LastPlayerScreen
@@ -402,6 +404,9 @@ interface PlayerSettingsSource {
     fun removeStoredLyrics(source: LyricsSource)
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
+
+    /** The transition chosen for the pair [menu] is of, and no other. */
+    fun setPairMix(menu: MixMenu, choice: MixChoice)
     /** Turns Automix on or off. */
     fun setSmartFadeEnabled(value: Boolean)
 }

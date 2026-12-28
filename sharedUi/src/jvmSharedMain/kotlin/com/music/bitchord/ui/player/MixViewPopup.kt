@@ -6,6 +6,17 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.continuous
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -294,8 +305,128 @@ internal fun MixViewContent(view: MixTransitionView, progress: State<Float>, liv
         MixDecks(view, progress, live, sweep)
         Spacer(Modifier.height(12.dp))
         DeckHeader(view.incoming, sweep, Modifier.padding(horizontal = 14.dp))
+        view.mode?.let { MixModeRow(it, view.menu, Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) }
     }
 }
+
+/**
+ * The transition between the two songs, by its name. Before it begins, it opens the ones to choose from for this pair;
+ * those the two songs can't take are there, dimmed.
+ */
+@Composable
+private fun MixModeRow(mode: MixChoice, menu: MixMenu?, modifier: Modifier = Modifier) {
+    val palette = mixPalette
+    val haptics = rememberHaptics()
+    var open by remember { mutableStateOf(false) }
+    // What was tapped, until the plan comes back with it.
+    var tapped by remember(menu) { mutableStateOf<MixChoice?>(null) }
+    val chosen = tapped ?: menu?.chosen
+    val opened = open && menu != null
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(17.dp))
+            .background(palette.panel.copy(alpha = 0.85f))
+            .animateContentSize(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = menu != null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    haptics.play(Haptic.Select)
+                    open = !open
+                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.mix_transition),
+                color = palette.secondary,
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = if (chosen == null || chosen == MixChoice.AUTO) {
+                    if (menu == null) mode.label() else stringResource(Res.string.mix_auto_is, mode.label())
+                } else {
+                    chosen.label()
+                },
+                color = palette.ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            if (menu != null) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.padding(start = 4.dp).size(18.dp).graphicsLayer { rotationZ = if (opened) 180f else 0f },
+                )
+            }
+        }
+        if (opened && menu != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MixChoice.entries.forEach { choice ->
+                    val fits = choice in menu.available
+                    val selected = choice == chosen
+                    Text(
+                        text = choice.label(),
+                        color = (if (selected) palette.card else palette.ink).copy(alpha = if (fits || selected) 1f else 0.3f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (selected) palette.ink else palette.chip)
+                            .selectable(selected = selected, enabled = fits) {
+                                haptics.play(Haptic.Select)
+                                tapped = choice
+                                PlayerSettings.setPairMix(menu, choice)
+                            }
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A transition's name, as the mix view and the settings say it. */
+@Composable
+fun MixChoice.label(): String = stringResource(
+    when (this) {
+        MixChoice.AUTO -> Res.string.mix_auto
+        MixChoice.LOOP -> Res.string.mix_loop
+        MixChoice.BLEND -> Res.string.mix_blend
+        MixChoice.FILTER -> Res.string.mix_filter
+        MixChoice.BASS -> Res.string.mix_bass
+        MixChoice.ECHO -> Res.string.mix_echo
+        MixChoice.CROSSFADE -> Res.string.mix_crossfade
+        MixChoice.NONE -> Res.string.mix_none
+    },
+)
+
+/** What a transition sounds like, for choosing one before there is a pair to hear it on. */
+@Composable
+fun MixChoice.description(): String = stringResource(
+    when (this) {
+        MixChoice.AUTO -> Res.string.mix_auto_detail
+        MixChoice.LOOP -> Res.string.mix_loop_detail
+        MixChoice.BLEND -> Res.string.mix_blend_detail
+        MixChoice.FILTER -> Res.string.mix_filter_detail
+        MixChoice.BASS -> Res.string.mix_bass_detail
+        MixChoice.ECHO -> Res.string.mix_echo_detail
+        MixChoice.CROSSFADE -> Res.string.mix_crossfade_detail
+        MixChoice.NONE -> Res.string.mix_none_detail
+    },
+)
 
 /** The skeletons' sweep, 0..1, running only while something on the card is still coming. */
 @Composable
