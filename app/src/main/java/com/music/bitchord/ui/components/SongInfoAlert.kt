@@ -149,7 +149,7 @@ fun SongInfoAlert(hazeState: HazeState) {
 
 /** Label at the start, value at the end; a small spinner stands in for the value while it loads. */
 @Composable
-private fun InfoRow(label: String, value: String?) {
+internal fun InfoRow(label: String, value: String?) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Row(
         Modifier

@@ -6,6 +6,8 @@ import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.drawPlainBackdrop
+import com.music.bitchord.ui.components.backdrop.effects.blur
 import com.music.bitchord.ui.components.GlassFlex
 import com.music.bitchord.ui.components.dropsGlass
 import com.music.bitchord.ui.components.glassFlex
@@ -15,7 +17,7 @@ import com.music.bitchord.ui.components.rememberGlassFlex
 import androidx.compose.foundation.shape.CircleShape
 import com.music.bitchord.BuildConfig
 import dev.auden.connect.link.LinkManager
-import dev.auden.connect.link.LinkedComputer
+import dev.auden.connect.link.LinkedDevice
 import dev.auden.connect.ui.LinkFlow
 import com.music.bitchord.wear.WatchOutputState
 import com.music.bitchord.wear.WearBridge
@@ -53,6 +55,9 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
+import com.music.bitchord.data.settings.PairMix
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.MusicOnlyPlayback
@@ -153,12 +158,19 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun downloadLyricsProvider(source: LyricsSource) = dev.auden.library.lyrics.CurrentLyrics.onDownload(source)
         override fun removeStoredLyrics(source: LyricsSource) = dev.auden.library.lyrics.CurrentLyrics.onRemove(source)
         override fun setSmartFadeEnabled(value: Boolean) = AppSettings.setSmartFadeEnabled(value)
+        override fun setPairMix(menu: MixMenu, choice: MixChoice) {
+            AppSettings.pairMix.value = PairMix(menu.outgoing, menu.incoming, choice)
+        }
+
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }
     }
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = CanvasRepository.cached(song)
+
+    override fun savedCanvas(song: Song): CanvasArtwork? =
+        com.music.bitchord.data.canvas.CanvasDownloads.saved(song, settledOnly = false)
 
     override suspend fun canvasFor(song: Song): CanvasArtwork? = CanvasRepository.canvasFor(song)
 
@@ -241,14 +253,16 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             manager.activeDeviceId,
             // A TV has no playback switch of its own.
             combine(AppSettings.connectEnabled, AppSettings.connectPlayback) { on, playback -> on && (playback || !phone) },
-            LinkManager.computers,
-        ) { status, devices, active, enabled, computers ->
-            toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active)
-                .withComputers(phone, enabled, computers)
+            combine(LinkManager.devices, LinkManager.ownName, ::Pair),
+        ) { status, devices, active, enabled, (others, ownName) ->
+            // By the names the network has for them: what one calls itself in the room may be older.
+            val names = others.associate { it.id to it.name } + listOfNotNull(ownName?.let { manager.myId to it })
+            toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active, names)
+                .withNetwork(phone, enabled, others)
         }.stateIn(scope, SharingStarted.Eagerly, ConnectUi())
     }
 
-    override fun openLinkComputer() {
+    override fun openLinkDevice() {
         main.post { LinkFlow.open(app) }
     }
 
@@ -327,6 +341,19 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             isPlaying = isPlaying,
         )
 
+    @Composable
+    override fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit) =
+        com.music.bitchord.ui.components.QualityInfoAlert(hazeState = hazeState, song = song, onDismiss = onDismiss)
+
+    @Composable
+    override fun MixChoiceDialog(
+        hazeState: HazeState,
+        menu: MixMenu,
+        chosen: MixChoice,
+        onChoose: (MixChoice) -> Unit,
+        onDismiss: () -> Unit,
+    ) = MixChoiceAlert(hazeState, menu, chosen, onChoose, onDismiss)
+
     // The Automix mix view, as one of the app's alerts: the same card, glass and capsule to close it, over the
     // player's own still.
     @Composable
@@ -343,8 +370,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             onDismiss = onDismiss,
             width = 360.dp,
             fitScreen = true,
-            // Drawn in the player's overlays.
-            overPlayerLive = true,
         ) {
             Column(Modifier.padding(top = 14.dp), content = content)
             com.music.bitchord.ui.components.AlertGap()
@@ -382,10 +407,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     // panel exactly as [menuBackdropFrost] blurs it under the menu. Below
     // Android 12 there is no RenderEffect to blur it with.
     @Composable
-    override fun rememberPlayerFrost(): PlayerFrost? {
+    override fun rememberPlayerFrost(live: Boolean): PlayerFrost? {
         if (!isGlassSupported()) return null
-        val backdrop = rememberSnapshotBackdrop()
-        return remember(backdrop) { BackdropPlayerFrost(backdrop) }
+        val still = rememberSnapshotBackdrop()
+        val moving = rememberLayerBackdrop(isCoarse = true)
+        return remember(still, moving, live) { BackdropPlayerFrost(still, moving.takeIf { live }) }
     }
 
     @Composable
@@ -524,13 +550,21 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
     }
 }
 
-internal class BackdropPlayerFrost(val backdrop: SnapshotBackdrop) : PlayerFrost {
+/** The player's glass over a [still] of it, or over the player as it plays where there is a [live] recording of it. */
+internal class BackdropPlayerFrost(
+    private val still: SnapshotBackdrop,
+    private val live: LayerBackdrop? = null,
+) : PlayerFrost {
+    val backdrop: Backdrop get() = live ?: still
+
     @Composable
-    override fun Modifier.frostSource(): Modifier = snapshotBackdropSource(backdrop)
+    override fun Modifier.frostSource(): Modifier = if (live != null) layerBackdrop(live) else snapshotBackdropSource(still)
 
-    override fun capture() = backdrop.capture()
+    override fun capture() {
+        if (live == null) still.capture()
+    }
 
-    override fun release() = backdrop.release()
+    override fun release() = still.release()
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
 
@@ -555,6 +589,13 @@ private class BackdropPlayerGlass(
         return glassPress(shape, dark = true)
             .glassSurface(both, shape as? CornerBasedShape ?: CircleShape, dark = true, opacity = opacity)
     }
+
+    override fun Modifier.frosted(shape: Shape, fill: Color): Modifier = drawPlainBackdrop(
+        backdrop = both,
+        shape = { shape },
+        effects = { blur(18.dp.toPx()) },
+        onDrawSurface = { drawRect(fill) },
+    )
 
     @Composable
     override fun rememberDrops(count: Int): PlayerDrops {
@@ -581,12 +622,13 @@ internal fun toConnectUi(
     visible: Boolean,
     devices: List<DeviceEntry>,
     activeId: String?,
+    names: Map<String, String> = emptyMap(),
 ): ConnectUi {
     if (!visible || devices.isEmpty()) return ConnectUi()
     val rows = devices.map {
         ConnectDeviceUi(
             id = it.deviceId,
-            name = it.name,
+            name = names[it.deviceId] ?: it.name,
             platform = it.platform,
             isThisDevice = it.deviceId == myId,
             isActive = it.deviceId == activeId,
@@ -596,11 +638,11 @@ internal fun toConnectUi(
 }
 
 /**
- * What linking adds to the drawer, on a phone: an offer to link a computer while there is none, and a word about the
- * linked ones while none of them is here. Anywhere else the list is left as it is.
+ * What the network adds to the drawer, on a phone: an offer to add a device while there is no other, and a word about
+ * the rest while none of them is here. Anywhere else the list is left as it is.
  */
-internal fun ConnectUi.withComputers(phone: Boolean, enabled: Boolean, computers: List<LinkedComputer>): ConnectUi = when {
+internal fun ConnectUi.withNetwork(phone: Boolean, enabled: Boolean, others: List<LinkedDevice>): ConnectUi = when {
     !phone -> this
-    computers.isEmpty() -> ConnectUi(offerLink = true)
-    else -> copy(computersOffline = enabled && computers.none { it.online } && devices.all { it.isThisDevice })
+    others.isEmpty() -> ConnectUi(offerLink = true)
+    else -> copy(othersOffline = enabled && others.none { it.online } && devices.all { it.isThisDevice })
 }

@@ -1,5 +1,6 @@
 package dev.auden.profile
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -19,13 +20,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The way to a profile photo: the gallery, then a cropper to frame it in the round it is worn in, then the saved photo.
+ * The way to a profile photo: the gallery, then a cropper to frame it in the round it is worn in, then the saved photo
+ * — or, with [onFramed], the framed picture handed over as it is, for whoever saves it later or not at all.
  * Returns what to call to start it; the cropper is drawn by this call as a dialog over whatever is on screen, so it
  * stands wherever the caller does. [onBusy] is true while the framed photo is being written, [onFailed] when it could
  * not be read or saved.
  */
 @Composable
-fun rememberProfilePhotoPicker(onBusy: (Boolean) -> Unit = {}, onFailed: () -> Unit = {}): () -> Unit {
+fun rememberProfilePhotoPicker(
+    onBusy: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onFramed: ((Bitmap) -> Unit)? = null,
+): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentBusy by rememberUpdatedState(onBusy)
@@ -47,7 +53,7 @@ fun rememberProfilePhotoPicker(onBusy: (Boolean) -> Unit = {}, onFailed: () -> U
             },
             onCropped = { framed ->
                 picked = null
-                scope.launch {
+                if (onFramed != null) onFramed(framed) else scope.launch {
                     currentBusy(true)
                     try {
                         val saved = withContext(Dispatchers.IO) { ProfilePhoto.save(context, framed) }

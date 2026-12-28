@@ -139,6 +139,8 @@ internal class StableSessionPlayer(
                     timeline,
                     artwork,
                     p.currentMediaItemIndex.takeIf { hideUpcomingWindows() } ?: C.INDEX_UNSET,
+                    playing = p.currentMediaItemIndex,
+                    playingDurationMs = p.duration,
                 ),
                 p.currentTracks,
                 artwork(p.mediaMetadata),
@@ -348,6 +350,13 @@ internal class QueueOrderTimeline(
     timeline: Timeline,
     private val artwork: (MediaMetadata) -> MediaMetadata = { it },
     private val current: Int = C.INDEX_UNSET,
+    private val playing: Int = C.INDEX_UNSET,
+    /**
+     * The length of the song at [playing] as the player reports it. A controller reads it from the timeline and
+     * nowhere else, and a queue that is never prepared (another device's, mirrored here) has none in it: the seek
+     * bar had no length to move along.
+     */
+    private val playingDurationMs: Long = C.TIME_UNSET,
 ) : ForwardingTimeline(timeline) {
     private fun hidden(windowIndex: Int, placeholder: Boolean) =
         current != C.INDEX_UNSET && (placeholder || windowIndex > current)
@@ -365,6 +374,9 @@ internal class QueueOrderTimeline(
             window.isSeekable = false
             window.isDynamic = true
             window.isPlaceholder = true
+        }
+        if (windowIndex == playing && window.durationUs == C.TIME_UNSET && playingDurationMs > 0L) {
+            window.durationUs = playingDurationMs * 1000L
         }
         return window
     }

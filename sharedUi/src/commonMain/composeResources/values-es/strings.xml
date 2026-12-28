@@ -213,8 +213,8 @@
     <string name="connect_devices">Dispositivos Auden</string>
     <string name="connect_playing">Reproduciendo</string>
     <string name="connect_this_device">Este dispositivo</string>
-    <string name="connect_link_computer">Vincular un equipo</string>
-    <string name="connect_computers_offline">Abre Auden en la computadora para verla aquí</string>
+    <string name="connect_add_device">Añadir un dispositivo</string>
+    <string name="connect_others_offline">Abre Auden en tus otros dispositivos para verlos aquí</string>
     <string name="connect_playing_on">Reproduciendo en %1$s</string>
     <string name="connect_previous">Anterior</string>
     <string name="connect_next">Siguiente</string>
@@ -353,4 +353,24 @@
     <string name="change_lyrics_provider">Cambiar proveedor</string>
     <string name="romanize_short">Romanizar</string>
     <string name="lyrics_original_short">Ver original</string>
+    <string name="song_info">Información de la canción</string>
+    <string name="mix_transition">Transición</string>
+    <string name="mix_auto">Automática</string>
+    <string name="mix_auto_is">Automática · %1$s</string>
+    <string name="mix_loop">Bucle</string>
+    <string name="mix_blend">Al ritmo</string>
+    <string name="mix_filter">Filtro</string>
+    <string name="mix_bass">Cambio de bajos</string>
+    <string name="mix_echo">Eco</string>
+    <string name="mix_crossfade">Fundido</string>
+    <string name="mix_none">Sin mezcla</string>
+    <string name="mix_auto_detail">La que mejor quede entre cada par de canciones</string>
+    <string name="mix_loop_detail">Unos compases de las dos canciones se repiten a la vez</string>
+    <string name="mix_blend_detail">Las dos canciones llevan el mismo ritmo</string>
+    <string name="mix_filter_detail">Una canción se va apagando y la siguiente se abre</string>
+    <string name="mix_bass_detail">Los bajos saltan de una canción a la otra</string>
+    <string name="mix_echo_detail">El último golpe se repite sobre la siguiente canción</string>
+    <string name="mix_crossfade_detail">Una canción baja mientras la otra sube</string>
+    <string name="mix_none_detail">La siguiente empieza cuando esta termina</string>
+    <string name="quality_details">Detalles de la calidad de audio</string>
 </resources>

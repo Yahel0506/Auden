@@ -66,6 +66,16 @@ object MoodEngine {
         if (learn) learnGenres(context, pool)
     }
 
+    /** The chip [id] in this phone's words, whichever device offered it; null for one this version does not know. */
+    fun chipOf(context: Context, id: String): MoodChip? = when {
+        id == KNOWN -> MoodChip(id, context.getString(R.string.autoplay_mood_known))
+        id == POPULAR -> MoodChip(id, context.getString(R.string.autoplay_mood_popular))
+        id == DISCOVER -> MoodChip(id, context.getString(R.string.autoplay_mood_discover))
+        id == OBSCURE -> MoodChip(id, context.getString(R.string.autoplay_mood_obscure))
+        id.startsWith(GENRE) && id.length > GENRE.length -> MoodChip(id, genreLabel(context, id.removePrefix(GENRE)))
+        else -> null
+    }
+
     private var learning = false
 
     /**

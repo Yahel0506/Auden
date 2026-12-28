@@ -60,11 +60,18 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     // Starts on what is already known: found an effect later, a reopened player drew its first frame with the plain cover
     // where the clip's own still belongs.
     var canvas by remember(song.title, song.artist) {
-        mutableStateOf(if (canvasAllowedNow) PlayerPlatform.host.cachedCanvas(song) else null)
+        mutableStateOf(
+            when {
+                canvasAllowedNow -> PlayerPlatform.host.cachedCanvas(song)
+                canvasEnabled -> PlayerPlatform.host.savedCanvas(song)
+                else -> null
+            },
+        )
     }
-    LaunchedEffect(song.videoId, song.albumName, canvasAllowedNow, prioritizeSpotifyCanvas) {
+    LaunchedEffect(song.videoId, song.albumName, canvasEnabled, canvasAllowedNow, prioritizeSpotifyCanvas) {
         if (!canvasAllowedNow) {
-            canvas = null
+            // One kept on the device spends nothing.
+            canvas = if (canvasEnabled) PlayerPlatform.host.savedCanvas(song) else null
             return@LaunchedEffect
         }
         // Anything already settled for this track paints immediately: a

@@ -21,6 +21,9 @@ sealed interface AppRoute {
     data object Settings : AppRoute
     data object AccountScrobbling : AppRoute
 
+    /** One connected service's options, from its row on [AccountScrobbling]. */
+    data class Integration(val which: com.music.bitchord.ui.screens.Integration) : AppRoute
+
     /** "Transfer your music": bringing what other services hold into Auden. Opened from the account sheet. */
     data object Transfer : AppRoute
     data object Sources : AppRoute

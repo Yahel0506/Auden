@@ -113,7 +113,6 @@ internal fun MorphAlert(
     /** The view of the page it is over. */
     page: android.view.View = LocalView.current,
     scrim: Color = SCRIM_COLOR,
-    frost: Modifier? = null,
     behind: Modifier = Modifier,
     /** The least it keeps from the sides of the screen. */
     margin: Dp = 0.dp,
@@ -161,7 +160,6 @@ internal fun MorphAlert(
             origin = motion.place?.let { if (still) MorphOrigin(it.button) else it },
             onDismiss = dismiss,
             backdrop = backdrop,
-            frost = frost,
             fill = MaterialTheme.colorScheme.surface,
             rim = iosMenuColors().rim,
             scrim = scrim,

@@ -57,7 +57,7 @@ internal fun AudioPopupCard(
     /** Over the capsule that closes it. */
     actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
-) = AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = POPUP_WIDTH, overPlayerLive = true) {
+) = AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = POPUP_WIDTH) {
     val close = animatedExit(onDismiss)
     // Ahead of the player's own, which would take it away with no way out.
     PlayerBackHandler(enabled = true, onBack = close)
@@ -74,13 +74,15 @@ internal fun AudioPopupCard(
             color = onSurface,
             textAlign = TextAlign.Center,
         )
-        Text(
-            text = subtitle,
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-            color = onSurface.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = onSurface.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Box(
         Modifier

@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,17 +26,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.data.listentogether.PartyMember
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.listen_together_manage
 import com.music.bitchord.sharedui.resources.lyrics_offset_all_songs
 import com.music.bitchord.sharedui.resources.lyrics_offset_description
 import com.music.bitchord.sharedui.resources.lyrics_offset_reset
 import com.music.bitchord.sharedui.resources.lyrics_offset_this_song
+import com.music.bitchord.sharedui.resources.mix_transition
 import com.music.bitchord.sharedui.resources.video_quality
 import com.music.bitchord.sharedui.resources.video_quality_auto
 import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.AlertBody
 import com.music.bitchord.ui.components.AlertBox
+import com.music.bitchord.ui.components.AlertGap
 import com.music.bitchord.ui.components.AlertHeader
 import com.music.bitchord.ui.components.AlertRow
 import com.music.bitchord.ui.components.AlertScaffold
@@ -53,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource as sharedString
 
 @Composable
 private fun PlayerAlert(hazeState: HazeState, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = 300.dp, fitScreen = true, overPlayerLive = true) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = 300.dp, fitScreen = true) {
         // Ahead of the player's own back handlers, so back closes this before what is under it.
         PlayerBackHandler(enabled = true, onBack = animatedExit(onDismiss))
         content()
@@ -93,6 +100,24 @@ internal fun VideoQualityAlert(hazeState: HazeState, host: PlayerHost, onDismiss
         }
         AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = close)
     }
+}
+
+/** The transitions there are for the next pair of songs, straight on the glass: choosing one goes back to the mix view. */
+@Composable
+internal fun MixChoiceAlert(
+    hazeState: HazeState,
+    menu: MixMenu,
+    chosen: MixChoice,
+    onChoose: (MixChoice) -> Unit,
+    onDismiss: () -> Unit,
+) = PlayerAlert(hazeState, onDismiss) {
+    val close = animatedExit(onDismiss)
+    AlertHeader(sharedString(Res.string.mix_transition))
+    Box(Modifier.weight(1f, fill = false).heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+        MixChoiceList(menu, chosen, onChoose = { onChoose(it); close() })
+    }
+    AlertGap()
+    AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = close)
 }
 
 /** How much earlier or later the lyrics go, of this song or of all of them. */

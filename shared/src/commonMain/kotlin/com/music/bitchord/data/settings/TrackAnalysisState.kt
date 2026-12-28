@@ -117,8 +117,20 @@ class MixTransitionView(
     val fadeIn: FloatArray,
     /** Where in the blend, 0..1, the low end changes hands; negative when it does not. */
     val bassSwapAt: Float = -1f,
+    /** What the transition is; null for one that isn't known yet. */
+    val mode: MixChoice? = null,
+    /** What can be asked for in its place, and for which pair; null once it has begun, as it can't be changed any more. */
+    val menu: MixMenu? = null,
 ) {
     fun withDecks(outgoing: MixDeck, incoming: MixDeck) = MixTransitionView(
-        outgoing, incoming, outStart, outEnd, inStart, inEnd, beats, beatMarks, fadeOut, fadeIn, bassSwapAt,
+        outgoing, incoming, outStart, outEnd, inStart, inEnd, beats, beatMarks, fadeOut, fadeIn, bassSwapAt, mode, menu,
     )
 }
+
+/** The transitions to choose from for one pair of songs: the one asked for ([chosen]) and those the pair can take. */
+data class MixMenu(
+    val outgoing: String,
+    val incoming: String,
+    val chosen: MixChoice,
+    val available: Set<MixChoice>,
+)

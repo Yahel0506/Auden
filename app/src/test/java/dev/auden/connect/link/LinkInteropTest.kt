@@ -301,7 +301,7 @@ class LinkInteropTest {
 
     private suspend fun scenarios(scope: CoroutineScope, sockets: CoroutineScope) {
         val store = LinkStore(LinkHubTest.Memory())
-        val computers = MutableStateFlow<List<LinkedComputer>>(emptyList())
+        val computers = MutableStateFlow<List<LinkedDevice>>(emptyList())
         val room = MutableStateFlow<String?>(null)
         val hub = LinkHub(
             scope = scope,
@@ -313,7 +313,7 @@ class LinkInteropTest {
             device = { ConnectDevice(ME, "Pixel", "android") },
             backup = ::backup,
             enableConnect = {},
-            computers = computers,
+            devices = computers,
             syncEnabled = MutableStateFlow(true),
             playbackRoom = room,
         )
@@ -477,7 +477,7 @@ class LinkInteropTest {
         // 8a. Unlinked from the phone.
         val keptLists = lib.state.lists.associate { it.id to titles(it.id) }
         val roomBefore = room.value!!
-        hub.unlink(b)
+        hub.remove(b)
         hear("b-unlinked")
         assertEquals(listOf(a), computers.value.map { it.id })
         assertNotEquals(roomBefore, room.value)
@@ -492,12 +492,12 @@ class LinkInteropTest {
 
         // 8b. Unlinked from the computer.
         val again = lib.state.lists.associate { it.id to titles(it.id) }
-        val roomTwo = store.room
+        val roomTwo = store.network?.room?.id
         say("unlink-a-now")
         until("no computer left") { store.links.isEmpty() }
         assertNull(room.value)
         assertTrue(computers.value.isEmpty())
-        assertNotEquals(roomTwo, store.room)
+        assertNotEquals(roomTwo, store.network?.room?.id)
         delay(2_000)
         assertEquals(again, lib.state.lists.associate { it.id to titles(it.id) })
         assertEquals(artistsBefore, artists())

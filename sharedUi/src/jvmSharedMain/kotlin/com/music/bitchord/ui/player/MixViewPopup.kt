@@ -5,7 +5,19 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.continuous
+import com.music.bitchord.ui.components.menuAnchor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -294,8 +306,165 @@ internal fun MixViewContent(view: MixTransitionView, progress: State<Float>, liv
         MixDecks(view, progress, live, sweep)
         Spacer(Modifier.height(12.dp))
         DeckHeader(view.incoming, sweep, Modifier.padding(horizontal = 14.dp))
+        view.mode?.let { MixModeRow(it, view.menu, Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) }
     }
 }
+
+/**
+ * The transition between the two songs, by its name, as a plain line of the card. Before it begins, it asks for the ones
+ * to choose from for this pair, in a dialog of their own: see [MixChoiceRequest].
+ */
+@Composable
+private fun MixModeRow(mode: MixChoice, menu: MixMenu?, modifier: Modifier = Modifier) {
+    val palette = mixPalette
+    val haptics = rememberHaptics()
+    val chosen = menu?.let(MixChoiceRequest::chosen)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .menuAnchor()
+            .clickable(
+                enabled = menu != null,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                MixChoiceRequest.menu = menu
+            }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.mix_transition),
+            color = palette.secondary,
+            fontSize = 15.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = if (chosen == null || chosen == MixChoice.AUTO) {
+                if (menu == null) mode.label() else stringResource(Res.string.mix_auto_is, mode.label())
+            } else {
+                chosen.label()
+            },
+            color = palette.ink,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        if (menu != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = palette.secondary,
+                modifier = Modifier.padding(start = 4.dp).size(18.dp),
+            )
+        }
+    }
+}
+
+/** Asks for the transitions to choose from, of the pair in the mix view: its line, touched. */
+private object MixChoiceRequest {
+    /** The pair being asked about, or null while nobody asks. */
+    var menu by mutableStateOf<MixMenu?>(null)
+
+    /** What was last chosen, until the plan comes back with it. */
+    private var tapped by mutableStateOf<Pair<MixMenu, MixChoice>?>(null)
+
+    fun chosen(menu: MixMenu): MixChoice = tapped?.takeIf { it.first == menu }?.second ?: menu.chosen
+
+    fun choose(menu: MixMenu, choice: MixChoice) {
+        tapped = menu to choice
+        PlayerSettings.setPairMix(menu, choice)
+    }
+}
+
+/**
+ * The transitions to choose from for a pair of songs, a line each: its name, what it sounds like, and a tick on the one
+ * chosen. Straight on what they are laid on, with a hairline between; those the two songs can't take are dimmed.
+ */
+@Composable
+fun MixChoiceList(menu: MixMenu, chosen: MixChoice, onChoose: (MixChoice) -> Unit, modifier: Modifier = Modifier) {
+    val palette = mixPalette
+    val haptics = rememberHaptics()
+    Column(modifier.fillMaxWidth()) {
+        MixChoice.entries.forEachIndexed { i, choice ->
+            val fits = choice in menu.available
+            val selected = choice == chosen
+            if (i > 0) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(0.5.dp).background(palette.ink.copy(alpha = 0.14f)))
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = selected,
+                        enabled = fits,
+                        role = Role.RadioButton,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        haptics.play(Haptic.Select)
+                        onChoose(choice)
+                    }
+                    .graphicsLayer { alpha = if (fits || selected) 1f else 0.35f }
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = choice.label(),
+                        color = palette.ink,
+                        fontSize = 16.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                    Text(
+                        text = choice.description(),
+                        color = palette.secondary,
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                    )
+                }
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = palette.ink,
+                        modifier = Modifier.padding(start = 12.dp).size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A transition's name, as the mix view and the settings say it. */
+@Composable
+fun MixChoice.label(): String = stringResource(
+    when (this) {
+        MixChoice.AUTO -> Res.string.mix_auto
+        MixChoice.LOOP -> Res.string.mix_loop
+        MixChoice.BLEND -> Res.string.mix_blend
+        MixChoice.FILTER -> Res.string.mix_filter
+        MixChoice.BASS -> Res.string.mix_bass
+        MixChoice.ECHO -> Res.string.mix_echo
+        MixChoice.CROSSFADE -> Res.string.mix_crossfade
+        MixChoice.NONE -> Res.string.mix_none
+    },
+)
+
+/** What a transition sounds like, for choosing one before there is a pair to hear it on. */
+@Composable
+fun MixChoice.description(): String = stringResource(
+    when (this) {
+        MixChoice.AUTO -> Res.string.mix_auto_detail
+        MixChoice.LOOP -> Res.string.mix_loop_detail
+        MixChoice.BLEND -> Res.string.mix_blend_detail
+        MixChoice.FILTER -> Res.string.mix_filter_detail
+        MixChoice.BASS -> Res.string.mix_bass_detail
+        MixChoice.ECHO -> Res.string.mix_echo_detail
+        MixChoice.CROSSFADE -> Res.string.mix_crossfade_detail
+        MixChoice.NONE -> Res.string.mix_none_detail
+    },
+)
 
 /** The skeletons' sweep, 0..1, running only while something on the card is still coming. */
 @Composable
@@ -873,5 +1042,18 @@ internal fun MixViewOverlay(hazeState: HazeState) {
         onDismiss = { MixViewRequest.open = false },
     ) {
         MixViewContent(held ?: PlaceholderView, progress, currentBlend != null)
+    }
+    // Over the mix view, and gone with it, or once the transition has begun and there is nothing left to choose.
+    val choosable = open && currentBlend == null
+    LaunchedEffect(choosable) { if (!choosable) MixChoiceRequest.menu = null }
+    DisposableEffect(Unit) { onDispose { MixChoiceRequest.menu = null } }
+    MixChoiceRequest.menu?.takeIf { choosable }?.let { menu ->
+        PlayerPlatform.host.MixChoiceDialog(
+            hazeState = hazeState,
+            menu = menu,
+            chosen = MixChoiceRequest.chosen(menu),
+            onChoose = { MixChoiceRequest.choose(menu, it) },
+            onDismiss = { MixChoiceRequest.menu = null },
+        )
     }
 }

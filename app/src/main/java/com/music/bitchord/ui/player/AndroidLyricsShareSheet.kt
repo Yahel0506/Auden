@@ -111,7 +111,7 @@ internal fun AndroidLyricsShareSheet(
     // first frame; the other source fills in when its search comes back.
     var clips by remember(request) {
         mutableStateOf(
-            CanvasRepository.cached(request.song)?.let { mapOf(it.source to it) }.orEmpty(),
+            CanvasRepository.onlineCached(request.song)?.let { mapOf(it.source to it) }.orEmpty(),
         )
     }
     LaunchedEffect(request) {
@@ -191,7 +191,6 @@ internal fun AndroidLyricsShareSheet(
         hazeState = hazeState,
         title = stringResource(R.string.lyrics_share_title),
         onDismiss = onDismiss,
-        overPlayerLive = true,
         previewHeight = PREVIEW_SCREEN_SHARE,
         options = {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ALERT_ACTION_INSET)) {

@@ -16,6 +16,8 @@ import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.settings.MixChoice
+import com.music.bitchord.data.settings.MixMenu
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.LastPlayerScreen
@@ -43,6 +45,9 @@ interface PlayerHost {
 
     /** A Canvas already settled for [song], without a lookup. */
     fun cachedCanvas(song: Song): CanvasArtwork?
+
+    /** The clip kept on the device with the song's download: it plays on any connection, and on none. */
+    fun savedCanvas(song: Song): CanvasArtwork? = null
 
     /** Looks a Canvas up for [song]; null is the normal answer. */
     suspend fun canvasFor(song: Song): CanvasArtwork?
@@ -126,6 +131,13 @@ interface PlayerHost {
     @Composable
     fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit)
 
+    /**
+     * The quality [song], the one playing, is heard in. Opened by the quality badge under the seek bar, which turns
+     * into it.
+     */
+    @Composable
+    fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit)
+
     /** Casting to a network receiver. Absent, and so never drawn, where the platform has none. */
     val castState: StateFlow<CastUi> get() = NoCast
 
@@ -149,7 +161,7 @@ interface PlayerHost {
     fun connectSwitchTo(deviceId: String) = Unit
 
     /** Opens the screen that links a computer. Only ever called where [ConnectUi.offerLink] is true. */
-    fun openLinkComputer() = Unit
+    fun openLinkDevice() = Unit
 
     /** Make the watch the speaker. */
     fun selectWatchOutput() = Unit
@@ -162,6 +174,18 @@ interface PlayerHost {
     @Composable
     fun MixViewDialog(hazeState: HazeState, visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
         MixViewPopup(visible = visible, hazeState = hazeState, onDismiss = onDismiss, content = content)
+
+    /** The transitions of [menu] to choose from, asked for in the mix view and laid over it. */
+    @Composable
+    fun MixChoiceDialog(
+        hazeState: HazeState,
+        menu: MixMenu,
+        chosen: MixChoice,
+        onChoose: (MixChoice) -> Unit,
+        onDismiss: () -> Unit,
+    ) = MixViewPopup(visible = true, hazeState = hazeState, onDismiss = onDismiss) {
+        MixChoiceList(menu, chosen, onChoose = { onChoose(it); onDismiss() })
+    }
 
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
@@ -181,10 +205,11 @@ interface PlayerHost {
     /**
      * The ⋯ menu's frost for the player's drawers and popups — see
      * [PlayerFrost]. Null where the platform can't draw it, and the drawers
-     * fall back to the player's haze.
+     * fall back to the player's haze. [live] while the player is a full-screen
+     * Spotify Canvas, which plays on under them.
      */
     @Composable
-    fun rememberPlayerFrost(): PlayerFrost? = null
+    fun rememberPlayerFrost(live: Boolean): PlayerFrost? = null
 
     /** The glass of the buttons over the lyrics (see [PlayerGlass]), or null where the platform has none. */
     @Composable
@@ -265,10 +290,10 @@ data class ConnectUi(
     val visible: Boolean = false,
     /** The devices online now, this one included. */
     val devices: List<ConnectDeviceUi> = emptyList(),
-    /** No computer is linked and this device can link one: the drawer offers to. */
+    /** There is no other device and this one can add one: the drawer offers to. */
     val offerLink: Boolean = false,
-    /** Computers are linked and none of them is online. */
-    val computersOffline: Boolean = false,
+    /** There are others and none of them is online. */
+    val othersOffline: Boolean = false,
 )
 
 data class ConnectDeviceUi(
@@ -392,6 +417,9 @@ interface PlayerSettingsSource {
     fun removeStoredLyrics(source: LyricsSource)
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
+
+    /** The transition chosen for the pair [menu] is of, and no other. */
+    fun setPairMix(menu: MixMenu, choice: MixChoice)
     /** Turns Automix on or off. */
     fun setSmartFadeEnabled(value: Boolean)
 }

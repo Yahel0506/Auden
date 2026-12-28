@@ -305,6 +305,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // what lets it read a record that is already loaded rather than racing
         // the decode.
         PlaylistSync.init(this)
+        com.music.bitchord.data.canvas.CanvasDownloads.init(this)
+        dev.auden.ytmusic.YtMusicListens.init(this)
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
         com.music.bitchord.data.backup.DriveBackup.init(this)

@@ -4441,6 +4441,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         authStore.signOut()
         Innertube.cookie = null
+        dev.auden.ytmusic.YtMusicListens.forgetKept()
         // The mirror image: verdicts reached with a session in hand say nothing
         // about what an anonymous walk will be told, and the clients stood down
         // for refusing the session deserve a fresh hearing without it.

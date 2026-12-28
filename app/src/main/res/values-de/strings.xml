@@ -2862,4 +2862,26 @@
     <string name="element_cover_animated_desc">Ein Video-Loop des Covers</string>
     <string name="element_cover_square_desc">Videos als Quadrate</string>
     <string name="element_bg_video_desc">Ein Video-Loop hinter dem Player</string>
+    <string name="download_canvas">Spotify Canvas</string>
+    <string name="download_canvas_subtitle">Keeps each downloaded song\'s Canvas, to see it offline</string>
+    <string name="download_canvas_needs_spotify">Connect Spotify to download them</string>
+    <string name="download_animated_covers">Animated covers</string>
+    <string name="download_animated_covers_subtitle">Keeps each downloaded song\'s animated cover, to see it offline</string>
+    <string name="download_clips_left">%1$d left · %2$d saved</string>
+    <string name="download_clips_kept">%1$d saved</string>
+    <string name="download_clips_existing_title">Also for the songs you already have?</string>
+    <string name="download_canvas_existing_message">You have %1$d downloaded songs without their Canvas.</string>
+    <string name="download_covers_existing_message">You have %1$d downloaded songs without their animated cover.</string>
+    <string name="download_clips_existing_all">Download them too</string>
+    <string name="download_clips_existing_new">Only for new ones</string>
+    <string name="automix_transition">Transition</string>
+    <string name="automix_transition_footer">When two songs can\'t take the one you chose, Automix uses its own. You can also change just the next one from the Automix overview in the player.</string>
+    <string name="integrations">Integrations</string>
+    <string name="integration_off">Turned off</string>
+    <string name="integration_use">Use %1$s</string>
+    <string name="integration_change_token">Change the token</string>
+    <string name="ytmusic_listens">Sync what you listen to</string>
+    <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
+    <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
+    <string name="profile_edit">Edit profile</string>
 </resources>

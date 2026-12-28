@@ -36,7 +36,37 @@ object AutoplayMood {
     /** Songs for the chip [chipId], around the song [seed], leaving out [exclude]. */
     var provider: (suspend (chipId: String, seed: Song, exclude: List<Song>, limit: Int) -> List<Song>)? = null
 
+    /**
+     * Set while another device may be the one playing: it is asked first with the choice (null, the plain radio), and
+     * answers true when that device takes it. The queue is then that device's to change.
+     */
+    var elsewhere: ((String?) -> Boolean)? = null
+
+    /** This device's own chips and choice, kept aside while the ones shown are another device's. */
+    private class Own(val chips: List<MoodChip>, val selected: String?)
+    private var own: Own? = null
+
+    /** Shows another device's chips, choice and loading in place of this one's, until [endMirror]. */
+    fun mirror(chips: List<MoodChip>, selected: String?, loading: Boolean) {
+        if (own == null) own = Own(_chips.value, _selected.value)
+        _chips.value = chips
+        _selected.value = selected
+        _loading.value = loading
+    }
+
+    /** Back to this device's own chips. The kind that was chosen stays chosen when they have it too. */
+    fun endMirror() {
+        val kept = own ?: return
+        own = null
+        _loading.value = false
+        if (kept.chips.isNotEmpty()) setChips(kept.chips)
+    }
+
     fun setChips(chips: List<MoodChip>) {
+        own?.let {
+            own = Own(chips, it.selected)
+            return
+        }
         _chips.value = chips
         // A genre the listener no longer has is no longer chosen.
         val chosen = _selected.value
@@ -44,9 +74,13 @@ object AutoplayMood {
     }
 
     /** Chooses [id]; choosing the chosen one again puts it back to the plain radio. */
-    fun toggle(id: String) {
+    fun toggle(id: String) = choose(if (_selected.value == id) null else id)
+
+    /** Chooses the chip [id], or the plain radio with null. */
+    fun choose(id: String?) {
+        if (id == _selected.value || elsewhere?.invoke(id) == true) return
         // The queue is emptied of the old kind at once: its room is held from this very frame.
         _loading.value = true
-        _selected.value = if (_selected.value == id) null else id
+        _selected.value = id
     }
 }

@@ -11,10 +11,13 @@ import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.connect.Command
 import com.music.bitchord.data.connect.CommandAction
+import com.music.bitchord.data.connect.ConnectAuto
 import com.music.bitchord.data.connect.ConnectLimits
 import com.music.bitchord.data.connect.ConnectLocal
 import com.music.bitchord.data.connect.ConnectManager
+import com.music.bitchord.data.connect.ConnectNow
 import com.music.bitchord.data.connect.ConnectRepeat
+import com.music.bitchord.data.connect.ConnectSource
 import com.music.bitchord.data.connect.ConnectTrack
 import com.music.bitchord.data.connect.PlaybackState
 import com.music.bitchord.data.connect.QueueEdit
@@ -22,6 +25,7 @@ import com.music.bitchord.data.connect.RemoteSession
 import com.music.bitchord.data.connect.thisConnectDevice
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.wear.WearBridge
+import dev.auden.autoplay.MoodEngine
 import dev.auden.connect.link.LinkManager
 import dev.auden.dj.DjSession
 import kotlinx.coroutines.flow.collectLatest
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.canvas.SpotifyAccountId
@@ -76,6 +81,8 @@ class ConnectSync(
     private val manager: ConnectManager = ConnectManager.shared,
     /** What the session player reports and sends commands through while this phone mirrors. */
     val speaker: ConnectSpeaker = ConnectSpeaker(manager),
+    /** The service's own AutoPlay switch, for a remote that turns it. */
+    private val onToggleAutoplay: () -> Unit = {},
 ) : ConnectLocal {
 
     /** A phone finds other devices through its links; only the TV still joins the account's rooms. */
@@ -117,6 +124,13 @@ class ConnectSync(
             }
         }
         jobs += scope.launch { mirror() }
+        jobs += scope.launch {
+            // AutoPlay's switch, its chips, the chosen one and its loading are the same on every device while they are linked.
+            combine(AppSettings.autoplay, AutoplayMood.chips, AutoplayMood.selected, AutoplayMood.loading) { on, chips, chip, loading ->
+                listOf(on, chips, chip, loading)
+            }.distinctUntilChanged().drop(1).collect { manager.onLocalNowChanged() }
+        }
+        AutoplayMood.elsewhere = { chip -> manager.isMirroring && manager.remoteAutoChip(chip) }
         jobs += scope.launch { guardOwnVolume() }
         jobs += scope.launch {
             // Turning shuffle on with nothing left to reorder changes no timeline: the flag itself is the event.
@@ -137,6 +151,8 @@ class ConnectSync(
 
     fun stop() {
         speaker.onLocalStarted = {}
+        AutoplayMood.elsewhere = null
+        AutoplayMood.endMirror()
         jobs.forEach(Job::cancel)
         jobs.clear()
         mirrorWas = false
@@ -179,8 +195,11 @@ class ConnectSync(
             manager.stop()
             return
         }
-        manager.start(room = room, device = thisConnectDevice(), local = this)
+        manager.start(room = room, device = own(), local = this)
     }
+
+    /** This device by the name its network has for it. */
+    private fun own() = thisConnectDevice().let { it.copy(name = LinkManager.ownName.value ?: it.name) }
 
     /**
      * The rooms a TV belongs in (a phone only ever joins its own, see [LinkManager]), as one string (see [MultiRoomTransport]): its profile's Connect room (or its
@@ -275,6 +294,7 @@ class ConnectSync(
                 if (mirroring && !was) enterMirror()
                 if (mirroring && session != null) {
                     hydrator.apply(session, manager.remotePlayheadMs())
+                    mirrorAuto(session.now?.auto)
                     // Each song's own record, asked for here: what is drawn does not depend on what the sender attached.
                     ConnectSongs.resolveMissing(scope, session.state.queue.map { it.videoId }, ::refreshRows)
                 }
@@ -283,6 +303,19 @@ class ConnectSync(
                 sessionWas = session
                 speaker.announce(before, session, was, mirroring)
             }
+    }
+
+    /**
+     * AutoPlay as the playing device has it: the switch becomes this phone's own (it is one setting for both), and the
+     * chips over the queue are that device's, since it is the one that will bring the songs.
+     */
+    private fun mirrorAuto(auto: ConnectAuto?) {
+        if (auto == null) {
+            AutoplayMood.endMirror()
+            return
+        }
+        if (AppSettings.autoplay.value != auto.on) AppSettings.setAutoplay(auto.on)
+        AutoplayMood.mirror(auto.chips.mapNotNull { MoodEngine.chipOf(context, it) }, auto.chip, auto.loading)
     }
 
     /** A song's own record arrived: the rows of the idle player that hold it are drawn from it from now on. */
@@ -294,8 +327,17 @@ class ConnectSync(
             val row = exo.getMediaItemAt(i)
             if (row.mediaId != videoId) continue
             // Keeps what the sender told about this row (its length), takes the phone's own cover and pages.
-            val length = row.toSong().durationText
-            exo.replaceMediaItem(i, song.copy(durationText = song.durationText ?: length).toMediaItem())
+            val shown = row.toSong()
+            exo.replaceMediaItem(
+                i,
+                song.copy(
+                    durationText = song.durationText ?: shown.durationText,
+                    queueTier = shown.queueTier,
+                    playbackSource = shown.playbackSource,
+                    playbackSourceType = shown.playbackSourceType,
+                    playbackSourceId = shown.playbackSourceId,
+                ).toMediaItem(),
+            )
         }
     }
 
@@ -315,6 +357,7 @@ class ConnectSync(
      * queue) is about to load its own.
      */
     private fun exitMirror() {
+        AutoplayMood.endMirror()
         if (manager.remote.value != null || manager.isActive) return
         val exo = player() ?: return
         if (exo.mediaItemCount > 0 && exo.currentMediaItemIndex in 0 until exo.mediaItemCount) {
@@ -366,6 +409,25 @@ class ConnectSync(
             val exo = player() ?: return
             val mode = repeat.toPlayerMode()
             if (exo.repeatMode != mode) exo.repeatMode = mode
+        }
+
+        override suspend fun describe(tiers: String, source: ConnectSource?) {
+            val exo = player() ?: return
+            val count = exo.mediaItemCount
+            if (tiers.length != count && source == null) return
+            val rows = List(count) { exo.getMediaItemAt(it) }
+            val wanted = withContext(Dispatchers.Default) {
+                rows.mapIndexed { i, row -> row.toSong().let { it to it.described(tiers.takeIf { t -> t.length == count }?.get(i), source) } }
+            }
+            val first = wanted.indexOfFirst { (was, now) -> was != now }
+            if (first < 0) return
+            val last = wanted.indexOfLast { (was, now) -> was != now }
+            val items = withContext(Dispatchers.Default) { wanted.subList(first, last + 1).map { it.second.toMediaItem() } }
+            // The queue may have moved on while they were built: the next session brings its own.
+            val live = player() ?: return
+            if (live !== exo || live.mediaItemCount != count || !manager.isMirroring) return
+            if ((first..last).any { live.getMediaItemAt(it).mediaId != rows[it].mediaId }) return
+            live.replaceMediaItems(first, last + 1, items)
         }
 
         override fun setShuffle(on: Boolean, order: List<String>?) {
@@ -426,6 +488,44 @@ class ConnectSync(
         )
     }
 
+    override val tellsNow: Boolean = true
+
+    override fun now(serverNowMs: Long): ConnectNow? {
+        val exo = player() ?: return null
+        val at = exo.currentMediaItemIndex
+        val rows = published
+        if (at !in 0 until exo.mediaItemCount || at !in rows) return null
+        val song = exo.getMediaItemAt(at).toSong()
+        if (!song.isShareable()) return null
+        // The session player's own clock: during a loop mix the song's place is the mix's, not the player's.
+        val door = commandDoor()?.takeIf { it.currentMediaItemIndex == at } ?: exo
+        return ConnectNow(
+            song = song.videoId,
+            positionMs = door.currentPosition.coerceAtLeast(0L),
+            atServerMs = serverNowMs,
+            moving = exo.isPlaying,
+            lengthMs = exo.duration.takeIf { it > 0L },
+            source = song.connectSource(),
+            auto = ConnectAuto(
+                on = AppSettings.autoplay.value,
+                chips = AutoplayMood.chips.value.map { it.id },
+                chip = AutoplayMood.selected.value,
+                loading = AutoplayMood.loading.value,
+            ),
+            tiers = buildString {
+                rows.forEach { append(if (it < exo.mediaItemCount) exo.getMediaItemAt(it).queueTier.letter else ConnectNow.TIER_CONTEXT) }
+            },
+        )
+    }
+
+    override fun applyAutoSwitch(on: Boolean) {
+        if (AppSettings.autoplay.value != on) onToggleAutoplay()
+    }
+
+    override fun applyAutoChip(chip: String?) {
+        if (chip == null || AutoplayMood.chips.value.any { it.id == chip }) AutoplayMood.choose(chip)
+    }
+
     override fun isPartyQueue(): Boolean = ListenTogether.state.value.inParty
 
     override fun volume(): Double {
@@ -443,10 +543,14 @@ class ConnectSync(
     }
 
     override fun takeover(state: PlaybackState, play: Boolean, done: () -> Unit) {
+        val before = manager.inherited
+        val tiers = before?.tiers?.takeIf { it.length == state.queue.size }
         scope.launch {
             // Off the main thread: building an item resolves artwork sizes and asks Downloads whether each
             // track is on disk (see PartySync.load, which does the same).
-            val items = withContext(Dispatchers.Default) { state.queue.map { it.toSong().toMediaItem() } }
+            val items = withContext(Dispatchers.Default) {
+                state.queue.mapIndexed { i, track -> track.toSong().described(tiers?.get(i), before?.source).toMediaItem() }
+            }
             val exo = player()
             if (exo == null) {
                 done()
@@ -500,7 +604,7 @@ class ConnectSync(
                 val to = command.to?.let(::localIndex)
                 if (from != null && to != null && from != to) exo.moveMediaItem(from, to)
             }
-            CommandAction.LOAD -> loadQueue(command)
+            CommandAction.LOAD -> loadQueue(command, null)
             CommandAction.CLEAR_UPCOMING -> editQueue { exo ->
                 val first = exo.currentMediaItemIndex + 1
                 if (first < exo.mediaItemCount) exo.removeMediaItems(first, exo.mediaItemCount)
@@ -512,12 +616,12 @@ class ConnectSync(
      * New content a remote started: this device keeps the floor and plays it, as it would a queue of its own. Shuffle
      * and repeat stay as they are (a shuffled phone shuffles the new queue). Not in a party: its queue is the server's.
      */
-    private fun loadQueue(command: Command) {
+    private fun loadQueue(command: Command, source: ConnectSource?) {
         if (isPartyQueue()) return
         val tracks = command.tracks?.take(ConnectLimits.MAX_QUEUE) ?: return
         val at = command.index?.takeIf { it in tracks.indices } ?: return
         scope.launch {
-            val items = withContext(Dispatchers.Default) { tracks.map { it.toSong().toMediaItem() } }
+            val items = withContext(Dispatchers.Default) { tracks.map { it.toSong().described(null, source).toMediaItem() } }
             val exo = player() ?: return@launch
             val wasShuffled = QueueShuffle.enabled.value
             exo.setMediaItems(items, at, 0L)
@@ -528,6 +632,8 @@ class ConnectSync(
             manager.onLocalChanged()
         }
     }
+
+    override fun applyLoad(command: Command, source: ConnectSource) = loadQueue(command, source)
 
     /** The player's row for the published row [at], or null when that row is not (or no longer) there. */
     private fun localIndex(at: Int): Int? = published.getOrNull(at)
@@ -595,6 +701,71 @@ private val YOUTUBE_ID = Regex("^[A-Za-z0-9_-]{11}$")
  * (those carry a prefixed key, not a bare id) and the DJ's clips cannot.
  */
 internal fun Song.isShareable(): Boolean = !isDjClip && YOUTUBE_ID.matches(videoId)
+
+private val QueueTier.letter: Char
+    get() = when (this) {
+        QueueTier.CONTEXT -> ConnectNow.TIER_CONTEXT
+        QueueTier.USER_QUEUE -> ConnectNow.TIER_USER
+        QueueTier.AUTOPLAY -> ConnectNow.TIER_AUTO
+    }
+
+/** This row in the section [tier] names (as it is, without one), and coming from [source] when it is known. */
+internal fun Song.described(tier: Char?, source: ConnectSource?): Song {
+    val placed = when (tier) {
+        ConnectNow.TIER_USER -> copy(queueTier = QueueTier.USER_QUEUE)
+        ConnectNow.TIER_AUTO -> copy(queueTier = QueueTier.AUTOPLAY)
+        ConnectNow.TIER_CONTEXT -> copy(queueTier = QueueTier.CONTEXT)
+        else -> this
+    }
+    if (source == null) return placed
+    val type = source.playbackType()
+    return placed.copy(
+        playbackSource = source.title,
+        playbackSourceType = type,
+        playbackSourceId = source.id.takeIf { type == PlaybackSourceType.BROWSE || type == PlaybackSourceType.SHARED_LINK },
+    )
+}
+
+/** Ids a page of this app opens by. A computer's own list ids, and Spotify's, are not. */
+private val PAGE_ID = Regex("^(MPREb_|VL|PL|RD|OLAK5uy_|UC|MPLA|LM$).*")
+
+/** Where a tap on the source goes here. One with no page this phone can open leads to the queue. */
+internal fun ConnectSource.playbackType(): PlaybackSourceType = when (type) {
+    ConnectSource.Types.HOME -> PlaybackSourceType.HOME
+    ConnectSource.Types.SEARCH -> PlaybackSourceType.SEARCH
+    ConnectSource.Types.HISTORY -> PlaybackSourceType.HISTORY
+    ConnectSource.Types.REPLAY -> PlaybackSourceType.REPLAY
+    ConnectSource.Types.EXPLORE -> PlaybackSourceType.EXPLORE
+    ConnectSource.Types.LINK -> if (id != null && YOUTUBE_ID.matches(id)) PlaybackSourceType.SHARED_LINK else PlaybackSourceType.QUEUE
+    ConnectSource.Types.ALBUM, ConnectSource.Types.PLAYLIST, ConnectSource.Types.ARTIST, ConnectSource.Types.LIBRARY ->
+        if (id != null && PAGE_ID.matches(id)) PlaybackSourceType.BROWSE else PlaybackSourceType.QUEUE
+    else -> PlaybackSourceType.QUEUE
+}
+
+/** Where this song's queue was started from, as another device is told; null when nothing was noted. */
+internal fun Song.connectSource(): ConnectSource? = connectSource(playbackSource, playbackSourceType, playbackSourceId)
+
+internal fun connectSource(title: String?, type: PlaybackSourceType?, id: String?): ConnectSource? {
+    if (title.isNullOrBlank()) return null
+    val wire = when (type) {
+        PlaybackSourceType.HOME -> ConnectSource.Types.HOME
+        PlaybackSourceType.SEARCH -> ConnectSource.Types.SEARCH
+        PlaybackSourceType.HISTORY -> ConnectSource.Types.HISTORY
+        PlaybackSourceType.REPLAY -> ConnectSource.Types.REPLAY
+        PlaybackSourceType.EXPLORE -> ConnectSource.Types.EXPLORE
+        PlaybackSourceType.SHARED_LINK -> ConnectSource.Types.LINK
+        PlaybackSourceType.BROWSE -> when {
+            id == null -> ConnectSource.Types.OTHER
+            id.startsWith("MPREb_") -> ConnectSource.Types.ALBUM
+            id.startsWith("UC") || id.startsWith("MPLA") -> ConnectSource.Types.ARTIST
+            PAGE_ID.matches(id) -> ConnectSource.Types.PLAYLIST
+            else -> ConnectSource.Types.LIBRARY
+        }
+        PlaybackSourceType.QUEUE -> ConnectSource.Types.QUEUE
+        null -> ConnectSource.Types.OTHER
+    }
+    return ConnectSource(title, wire, id)
+}
 
 internal fun Song.toConnectTrack(playerDurationMs: Long?): ConnectTrack = ConnectTrack(
     videoId = videoId,

@@ -1381,6 +1381,7 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (state == Player.STATE_ENDED) {
                 SleepTimer.cancel()
+                dev.auden.ytmusic.YtMusicListens.onEnded()
                 lastPositionSeconds = 0
                 // The last track finished with nothing after it, so no
                 // transition will ever close it out. Scrobble it now.
@@ -2170,6 +2171,7 @@ class PlaybackService : MediaLibraryService() {
         partySync = PartySync(scope) { player }.also { it.start() }
         connectSync = ConnectSync(
             this, scope, { player }, { mediaSession?.player }, ConnectManager.shared, connectSpeaker,
+            onToggleAutoplay = ::toggleAutoplayFromNotification,
         ).also { it.start() }
         // AutoPlay has one shared supplier in a party. The host supplies it
         // while connected; if they disappear, the lowest stable connected member
@@ -3210,6 +3212,7 @@ class PlaybackService : MediaLibraryService() {
         // The new item has a different id, so the transition callback must be
         // told to treat it as the same listen, not a new track to record.
         swappingMediaId = targetVideoId
+        dev.auden.ytmusic.YtMusicListens.onVersionSwapped(song.videoId, targetVideoId)
 
         // Create the target song with the appropriate flags
         val targetSong = song.copy(
@@ -3516,7 +3519,8 @@ class PlaybackService : MediaLibraryService() {
         if (!chosen.isShareable()) return false
         val shareable = songs.filter { it.isShareable() }
         val at = songs.take(request.startIndex).count { it.isShareable() }
-        if (!mirrorDoor.load(shareable.map { it.toConnectTrack(null) }, at)) return false
+        val source = connectSource(request.source.title, request.source.type, request.source.id)
+        if (!mirrorDoor.load(shareable.map { it.toConnectTrack(null) }, at, source)) return false
         if (request.shuffle) mirrorDoor.shuffle(true)
         BoundedContextRequests.discard(token)
         return true
@@ -3848,6 +3852,13 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
+        // Mirroring: the songs are the other device's to bring or take back, and the switch is one for both.
+        if (mirrorDoor.active) {
+            mirrorDoor.autoplay(enabled)
+            AppSettings.setAutoplay(enabled)
+            refreshCustomLayouts()
+            return
+        }
         AppSettings.setAutoplay(enabled)
         if (party.inParty) {
             // The party owns this setting while connected. The state frame
@@ -4527,6 +4538,7 @@ class PlaybackService : MediaLibraryService() {
         // this the second play through is a continuation of the first and is
         // never counted.
         ListeningRecorder.onStopped()
+        dev.auden.ytmusic.YtMusicListens.onEnded()
         val newSong = mediaItem?.toSong()
         val durationMs = exoPlayer.duration.takeIf { it > 0 }
         if (exoPlayer.isPlaying) {
@@ -8162,6 +8174,8 @@ class PlaybackService : MediaLibraryService() {
             // the queue is topped up again with the new one.
             AutoplayMood.selected.drop(1).collect {
                 val live = player ?: return@collect
+                // The other device's choice, shown here: its queue comes with it.
+                if (mirrorGate.blocks(Effect.QUEUE_GROWTH)) return@collect
                 if (!autoplayEnabled(ListenTogether.state.value)) return@collect
                 autoplayLoadJob?.cancel()
                 autoplayLoadJob = null
@@ -8881,6 +8895,8 @@ class PlaybackService : MediaLibraryService() {
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
         resonanceThresholdJob?.cancel()
+        // Its own scope outlives this service, so the last of it still goes out.
+        dev.auden.ytmusic.YtMusicListens.onEnded()
         // Also the last chance to close out the track that was playing — a
         // swipe-away or stop never fires STATE_ENDED, so the session would
         // otherwise end with an un-scrobbled song. This must not ride on the
@@ -9627,7 +9643,7 @@ class PlaybackService : MediaLibraryService() {
             if (!chosen.isShareable()) return false
             val songs = items.map { it.toSong() }
             val at = songs.take(startIndex).count { it.isShareable() }
-            return load(songs.filter { it.isShareable() }.map { it.toConnectTrack(null) }, at)
+            return load(songs.filter { it.isShareable() }.map { it.toConnectTrack(null) }, at, chosen.connectSource())
         }
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {

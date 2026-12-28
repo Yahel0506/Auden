@@ -8,12 +8,23 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.math.BigInteger
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.interfaces.ECPrivateKey
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECFieldFp
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPublicKeySpec
+import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
+import javax.crypto.KeyAgreement
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -60,6 +71,47 @@ internal object LinkCrypto {
     /** Where they meet from then on, from the secret the phone made for this link (64 hex digits). */
     fun linkChannel(secret: String): LinkChannel =
         LinkChannel(hex(sha256("auden-connect:link:$secret")).take(32), sha256("auden-connect:key:$secret"))
+
+    /** A device's key pair: the private half as PKCS #8, the public one as the uncompressed point, both in hex. */
+    class DeviceKey(val private: String, val public: String)
+
+    fun newDeviceKey(): DeviceKey {
+        val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(CURVE)) }.generateKeyPair()
+        val point = (pair.public as ECPublicKey).w
+        fun side(n: BigInteger) = n.toByteArray().let { raw ->
+            ByteArray(32).also { out -> raw.takeLast(32).toByteArray().let { it.copyInto(out, 32 - it.size) } }
+        }
+        return DeviceKey(hex(pair.private.encoded), "04" + hex(side(point.affineX)) + hex(side(point.affineY)))
+    }
+
+    /**
+     * The secret of the link between whoever has [private] and whoever [public] is of, which each works out on its own:
+     * two devices of a network need nobody to introduce them. Null when [public] is no point of the curve.
+     */
+    fun networkSecret(private: String, public: String): String? = runCatching {
+        val keys = KeyFactory.getInstance("EC")
+        val own = keys.generatePrivate(PKCS8EncodedKeySpec(unhex(private))) as ECPrivateKey
+        val raw = unhex(public)
+        require(raw.size == 65 && raw[0].toInt() == 4)
+        val x = BigInteger(1, raw.copyOfRange(1, 33))
+        val y = BigInteger(1, raw.copyOfRange(33, 65))
+        val field = (own.params.curve.field as ECFieldFp).p
+        require(y.pow(2).mod(field) == (x.pow(3) + own.params.curve.a * x + own.params.curve.b).mod(field))
+        val shared = KeyAgreement.getInstance("ECDH").run {
+            init(own)
+            doPhase(keys.generatePublic(ECPublicKeySpec(ECPoint(x, y), own.params)), true)
+            generateSecret()
+        }
+        hex(sha256("auden-connect:net:" + hex(shared)))
+    }.getOrNull()
+
+    /** A code to show on a screen: [LinkCode]'s alphabet, eight of them. */
+    fun newCode(): String = String(CharArray(8) { CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)] })
+
+    private const val CURVE = "secp256r1"
+    private const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+    private fun unhex(text: String): ByteArray = ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
     private fun sha256(text: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
 

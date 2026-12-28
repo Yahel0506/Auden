@@ -17,3 +17,9 @@
   with the list | grid switch at the top right.
 - **Update from its source** is in the menu of every list that has a source; when it cannot be read (Spotify album, Apple Music /
   Tidal without a session) the dialog says why.
+
+## Telling YouTube Music what is listened to (2.5.1)
+
+Off as it comes. "Sync what you listen to" (Account & integrations › YouTube Music) tells the account what
+`ListeningRecorder` counts. The account's own library is not listed here. It lives in `dev/auden/ytmusic` and
+`ui/screens/YtMusicOptions.kt`, for 3.0.0 to lift it out into an addon.

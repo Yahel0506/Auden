@@ -129,13 +129,13 @@ internal fun AudioOutputSheet(
         }
 
         // Auden Connect: the other devices, a remote for the one that is playing, and the way to link a computer.
-        if ((connect.visible && connect.devices.isNotEmpty()) || connect.offerLink || connect.computersOffline) {
+        if ((connect.visible && connect.devices.isNotEmpty()) || connect.offerLink || connect.othersOffline) {
             Spacer(Modifier.height(10.dp))
             ConnectSection(
                 connect = connect,
-                onLinkComputer = {
+                onAddDevice = {
                     onDismiss()
-                    PlayerPlatform.host.openLinkComputer()
+                    PlayerPlatform.host.openLinkDevice()
                 },
             )
         }

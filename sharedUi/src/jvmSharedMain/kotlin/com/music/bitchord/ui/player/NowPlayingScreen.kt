@@ -1456,7 +1456,7 @@ fun NowPlayingScreen(
         derivedStateOf {
             currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
                 showLyricsProviders || lyricsProviderMenu?.open == true || showListenTogetherMembers ||
-                lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
+                lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open || QualityInfoRequest.open
         }
     }
     // What keeps the controls under the lyrics from standing down.
@@ -1896,7 +1896,8 @@ fun NowPlayingScreen(
     // The setting defaults on, restoring the five-second stand-down, but the
     // listener can keep the deck open indefinitely from Spotify integration.
     // Pausing or interacting with a continuous control suspends the countdown;
-    // it starts fresh once playback/interaction resumes.
+    // it starts fresh once playback/interaction resumes, and once whatever was
+    // up over the player — a dialog, a menu — has gone.
     LaunchedEffect(
         spotifyCanvasPresentation,
         spotifyCanvasControlsOpen,
@@ -1912,8 +1913,11 @@ fun NowPlayingScreen(
             !spotifyCanvasAutoHide || !isPlaying || scrub.scrubbing || volume.dragging ||
             lyricsOpen || queueOpen || mixing
         ) return@LaunchedEffect
-        delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
-        spotifyCanvasControlsOpen = false
+        snapshotFlow { lyricsControlsHeld.value }.collectLatest { held ->
+            if (held) return@collectLatest
+            delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
+            spotifyCanvasControlsOpen = false
+        }
     }
 
     // Returning from a subview, or regaining the TextureView after backgrounding,
@@ -2177,6 +2181,7 @@ fun NowPlayingScreen(
             )
         }
         MixViewOverlay(hazeState = playerHaze)
+        QualityInfoOverlay(hazeState = playerHaze, song = song)
     }
 
     // A landscape window — a tablet, or a phone on its side — takes an entirely
@@ -2416,7 +2421,7 @@ fun NowPlayingScreen(
     LaunchedEffect(spotifyCanvasPresentation) { if (!previewMode) reportLiveCanvas(spotifyCanvasPresentation) }
     DisposableEffect(Unit) { onDispose { if (!previewMode) reportLiveCanvas(false) } }
     val frostOff by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val frost = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerFrost()
+    val frost = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerFrost(live = spotifyCanvasPresentation)
     val glass = if (frostOff || previewMode) null else PlayerPlatform.host.rememberPlayerGlass()
     val glassBehind = if (glass != null) with(glass) { Modifier.glassBehind() } else Modifier
     // The lyrics and the queue darken the backdrop: the bars' ink is eased back there.
@@ -2438,7 +2443,6 @@ fun NowPlayingScreen(
         chrome = !disableBlendEffects && !(landscape && videoMode),
         frost = frost,
         glass = glass,
-        live = spotifyCanvasPresentation,
         // Not the host's ⋯ menu: that takes its own still, of everything.
         overlayOpen = { overlayOpen.value && !currentMenuOpen() },
         overlays = playerOverlays,
@@ -2468,13 +2472,16 @@ fun NowPlayingScreen(
                             onScrub = onScrub,
                             onScrubFinished = onScrubFinished,
                         ) {
-                            PlaybackQualityLabel(
-                                song = song,
-                                isLoading = isLoading,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .padding(horizontal = 8.dp),
-                            )
+                            // Plain here: a video is no source of the glass.
+                            CompositionLocalProvider(LocalPlayerGlass provides null) {
+                                PlaybackQualityLabel(
+                                    song = song,
+                                    isLoading = isLoading,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 8.dp),
+                                )
+                            }
                         }
                     },
                     transport = {
@@ -3074,11 +3081,9 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .then(
-                                // Flat, too, while a drawer or the ⋯ menu is up: those
-                                // blur the playing Canvas live themselves, and the
-                                // deck's glass under them would be a second live blur
-                                // of the same video for a deck nobody can see.
-                                if (reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
+                                // Under a dialog or a menu as well: they are glass,
+                                // and what they are over is still in sight.
+                                if (reduceDynamicBlur || !renderEffectBlurSupported) {
                                     // A real backdrop RenderEffect is unavailable on
                                     // older Android versions and intentionally skipped
                                     // when dynamic blur is reduced. Retain the deck's
@@ -4705,13 +4710,16 @@ fun NowPlayingScreen(
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
                     ) {
-                        PlaybackQualityLabel(
-                            song = song,
-                            isLoading = isLoading,
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(horizontal = 8.dp),
-                        )
+                        // Over a full-screen Canvas the deck is blurred already, and the clip is no source of the glass.
+                        CompositionLocalProvider(LocalPlayerGlass provides LocalPlayerGlass.current.takeUnless { spotifyCanvasPresentation }) {
+                            PlaybackQualityLabel(
+                                song = song,
+                                isLoading = isLoading,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(horizontal = 8.dp),
+                            )
+                        }
                     }
 
                     val transport: @Composable () -> Unit = {

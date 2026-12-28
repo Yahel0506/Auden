@@ -93,4 +93,30 @@ class LinkCryptoTest {
         assertNull(LinkCode.parse("ABCD234U"))
         assertNull(LinkCode.parse("https://example.com/ABCD2345"))
     }
+
+    /** RFC 5903, 8.1, worked out on the computer as well (red-de-dispositivos.md, section 2). */
+    @Test
+    fun twoDevicesWorkOutTheSameSecretFromTheirKeys() {
+        val a = "c88f01f510d9ac3f70a292daa2316de544e9aab8afe84049c62a9c57862d1433"
+        val b = "04d12dfb5289c8d4f81208b70270398c342296970a0bccb74c736fc7554494bf6356fbf3ca366cc23e8157854c13c58d6aac23f046ada30f8353e74f33039872ab"
+        val key = java.security.KeyFactory.getInstance("EC").generatePrivate(
+            java.security.spec.ECPrivateKeySpec(java.math.BigInteger(a, 16), curve()),
+        ).encoded.joinToString("") { "%02x".format(it) }
+        val secret = LinkCrypto.networkSecret(key, b)
+        assertEquals("845981559c1a5df55a4de983b0d86054b6fc0e9c2b48e284cc2fb92cbe10d6e5", secret)
+        assertEquals("f2b1107524c310cefc55b16765d7991b", LinkCrypto.linkChannel(secret!!).room)
+
+        val one = LinkCrypto.newDeviceKey()
+        val other = LinkCrypto.newDeviceKey()
+        assertEquals(130, one.public.length)
+        assertEquals(LinkCrypto.networkSecret(one.private, other.public), LinkCrypto.networkSecret(other.private, one.public))
+        // Not a point of the curve.
+        org.junit.Assert.assertNull(LinkCrypto.networkSecret(one.private, other.public.dropLast(2) + if (other.public.endsWith("00")) "01" else "00"))
+        org.junit.Assert.assertNull(LinkCrypto.networkSecret(one.private, "04"))
+    }
+
+    private fun curve() = java.security.AlgorithmParameters.getInstance("EC").run {
+        init(java.security.spec.ECGenParameterSpec("secp256r1"))
+        getParameterSpec(java.security.spec.ECParameterSpec::class.java)
+    }
 }

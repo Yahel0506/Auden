@@ -95,7 +95,7 @@ abstract class LinkInteropCases {
     private lateinit var sockets: CoroutineScope
     private lateinit var hub: LinkHub
     private val store = LinkStore(LinkHubTest.Memory())
-    private val computers = MutableStateFlow<List<LinkedComputer>>(emptyList())
+    private val computers = MutableStateFlow<List<LinkedDevice>>(emptyList())
     private val transports = ConnectTransportFactory { id, device, listener -> ConnectClient(url, id, device, listener, sockets) }
 
     private val failures = ArrayList<String>()
@@ -315,7 +315,7 @@ abstract class LinkInteropCases {
                     device = { ConnectDevice(ME, "Pixel", "android") },
                     backup = { out -> out.write("""{"versionName":"2.5.0"}""".toByteArray()) },
                     enableConnect = {},
-                    computers = computers,
+                    devices = computers,
                     syncEnabled = MutableStateFlow(true),
                     playbackRoom = MutableStateFlow(null),
                 )
@@ -423,7 +423,7 @@ abstract class LinkInteropCases {
         version?.let { put("v", it) }
         put("name", "Old")
         put("sync", true)
-        put("room", store.room)
+        put("room", store.network?.room?.id)
     }
 
     private fun intruder(): JsonObject = buildJsonObject {

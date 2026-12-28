@@ -31,6 +31,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import com.music.bitchord.ui.components.MenuBubbleScope
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -195,8 +201,11 @@ internal fun PlaybackOriginCaption(
     )
 }
 
-/** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
-internal val SCRUBBER_LABEL_LIFT = 9.dp
+/**
+ * How far [PlayerScrubber] draws its times above the slot they are laid out in: little enough that the quality badge,
+ * taller than they are, keeps clear of the bar.
+ */
+private val SCRUBBER_LABEL_LIFT = 2.dp
 
 /**
  * The seek bar, with elapsed and remaining either side under it and
@@ -272,12 +281,20 @@ internal fun PlayerScrubber(
             // between the two timestamps: that gap's width changes by a digit's
             // worth every time a minute rolls over. Cross-faded with "Mixing"
             // for as long as a blend holds the bar.
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = 1f - mixPulse.cover },
-            ) {
-                centerLabel()
+            // Gone once "Mixing" is all there is, so that a touch beside the word is not the badge's.
+            val badgeShown by remember { derivedStateOf { mixPulse.cover < 1f } }
+            if (badgeShown) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            alpha = 1f - mixPulse.cover
+                            // A buffer to fade through would cut the badge to this row, which it is taller than.
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                ) {
+                    centerLabel()
+                }
             }
             val mixingShown by remember { derivedStateOf { mixPulse.cover > 0f } }
             if (mixingShown) {
@@ -335,7 +352,9 @@ private const val BADGE_SIZE_BUMP = 0.5f
 
 /**
  * The quality badge between the timestamps — "Lossless", "Hi-Res", a loading
- * shimmer while a lossless source is still being looked for.
+ * shimmer while a lossless source is still being looked for. In a small bubble
+ * of glass, which turns into the song's information when it is touched: see
+ * [QualityInfoRequest].
  */
 @Composable
 internal fun PlaybackQualityLabel(
@@ -1711,6 +1730,22 @@ private fun LosslessOrStats(
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
 ) {
+    // Its own words when it blurs what is behind: light on it, not added to it.
+    val glass = LocalPlayerGlass.current
+    val chrome = LocalPlayerChrome.current && glass == null
+    CompositionLocalProvider(LocalPlayerChrome provides chrome) {
+        QualityLabel(isLoading, stillRacing, losslessRequested, nerdStats, modifier)
+    }
+}
+
+@Composable
+private fun QualityLabel(
+    isLoading: Boolean,
+    stillRacing: Boolean,
+    losslessRequested: Boolean,
+    nerdStats: NerdStats.Snapshot?,
+    modifier: Modifier,
+) {
     when {
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
@@ -1777,6 +1812,28 @@ private fun LosslessOrStats(
     }
 }
 
+/** Asks for the quality the song playing is heard in: the badge, touched. */
+object QualityInfoRequest {
+    var open by mutableStateOf(false)
+}
+
+/** What [QualityInfoRequest] asks for, as an alert of the platform's. */
+@Composable
+internal fun QualityInfoOverlay(hazeState: HazeState, song: Song) {
+    // Not one asked for in a player that has since been put away.
+    DisposableEffect(Unit) { onDispose { QualityInfoRequest.open = false } }
+    if (!QualityInfoRequest.open) return
+    PlayerPlatform.host.QualityInfo(hazeState = hazeState, song = song, onDismiss = { QualityInfoRequest.open = false })
+}
+
+/** The badge's card: taller than its row, which keeps its own height, so nothing round it moves. */
+private val BADGE_HEIGHT = 23.dp
+private val BADGE_SIDES = 10.dp
+private val BadgeShape = RoundedCornerShape(8.dp)
+
+/** How much lighter the card is than what is behind it. */
+private const val BADGE_FILL = 0.18f
+
 /** A quality glyph ahead of the status label. */
 @Composable
 private fun LosslessLabel(
@@ -1805,43 +1862,67 @@ private fun LosslessLabel(
     } else {
         null
     }
-    Row(
-        // Read in the layer, so a frame of the pulse is a redraw of this one
-        // label — no recomposition, no relayout. ModulateAlpha fades each draw
-        // call in place rather than through an offscreen buffer: the glyph and
-        // the word never overlap, so there is nothing a buffer would fix.
-        modifier = modifier
-            .graphicsLayer {
-                alpha = pulse?.value ?: 1f
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
-            .additiveChrome(LocalPlayerChrome.current),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val tint = chromeWhite(if (animated) 0.7f else 0.45f)
-        // At the drawable's own size — the wave is wide, the double-D
-        // nearly square, and one box squashed one of them.
-        Icon(
-            painter = iconPainter,
-            contentDescription = null,
-            tint = tint,
-            modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
-        )
-        Spacer(Modifier.width(4.dp))
-        if (animated) {
-            ShimmerText(text = text)
-        } else {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Medium,
-                    fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
-                ),
-                color = chromeWhite(0.45f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    val glass = LocalPlayerGlass.current
+    val haptics = rememberHaptics()
+    // A plain card, blurred and lighter, and not the glass: it is the alert it turns into that is.
+    MenuBubbleScope { around, inside ->
+        Row(
+            modifier = modifier
+                .wrapContentHeight(unbounded = true)
+                .height(BADGE_HEIGHT)
+                .then(around)
+                .then(if (glass != null) with(glass) { Modifier.frosted(BadgeShape, Color.White.copy(alpha = BADGE_FILL)) } else Modifier)
+                .clip(BadgeShape)
+                .additiveChrome(LocalPlayerChrome.current)
+                .then(if (glass == null) Modifier.background(chromeWhite(BADGE_FILL + if (LocalPlayerChrome.current) CHROME_ALPHA_DROP else 0f)) else Modifier)
+                .menuAnchor()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(Res.string.quality_details),
+                ) {
+                    haptics.play(Haptic.Select)
+                    QualityInfoRequest.open = true
+                }
+                .then(inside)
+                .padding(horizontal = BADGE_SIDES)
+                // Read in the layer, so a frame of the pulse is a redraw of this one
+                // label — no recomposition, no relayout. ModulateAlpha fades each draw
+                // call in place rather than through an offscreen buffer: the glyph and
+                // the word never overlap, so there is nothing a buffer would fix.
+                .graphicsLayer {
+                    alpha = pulse?.value ?: 1f
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // On the card's lighter fill the ink it had over the bare backdrop is lost.
+            val lift = 0.2f
+            val tint = chromeWhite((if (animated) 0.7f else 0.45f) + lift)
+            // At the drawable's own size — the wave is wide, the double-D
+            // nearly square, and one box squashed one of them.
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = tint,
+                modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
             )
+            Spacer(Modifier.width(4.dp))
+            if (animated) {
+                ShimmerText(text = text, baseAlpha = 0.55f + lift)
+            } else {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+                    ),
+                    color = chromeWhite(0.45f + lift),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

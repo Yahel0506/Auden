@@ -274,6 +274,16 @@ object AppSettings {
      */
     val syncDownloadedPlaylists = MutableStateFlow(true)
 
+    /**
+     * Keep each downloaded song's Spotify Canvas, and its animated cover, on the phone with it: two switches, off until
+     * asked for, as a clip weighs about as much as the song. See [com.music.bitchord.data.canvas.CanvasDownloads].
+     */
+    val downloadCanvas = MutableStateFlow(false)
+
+    /** What is listened to here told to the YouTube Music account (see dev.auden.ytmusic.YtMusicListens). */
+    val ytMusicListens = MutableStateFlow(false)
+    val downloadAnimatedCovers = MutableStateFlow(false)
+
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
 
@@ -306,6 +316,16 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /** The transition Automix makes between songs: its own choice, or always the same one where the pair can take it. */
+    val automixTransition = MutableStateFlow(MixChoice.AUTO)
+
+    /** One chosen for the next transition alone, from the mix view. Not kept: it goes with the pair. */
+    val pairMix = MutableStateFlow<PairMix?>(null)
+
+    /** What was asked for between these two queue items. */
+    fun mixChoiceFor(outgoing: String, incoming: String): MixChoice =
+        pairMix.value?.takeIf { it.outgoing == outgoing && it.incoming == incoming }?.choice ?: automixTransition.value
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1206,10 +1226,15 @@ object AppSettings {
             ?.takeIf(com.music.bitchord.download.DownloadLayout::valid)
             ?: com.music.bitchord.download.DownloadLayout.DEFAULT_TEMPLATE
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, true)
+        downloadCanvas.value = prefs.getBoolean(KEY_DOWNLOAD_CANVAS, false)
+        ytMusicListens.value = prefs.getBoolean(KEY_YTMUSIC_LISTENS, false)
+        downloadAnimatedCovers.value = prefs.getBoolean(KEY_DOWNLOAD_ANIMATED_COVERS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
+        automixTransition.value = MixChoice.entries.firstOrNull { it.name == prefs.getString(KEY_AUTOMIX_TRANSITION, null) }
+            ?: MixChoice.AUTO
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1626,6 +1651,13 @@ object AppSettings {
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
+    }
+
+    fun setAutomixTransition(value: MixChoice) {
+        automixTransition.value = value
+        // The last word: one chosen before for the pair coming up no longer stands.
+        pairMix.value = null
+        prefs.edit().putString(KEY_AUTOMIX_TRANSITION, value.name).apply()
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -2417,6 +2449,22 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
     }
 
+    fun setYtMusicListens(value: Boolean) {
+        ytMusicListens.value = value
+        prefs.edit().putBoolean(KEY_YTMUSIC_LISTENS, value).apply()
+        if (!value) dev.auden.ytmusic.YtMusicListens.forgetKept()
+    }
+
+    fun setDownloadCanvas(value: Boolean) {
+        downloadCanvas.value = value
+        prefs.edit().putBoolean(KEY_DOWNLOAD_CANVAS, value).apply()
+    }
+
+    fun setDownloadAnimatedCovers(value: Boolean) {
+        downloadAnimatedCovers.value = value
+        prefs.edit().putBoolean(KEY_DOWNLOAD_ANIMATED_COVERS, value).apply()
+    }
+
     fun setLastfmPrimaryArtistOnly(value: Boolean) {
         lastfmPrimaryArtistOnly.value = value
         prefs.edit().putBoolean(KEY_LASTFM_PRIMARY_ARTIST_ONLY, value).apply()
@@ -2934,9 +2982,13 @@ object AppSettings {
     private const val KEY_DOWNLOAD_CONCURRENCY = "download_concurrency"
     private const val KEY_LOSSLESS = "lossless_audio"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
+    private const val KEY_DOWNLOAD_CANVAS = "download_canvas"
+    private const val KEY_YTMUSIC_LISTENS = "ytmusic_listens"
+    private const val KEY_DOWNLOAD_ANIMATED_COVERS = "download_animated_covers"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
+    private const val KEY_AUTOMIX_TRANSITION = "automix_transition"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
