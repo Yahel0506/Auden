@@ -2632,4 +2632,16 @@
     <string name="element_cover_animated_desc">ویدیوی تکرارشونده جلد</string>
     <string name="element_cover_square_desc">ویدیوها به شکل مربع</string>
     <string name="element_bg_video_desc">ویدیوی تکرارشونده پشت پخش‌کننده</string>
+    <string name="download_canvas">Spotify Canvas</string>
+    <string name="download_canvas_subtitle">Keeps each downloaded song\'s Canvas, to see it offline</string>
+    <string name="download_canvas_needs_spotify">Connect Spotify to download them</string>
+    <string name="download_animated_covers">Animated covers</string>
+    <string name="download_animated_covers_subtitle">Keeps each downloaded song\'s animated cover, to see it offline</string>
+    <string name="download_clips_left">%1$d left · %2$d saved</string>
+    <string name="download_clips_kept">%1$d saved</string>
+    <string name="download_clips_existing_title">Also for the songs you already have?</string>
+    <string name="download_canvas_existing_message">You have %1$d downloaded songs without their Canvas.</string>
+    <string name="download_covers_existing_message">You have %1$d downloaded songs without their animated cover.</string>
+    <string name="download_clips_existing_all">Download them too</string>
+    <string name="download_clips_existing_new">Only for new ones</string>
 </resources>

@@ -44,6 +44,9 @@ interface PlayerHost {
     /** A Canvas already settled for [song], without a lookup. */
     fun cachedCanvas(song: Song): CanvasArtwork?
 
+    /** The clip kept on the device with the song's download: it plays on any connection, and on none. */
+    fun savedCanvas(song: Song): CanvasArtwork? = null
+
     /** Looks a Canvas up for [song]; null is the normal answer. */
     suspend fun canvasFor(song: Song): CanvasArtwork?
 

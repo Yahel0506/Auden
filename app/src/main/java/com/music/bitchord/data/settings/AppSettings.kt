@@ -274,6 +274,13 @@ object AppSettings {
      */
     val syncDownloadedPlaylists = MutableStateFlow(true)
 
+    /**
+     * Keep each downloaded song's Spotify Canvas, and its animated cover, on the phone with it: two switches, off until
+     * asked for, as a clip weighs about as much as the song. See [com.music.bitchord.data.canvas.CanvasDownloads].
+     */
+    val downloadCanvas = MutableStateFlow(false)
+    val downloadAnimatedCovers = MutableStateFlow(false)
+
     /** Whether the active network charges for data. `null` while offline. */
     val meteredConnection = MutableStateFlow<Boolean?>(null)
 
@@ -1206,6 +1213,8 @@ object AppSettings {
             ?.takeIf(com.music.bitchord.download.DownloadLayout::valid)
             ?: com.music.bitchord.download.DownloadLayout.DEFAULT_TEMPLATE
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, true)
+        downloadCanvas.value = prefs.getBoolean(KEY_DOWNLOAD_CANVAS, false)
+        downloadAnimatedCovers.value = prefs.getBoolean(KEY_DOWNLOAD_ANIMATED_COVERS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
@@ -2417,6 +2426,16 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
     }
 
+    fun setDownloadCanvas(value: Boolean) {
+        downloadCanvas.value = value
+        prefs.edit().putBoolean(KEY_DOWNLOAD_CANVAS, value).apply()
+    }
+
+    fun setDownloadAnimatedCovers(value: Boolean) {
+        downloadAnimatedCovers.value = value
+        prefs.edit().putBoolean(KEY_DOWNLOAD_ANIMATED_COVERS, value).apply()
+    }
+
     fun setLastfmPrimaryArtistOnly(value: Boolean) {
         lastfmPrimaryArtistOnly.value = value
         prefs.edit().putBoolean(KEY_LASTFM_PRIMARY_ARTIST_ONLY, value).apply()
@@ -2934,6 +2953,8 @@ object AppSettings {
     private const val KEY_DOWNLOAD_CONCURRENCY = "download_concurrency"
     private const val KEY_LOSSLESS = "lossless_audio"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
+    private const val KEY_DOWNLOAD_CANVAS = "download_canvas"
+    private const val KEY_DOWNLOAD_ANIMATED_COVERS = "download_animated_covers"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"

@@ -160,6 +160,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = CanvasRepository.cached(song)
 
+    override fun savedCanvas(song: Song): CanvasArtwork? =
+        com.music.bitchord.data.canvas.CanvasDownloads.saved(song, settledOnly = false)
+
     override suspend fun canvasFor(song: Song): CanvasArtwork? = CanvasRepository.canvasFor(song)
 
     @Composable

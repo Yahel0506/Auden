@@ -237,6 +237,7 @@ import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.DeviceCodecs
 import com.music.bitchord.data.settings.AudioQuality
+import com.music.bitchord.data.canvas.ClipKind
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.settings.BackdropMotion
@@ -376,6 +377,9 @@ fun SettingsScreen(
     val lyricsExtras by AppSettings.lyricsDownloadExtras.collectAsStateWithLifecycle()
     val wifiOnlyDownloads by AppSettings.wifiOnlyDownloads.collectAsStateWithLifecycle()
     val exportDownloads by AppSettings.exportDownloads.collectAsStateWithLifecycle()
+    val spotifySpdcToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
+    val downloadCanvas by AppSettings.downloadCanvas.collectAsStateWithLifecycle()
+    val downloadAnimatedCovers by AppSettings.downloadAnimatedCovers.collectAsStateWithLifecycle()
     val syncDownloadedPlaylists by AppSettings.syncDownloadedPlaylists.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val autoPlayOnBluetoothConnection by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
@@ -429,6 +433,7 @@ fun SettingsScreen(
     // Saveable so a search survives a trip into one of the pages it found.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var pickingDownloadLayout by remember { mutableStateOf(false) }
+    var askingClips by remember { mutableStateOf<ClipKind?>(null) }
     var managingDownloads by remember { mutableStateOf(false) }
     var pickingLyricsExtras by remember { mutableStateOf(false) }
     // The folder the listener opened for lyrics and covers; re-read after the picker or "stop using".
@@ -1482,6 +1487,35 @@ fun SettingsScreen(
                     onClick = { pickingLyricsExtras = true },
                 )
             }
+            val clipSongs by com.music.bitchord.data.canvas.CanvasDownloads.songs.collectAsStateWithLifecycle()
+            listOf(ClipKind.VIDEO, ClipKind.COVER).forEach { kind ->
+                val video = kind == ClipKind.VIDEO
+                val clipsTitle = stringResource(if (video) R.string.download_canvas else R.string.download_animated_covers)
+                val clipsOn = if (video) downloadCanvas else downloadAnimatedCovers
+                val left = clipSongs.values.count { it.slot(kind).wanted }
+                val kept = clipSongs.values.count { it.slot(kind).clip != null }
+                val turn = { on: Boolean ->
+                    if (video) AppSettings.setDownloadCanvas(on) else AppSettings.setDownloadAnimatedCovers(on)
+                    if (!on) {
+                        com.music.bitchord.data.canvas.CanvasDownloads.stopWanting(kind)
+                    } else if (com.music.bitchord.data.canvas.CanvasDownloads.missing(kind) > 0) {
+                        askingClips = kind
+                    }
+                }
+                row(clipsTitle, "canvas", "spotify", "animated", "cover", "video", "offline", "download") {
+                    SettingsRow(
+                        title = clipsTitle,
+                        subtitle = when {
+                            clipsOn && video && spotifySpdcToken.isBlank() -> stringResource(R.string.download_canvas_needs_spotify)
+                            clipsOn && left > 0 -> stringResource(R.string.download_clips_left, left, kept)
+                            kept > 0 -> stringResource(R.string.download_clips_kept, kept)
+                            else -> stringResource(if (video) R.string.download_canvas_subtitle else R.string.download_animated_covers_subtitle)
+                        },
+                        trailing = { IosSwitch(checked = clipsOn, onCheckedChange = turn) },
+                        onClick = { turn(!clipsOn) },
+                    )
+                }
+            }
         }
 
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(
@@ -2434,6 +2468,36 @@ fun SettingsScreen(
 
     if (pickingLyricsExtras) {
         LyricsExtrasAlert(lyricsExtras, onDismiss = { pickingLyricsExtras = false })
+    }
+
+    // Turned on with songs already downloaded: theirs too, or only of the ones to come.
+    askingClips?.let { kind ->
+        val count = remember(kind) { com.music.bitchord.data.canvas.CanvasDownloads.missing(kind) }
+        GlassAlertDialog(
+            onDismissRequest = { askingClips = null },
+            title = { Text(stringResource(R.string.download_clips_existing_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (kind == ClipKind.VIDEO) R.string.download_canvas_existing_message else R.string.download_covers_existing_message,
+                        count,
+                    ),
+                )
+            },
+            confirmButton = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = {
+                    com.music.bitchord.data.canvas.CanvasDownloads.wantForSaved(context, kind)
+                    askingClips = null
+                }) {
+                    Text(stringResource(R.string.download_clips_existing_all))
+                }
+            },
+            dismissButton = {
+                com.music.bitchord.ui.components.AlertTextButton(onClick = { askingClips = null }) {
+                    Text(stringResource(R.string.download_clips_existing_new))
+                }
+            },
+        )
     }
 
     if (managingDownloadsList) {

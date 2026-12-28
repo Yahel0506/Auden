@@ -2919,4 +2919,16 @@
     <string name="sheet_discard_message">Lo que cambiaste aquí no se guardará.</string>
     <string name="sheet_discard">Descartar</string>
     <string name="sheet_keep_editing">Seguir editando</string>
+    <string name="download_canvas">Spotify Canvas</string>
+    <string name="download_canvas_subtitle">Guarda el Canvas de cada canción descargada, para verlo sin conexión</string>
+    <string name="download_canvas_needs_spotify">Conecta Spotify para descargarlos</string>
+    <string name="download_animated_covers">Portadas animadas</string>
+    <string name="download_animated_covers_subtitle">Guarda la portada animada de cada canción descargada, para verla sin conexión</string>
+    <string name="download_clips_left">Faltan %1$d · %2$d en el teléfono</string>
+    <string name="download_clips_kept">%1$d en el teléfono</string>
+    <string name="download_clips_existing_title">¿También para las canciones que ya tienes?</string>
+    <string name="download_canvas_existing_message">Tienes %1$d canciones descargadas sin su Canvas.</string>
+    <string name="download_covers_existing_message">Tienes %1$d canciones descargadas sin su portada animada.</string>
+    <string name="download_clips_existing_all">Descargarlas también</string>
+    <string name="download_clips_existing_new">Solo para las nuevas</string>
 </resources>

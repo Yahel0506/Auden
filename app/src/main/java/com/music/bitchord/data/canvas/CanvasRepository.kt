@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import dev.auden.offline.OfflineMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -77,6 +78,11 @@ object CanvasRepository {
         // Only skip when there is no catalogue identity to search on.
         if (song.videoId.isBlank() && (song.localUri != null || song.localPath != null)) return null
 
+        // Kept on the phone with the song: nothing to ask. Without a connection there is nobody to.
+        val offline = OfflineMode.remoteBlocked
+        CanvasDownloads.saved(song, settledOnly = !offline)?.let { return it }
+        if (offline) return onlineCached(song)
+
         val title = song.title.cleaned()
         val artist = song.artist.cleaned()
         if (title.isBlank() || artist.isBlank()) return null
@@ -98,7 +104,26 @@ object CanvasRepository {
                 community = { CommunityCanvas.search(title, artist, album) },
             )
             firstHit(*sources) { it.matches(title, artist, album) }
+        } ?: CanvasDownloads.saved(song, settledOnly = false)
+    }
+
+    /**
+     * One [kind] of clip for a song, to be kept with its download: asked for apart, whatever the player's own switches
+     * and order say, and not remembered here.
+     */
+    internal suspend fun find(title: String, artist: String, album: String?, kind: ClipKind): CanvasArtwork? {
+        val name = title.cleaned()
+        val credit = artist.cleaned()
+        if (name.isBlank() || credit.isBlank()) return null
+        val sources: Array<suspend () -> CanvasArtwork?> = when (kind) {
+            ClipKind.VIDEO -> arrayOf({ SpotifyCanvas.search(name, credit, album) })
+            ClipKind.COVER -> arrayOf(
+                { AppleMusicCanvas.search(name, credit, album) },
+                { TidalCanvas.search(name, credit, album) },
+                { CommunityCanvas.search(name, credit, album) },
+            )
         }
+        return withContext(Dispatchers.IO) { firstHit(*sources) { it.matches(name, credit, album) } }
     }
 
     /**
@@ -114,7 +139,8 @@ object CanvasRepository {
      * [CanvasArtwork.matches].
      */
     suspend fun shareClipsFor(song: Song): Map<CanvasSource, CanvasArtwork> = coroutineScope {
-        val playing = cached(song)
+        // The address on the network and not a copy kept here: what the share reads.
+        val playing = onlineCached(song)
         val title = song.title.cleaned()
         val artist = song.artist.cleaned()
         if (title.isBlank() || artist.isBlank()) {
@@ -146,7 +172,11 @@ object CanvasRepository {
      * reopening the player on a track resolved a minute ago should not go
      * through the settling delay again to arrive back at the same clip.
      */
-    fun cached(song: Song): CanvasArtwork? {
+    fun cached(song: Song): CanvasArtwork? =
+        CanvasDownloads.saved(song, settledOnly = !OfflineMode.remoteBlocked) ?: onlineCached(song)
+
+    /** The same, of what was found on the network. */
+    fun onlineCached(song: Song): CanvasArtwork? {
         val key = cacheKey(
             base = "song|${song.videoId}",
             spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value,
@@ -166,6 +196,7 @@ object CanvasRepository {
         val name = album.cleaned()
         val credit = artist.cleaned()
         if (name.isBlank() || credit.isBlank()) return null
+        if (OfflineMode.remoteBlocked) return CanvasDownloads.savedForAlbum(name, credit)
 
         val spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value
         return resolve(cacheKey("album|$name|$credit", spotifyFirst), withAlbum = true) {
