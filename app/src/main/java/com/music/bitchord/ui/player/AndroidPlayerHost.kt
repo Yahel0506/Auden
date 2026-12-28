@@ -368,8 +368,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             onDismiss = onDismiss,
             width = 360.dp,
             fitScreen = true,
-            // Drawn in the player's overlays.
-            overPlayerLive = true,
         ) {
             Column(Modifier.padding(top = 14.dp), content = content)
             com.music.bitchord.ui.components.AlertGap()
@@ -407,10 +405,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     // panel exactly as [menuBackdropFrost] blurs it under the menu. Below
     // Android 12 there is no RenderEffect to blur it with.
     @Composable
-    override fun rememberPlayerFrost(): PlayerFrost? {
+    override fun rememberPlayerFrost(live: Boolean): PlayerFrost? {
         if (!isGlassSupported()) return null
-        val backdrop = rememberSnapshotBackdrop()
-        return remember(backdrop) { BackdropPlayerFrost(backdrop) }
+        val still = rememberSnapshotBackdrop()
+        val moving = rememberLayerBackdrop(isCoarse = true)
+        return remember(still, moving, live) { BackdropPlayerFrost(still, moving.takeIf { live }) }
     }
 
     @Composable
@@ -549,13 +548,21 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
     }
 }
 
-internal class BackdropPlayerFrost(val backdrop: SnapshotBackdrop) : PlayerFrost {
+/** The player's glass over a [still] of it, or over the player as it plays where there is a [live] recording of it. */
+internal class BackdropPlayerFrost(
+    private val still: SnapshotBackdrop,
+    private val live: LayerBackdrop? = null,
+) : PlayerFrost {
+    val backdrop: Backdrop get() = live ?: still
+
     @Composable
-    override fun Modifier.frostSource(): Modifier = snapshotBackdropSource(backdrop)
+    override fun Modifier.frostSource(): Modifier = if (live != null) layerBackdrop(live) else snapshotBackdropSource(still)
 
-    override fun capture() = backdrop.capture()
+    override fun capture() {
+        if (live == null) still.capture()
+    }
 
-    override fun release() = backdrop.release()
+    override fun release() = still.release()
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
 

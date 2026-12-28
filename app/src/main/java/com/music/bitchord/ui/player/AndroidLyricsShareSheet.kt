@@ -191,7 +191,6 @@ internal fun AndroidLyricsShareSheet(
         hazeState = hazeState,
         title = stringResource(R.string.lyrics_share_title),
         onDismiss = onDismiss,
-        overPlayerLive = true,
         previewHeight = PREVIEW_SCREEN_SHARE,
         options = {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ALERT_ACTION_INSET)) {

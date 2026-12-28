@@ -4,6 +4,7 @@ Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas 
 
 - **Tarjeta de calidad de audio.** La etiqueta de calidad bajo la barra de reproducción ahora es una tarjetita: tócala y se abre con la calidad de lo que suena, dato por dato.
 - **Elige la transición.** Automix puede usar bucle, al ritmo, filtro, cambio de bajos, eco, fundido o sin mezcla, siempre o solo para la próxima canción, desde su propio diálogo en el resumen de Automix.
+- **Los diálogos sobre un Canvas de Spotify vuelven a ser de cristal,** y el Canvas conserva su desenfoque mientras están abiertos.
 
 ## Biblioteca
 

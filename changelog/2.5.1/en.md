@@ -4,6 +4,7 @@ Pick how your songs mix, keep Canvases and animated covers offline, have what yo
 
 - **Audio quality card.** The quality label under the progress bar is a small card now: touch it and it opens with the quality of what is playing, figure by figure.
 - **Choose the transition.** Automix can use loop, on the beat, filter, bass swap, echo, crossfade or no mix, always or just for the next song, from its own dialog in the Automix overview.
+- **Dialogs over a Spotify Canvas are glass again,** and the Canvas keeps its blur while they are open.
 
 ## Library
 

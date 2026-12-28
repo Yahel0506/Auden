@@ -1125,11 +1125,6 @@ internal fun AlertScaffold(
     dark: Boolean = false,
     /** Fills the screen's width less a margin, up to [width] — for a card whose content is wider than an alert's. */
     fitScreen: Boolean = false,
-    /**
-     * Drawn among the player's overlays: with no still of the player there ([LocalPlayerFrost] null, a live canvas)
-     * the glass is blurred live off [hazeState], since the app's backdrop is the page under the player.
-     */
-    overPlayerLive: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -1148,7 +1143,7 @@ internal fun AlertScaffold(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        AlertScaffoldBody(hazeState, onDismiss, width, blurBackdrop, fitScreen, overPlayerLive, content)
+        AlertScaffoldBody(hazeState, onDismiss, width, blurBackdrop, fitScreen, content)
     }
 }
 
@@ -1160,26 +1155,23 @@ private fun AlertScaffoldBody(
     width: androidx.compose.ui.unit.Dp,
     blurBackdrop: Boolean,
     fitScreen: Boolean,
-    overPlayerLive: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frost = com.music.bitchord.ui.player.LocalPlayerFrost.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glass = !reduceDynamicBlur && isGlassSupported()
-    // Over the player the glass is the player's own, over its still; elsewhere the page's.
-    val still = (frost as? com.music.bitchord.ui.player.BackdropPlayerFrost)?.backdrop
-    val live = glass && still == null && overPlayerLive
+    // Over the player the glass is the player's own; elsewhere the page's.
+    val player = (frost as? com.music.bitchord.ui.player.BackdropPlayerFrost)?.backdrop
     MorphAlert(
         motion = rememberAlertMotion(),
         onDismiss = onDismiss,
         width = width,
         margin = if (fitScreen) 24.dp else 0.dp,
         backdrop = when {
-            !glass || live -> null
-            still != null -> still
+            !glass -> null
+            player != null -> player
             else -> LocalAppBackdrop.current
         },
-        frost = if (live) Modifier.liveMenuFrost(hazeState, menuFrostFill()) else null,
         behind = if (blurBackdrop && !reduceDynamicBlur) {
             // The screen behind, softly blurred, arriving with the scrim.
             Modifier.optimizedHazeEffect(

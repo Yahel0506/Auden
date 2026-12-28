@@ -91,10 +91,10 @@ private class DropShape(private val drop: RoundRect) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rounded(drop)
 }
 
-/** The two drops of [morph] in the app's glass over [backdrop], in [frost] cut to them, or in a plain slab with neither. */
+/** The two drops of [morph] in the app's glass over [backdrop], or in a plain slab with none. */
 @Composable
 private fun Modifier.dropsSurface(
-    morph: LiquidMorph, backdrop: Backdrop?, frost: Modifier?, fill: Color, rim: Color, fromBubble: Boolean,
+    morph: LiquidMorph, backdrop: Backdrop?, fill: Color, rim: Color, fromBubble: Boolean,
 ): Modifier {
     val drops = morph::drops
     val shown = graphicsLayer {
@@ -103,7 +103,6 @@ private fun Modifier.dropsSurface(
         // it, for only the moments it comes in and melts away, is memory asked for just then.
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }
-    if (frost != null) return shown.clipToDrops(drops).then(frost)
     if (backdrop == null) {
         // From the fill of the bar's bubbles to the panel's.
         val from = if (fromBubble) MaterialTheme.colorScheme.surface else fill
@@ -138,7 +137,7 @@ internal fun MorphPanel(
     open: Boolean,
     origin: MorphOrigin?,
     onDismiss: () -> Unit,
-    /** What the glass is over; with none, and no [frost], the panel is a plain slab of [fill]. */
+    /** What the glass is over; with none the panel is a plain slab of [fill]. */
     backdrop: Backdrop?,
     fill: Color,
     rim: Color,
@@ -147,7 +146,6 @@ internal fun MorphPanel(
     kind: FlexKind,
     place: MeasureScope.(screen: IntSize, button: Rect?, measure: (Constraints) -> IntSize) -> MorphPlace,
     modifier: Modifier = Modifier,
-    frost: Modifier? = null,
     additive: Boolean = false,
     blurs: Boolean = true,
     /** Between the page and the scrim, coming in with it. */
@@ -208,7 +206,7 @@ internal fun MorphPanel(
                     this.shape = DropShape(drops.panelRound)
                 },
             )
-            Box(Modifier.dropsSurface(morph, backdrop, frost, fill, rim, source?.isBubble == true))
+            Box(Modifier.dropsSurface(morph, backdrop, fill, rim, source?.isBubble == true))
             // What is on the button, going with its drop. Before it sets off and once it is back, the button as it was.
             Box(if (source == null) Modifier else Modifier.sourceGlyphs(morph, source) { stand[0] })
             Box(

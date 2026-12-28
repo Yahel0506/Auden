@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource as sharedString
 
 @Composable
 private fun PlayerAlert(hazeState: HazeState, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = 300.dp, fitScreen = true, overPlayerLive = true) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss, width = 300.dp, fitScreen = true) {
         // Ahead of the player's own back handlers, so back closes this before what is under it.
         PlayerBackHandler(enabled = true, onBack = animatedExit(onDismiss))
         content()

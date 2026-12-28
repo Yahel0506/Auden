@@ -205,10 +205,11 @@ interface PlayerHost {
     /**
      * The ⋯ menu's frost for the player's drawers and popups — see
      * [PlayerFrost]. Null where the platform can't draw it, and the drawers
-     * fall back to the player's haze.
+     * fall back to the player's haze. [live] while the player is a full-screen
+     * Spotify Canvas, which plays on under them.
      */
     @Composable
-    fun rememberPlayerFrost(): PlayerFrost? = null
+    fun rememberPlayerFrost(live: Boolean): PlayerFrost? = null
 
     /** The glass of the buttons over the lyrics (see [PlayerGlass]), or null where the platform has none. */
     @Composable

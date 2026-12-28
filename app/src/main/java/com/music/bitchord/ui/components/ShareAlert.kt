@@ -67,7 +67,6 @@ internal fun ShareAlert(
     onDismiss: () -> Unit,
     /** Dark whatever the theme is: over a story, which always is. */
     dark: Boolean = false,
-    overPlayerLive: Boolean = false,
     /** The preview's height, as a share of the screen's. */
     previewHeight: Float,
     options: (@Composable () -> Unit)? = null,
@@ -82,7 +81,6 @@ internal fun ShareAlert(
         width = SHARE_ALERT_WIDTH,
         dark = dark,
         fitScreen = true,
-        overPlayerLive = overPlayerLive,
     ) {
         Text(
             text = title,
