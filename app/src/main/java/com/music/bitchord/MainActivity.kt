@@ -4776,18 +4776,17 @@ private fun BitChordApp(
                                 val likedMusicTitle = stringResource(R.string.liked_music)
                                 val releaseDeviceItems = libraryDeviceItems(notCopied.filter { it.playlist })
                                 val releaseAlbumItems = libraryAlbumItems(notCopied)
-                                val ytMusic = rememberYtMusicLibrary(signedIn, libraryState, localPlaylists, notCopied)
                                 val (albumItemsNow, deviceItemsNow) = remember(
-                                    ytMusic, releaseDeviceItems, releaseAlbumItems, albumCopies, localPlaylistItems, offlinePlaylistItems,
+                                    releaseDeviceItems, releaseAlbumItems, albumCopies, localPlaylistItems, offlinePlaylistItems,
                                     signedIn, libraryState, likedMusicTitle,
                                 ) {
                                     val deviceItemsBase = releaseDeviceItems +
                                         offlinePlaylistItems + localPlaylistItems.filter { it.browseId !in albumCopies }
-                                    val albums = localPlaylistItems.filter { it.browseId in albumCopies } + releaseAlbumItems + ytMusic.albums
+                                    val albums = localPlaylistItems.filter { it.browseId in albumCopies } + releaseAlbumItems
                                     // The account's Liked Music is a playlist like any other: it has its place in the
                                     // Playlists section, which is the only way in to it.
                                     val likedMusicItem = likedMusicShelfItem(signedIn, libraryState, likedMusicTitle)
-                                    val devices = deviceItemsBase + listOfNotNull(likedMusicItem) + ytMusic.playlists
+                                    val devices = deviceItemsBase + listOfNotNull(likedMusicItem)
                                     albums to devices
                                 }
                                 val recentSources = AppSettings.recentSources.collectAsStateWithLifecycle().value
@@ -4866,7 +4865,6 @@ private fun BitChordApp(
                                     )
                                 },
                                 links = libraryLinks(
-                                    ytMusic = ytMusic,
                                     deviceItems = deviceItemsNow,
                                     albumItems = albumItemsNow,
                                     onOpenShelf = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
@@ -8795,25 +8793,6 @@ private fun likedMusicShelfItem(signedIn: Boolean, libraryState: UiState<*>, tit
         browseId = com.music.bitchord.data.YtMusicRepository.LIKED_MUSIC,
         addedAt = dev.auden.library.LibraryOrder.ALWAYS_FIRST,
     )
-}
-
-/** The account's own library to list in this one, when that is on in YouTube Music's options and it can be reached. */
-@Composable
-private fun rememberYtMusicLibrary(
-    signedIn: Boolean,
-    libraryState: UiState<com.music.bitchord.data.model.LibraryPage>,
-    copies: List<com.music.bitchord.data.spotify.LocalPlaylist>,
-    downloads: List<com.music.bitchord.download.SavedCollection>,
-): dev.auden.ytmusic.YtMusicLibrary {
-    val on by AppSettings.ytMusicLibrary.collectAsStateWithLifecycle()
-    val offline = com.music.bitchord.ui.components.rememberOffline()
-    return remember(on, signedIn, offline, libraryState, copies, downloads) {
-        if (!on || !signedIn || offline) {
-            dev.auden.ytmusic.YtMusicLibrary.NONE
-        } else {
-            dev.auden.ytmusic.YtMusicLibrary.of(libraryState, copies.flatMap { listOf(it.sourceId, it.browseId) } + downloads.map { it.id })
-        }
-    }
 }
 
 /** The festival greeting, shown once. */

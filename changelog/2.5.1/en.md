@@ -1,4 +1,4 @@
-Pick how your songs mix, keep Canvases and animated covers offline, unify YouTube Music with Auden, and a Connect that shows everything the computer plays.
+Pick how your songs mix, keep Canvases and animated covers offline, have what you listen to count in YouTube Music, and a Connect that shows everything the computer plays.
 
 ## Player
 
@@ -8,7 +8,6 @@ Pick how your songs mix, keep Canvases and animated covers offline, unify YouTub
 ## Library
 
 - **Download Spotify Canvases and animated covers,** each on its own, and see them offline. When you turn one on, Auden asks whether you want it for the songs you already have too.
-- **YouTube Music's library** can be shown in yours.
 
 ## Account
 

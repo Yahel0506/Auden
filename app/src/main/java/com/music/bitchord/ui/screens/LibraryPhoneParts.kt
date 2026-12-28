@@ -42,8 +42,6 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
  */
 @Composable
 fun libraryLinks(
-    /** What the YouTube Music account holds, when it is asked for here too: its lists and albums are in the two below. */
-    ytMusic: dev.auden.ytmusic.YtMusicLibrary,
     /** What is kept on this device as lists of its own — made here or brought over — for the Playlists section. */
     deviceItems: List<ShelfItem>,
     /** The albums kept on this device: brought over and saved, or downloaded whole. */
@@ -71,8 +69,7 @@ fun libraryLinks(
         onClick = onClick,
     )
     // The Library is Auden's own: each section holds what is on this device or was brought over with "Transfer
-    // your music" — and what the YouTube Music account holds live, only when its options ask for it. Nothing carries a
-    // mark of where it came from.
+    // your music", never what an account holds live. Nothing carries a mark of where it came from.
     val followed by dev.auden.library.FollowedArtists.items(androidx.compose.ui.platform.LocalContext.current)
         .collectAsStateWithLifecycle(emptyList())
     // Offline only: the artists and the albums of the music that can be played with no connection stand in the sections
@@ -92,15 +89,11 @@ fun libraryLinks(
     // not the YouTube Music page of a followed one, which would need the connection.
     val followedArtists = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
         .filter { !onlyHere }
-        .let { own ->
-            val names = own.mapTo(HashSet()) { it.title.trim().lowercase() }
-            own + ytMusic.artists.filter { it.title.trim().lowercase() !in names }
-        }
     val heldArtistNames = followedArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
     val artistItems = followedArtists + offlineArtists.filter { it.title.trim().lowercase() !in heldArtistNames }
     val heldAlbumTitles = albumItems.mapTo(HashSet()) { it.title.trim().lowercase() }
     val allAlbumItems = albumItems + offlineAlbums.filter { it.title.trim().lowercase() !in heldAlbumTitles }
-    val podcastItems = if (onlyHere) emptyList() else followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true } + ytMusic.podcasts
+    val podcastItems = if (onlyHere) emptyList() else followed.filter { it.browseId?.startsWith(PODCAST_PREFIX) == true }
     fun sectionRow(id: String, title: String, icon: ImageVector, items: List<ShelfItem>, always: Boolean = false): LibraryLink? {
         // One row per list, however many sources hold it: Mis favoritas comes both as the device's liked list and as one
         // of its offline playlists, and a list keyed twice is a crash the moment it scrolls into view.

@@ -280,9 +280,6 @@ object AppSettings {
      */
     val downloadCanvas = MutableStateFlow(false)
 
-    /** The YouTube Music account's library shown among Auden's own. */
-    val ytMusicLibrary = MutableStateFlow(false)
-
     /** What is listened to here told to the YouTube Music account (see dev.auden.ytmusic.YtMusicListens). */
     val ytMusicListens = MutableStateFlow(false)
     val downloadAnimatedCovers = MutableStateFlow(false)
@@ -1230,7 +1227,6 @@ object AppSettings {
             ?: com.music.bitchord.download.DownloadLayout.DEFAULT_TEMPLATE
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, true)
         downloadCanvas.value = prefs.getBoolean(KEY_DOWNLOAD_CANVAS, false)
-        ytMusicLibrary.value = prefs.getBoolean(KEY_YTMUSIC_LIBRARY, false)
         ytMusicListens.value = prefs.getBoolean(KEY_YTMUSIC_LISTENS, false)
         downloadAnimatedCovers.value = prefs.getBoolean(KEY_DOWNLOAD_ANIMATED_COVERS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
@@ -2453,11 +2449,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
     }
 
-    fun setYtMusicLibrary(value: Boolean) {
-        ytMusicLibrary.value = value
-        prefs.edit().putBoolean(KEY_YTMUSIC_LIBRARY, value).apply()
-    }
-
     fun setYtMusicListens(value: Boolean) {
         ytMusicListens.value = value
         prefs.edit().putBoolean(KEY_YTMUSIC_LISTENS, value).apply()
@@ -2992,7 +2983,6 @@ object AppSettings {
     private const val KEY_LOSSLESS = "lossless_audio"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_CANVAS = "download_canvas"
-    private const val KEY_YTMUSIC_LIBRARY = "ytmusic_library"
     private const val KEY_YTMUSIC_LISTENS = "ytmusic_listens"
     private const val KEY_DOWNLOAD_ANIMATED_COVERS = "download_animated_covers"
     private const val KEY_CROSSFADE = "crossfade_seconds"

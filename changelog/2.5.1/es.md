@@ -1,4 +1,4 @@
-Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas sin conexión, une YouTube Music con Auden, y un Connect que muestra todo lo que suena en la computadora.
+Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas sin conexión, haz que lo que escuchas cuente en YouTube Music, y un Connect que muestra todo lo que suena en la computadora.
 
 ## Reproductor
 
@@ -8,7 +8,6 @@ Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas 
 ## Biblioteca
 
 - **Descarga los Canvas de Spotify y las portadas animadas,** cada uno por separado, y velos sin conexión. Al activar uno, Auden pregunta si lo quieres también para las canciones que ya tienes.
-- **La biblioteca de YouTube Music** se puede mostrar en la tuya.
 
 ## Cuenta
 

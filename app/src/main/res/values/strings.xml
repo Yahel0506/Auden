@@ -2810,8 +2810,6 @@
     <string name="integration_off">Turned off</string>
     <string name="integration_use">Use %1$s</string>
     <string name="integration_change_token">Change the token</string>
-    <string name="ytmusic_library">Show its library</string>
-    <string name="ytmusic_library_subtitle">Its playlists, albums, artists and podcasts in your Auden library</string>
     <string name="ytmusic_listens">Sync what you listen to</string>
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>

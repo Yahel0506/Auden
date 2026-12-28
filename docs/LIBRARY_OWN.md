@@ -18,10 +18,8 @@
 - **Update from its source** is in the menu of every list that has a source; when it cannot be read (Spotify album, Apple Music /
   Tidal without a session) the dialog says why.
 
-## YouTube Music's library in this one (2.5.1)
+## Telling YouTube Music what is listened to (2.5.1)
 
-Off as it comes. With "Show its library" on (Account & integrations › YouTube Music), the account's playlists, albums, artists
-and podcasts are listed live in the same sections, after what is Auden's own and with nothing of them copied; a list already
-copied or downloaded is not repeated, and offline they are not there. "Sync what you listen to" tells the account what
-`ListeningRecorder` counts. Both live in `dev/auden/ytmusic` and `ui/screens/YtMusicOptions.kt`, for 3.0.0 to lift them out
-into an addon.
+Off as it comes. "Sync what you listen to" (Account & integrations › YouTube Music) tells the account what
+`ListeningRecorder` counts. The account's own library is not listed here. It lives in `dev/auden/ytmusic` and
+`ui/screens/YtMusicOptions.kt`, for 3.0.0 to lift it out into an addon.
