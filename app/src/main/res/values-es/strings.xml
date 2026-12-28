@@ -2942,4 +2942,5 @@
     <string name="ytmusic_listens">Sincronizar lo que escuchas</string>
     <string name="ytmusic_listens_subtitle">Las canciones que suenan en Auden cuentan en tu historial de YouTube Music</string>
     <string name="ytmusic_options_footer">Cuenta desde que lo actives. Los archivos locales que YouTube Music no tiene se quedan fuera.</string>
+    <string name="profile_edit">Editar perfil</string>
 </resources>
