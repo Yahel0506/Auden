@@ -2,8 +2,8 @@ Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas 
 
 ## Reproductor
 
-- **Tarjeta de calidad de audio.** La etiqueta de calidad bajo la barra de reproducción ahora es una cajita de cristal: tócala y se convierte en una tarjeta con la calidad de lo que suena y los datos de la canción.
-- **Elige la transición.** Automix puede usar bucle, al ritmo, filtro, cambio de bajos, eco, fundido o sin mezcla, siempre o solo para la próxima canción, desde el resumen de Automix.
+- **Tarjeta de calidad de audio.** La etiqueta de calidad bajo la barra de reproducción ahora es una tarjetita: tócala y se abre con la calidad de lo que suena, dato por dato.
+- **Elige la transición.** Automix puede usar bucle, al ritmo, filtro, cambio de bajos, eco, fundido o sin mezcla, siempre o solo para la próxima canción, desde su propio diálogo en el resumen de Automix.
 
 ## Biblioteca
 
@@ -12,7 +12,7 @@ Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas 
 
 ## Cuenta
 
-- **Cuenta e integraciones, rediseñada.** Tu perfil es una sola tarjeta y debajo están todos los servicios, con cuáles están conectados y una flecha a sus opciones.
+- **Cuenta e integraciones, rediseñada.** Tu perfil es una sola tarjeta, donde cambias la foto y el nombre, y debajo están todos los servicios, con cuáles están conectados y una flecha a sus opciones.
 - **Sincroniza lo que escuchas con YouTube Music,** desde sus nuevas opciones. Está apagado hasta que lo actives.
 
 ## Connect

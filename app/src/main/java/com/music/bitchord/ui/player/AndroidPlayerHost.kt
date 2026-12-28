@@ -6,6 +6,8 @@ import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.drawPlainBackdrop
+import com.music.bitchord.ui.components.backdrop.effects.blur
 import com.music.bitchord.ui.components.GlassFlex
 import com.music.bitchord.ui.components.dropsGlass
 import com.music.bitchord.ui.components.glassFlex
@@ -341,6 +343,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit) =
         com.music.bitchord.ui.components.QualityInfoAlert(hazeState = hazeState, song = song, onDismiss = onDismiss)
 
+    @Composable
+    override fun MixChoiceDialog(
+        hazeState: HazeState,
+        menu: MixMenu,
+        chosen: MixChoice,
+        onChoose: (MixChoice) -> Unit,
+        onDismiss: () -> Unit,
+    ) = MixChoiceAlert(hazeState, menu, chosen, onChoose, onDismiss)
+
     // The Automix mix view, as one of the app's alerts: the same card, glass and capsule to close it, over the
     // player's own still.
     @Composable
@@ -569,6 +580,13 @@ private class BackdropPlayerGlass(
         return glassPress(shape, dark = true)
             .glassSurface(both, shape as? CornerBasedShape ?: CircleShape, dark = true, opacity = opacity)
     }
+
+    override fun Modifier.frosted(shape: Shape, fill: Color): Modifier = drawPlainBackdrop(
+        backdrop = both,
+        shape = { shape },
+        effects = { blur(18.dp.toPx()) },
+        onDrawSurface = { drawRect(fill) },
+    )
 
     @Composable
     override fun rememberDrops(count: Int): PlayerDrops {

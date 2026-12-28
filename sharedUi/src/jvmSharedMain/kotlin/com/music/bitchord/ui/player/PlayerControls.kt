@@ -201,8 +201,11 @@ internal fun PlaybackOriginCaption(
     )
 }
 
-/** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
-internal val SCRUBBER_LABEL_LIFT = 9.dp
+/**
+ * How far [PlayerScrubber] draws its times above the slot they are laid out in: little enough that the quality badge,
+ * taller than they are, keeps clear of the bar.
+ */
+private val SCRUBBER_LABEL_LIFT = 2.dp
 
 /**
  * The seek bar, with elapsed and remaining either side under it and
@@ -1727,7 +1730,7 @@ private fun LosslessOrStats(
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
 ) {
-    // Its own words when it is glass: light on it, not added to what is behind.
+    // Its own words when it blurs what is behind: light on it, not added to it.
     val glass = LocalPlayerGlass.current
     val chrome = LocalPlayerChrome.current && glass == null
     CompositionLocalProvider(LocalPlayerChrome provides chrome) {
@@ -1809,7 +1812,7 @@ private fun QualityLabel(
     }
 }
 
-/** Asks for the information of the song playing, the quality it plays in first: the badge's bubble, touched. */
+/** Asks for the quality the song playing is heard in: the badge, touched. */
 object QualityInfoRequest {
     var open by mutableStateOf(false)
 }
@@ -1823,10 +1826,13 @@ internal fun QualityInfoOverlay(hazeState: HazeState, song: Song) {
     PlayerPlatform.host.QualityInfo(hazeState = hazeState, song = song, onDismiss = { QualityInfoRequest.open = false })
 }
 
-/** The badge's bubble: taller than its row, which keeps its own height, so nothing round it moves. */
-private val BADGE_HEIGHT = 25.dp
-private val BADGE_SIDES = 11.dp
-private const val BADGE_FILL = 0.12f
+/** The badge's card: taller than its row, which keeps its own height, so nothing round it moves. */
+private val BADGE_HEIGHT = 23.dp
+private val BADGE_SIDES = 10.dp
+private val BadgeShape = RoundedCornerShape(8.dp)
+
+/** How much lighter the card is than what is behind it. */
+private const val BADGE_FILL = 0.18f
 
 /** A quality glyph ahead of the status label. */
 @Composable
@@ -1858,22 +1864,22 @@ private fun LosslessLabel(
     }
     val glass = LocalPlayerGlass.current
     val haptics = rememberHaptics()
-    // It is the bubble that turns into the alert it opens, and the alert goes back into it.
+    // A plain card, blurred and lighter, and not the glass: it is the alert it turns into that is.
     MenuBubbleScope { around, inside ->
         Row(
             modifier = modifier
                 .wrapContentHeight(unbounded = true)
                 .height(BADGE_HEIGHT)
                 .then(around)
-                .then(if (glass != null) with(glass) { Modifier.glassButton(CircleShape) } else Modifier)
-                .clip(CircleShape)
+                .then(if (glass != null) with(glass) { Modifier.frosted(BadgeShape, Color.White.copy(alpha = BADGE_FILL)) } else Modifier)
+                .clip(BadgeShape)
                 .additiveChrome(LocalPlayerChrome.current)
-                .then(if (glass == null) Modifier.background(chromeWhite(BADGE_FILL + if (LocalPlayerChrome.current) 0.15f else 0f)) else Modifier)
+                .then(if (glass == null) Modifier.background(chromeWhite(BADGE_FILL + if (LocalPlayerChrome.current) CHROME_ALPHA_DROP else 0f)) else Modifier)
                 .menuAnchor()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = stringResource(Res.string.song_info),
+                    onClickLabel = stringResource(Res.string.quality_details),
                 ) {
                     haptics.play(Haptic.Select)
                     QualityInfoRequest.open = true
@@ -1891,8 +1897,8 @@ private fun LosslessLabel(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Under the glass's own light the ink it had over the bare backdrop is lost.
-            val lift = if (glass != null) 0.2f else 0f
+            // On the card's lighter fill the ink it had over the bare backdrop is lost.
+            val lift = 0.2f
             val tint = chromeWhite((if (animated) 0.7f else 0.45f) + lift)
             // At the drawable's own size — the wave is wide, the double-D
             // nearly square, and one box squashed one of them.

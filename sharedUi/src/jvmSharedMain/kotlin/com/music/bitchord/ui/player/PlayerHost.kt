@@ -132,8 +132,8 @@ interface PlayerHost {
     fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit)
 
     /**
-     * What is known of [song], the one playing: the quality it is heard in, then the song's own facts. Opened by the
-     * quality badge under the seek bar, which turns into it.
+     * The quality [song], the one playing, is heard in. Opened by the quality badge under the seek bar, which turns
+     * into it.
      */
     @Composable
     fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit)
@@ -174,6 +174,18 @@ interface PlayerHost {
     @Composable
     fun MixViewDialog(hazeState: HazeState, visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
         MixViewPopup(visible = visible, hazeState = hazeState, onDismiss = onDismiss, content = content)
+
+    /** The transitions of [menu] to choose from, asked for in the mix view and laid over it. */
+    @Composable
+    fun MixChoiceDialog(
+        hazeState: HazeState,
+        menu: MixMenu,
+        chosen: MixChoice,
+        onChoose: (MixChoice) -> Unit,
+        onDismiss: () -> Unit,
+    ) = MixViewPopup(visible = true, hazeState = hazeState, onDismiss = onDismiss) {
+        MixChoiceList(menu, chosen, onChoose = { onChoose(it); onDismiss() })
+    }
 
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable

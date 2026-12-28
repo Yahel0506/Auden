@@ -2,8 +2,8 @@ Pick how your songs mix, keep Canvases and animated covers offline, unify YouTub
 
 ## Player
 
-- **Audio quality card.** The quality label under the progress bar is a glass pill now: touch it and it turns into a card with the quality of what is playing and the song's details.
-- **Choose the transition.** Automix can use loop, on the beat, filter, bass swap, echo, crossfade or no mix, always or just for the next song, from the Automix overview.
+- **Audio quality card.** The quality label under the progress bar is a small card now: touch it and it opens with the quality of what is playing, figure by figure.
+- **Choose the transition.** Automix can use loop, on the beat, filter, bass swap, echo, crossfade or no mix, always or just for the next song, from its own dialog in the Automix overview.
 
 ## Library
 
@@ -12,7 +12,7 @@ Pick how your songs mix, keep Canvases and animated covers offline, unify YouTub
 
 ## Account
 
-- **Account and integrations, redone.** Your profile is a single card, and under it is every service, with which ones are connected and an arrow to its options.
+- **Account and integrations, redone.** Your profile is a single card, where you change your photo and name, and under it is every service, with which ones are connected and an arrow to its options.
 - **Sync what you listen to with YouTube Music,** from its new options. It is off until you turn it on.
 
 ## Connect

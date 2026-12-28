@@ -74,13 +74,15 @@ internal fun AudioPopupCard(
             color = onSurface,
             textAlign = TextAlign.Center,
         )
-        Text(
-            text = subtitle,
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-            color = onSurface.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = onSurface.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Box(
         Modifier

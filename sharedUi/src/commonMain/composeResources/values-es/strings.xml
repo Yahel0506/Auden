@@ -372,4 +372,5 @@
     <string name="mix_echo_detail">El último golpe se repite sobre la siguiente canción</string>
     <string name="mix_crossfade_detail">Una canción baja mientras la otra sube</string>
     <string name="mix_none_detail">La siguiente empieza cuando esta termina</string>
+    <string name="quality_details">Detalles de la calidad de audio</string>
 </resources>

@@ -76,6 +76,9 @@ interface PlayerGlass {
     @Composable
     fun Modifier.glassButton(shape: Shape): Modifier
 
+    /** Not the glass: only a blur of what is behind, under [fill], for a small card of [shape]. */
+    fun Modifier.frosted(shape: Shape, fill: Color): Modifier
+
     /** The glass for [count] round buttons that run together as drops of one liquid. */
     @Composable
     fun rememberDrops(count: Int): PlayerDrops
