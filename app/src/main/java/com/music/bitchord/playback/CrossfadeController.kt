@@ -1198,7 +1198,6 @@ class CrossfadeController(
                     if (loop != null) add(MixChoice.LOOP)
                     if (plan.blocked) return@buildSet
                     add(MixChoice.CROSSFADE)
-                    if (!currentAnalysis.isUsable || !nextAnalysis.isUsable) return@buildSet
                     listOf(MixChoice.BLEND, MixChoice.FILTER, MixChoice.BASS, MixChoice.ECHO)
                         .filterTo(this) { MixChoice.of(planAs(it)) == it }
                 },

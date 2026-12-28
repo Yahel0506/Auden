@@ -1770,6 +1770,8 @@ private fun chosenPlan(
     mixOutType: String,
     advanced: Boolean,
 ): TransitionPlan? {
+    // Nothing to place it by in a song that couldn't be measured.
+    if (!analysis.isUsable || !nextAnalysis.isUsable) return null
     val traits = if (advanced) PairTraits(analysis, nextAnalysis) else null
     fun at(anchor: Double) = mixPlan(analysis, nextAnalysis, anchor, mixOutType, nextLength, traits, choice)
     return when (choice) {
