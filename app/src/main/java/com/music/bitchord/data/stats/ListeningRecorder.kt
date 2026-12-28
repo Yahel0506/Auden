@@ -72,6 +72,7 @@ object ListeningRecorder {
         lastSampleAt = now
         if (step <= 0L) return
         playedThisTrack += step
+        dev.auden.ytmusic.YtMusicListens.onHeard(song.videoId, step)
 
         val length = durationMs.takeIf { it > 0 } ?: song.durationMillis()
         val threshold = if (length > 0) {

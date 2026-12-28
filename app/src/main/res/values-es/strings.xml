@@ -2937,4 +2937,9 @@
     <string name="integration_off">Desactivado</string>
     <string name="integration_use">Usar %1$s</string>
     <string name="integration_change_token">Cambiar el token</string>
+    <string name="ytmusic_library">Mostrar su biblioteca</string>
+    <string name="ytmusic_library_subtitle">Sus playlists, álbumes, artistas y podcasts en tu biblioteca de Auden</string>
+    <string name="ytmusic_listens">Sincronizar lo que escuchas</string>
+    <string name="ytmusic_listens_subtitle">Las canciones que suenan en Auden cuentan en tu historial de YouTube Music</string>
+    <string name="ytmusic_options_footer">Cuenta desde que lo actives. Los archivos locales que YouTube Music no tiene se quedan fuera.</string>
 </resources>

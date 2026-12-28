@@ -1381,6 +1381,7 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (state == Player.STATE_ENDED) {
                 SleepTimer.cancel()
+                dev.auden.ytmusic.YtMusicListens.onEnded()
                 lastPositionSeconds = 0
                 // The last track finished with nothing after it, so no
                 // transition will ever close it out. Scrobble it now.
@@ -3211,6 +3212,7 @@ class PlaybackService : MediaLibraryService() {
         // The new item has a different id, so the transition callback must be
         // told to treat it as the same listen, not a new track to record.
         swappingMediaId = targetVideoId
+        dev.auden.ytmusic.YtMusicListens.onVersionSwapped(song.videoId, targetVideoId)
 
         // Create the target song with the appropriate flags
         val targetSong = song.copy(
@@ -4536,6 +4538,7 @@ class PlaybackService : MediaLibraryService() {
         // this the second play through is a continuation of the first and is
         // never counted.
         ListeningRecorder.onStopped()
+        dev.auden.ytmusic.YtMusicListens.onEnded()
         val newSong = mediaItem?.toSong()
         val durationMs = exoPlayer.duration.takeIf { it > 0 }
         if (exoPlayer.isPlaying) {
@@ -8892,6 +8895,8 @@ class PlaybackService : MediaLibraryService() {
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
         resonanceThresholdJob?.cancel()
+        // Its own scope outlives this service, so the last of it still goes out.
+        dev.auden.ytmusic.YtMusicListens.onEnded()
         // Also the last chance to close out the track that was playing — a
         // swipe-away or stop never fires STATE_ENDED, so the session would
         // otherwise end with an un-scrobbled song. This must not ride on the

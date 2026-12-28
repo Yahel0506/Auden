@@ -245,7 +245,8 @@ private fun IntegrationOptions(
     }
     when (which) {
         Integration.YT_MUSIC -> {
-            SettingsGroup(topSpacing = 0.dp) {
+            YtMusicOptions()
+            SettingsGroup {
                 SettingsRow(
                     icon = SfIcons.SwitchAccount,
                     title = stringResource(R.string.listen_as),
@@ -295,7 +296,7 @@ private fun EndSession(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     SettingsRow(
         title = title,
         subtitle = subtitle,
