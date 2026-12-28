@@ -824,6 +824,21 @@ class LibrarySyncTest {
     }
 
     @Test
+    fun aRemovalPassedOnByAThirdIsTakenWhenWhoMadeItHadItAll() {
+        val second = Device("second", clock, 1L)
+        phone.list("p1", "Mine"); phone.add("p1", "a")
+        meet(phone, pc)
+        assertEquals(emptyList<String>(), phone.unconfirmed(pc.id))
+        clock.now += 1000
+        pc.delete("p1")
+        // The second never told the phone it has it: it only passes the removal on.
+        val removal = pc.look().changed
+        assertTrue(phone.unconfirmed(second.id).isNotEmpty())
+        phone.look(removal, from = second.id)
+        assertNull(phone.row("p1"))
+    }
+
+    @Test
     fun whatIsOfARemovedListIsIgnoredAndNotSaidToBeHeld() = runBlocking {
         trip()
         clock.now += 1000
@@ -902,9 +917,9 @@ class LibrarySyncTest {
     }
 
     @Test
-    fun theSameAlbumSavedOnBothBecomesThePhonesOneWithTheSongsOfBoth() {
+    fun theSameAlbumSavedOnBothBecomesTheOldestWithTheSongsOfBoth() {
         phone.saved("p9", "Mine", "MPREb_1", "a", "b")
-        pc.saved("p1", "Theirs", "MPREb_1", "b", "c")
+        pc.saved("p1", "Theirs", "MPREb_1", "b", "c", createdAt = 2L)
         pc.lib.state = pc.lib.state.copy(lists = pc.lib.state.lists.map { it.copy(note = "n", coverUrl = "https://i/c.jpg") })
         settle()
         assertEquals(listOf("p9"), phone.ids())
@@ -915,6 +930,21 @@ class LibrarySyncTest {
             assertEquals("n", device.row("p9")?.note)
             assertEquals("https://i/c.jpg", device.row("p9")?.coverUrl)
         }
+    }
+
+    @Test
+    fun twoThatMergeAtOnceKeepTheSameOne() {
+        phone.saved("p9", "A", "PL1", "a")
+        pc.saved("p1", "A", "PL1", "b", createdAt = 2L)
+        assertMet(pc, phone)
+        clock.now += 1000
+        val mine = phone.merge().changed
+        val theirs = runBlocking { pc.sync.mergeTwins() }.changed
+        phone.look(theirs, from = pc.id)
+        pc.look(mine, from = phone.id)
+        assertMet(pc, phone)
+        assertEquals(listOf("p9"), phone.ids())
+        assertEquals(listOf("p9"), pc.ids())
     }
 
     @Test

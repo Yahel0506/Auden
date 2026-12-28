@@ -124,7 +124,7 @@ class LinkHubTest {
     ) {
         val store = LinkStore(memory).also { it.links = links }
         val wires = mutableListOf<Wire>()
-        val computers = MutableStateFlow<List<LinkedComputer>>(emptyList())
+        val devices = MutableStateFlow<List<LinkedDevice>>(emptyList())
         val room = MutableStateFlow<String?>(null)
         var enabled = false
         var backup: String? = """{"app":"auden"}"""
@@ -136,7 +136,7 @@ class LinkHubTest {
             device = { ConnectDevice(ME, "Pixel", "android") },
             backup = { out -> out.write((backup ?: throw IOException("no")).toByteArray()) },
             enableConnect = { enabled = true },
-            computers = computers,
+            devices = devices,
             syncEnabled = MutableStateFlow(true),
             playbackRoom = room,
             work = EmptyCoroutineContext,
@@ -193,7 +193,6 @@ class LinkHubTest {
         val pair = meeting.said(channel.key).single()
         assertEquals("pair", pair.text("k"))
         assertEquals(ME, pair["device"]!!.jsonObject.text("id"))
-        assertEquals(rig.store.room, pair.text("room"))
         assertTrue(Regex("[0-9a-f]{64}").matches(pair.text("key")!!))
 
         meeting.hears(channel.key, "pc-1", """{"k":"paired","device":{"id":"pc-1","name":"Desk"}}""")
@@ -204,7 +203,7 @@ class LinkHubTest {
         assertEquals(1, rig.library.forgets)
         assertTrue(rig.enabled)
         assertTrue(meeting.stopped)
-        assertEquals(rig.store.room, rig.room.value)
+        assertEquals(pair.text("room"), rig.room.value)
         assertEquals(LinkCrypto.linkChannel(pair.text("key")!!).room, rig.wires.last().room)
     }
 
@@ -254,7 +253,7 @@ class LinkHubTest {
 
     @Test
     fun refusesAnEighthComputer() = runTest {
-        val rig = rig(*Array(LinkManager.MAX_COMPUTERS) { StoredLink("$it".repeat(64), "pc-$it", "PC $it") })
+        val rig = rig(*Array(LinkManager.MAX_DEVICES - 1) { StoredLink("$it".repeat(64), "pc-$it", "PC $it") })
         val result = async { rig.hub.link(CODE) }
         runCurrent()
         rig.wires.last().welcome("pc-new")
@@ -274,17 +273,17 @@ class LinkHubTest {
         val hi = rig.said(one).single()
         assertEquals("hi", hi.text("k"))
         assertEquals("true", hi.text("sync"))
-        assertEquals(rig.store.room, hi.text("room"))
-        assertTrue(rig.computers.value.single().online)
+        assertEquals(rig.store.network?.room?.id, hi.text("room"))
+        assertTrue(rig.devices.value.single().online)
 
         rig.hears(one, """{"k":"hi","v":2,"name":"Renamed","sync":true}""")
 
         assertEquals(listOf("hi", "digest"), rig.kinds(one))
-        assertEquals("Renamed", rig.computers.value.single().name)
+        assertEquals("Renamed", rig.devices.value.single().name)
 
         rig.wire(one).listener.onStatus(ConnectStatus.CONNECTING)
         runCurrent()
-        assertTrue(!rig.computers.value.single().online)
+        assertTrue(!rig.devices.value.single().online)
     }
 
     @Test
@@ -332,7 +331,7 @@ class LinkHubTest {
         val before = rig.room.value
         val gone = rig.wire(one)
 
-        rig.hub.unlink(one.id)
+        rig.hub.remove(one.id)
         runCurrent()
         advanceTimeBy(LinkHub.GOODBYE_MS)
 
@@ -340,7 +339,7 @@ class LinkHubTest {
         assertTrue(gone.stopped)
         assertNotEquals(before, rig.room.value)
         assertEquals(rig.room.value, rig.said(two).single().text("room"))
-        assertEquals(listOf("pc-2"), rig.computers.value.map { it.id })
+        assertEquals(listOf("pc-2"), rig.devices.value.map { it.id })
         assertEquals(0, rig.library.forgets)
     }
 
@@ -493,7 +492,7 @@ class LinkHubTest {
         val rig = rig(one, two)
         assertEquals(listOf("peers [pc-1, pc-2]"), rig.library.calls)
         rig.library.calls.clear()
-        rig.hub.unlink(two.id)
+        rig.hub.remove(two.id)
         runCurrent()
         assertEquals(listOf("peers [pc-1]"), rig.library.calls)
 
@@ -540,5 +539,59 @@ class LinkHubTest {
 
         assertEquals(1, rig.library.calls.count { it == "merge" })
         assertTrue("put" in rig.kinds(one) && "put" in rig.kinds(two))
+    }
+
+    // ---- Versions before networks -----------------------------------------------------------
+
+    @Test
+    fun linksOfTheVersionBeforeBecomeANetworkWithTheirRoomAndSecrets() = runTest {
+        val memory = Memory().apply { put(mapOf("room" to "9".repeat(32))) }
+        val rig = Rig(this, listOf(one, two), memory).also { runCurrent() }
+        assertEquals("9".repeat(32), rig.room.value)
+        assertEquals(listOf("Desk", "Laptop"), rig.devices.value.map { it.name })
+        assertNull(rig.store.network!!["pc-1"]!!.pub)
+        assertEquals(listOf(one, two), rig.store.links)
+        rig.hub.setActive(true)
+        runCurrent()
+        assertEquals(setOf(one, two).map { LinkCrypto.linkChannel(it.secret).room }.toSet(), rig.wires.map { it.room }.toSet())
+    }
+
+    @Test
+    fun anOldComputerIsNamedByItsNetwork_untilItCallsItselfSomethingElse() = runTest {
+        val rig = rig(one)
+        rig.together(one)
+        rig.hub.rename("pc-1", "Sala")
+        runCurrent()
+        rig.hears(one, """{"k":"hi","v":2,"name":"Desk","sync":true}""")
+        assertEquals("Sala", rig.devices.value.single().name)
+        rig.hears(one, """{"k":"hi","v":2,"name":"Torre","sync":true}""")
+        assertEquals("Torre", rig.devices.value.single().name)
+        assertTrue("net" !in rig.kinds(one))
+    }
+
+    @Test
+    fun anOldPhoneReadsTheCode_andItsRoomIsTheNetworks() = runTest {
+        val rig = rig()
+        rig.hub.setActive(true)
+        var code: String? = null
+        val shown = async { rig.hub.show { if (it != null) code = it } }
+        runCurrent()
+        rig.wires.single().welcome()
+        runCurrent()
+        val meeting = rig.wires.single()
+        val key = LinkCrypto.pairChannel(code!!, EmptyCoroutineContext).key
+        val secret = "ef".repeat(32)
+        meeting.hears(key, "old", """{"k":"pair","key":"$secret","room":"${"7".repeat(32)}","device":{"id":"old","name":"Moto"}}""")
+        runCurrent()
+        advanceTimeBy(2_000)
+        assertEquals("paired", meeting.said(key).single().text("k"))
+        assertEquals(LinkResult.Linked("Moto"), shown.await())
+        assertEquals("7".repeat(32), rig.room.value)
+        // It unlinks a computer of its own and moves: the network goes along.
+        val old = StoredLink(secret, "old", "Moto")
+        rig.wire(old).welcome("old")
+        runCurrent()
+        rig.hears(old, """{"k":"hi","v":2,"name":"Moto","sync":true,"room":"${"8".repeat(32)}"}""")
+        assertEquals("8".repeat(32), rig.room.value)
     }
 }

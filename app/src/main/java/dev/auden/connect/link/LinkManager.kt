@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class LinkedComputer(val id: String, val name: String, val online: Boolean)
+/** Another device of this one's network. [platform] is as the Connect server has it: `android`, `pc`, `tv`… */
+data class LinkedDevice(val id: String, val name: String, val online: Boolean, val platform: String = "pc")
 
 enum class LinkFailure { BAD_CODE, NOT_FOUND, NO_ANSWER, OFFLINE, UNSUPPORTED, TOO_MANY }
 
@@ -43,22 +44,31 @@ object LinkCode {
 }
 
 /**
- * The computers linked to this phone: linking, unlinking, and the conversation with each while Connect is on
- * (see [LinkHub]). The only way the phone and another device find each other.
+ * The network this device is in: adding and taking out devices, their names, and the conversation with each while Connect
+ * is on (see [LinkHub]). Every device of it can do the same. The only way two devices find each other.
  */
 object LinkManager {
-    const val MAX_COMPUTERS = 7
-
-    private val linked = MutableStateFlow<List<LinkedComputer>>(emptyList())
+    private val linked = MutableStateFlow<List<LinkedDevice>>(emptyList())
+    private val called = MutableStateFlow<String?>(null)
     private val syncing = MutableStateFlow(true)
     private val room = MutableStateFlow<String?>(null)
 
-    val computers: StateFlow<List<LinkedComputer>> = linked.asStateFlow()
+    /** The other devices of the network. */
+    val devices: StateFlow<List<LinkedDevice>> = linked.asStateFlow()
+
+    /** What this device is called; null until the links have been read. */
+    val ownName: StateFlow<String?> = called.asStateFlow()
+
+    /** The most devices a network has, this one included. */
+    const val MAX_DEVICES = Network.MAX_DEVICES
+
+    /** This device's id, in its network and in every room. */
+    val myId: String get() = thisConnectDevice().deviceId
 
     /** "Sincronizar biblioteca", default true. */
     val syncEnabled: StateFlow<Boolean> = syncing.asStateFlow()
 
-    /** The room where this phone plays with its computers; null while none is linked. */
+    /** The room where the network plays; null while there is no other device. */
     internal val playbackRoom: StateFlow<String?> = room.asStateFlow()
 
     @Volatile private var hub: LinkHub? = null
@@ -80,9 +90,10 @@ object LinkManager {
             device = ::thisConnectDevice,
             backup = { out -> Backup.writeTo(app, out, pretty = false) },
             enableConnect = { AppSettings.setConnectEnabled(true) },
-            computers = linked,
+            devices = linked,
             syncEnabled = syncing,
             playbackRoom = room,
+            ownName = called,
         )
     }
 
@@ -93,8 +104,22 @@ object LinkManager {
     /** Takes what [LinkCode.parse] returned; turns connectEnabled on when it links. */
     suspend fun link(code: String): LinkResult = hub?.link(code) ?: LinkResult.Failed(LinkFailure.OFFLINE)
 
-    fun unlink(id: String) {
-        hub?.unlink(id)
+    /** Shows a code for another device to read: see [LinkHub.show]. */
+    suspend fun show(onCode: (String?) -> Unit): LinkResult = hub?.show(onCode) ?: LinkResult.Failed(LinkFailure.OFFLINE)
+
+    /** Another [name] for a device, this one included, on all of them. */
+    fun rename(id: String, name: String) {
+        hub?.rename(id, name)
+    }
+
+    /** Takes a device out of the network. */
+    fun remove(id: String) {
+        hub?.remove(id)
+    }
+
+    /** Takes this device out of its network. */
+    fun leave() {
+        hub?.leave()
     }
 
     /** The link channels are open while the playback service runs and Connect is on. */

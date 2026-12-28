@@ -151,8 +151,8 @@ class LibrarySync internal constructor(
     }
 
     /**
-     * The same album or playlist saved on two devices becomes one list. The one that stays is this phone's (else the
-     * oldest); it takes the other's songs it lacks, and its note, web cover and pin where it has none; then the other
+     * The same album or playlist saved on two devices becomes one list. The one that stays is the
+     * oldest; it takes the other's songs it lacks, and its note, web cover and pin where it has none; then the other
      * is removed as a removal made here. The songs are on disk in the one that stays before the other goes, so being
      * stopped half way leaves both and never neither. Returns what is to be told.
      */
@@ -321,8 +321,8 @@ class LibrarySync internal constructor(
                     val list = c == SyncCollection.LIST
                     val parts = if (list) partsOf(record.id) else emptyList()
                     // Removed elsewhere before it knew of something here (or Liked, which cannot be): kept, and told.
-                    val keep = (here.fresh && unconfirmed(here, from)) ||
-                        (list && (record.id == LIKED || unconfirmed(here, from) || parts.any { wouldBeLost(it, from) }))
+                    val keep = (here.fresh && unconfirmed(here, from, record.d)) ||
+                        (list && (record.id == LIKED || unconfirmed(here, from, record.d) || parts.any { wouldBeLost(it, from, record.d) }))
                     if (keep) {
                         shadow[k] = here.copy(t = record.t + 1, d = me, fresh = false, confirmed = emptySet())
                         dirty.add(k)
@@ -390,8 +390,8 @@ class LibrarySync internal constructor(
     }
 
     /** Something of a list that would go with it unseen; the order alone is not worth a list that was removed. */
-    private fun wouldBeLost(s: Shadow, from: String?): Boolean =
-        !s.gone && !provisional(s) && unconfirmed(s, from) &&
+    private fun wouldBeLost(s: Shadow, from: String?, by: String): Boolean =
+        !s.gone && !provisional(s) && unconfirmed(s, from, by) &&
             !(s.k.startsWith(DETAIL_PREFIX) && s.k.substringAfterLast('\n') == ListField.ORDER)
 
     /** A removed list is one record: what was of it is forgotten, not marked removed. */
@@ -494,9 +494,9 @@ class LibrarySync internal constructor(
         val artists = LinkedHashMap<String, LibraryArtist?>()
         val linked = ArrayList<LinkedMonth>()
 
-        /** A record taken as it came: the computer it came from has it, the others do not yet. */
+        /** A record taken as it came: the device it came from has it, and the one that made it; the others do not yet. */
         fun entry(k: String, record: SyncRecord, v: JsonElement? = null) {
-            shadow[k] = Shadow(k, record.t, record.d, gone = record.value == null, confirmed = setOfNotNull(from), v = v)
+            shadow[k] = Shadow(k, record.t, record.d, gone = record.value == null, confirmed = setOfNotNull(from, record.d.takeIf { from != null }), v = v)
             dirty.add(k)
         }
 
@@ -652,7 +652,8 @@ class LibrarySync internal constructor(
             .filter { it.id != LIKED && sourceOf(it) != null && shadow[keyOf(SyncCollection.LIST, it.id)]?.gone == false }
             .groupBy { it.kind to sourceOf(it) }
         return groups.values.filter { it.size > 1 }.flatMap { group ->
-            val ranked = group.sortedWith(compareBy<LibraryList> { madeBy(it) != me }.thenBy { it.createdAt }.thenBy { it.id })
+            // The same on every device: were two to do it at once, they would not remove one each.
+            val ranked = group.sortedWith(compareBy<LibraryList> { it.createdAt }.thenBy { it.id })
             val stays = ranked.first()
             ranked.drop(1)
                 // Two copies made on one device are what its listener wanted.
@@ -888,7 +889,11 @@ class LibrarySync internal constructor(
         /** A name or an order given to a list just made: nobody's change. */
         fun provisional(s: Shadow) = s.t == 0L && s.d.isEmpty()
 
-        fun unconfirmed(s: Shadow, from: String?) = from == null || from !in s.confirmed
+        /**
+         * Whether a removal of [s] was made without knowing of it. In a network it may come [from] another device than the
+         * one it was made [by], which only takes and passes on what it was right to remove: that either has it will do.
+         */
+        fun unconfirmed(s: Shadow, from: String?, by: String) = (from == null || from !in s.confirmed) && by !in s.confirmed
 
         /** What tells that a record changed. A song in a list is there or not: its details fill in by themselves. */
         fun print(c: SyncCollection, value: JsonElement): String {

@@ -2,7 +2,6 @@ package dev.auden.connect.link
 
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.connect.ConnectDevice
-import com.music.bitchord.data.connect.ConnectLimits
 import com.music.bitchord.data.connect.ConnectTransportFactory
 import com.music.bitchord.data.connect.DeviceEntry
 import com.music.bitchord.data.connect.ServerMessage
@@ -38,9 +37,10 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The phone's side of sections 3 to 6 of CONNECT_LINK.md, what `link.ts` is on the computer: pairing, one
- * channel per linked computer while active, and when to send what. The library is looked at whenever a computer is
- * linked, active or not and syncing or not: each change has to be dated when it was made, not when it could be told.
+ * This device's side of CONNECT_LINK.md and of red-de-dispositivos.md, what `link.ts` is on the computer: pairing, the
+ * network its devices make up, one channel per other device while active, and when to send what. The library is looked at
+ * whenever there is another device, active or not and syncing or not: each change has to be dated when it was made, not
+ * when it could be told.
  *
  * All its state is touched from [scope], whose dispatcher runs one thing at a time. Everything that asks the
  * library engine and sends what it answers also goes through one queue, so two exchanges never overtake each
@@ -54,20 +54,24 @@ internal class LinkHub(
     private val device: () -> ConnectDevice,
     private val backup: suspend (OutputStream) -> Unit,
     private val enableConnect: () -> Unit,
-    private val computers: MutableStateFlow<List<LinkedComputer>>,
+    private val devices: MutableStateFlow<List<LinkedDevice>>,
     private val syncEnabled: MutableStateFlow<Boolean>,
     private val playbackRoom: MutableStateFlow<String?>,
+    private val ownName: MutableStateFlow<String?> = MutableStateFlow(null),
     private val work: CoroutineContext = Dispatchers.Default,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
-    /** A linked computer's channel, while it is open. */
-    private inner class Peer(var link: StoredLink) : ConversationListener {
+    /** Another device's channel, while it is open. */
+    private inner class Peer(val link: StoredLink) : ConversationListener {
         val id = link.id
         var online = false
         var theySync = false
+
+        /** Its `hi` said it knows of networks: null until it says anything. */
+        var knowsNetwork: Boolean? = null
         var setup: Job? = null
         var greetedBackAt: Long? = null
-        val talk = LinkConversation(LinkCrypto.linkChannel(link.secret), device(), transports, scope, work, this)
+        val talk = LinkConversation(LinkCrypto.linkChannel(link.secret), self(), transports, scope, work, this)
 
         private val current get() = peers[id] === this
 
@@ -75,6 +79,7 @@ internal class LinkHub(
             if (!current) return
             online = false
             theySync = false
+            knowsNetwork = null
             show()
         }
 
@@ -97,7 +102,7 @@ internal class LinkHub(
         }
 
         override fun onMessage(message: JsonObject, from: String) {
-            // Only the computer this link was made with has anything to say here.
+            // Only the device this link was made with has anything to say here.
             if (from == id && current) enqueue { if (current) handle(this, message) }
         }
     }
@@ -111,7 +116,14 @@ internal class LinkHub(
     private var merging: Job? = null
     private var playsAt = 0L
 
-    /** The computers whose `hi` said this version of the library's format, in this process. */
+    /** The devices there is a way to talk to, worked out from the network and what the codes left. */
+    private var links: List<StoredLink> = emptyList()
+
+    /** The device of a version before networks whose room is the network's: it takes no other. */
+    private var roomOwner: String? = null
+    private var rooming: Job? = null
+
+    /** The devices whose `hi` said this version of the library's format, in this process. */
     private val speaks = HashSet<String>()
 
     init {
@@ -119,8 +131,10 @@ internal class LinkHub(
         scope.launch {
             store = openStore()
             syncEnabled.value = store.sync
+            if (store.network == null && store.links.isNotEmpty()) store.network = fromLinksAlone()
+            links = reachable()
             show()
-            if (store.links.isNotEmpty()) {
+            if (links.isNotEmpty()) {
                 library.setServerOffset(store.serverOffset)
                 val ids = linkedIds()
                 enqueue { library.setPeers(ids) }
@@ -146,7 +160,48 @@ internal class LinkHub(
         queue.trySend(task)
     }
 
-    private fun linkedIds(): Set<String> = store.links.mapTo(HashSet()) { it.id }
+    private fun linkedIds(): Set<String> = links.mapTo(HashSet()) { it.id }
+
+    private val network: Network get() = store.network ?: Network.EMPTY
+
+    private val myId: String get() = device().deviceId
+
+    private fun serverNow(): Long = nowMs() + store.serverOffset
+
+    /** This device as the network calls it. */
+    private fun self(): ConnectDevice = device().let { it.copy(name = network[it.deviceId]?.name ?: store.ownName ?: it.name) }
+
+    /** This device as a member, in as of now: later than whatever took it out before. */
+    private fun Network.withSelf(): Network {
+        val me = device()
+        val known = this[me.deviceId]
+        val named = when {
+            known != null -> known.name to known.named
+            store.ownName != null -> store.ownName!! to Stamp(serverNow(), me.deviceId)
+            else -> me.name to Stamp(1, me.deviceId)
+        }
+        val at = (known?.at ?: Stamp(0, "")).next(serverNow(), me.deviceId)
+        return with(Member(me.deviceId, me.platform, true, at, store.key.public, named.first, named.second))
+    }
+
+    /** The network of a version that had only links, each a computer: nobody has to link again. */
+    private fun fromLinksAlone(): Network {
+        val me = myId
+        var made = Network(NetRoom(store.oldRoom ?: LinkCrypto.randomHex(16), Stamp(1, me)), emptyMap()).withSelf()
+        for (link in store.links) {
+            made = made.with(Member(link.id, "pc", true, Stamp(1, me), null, link.name.ifBlank { "Auden" }, Stamp(0, "")))
+        }
+        return made
+    }
+
+    /** One link per other device in the network: the code's secret where there was one, and else the two keys'. */
+    private fun reachable(): List<StoredLink> {
+        val me = myId
+        val coded = store.links.associateBy { it.id }
+        return network.inside.filter { it.id != me }.mapNotNull { m ->
+            coded[m.id] ?: m.pub?.let { LinkCrypto.networkSecret(store.key.private, it) }?.let { StoredLink(it, m.id, m.name) }
+        }
+    }
 
     /** One look as the process starts, for what changed while it was not running; again if the stores are not ready. */
     private suspend fun firstLook() {
@@ -167,8 +222,10 @@ internal class LinkHub(
     }
 
     private fun show() {
-        computers.value = store.links.map { LinkedComputer(it.id, it.name, peers[it.id]?.online == true) }
-        playbackRoom.value = if (store.links.isEmpty()) null else store.room
+        val others = network.inside.filter { it.id != myId }
+        devices.value = others.map { LinkedDevice(it.id, it.name, peers[it.id]?.online == true, it.platform) }
+        playbackRoom.value = if (others.isEmpty()) null else network.room?.id
+        ownName.value = self().name
     }
 
     fun setActive(on: Boolean) {
@@ -176,7 +233,7 @@ internal class LinkHub(
             if (on == active) return@launch
             active = on
             if (on) {
-                store.links.forEach(::openPeer)
+                links.forEach(::openPeer)
             } else {
                 val closing = peers.values.toList()
                 peers.clear()
@@ -223,24 +280,35 @@ internal class LinkHub(
 
     private fun failed(reason: LinkFailure) = LinkResult.Failed(reason)
 
+    /** What the other device says of a code: who it is and its network, that it is full, or that nothing gets there. */
+    private sealed interface Answer {
+        class Paired(val name: String, val network: Network?) : Answer
+        data object Full : Answer
+        data object Unsupported : Answer
+    }
+
+    /** Reads a code another device shows. */
     private suspend fun pair(code: String): LinkResult {
         val channel = LinkCrypto.pairChannel(code, work)
         val welcomed = CompletableDeferred<ServerMessage.Welcome>()
-        // The computer's name once it answers; null when the server does not know `data`.
-        val answer = CompletableDeferred<String?>()
-        var computer: String? = null
-        val me = device()
+        val answer = CompletableDeferred<Answer>()
+        var other: String? = null
+        val me = self()
         val talk = LinkConversation(
             channel, me, transports, scope, work,
             object : ConversationListener {
                 override fun onServer(message: ServerMessage) {
                     if (message is ServerMessage.Welcome) welcomed.complete(message)
-                    if (message is ServerMessage.Error && message.code == "bad_message") answer.complete(null)
+                    // The server does not know `data`.
+                    if (message is ServerMessage.Error && message.code == "bad_message") answer.complete(Answer.Unsupported)
                 }
 
                 override fun onMessage(message: JsonObject, from: String) {
-                    if (from != computer || message.text("k") != "paired") return
-                    answer.complete(cleanName((message["device"] as? JsonObject)?.text("name")) ?: "Auden")
+                    if (from != other) return
+                    when (message.text("k")) {
+                        "paired" -> answer.complete(Answer.Paired(nameIn(message), (message["net"] as? JsonObject)?.let(Network::read)))
+                        "pair.no" -> answer.complete(Answer.Full)
+                    }
                 }
             },
         )
@@ -248,53 +316,175 @@ internal class LinkHub(
             val welcome = withTimeoutOrNull(CONNECT_MS) { welcomed.await() } ?: return failed(LinkFailure.OFFLINE)
             val there = welcome.devices.firstOrNull { it.online && it.deviceId != me.deviceId }?.deviceId
                 ?: return failed(LinkFailure.NOT_FOUND)
-            if (store.links.size >= LinkManager.MAX_COMPUTERS && store.links.none { it.id == there }) return failed(LinkFailure.TOO_MANY)
-            computer = there
+            store.serverOffset = welcome.serverMs - nowMs()
+            val mine = joining()
+            if (mine.inside.size >= Network.MAX_DEVICES && mine[there]?.inside != true) return failed(LinkFailure.TOO_MANY)
+            other = there
             val secret = LinkCrypto.randomHex(32)
             val sent = talk.send(
                 there,
                 message("pair") {
                     put("key", secret)
-                    put("room", store.room)
+                    put("room", mine.room!!.id)
                     put("device", buildJsonObject { put("id", me.deviceId); put("name", me.name) })
+                    put("net", mine.toJson())
                 },
             )
             if (!sent) return failed(LinkFailure.OFFLINE)
-            val heard = withTimeoutOrNull(ANSWER_MS) { answer.await() ?: "" } ?: return failed(LinkFailure.NO_ANSWER)
-            if (heard.isEmpty()) return failed(LinkFailure.UNSUPPORTED)
-            keep(StoredLink(secret, there, heard))
-            return LinkResult.Linked(heard)
+            return when (val heard = withTimeoutOrNull(ANSWER_MS) { answer.await() }) {
+                null -> failed(LinkFailure.NO_ANSWER)
+                Answer.Unsupported -> failed(LinkFailure.UNSUPPORTED)
+                Answer.Full -> failed(LinkFailure.TOO_MANY)
+                is Answer.Paired -> {
+                    keep(StoredLink(secret, there, heard.name), mine, heard.network, platformOf(welcome, there))
+                    LinkResult.Linked(nameOf(there) ?: heard.name)
+                }
+            }
         } finally {
             talk.close()
         }
     }
 
-    /** Saves a link the computer has already accepted: queued, so a caller that goes away does not undo half of it. */
-    private suspend fun keep(link: StoredLink) {
+    /**
+     * Shows a code for another device to read, [onCode] being told it, or null while there is no connection. A code that
+     * runs out is followed by another. Ends when one has linked, or with whoever asked.
+     */
+    suspend fun show(onCode: (String?) -> Unit): LinkResult = linking.withLock {
+        withContext(scope.coroutineContext[ContinuationInterceptor]!!) {
+            var result: LinkResult? = null
+            while (result == null) result = showOne(onCode)
+            result
+        }
+    }
+
+    private suspend fun showOne(onCode: (String?) -> Unit): LinkResult? {
+        onCode(null)
+        val code = LinkCrypto.newCode()
+        val channel = LinkCrypto.pairChannel(code, work)
+        val done = CompletableDeferred<LinkResult>()
+        val asked = Channel<Pair<String, JsonObject>>(Channel.UNLIMITED)
+        var room: ServerMessage.Welcome? = null
+        val seen = HashMap<String, String>()
+        val me = self()
+        val talk = LinkConversation(
+            channel, me, transports, scope, work,
+            object : ConversationListener {
+                override fun onServer(message: ServerMessage) {
+                    when (message) {
+                        is ServerMessage.Welcome -> {
+                            store.serverOffset = message.serverMs - nowMs()
+                            room = message
+                            onCode(code)
+                        }
+                        is ServerMessage.Devices -> message.devices.forEach { seen[it.deviceId] = it.platform }
+                        is ServerMessage.Error -> if (message.code == "bad_message") done.complete(failed(LinkFailure.UNSUPPORTED))
+                        else -> Unit
+                    }
+                }
+
+                override fun onOffline() = onCode(null)
+
+                override fun onMessage(message: JsonObject, from: String) {
+                    if (message.text("k") == "pair") asked.trySend(from to message)
+                }
+            },
+        )
+        val answering = scope.launch {
+            for ((from, message) in asked) {
+                val secret = message.text("key")?.takeIf { Network.isHex(it, 64) } ?: continue
+                val theirRoom = message.text("room")?.takeIf { Network.isHex(it, 32) } ?: continue
+                if ((message["device"] as? JsonObject)?.text("id") != from) continue
+                val name = nameIn(message)
+                val theirs = (message["net"] as? JsonObject)?.let(Network::read)
+                val platform = seen[from] ?: room?.let { platformOf(it, from) } ?: "android"
+                val mine = joining()
+                val together = joined(mine, StoredLink(secret, from, name), theirs, platform)
+                if (together.inside.size > Network.MAX_DEVICES) {
+                    talk.send(from, message("pair.no") { put("why", "full") })
+                    talk.drained()
+                    done.complete(failed(LinkFailure.TOO_MANY))
+                    return@launch
+                }
+                val answered = talk.send(
+                    from,
+                    message("paired") {
+                        put("device", buildJsonObject { put("id", me.deviceId); put("name", me.name) })
+                        put("net", together.toJson())
+                    },
+                )
+                if (!answered || !talk.drained()) continue
+                delay(LINGER_MS)
+                // A version before networks has a room of its own and takes no other.
+                val base = if (theirs == null) mine.movedTo(theirRoom, serverNow(), me.deviceId) else mine
+                if (theirs == null) roomOwner = roomOwner ?: from
+                keep(StoredLink(secret, from, name), base, theirs, platform)
+                done.complete(LinkResult.Linked(nameOf(from) ?: name))
+                return@launch
+            }
+        }
+        return try {
+            withTimeoutOrNull(CODE_LASTS_MS) { done.await() }
+        } finally {
+            answering.cancel()
+            talk.close()
+        }
+    }
+
+    private fun nameIn(message: JsonObject): String =
+        Network.cleanName((message["device"] as? JsonObject)?.text("name")) ?: "Auden"
+
+    private fun nameOf(id: String): String? = network[id]?.takeIf { it.inside }?.name
+
+    private fun platformOf(welcome: ServerMessage.Welcome, id: String): String =
+        welcome.devices.firstOrNull { it.deviceId == id }?.platform ?: "pc"
+
+    /** This device's network as it goes to another: itself in it as of now, and a room, which gives way to one already in use. */
+    private fun joining(): Network {
+        val mine = network.withSelf()
+        return if (mine.room != null) mine else mine.copy(room = NetRoom(LinkCrypto.randomHex(16), Stamp(1, myId)))
+    }
+
+    /** [mine] with whoever is at the other end of [link], and its network where it knows of them. */
+    private fun joined(mine: Network, link: StoredLink, theirs: Network?, platform: String): Network {
+        var all = if (theirs == null) mine else mine.merge(theirs)
+        // Both are here now, whatever one that was in it before and forgot it is remembered to have done.
+        if (all[myId]?.inside != true) all = all.withSelf()
+        val known = all[link.id]
+        if (theirs?.get(link.id) != null) {
+            if (known?.inside == true) return all
+            return all.with(known!!.copy(inside = true, at = known.at.next(serverNow(), myId), pub = theirs[link.id]!!.pub))
+        }
+        val named = known?.takeIf { it.named.t > 1 }
+        return all.with(
+            Member(
+                id = link.id,
+                platform = platform,
+                inside = true,
+                at = (known?.at ?: Stamp(0, "")).next(serverNow(), myId),
+                pub = null,
+                name = named?.name ?: link.name,
+                named = named?.named ?: Stamp(0, ""),
+            ),
+        )
+    }
+
+    /** Saves a link the other device has already accepted: queued, so a caller that goes away does not undo half of it. */
+    private suspend fun keep(link: StoredLink, mine: Network, theirs: Network?, platform: String) {
         val done = CompletableDeferred<Unit>()
         enqueue {
             try {
                 // A first link starts from nothing: what an earlier one left would read as deletions.
-                if (store.links.isEmpty()) library.forget()
+                if (links.isEmpty()) library.forget()
             } finally {
                 store.links = store.links.filterNot { it.id == link.id } + link
                 speaks.remove(link.id)
-                try {
-                    library.setPeers(linkedIds())
-                    library.joined(link.id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "linking could not mark the library: ${e.javaClass.simpleName}")
-                }
-                peers.remove(link.id)?.let {
-                    it.setup?.cancel()
-                    it.talk.close()
-                }
-                if (active) openPeer(link)
-                show()
+                // Linked again, it is as new: its channel has another key and it may have been set up anew.
+                peers.remove(link.id)?.let(::shut)
+                links = links.filterNot { it.id == link.id }
+                // What was told meanwhile is not lost: this is one more copy to merge.
+                adopt(joined(network.merge(mine), link, theirs, platform))
                 enableConnect()
-                watchOrNot()
+                tellNetworkToAll(but = link.id)
                 enqueue { look() }
                 done.complete(Unit)
             }
@@ -302,41 +492,194 @@ internal class LinkHub(
         done.await()
     }
 
-    fun unlink(id: String) {
-        scope.launch { remove(id, tellThem = true) }
+    private fun shut(peer: Peer) {
+        peer.setup?.cancel()
+        peer.talk.close()
     }
 
-    private fun remove(id: String, tellThem: Boolean) {
-        if (store.links.none { it.id == id }) return
-        store.links = store.links.filterNot { it.id == id }
-        // Whoever left knows the old room and must not stay in it.
-        store.newRoom()
-        speaks.remove(id)
+    // ---- The network ------------------------------------------------------------------------
+
+    /** Makes [next] what this device knows, and opens and closes channels to match. */
+    private fun adopt(next: Network) {
+        val before = links
+        store.network = next
+        store.links = store.links.filter { next[it.id]?.inside == true }
+        links = reachable()
+        val now = links.associateBy { it.id }
+        val changed = before.filter { now[it.id]?.secret != it.secret }
+        for (gone in changed) {
+            speaks.remove(gone.id)
+            val peer = peers.remove(gone.id) ?: continue
+            if (gone.id in now) shut(peer) else goodbye(peer)
+        }
+        if (next.inside.none { it.id != myId }) {
+            forgetNetwork()
+            return
+        }
+        val new = links.filter { link -> before.none { it.id == link.id && it.secret == link.secret } }
+        if (new.isNotEmpty() || changed.isNotEmpty()) {
+            val ids = linkedIds()
+            enqueue {
+                library.setPeers(ids)
+                new.forEach { library.joined(it.id) }
+            }
+        }
+        if (active) links.forEach(::openPeer)
         watchOrNot()
-        val peer = peers.remove(id)
-        peer?.setup?.cancel()
         show()
-        if (peer != null) {
-            if (tellThem && peer.online) {
-                scope.launch {
+        roomSoon()
+    }
+
+    /** Tells whoever is out that it is, if it is there to hear it, and closes the channel. */
+    private fun goodbye(peer: Peer) {
+        peer.setup?.cancel()
+        if (!peer.online) return peer.talk.close()
+        scope.launch {
+            withTimeoutOrNull(GOODBYE_MS) {
+                if (peer.talk.send(peer.id, message("unlink")) && peer.talk.drained()) delay(LINGER_MS)
+            }
+            peer.talk.close()
+        }
+    }
+
+    private fun peersWithNetwork() = peers.values.filter { it.online && it.knowsNetwork == true }
+
+    private suspend fun tellNetwork(peer: Peer) = say(peer, message("net") { network.write(this) })
+
+    /** What this device knows, to everyone who knows of networks; the rest only hear of the room, in a `hi`. */
+    private fun tellNetworkToAll(but: String? = null, room: String? = null) {
+        peersWithNetwork().forEach { if (it.id != but) enqueue { tellNetwork(it) } }
+        if (room != network.room?.id) peers.values.filter { it.online && it.knowsNetwork == false }.forEach { enqueue { greet(it) } }
+    }
+
+    private suspend fun hearNetwork(peer: Peer, theirs: Network) {
+        val before = network
+        peer.knowsNetwork = true
+        val merged = before.merge(theirs)
+        // Out, by someone who said so to the rest and not here.
+        if (merged[myId]?.inside != true) return forgetNetwork()
+        if (merged != before) {
+            adopt(merged)
+            tellNetworkToAll(but = peer.id, room = before.room?.id)
+        }
+        // What it lacks; two that know the same have nothing more to say.
+        if (merged != theirs) tellNetwork(peer)
+    }
+
+    /** A `hi` of a version before networks: its name is told on its behalf, and a phone's room is the network's. */
+    private fun hearOld(peer: Peer, message: JsonObject) {
+        val before = network
+        var next = before
+        val name = Network.cleanName(message.text("name"))
+        val said = store.links.firstOrNull { it.id == peer.id }
+        val member = next[peer.id] ?: return
+        if (name != null && said != null && (name != said.name || member.named.t == 0L && name != member.name)) {
+            store.links = store.links.map { if (it.id == peer.id) it.copy(name = name) else it }
+            next = next.renamed(peer.id, name, serverNow(), myId)
+        }
+        val room = message.text("room")?.takeIf { Network.isHex(it, 32) }
+        if (room != null) {
+            if (roomOwner == null) roomOwner = peer.id
+            if (member.platform == "pc") next = next.with(next[peer.id]!!.copy(platform = "android", at = member.at.next(serverNow(), myId)))
+            if (roomOwner == peer.id && room != next.room?.id) next = next.movedTo(room, serverNow(), myId)
+        }
+        if (next == before) return
+        adopt(next)
+        tellNetworkToAll(room = before.room?.id)
+    }
+
+    /**
+     * Someone went and the room is still the one it knows. Whoever takes a device out changes the room as well; after one
+     * that went on its own it is for one of those left: the first by id, or anybody if in a while it has not been.
+     */
+    private fun roomSoon() {
+        if (!network.needsRoom || roomOwner != null) {
+            rooming?.cancel()
+            rooming = null
+            return
+        }
+        if (rooming?.isActive == true) return
+        rooming = scope.launch {
+            if (peersWithNetwork().any { it.id < myId }) delay(ROOM_MS)
+            rooming = null
+            if (!network.needsRoom || roomOwner != null || links.isEmpty()) return@launch
+            val before = network.room?.id
+            adopt(network.movedTo(LinkCrypto.randomHex(16), serverNow(), myId))
+            tellNetworkToAll(room = before)
+        }
+    }
+
+    /** Another name for [id], this device or any other, everywhere. */
+    fun rename(id: String, name: String) {
+        val clean = Network.cleanName(name) ?: return
+        scope.launch {
+            if (id == myId) store.ownName = clean
+            if (network[id]?.inside == true) {
+                store.network = network.renamed(id, clean, serverNow(), myId)
+                tellNetworkToAll(room = if (id == myId) null else network.room?.id)
+            }
+            show()
+        }
+    }
+
+    /** Takes [id] out of the network, whoever linked it. */
+    fun remove(id: String) {
+        scope.launch { putOut(id) }
+    }
+
+    private fun putOut(id: String) {
+        if (id == myId || network[id]?.inside != true) return
+        if (roomOwner == id) roomOwner = null
+        val before = network.room?.id
+        var next = network.without(id, serverNow(), myId)
+        // Whoever left knows the old room and must not stay in it.
+        if (roomOwner == null) next = next.movedTo(LinkCrypto.randomHex(16), serverNow(), myId)
+        adopt(next)
+        tellNetworkToAll(room = before)
+    }
+
+    /** This device leaves: the others are told, and nothing of the network stays here. The music does. */
+    fun leave() {
+        scope.launch {
+            val last = message("net") { network.without(myId, serverNow(), myId).write(this) }
+            val there = peers.values.filter { it.online }
+            peers.values.removeAll(there.toSet())
+            for (peer in there) {
+                peer.setup?.cancel()
+                launch {
                     withTimeoutOrNull(GOODBYE_MS) {
-                        if (peer.talk.send(id, message("unlink")) && peer.talk.drained()) delay(LINGER_MS)
+                        val word = if (peer.knowsNetwork == true) last else message("unlink")
+                        if (peer.talk.send(peer.id, word) && peer.talk.drained()) delay(LINGER_MS)
                     }
                     peer.talk.close()
                 }
-            } else {
-                peer.talk.close()
             }
+            forgetNetwork()
         }
-        peers.values.forEach { rest -> enqueue { greet(rest) } }
-        enqueue { if (store.links.isEmpty()) library.forget() else library.setPeers(linkedIds()) }
+    }
+
+    private fun forgetNetwork() {
+        val closing = peers.values.toList()
+        peers.clear()
+        closing.forEach(::shut)
+        rooming?.cancel()
+        rooming = null
+        roomOwner = null
+        speaks.clear()
+        // A name it was given outlives the network it was given in.
+        network[myId]?.takeIf { it.named.t > 1 }?.let { store.ownName = it.name }
+        store.forgetNetwork()
+        links = emptyList()
+        watchOrNot()
+        show()
+        enqueue { if (links.isEmpty()) library.forget() }
     }
 
     // ---- When to send what ------------------------------------------------------------------
 
-    /** The library is watched while a computer is linked, whether or not channels are open or syncing is on. */
+    /** The library is watched while there is another device, whether or not channels are open or syncing is on. */
     private fun watchOrNot() {
-        val wanted = store.links.isNotEmpty()
+        val wanted = links.isNotEmpty()
         if (wanted && watching == null) watching = watch()
         if (!wanted) {
             watching?.cancel()
@@ -382,16 +725,17 @@ internal class LinkHub(
             peer,
             message("hi") {
                 put("v", SYNC_VERSION)
-                put("name", device().name)
+                put("name", self().name)
                 put("sync", store.sync)
-                put("room", store.room)
+                network.room?.let { put("room", it.id) }
+                put("net", Network.VERSION)
             },
         )
     }
 
-    /** Looked at with every computer away or syncing off too, so each change keeps the time it was made. */
+    /** Looked at with every other device away or syncing off too, so each change keeps the time it was made. */
     private suspend fun look() {
-        if (store.links.isEmpty()) return
+        if (links.isEmpty()) return
         val plays = store.sync && nowMs() - playsAt >= PLAYS_MS
         if (plays) playsAt = nowMs()
         tell(library.exchange(plays = plays).changed)
@@ -407,7 +751,7 @@ internal class LinkHub(
     }
 
     /**
-     * [changed] goes to every computer syncing (except [but]); [accepted], what [from] sent, to every one but it.
+     * [changed] goes to every device syncing (except [but]); [accepted], what [from] sent, to every one but it.
      * By collection, so lists still arrive before their songs.
      */
     private suspend fun tell(changed: SyncRecords, accepted: SyncRecords = emptyMap(), from: Peer? = null, but: Peer? = null) {
@@ -461,18 +805,30 @@ internal class LinkHub(
                 val same = (message["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull == SYNC_VERSION.toLong()
                 if (same) speaks.add(peer.id) else speaks.remove(peer.id)
                 peer.theySync = same && (message["sync"] as? JsonPrimitive)?.booleanOrNull == true
-                val name = cleanName(message.text("name")) ?: peer.link.name
-                if (name != peer.link.name) {
-                    peer.link = peer.link.copy(name = name)
-                    store.links = store.links.map { if (it.id == peer.id) peer.link else it }
-                    show()
+                val network = (message["net"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull ?: 0L
+                peer.knowsNetwork = network >= 1
+                // Who is in, told before the library is compared.
+                if (network >= 1) {
+                    if (roomOwner == peer.id) roomOwner = null
+                    tellNetwork(peer)
+                } else {
+                    hearOld(peer, message)
                 }
                 // A second `hi` may be a reconnection this side never saw, and theirs forgot our flag with it.
                 if (again) greetBack(peer)
                 compare(peer)
             }
 
-            "unlink" -> remove(peer.id, tellThem = false)
+            "net" -> hearNetwork(peer, Network.read(message))
+
+            // From a device that knows of networks it means being out of this one; from another, that link's end.
+            "unlink" -> if (peer.knowsNetwork ?: (network[peer.id]?.pub != null)) {
+                forgetNetwork()
+            } else {
+                // It has said it: nothing to tell it back.
+                peers.remove(peer.id)?.let(::shut)
+                putOut(peer.id)
+            }
 
             "digest" -> {
                 val theirs = message["c"] as? JsonObject ?: return
@@ -522,9 +878,13 @@ internal class LinkHub(
         merging?.cancel()
         merging = scope.launch {
             delay(MERGE_MS)
-            enqueue { if (store.sync && store.links.isNotEmpty()) tell(library.mergeTwins().changed) }
+            enqueue { if (store.sync && links.isNotEmpty() && mergesTwins()) tell(library.mergeTwins().changed) }
         }
     }
+
+    /** One device does it for all: two doing it at once would each tell the other's half done. */
+    private fun mergesTwins(): Boolean =
+        peers.values.none { it.id < myId && syncing(it) && network[it.id]?.platform == "android" }
 
     private suspend fun sendIndex(peer: Peer, c: SyncCollection, answer: Boolean) =
         sendVersions(peer, "index", c, library.indexOf(c), answer)
@@ -550,7 +910,7 @@ internal class LinkHub(
         SyncRecord(id, t, d, row.getOrNull(3)?.takeIf { it !is JsonNull })
     }
 
-    /** The backup, as the computer being set up from this phone asked for it. One at a time per computer. */
+    /** The backup, as a computer being set up from this device asked for it. One at a time each. */
     private fun answerSetup(peer: Peer) {
         if (peer.setup?.isActive == true) return
         peer.setup = scope.launch {
@@ -578,13 +938,17 @@ internal class LinkHub(
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    private fun cleanName(name: String?): String? = name?.trim()?.take(ConnectLimits.MAX_DEVICE_NAME)?.takeIf { it.isNotEmpty() }
-
     companion object {
         private const val TAG = "AudenLink"
         const val CONNECT_MS = 12_000L
         const val ANSWER_MS = 15_000L
         const val GOODBYE_MS = 2_000L
+
+        /** How long a code shown here is good for. */
+        const val CODE_LASTS_MS = 10 * 60_000L
+
+        /** Whoever goes on its own leaves the room to change to one device; the others wait this long for it. */
+        const val ROOM_MS = 10_000L
         private const val LINGER_MS = 200L
 
         /** Edits come in bursts: one look for all of them. */
@@ -593,7 +957,7 @@ internal class LinkHub(
 
         /** The listening changes with every song, and a month of it is told whole. */
         const val PLAYS_MS = 5 * 60_000L
-        /** `hi`'s `v`: how the library is told. Nothing is synced with a computer that tells it in another way. */
+        /** `hi`'s `v`: how the library is told. Nothing is synced with a device that tells it in another way. */
         const val SYNC_VERSION = 2
         const val GREET_BACK_MS = 30_000L
         const val MERGE_MS = 5_000L

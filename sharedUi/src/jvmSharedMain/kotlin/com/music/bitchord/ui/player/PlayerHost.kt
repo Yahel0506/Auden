@@ -161,7 +161,7 @@ interface PlayerHost {
     fun connectSwitchTo(deviceId: String) = Unit
 
     /** Opens the screen that links a computer. Only ever called where [ConnectUi.offerLink] is true. */
-    fun openLinkComputer() = Unit
+    fun openLinkDevice() = Unit
 
     /** Make the watch the speaker. */
     fun selectWatchOutput() = Unit
@@ -290,10 +290,10 @@ data class ConnectUi(
     val visible: Boolean = false,
     /** The devices online now, this one included. */
     val devices: List<ConnectDeviceUi> = emptyList(),
-    /** No computer is linked and this device can link one: the drawer offers to. */
+    /** There is no other device and this one can add one: the drawer offers to. */
     val offerLink: Boolean = false,
-    /** Computers are linked and none of them is online. */
-    val computersOffline: Boolean = false,
+    /** There are others and none of them is online. */
+    val othersOffline: Boolean = false,
 )
 
 data class ConnectDeviceUi(

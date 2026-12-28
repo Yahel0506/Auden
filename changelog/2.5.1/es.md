@@ -1,4 +1,4 @@
-Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas sin conexión, haz que lo que escuchas cuente en YouTube Music, y un Connect que muestra todo lo que suena en la computadora.
+Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas sin conexión, haz que lo que escuchas cuente en YouTube Music, y un Connect donde todos tus dispositivos forman una red que manejas desde cualquiera.
 
 ## Reproductor
 
@@ -17,6 +17,8 @@ Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas 
 
 ## Connect
 
+- **Tus dispositivos son una red.** Añade celulares, tablets y computadoras, hasta 8, mostrando un código en uno y leyéndolo en otro: el nuevo queda vinculado con todos.
+- **Adminístrala desde cualquiera.** Cada dispositivo muestra cuál es y cuáles son los demás, y desde cualquiera cambias sus nombres o quitas uno. Lo que ya tenías vinculado sigue vinculado.
 - **La barra de progreso sigue a la computadora** cuando es ella la que reproduce.
 - **Desde dónde suena** se ve en los dos: la playlist, el álbum o el artista.
 - **La reproducción automática y sus estados de ánimo** son los mismos en los dos y se cambian desde cualquiera.

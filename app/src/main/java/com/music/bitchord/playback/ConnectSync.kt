@@ -195,8 +195,11 @@ class ConnectSync(
             manager.stop()
             return
         }
-        manager.start(room = room, device = thisConnectDevice(), local = this)
+        manager.start(room = room, device = own(), local = this)
     }
+
+    /** This device by the name its network has for it. */
+    private fun own() = thisConnectDevice().let { it.copy(name = LinkManager.ownName.value ?: it.name) }
 
     /**
      * The rooms a TV belongs in (a phone only ever joins its own, see [LinkManager]), as one string (see [MultiRoomTransport]): its profile's Connect room (or its

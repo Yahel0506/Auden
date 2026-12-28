@@ -17,7 +17,7 @@ import com.music.bitchord.ui.components.rememberGlassFlex
 import androidx.compose.foundation.shape.CircleShape
 import com.music.bitchord.BuildConfig
 import dev.auden.connect.link.LinkManager
-import dev.auden.connect.link.LinkedComputer
+import dev.auden.connect.link.LinkedDevice
 import dev.auden.connect.ui.LinkFlow
 import com.music.bitchord.wear.WatchOutputState
 import com.music.bitchord.wear.WearBridge
@@ -253,14 +253,16 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             manager.activeDeviceId,
             // A TV has no playback switch of its own.
             combine(AppSettings.connectEnabled, AppSettings.connectPlayback) { on, playback -> on && (playback || !phone) },
-            LinkManager.computers,
-        ) { status, devices, active, enabled, computers ->
-            toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active)
-                .withComputers(phone, enabled, computers)
+            combine(LinkManager.devices, LinkManager.ownName, ::Pair),
+        ) { status, devices, active, enabled, (others, ownName) ->
+            // By the names the network has for them: what one calls itself in the room may be older.
+            val names = others.associate { it.id to it.name } + listOfNotNull(ownName?.let { manager.myId to it })
+            toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active, names)
+                .withNetwork(phone, enabled, others)
         }.stateIn(scope, SharingStarted.Eagerly, ConnectUi())
     }
 
-    override fun openLinkComputer() {
+    override fun openLinkDevice() {
         main.post { LinkFlow.open(app) }
     }
 
@@ -620,12 +622,13 @@ internal fun toConnectUi(
     visible: Boolean,
     devices: List<DeviceEntry>,
     activeId: String?,
+    names: Map<String, String> = emptyMap(),
 ): ConnectUi {
     if (!visible || devices.isEmpty()) return ConnectUi()
     val rows = devices.map {
         ConnectDeviceUi(
             id = it.deviceId,
-            name = it.name,
+            name = names[it.deviceId] ?: it.name,
             platform = it.platform,
             isThisDevice = it.deviceId == myId,
             isActive = it.deviceId == activeId,
@@ -635,11 +638,11 @@ internal fun toConnectUi(
 }
 
 /**
- * What linking adds to the drawer, on a phone: an offer to link a computer while there is none, and a word about the
- * linked ones while none of them is here. Anywhere else the list is left as it is.
+ * What the network adds to the drawer, on a phone: an offer to add a device while there is no other, and a word about
+ * the rest while none of them is here. Anywhere else the list is left as it is.
  */
-internal fun ConnectUi.withComputers(phone: Boolean, enabled: Boolean, computers: List<LinkedComputer>): ConnectUi = when {
+internal fun ConnectUi.withNetwork(phone: Boolean, enabled: Boolean, others: List<LinkedDevice>): ConnectUi = when {
     !phone -> this
-    computers.isEmpty() -> ConnectUi(offerLink = true)
-    else -> copy(computersOffline = enabled && computers.none { it.online } && devices.all { it.isThisDevice })
+    others.isEmpty() -> ConnectUi(offerLink = true)
+    else -> copy(othersOffline = enabled && others.none { it.online } && devices.all { it.isThisDevice })
 }

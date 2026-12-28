@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import com.music.bitchord.ui.components.alertAnswer
 import dev.auden.connect.link.LinkManager
 import dev.auden.connect.ui.LinkFlow
+import dev.auden.connect.ui.deviceKind
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.ui.components.SquirclePillShape
@@ -337,9 +338,10 @@ fun SettingsScreen(
     val connectEnabled by AppSettings.connectEnabled.collectAsStateWithLifecycle()
     val connectPlayback by AppSettings.connectPlayback.collectAsStateWithLifecycle()
     // Linking is the phone's; a TV still finds its devices by account.
-    val linksComputers = BuildConfig.CONNECT_PLATFORM == "android"
-    remember { linksComputers.also { if (it) LinkManager.init(context.applicationContext) } }
-    val linkedComputers by LinkManager.computers.collectAsStateWithLifecycle()
+    val linksDevices = BuildConfig.CONNECT_PLATFORM == "android"
+    remember { linksDevices.also { if (it) LinkManager.init(context.applicationContext) } }
+    val linkedDevices by LinkManager.devices.collectAsStateWithLifecycle()
+    val ownDeviceName by LinkManager.ownName.collectAsStateWithLifecycle()
     val librarySync by LinkManager.syncEnabled.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showDjTab by AppSettings.showDjTab.collectAsStateWithLifecycle()
@@ -612,9 +614,9 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
-            if (!searching && linksComputers) {
+            if (!searching && linksDevices) {
                 ConnectSettingsCard(
-                    linkedComputers,
+                    linkedDevices,
                     onOpenOptions = { onOpenSection(SettingsCategory.CONNECT) },
                     onOpenDevices = { onOpenSection(SettingsCategory.CONNECT_DEVICES) },
                 )
@@ -1182,7 +1184,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.CONNECT) && linksComputers) {
+        if (shows(SettingsCategory.CONNECT) && linksDevices) {
             SearchableSettingsGroup(search, dividerStart = ROW_INSET) {
                 val masterTitle = stringResource(R.string.auden_connect)
                 row(masterTitle, "auden connect", "connect", "devices", "computer", "desktop", "pc", "equipo") {
@@ -1235,38 +1237,40 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.CONNECT_DEVICES) && linksComputers) SearchableSettingsGroup(
+        if (shows(SettingsCategory.CONNECT_DEVICES) && linksDevices) SearchableSettingsGroup(
             search,
             // Its own page is already titled so.
             header = stringResource(R.string.link_devices_header).takeIf { searching },
             dividerStart = ROW_INSET,
         ) {
-            linkedComputers.forEach { computer ->
-                row(computer.name, "auden connect", "computer", "desktop", "pc", "link", "unlink", "vincular", "desvincular", "equipo") {
+            val thisDevice = stringResource(R.string.link_this_device)
+            val ownName = ownDeviceName
+            if (ownName != null) row(ownName, thisDevice, "auden connect", "device", "name", "rename", "dispositivo", "nombre") {
+                SettingsRow(
+                    title = ownName,
+                    subtitle = thisDevice,
+                    onClick = { LinkFlow.manageThis(ownName, alone = linkedDevices.isEmpty()) },
+                )
+            }
+            linkedDevices.forEach { device ->
+                row(device.name, "auden connect", "device", "computer", "desktop", "pc", "tablet", "phone", "link", "unlink", "rename", "vincular", "desvincular", "dispositivo", "nombre") {
                     SettingsRow(
-                        title = computer.name,
-                        subtitle = stringResource(if (computer.online) R.string.connected else R.string.link_not_connected),
-                        onClick = { LinkFlow.askUnlink(computer) },
+                        title = device.name,
+                        subtitle = stringResource(
+                            R.string.connect_card_one,
+                            stringResource(deviceKind(device.platform)),
+                            stringResource(if (device.online) R.string.connected else R.string.link_not_connected),
+                        ),
+                        onClick = { LinkFlow.manage(device) },
                     )
                 }
             }
             val linkTitle = stringResource(R.string.link_computer)
-            if (linkedComputers.isEmpty()) {
-                val none = stringResource(R.string.link_none)
-                row(none, linkTitle, "auden connect", "computer", "desktop", "pc", "vincular", "equipo") {
-                    Text(
-                        text = none,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp),
-                    )
-                }
-            }
-            row(linkTitle, "auden connect", "link", "computer", "desktop", "pc", "qr", "code", "scan", "vincular", "equipo", "computadora") {
-                val full = linkedComputers.size >= LinkManager.MAX_COMPUTERS
+            row(linkTitle, "auden connect", "link", "device", "computer", "desktop", "pc", "tablet", "phone", "qr", "code", "scan", "vincular", "dispositivo", "computadora") {
+                val full = linkedDevices.size + 1 >= LinkManager.MAX_DEVICES
                 SettingsRow(
                     title = linkTitle,
-                    subtitle = if (full) stringResource(R.string.link_limit, LinkManager.MAX_COMPUTERS) else null,
+                    subtitle = if (full) stringResource(R.string.link_limit, LinkManager.MAX_DEVICES) else null,
                     enabled = !full,
                     onClick = { LinkFlow.open(context) },
                 )
@@ -3579,7 +3583,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     /** Auden Connect's switches. Opened from its own card at the top of the main page, not from the list. */
     CONNECT(R.string.auden_connect),
 
-    /** Linked computers, from the same card. */
+    /** The devices of its network, from the same card. */
     CONNECT_DEVICES(R.string.link_devices_header),
     PLAYBACK(R.string.playback),
     AUDIO_QUALITY(R.string.audio_quality),

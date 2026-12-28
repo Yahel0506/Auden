@@ -1,4 +1,4 @@
-Pick how your songs mix, keep Canvases and animated covers offline, have what you listen to count in YouTube Music, and a Connect that shows everything the computer plays.
+Pick how your songs mix, keep Canvases and animated covers offline, have what you listen to count in YouTube Music, and a Connect where all your devices are one network you run from any of them.
 
 ## Player
 
@@ -17,6 +17,8 @@ Pick how your songs mix, keep Canvases and animated covers offline, have what yo
 
 ## Connect
 
+- **Your devices are a network.** Add phones, tablets and computers, up to 8, by showing a code on one and reading it on another: the new one is linked with all of them.
+- **Run it from any of them.** Each device shows which one it is and which the others are, and from any of them you change their names or remove one. What you had linked stays linked.
 - **The progress bar follows the computer** when it is the one playing.
 - **Where it is playing from** shows on both: the playlist, the album or the artist.
 - **AutoPlay and its moods** are the same on both, and can be changed from either.

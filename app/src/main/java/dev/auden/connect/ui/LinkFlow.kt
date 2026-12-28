@@ -11,7 +11,7 @@ import dev.auden.connect.link.LinkCode
 import dev.auden.connect.link.LinkFailure
 import dev.auden.connect.link.LinkManager
 import dev.auden.connect.link.LinkResult
-import dev.auden.connect.link.LinkedComputer
+import dev.auden.connect.link.LinkedDevice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +40,10 @@ internal data class LinkScreenState(
     /** The code is typed rather than scanned. */
     val typing: Boolean = false,
     val typed: String = "",
+    /** This device shows the code and the other reads it. */
+    val showing: Boolean = false,
+    /** The one being shown; null while there is none yet. */
+    val shownCode: String? = null,
 )
 
 /**
@@ -48,6 +52,7 @@ internal data class LinkScreenState(
  */
 internal class LinkSession(
     private val scope: CoroutineScope,
+    private val show: suspend ((String?) -> Unit) -> LinkResult = { LinkResult.Failed(LinkFailure.OFFLINE) },
     private val link: suspend (String) -> LinkResult,
 ) {
     var state: LinkScreenState? by mutableStateOf(null)
@@ -74,13 +79,15 @@ internal class LinkSession(
     /** Opens the screen; with a [code] from a link, on the question whether to use it. */
     fun open(code: String? = null) {
         if (state?.step == LinkStep.Linking) return
+        stopShowing()
         val current = state ?: LinkScreenState(LinkStep.Entry)
-        state = current.copy(step = if (code == null) LinkStep.Entry else LinkStep.Confirm(code))
+        state = current.copy(step = if (code == null) LinkStep.Entry else LinkStep.Confirm(code), showing = false)
     }
 
     /** A link address with no usable code in it. */
     fun openInvalid() {
         if (state?.step == LinkStep.Linking) return
+        stopShowing()
         state = LinkScreenState(LinkStep.Failed(LinkFailure.BAD_CODE, null))
     }
 
@@ -99,7 +106,7 @@ internal class LinkSession(
     /** A QR the camera read. Anything that is not an Auden link is ignored without a word. */
     fun scanned(text: String) {
         val current = state ?: return
-        if (current.typing || current.step != LinkStep.Entry) return
+        if (current.typing || current.showing || current.step != LinkStep.Entry) return
         val code = codeFromAddress(text) ?: return
         if (code !in refused) start(code)
     }
@@ -119,16 +126,38 @@ internal class LinkSession(
     }
 
     fun typeInstead() {
-        state = state?.copy(typing = true)
+        stopShowing()
+        state = state?.copy(typing = true, showing = false)
+    }
+
+    /** Puts a code on this screen for the other device, until it has been read or the listener goes elsewhere. */
+    fun showHere() {
+        val current = state ?: return
+        if (current.step == LinkStep.Linking || attempt?.isActive == true) return
+        state = current.copy(step = LinkStep.Entry, showing = true, shownCode = null)
+        attempt = scope.launch {
+            val mine = coroutineContext[Job]
+            val result = attempted {
+                show { code -> scope.launch { if (attempt === mine) state = state?.copy(shownCode = code) } }
+            }
+            state = state?.copy(step = result.step(null), shownCode = null)
+        }
+    }
+
+    private fun stopShowing() {
+        if (state?.showing != true) return
+        attempt?.cancel()
+        attempt = null
     }
 
     /** From a failure, straight to the keyboard. */
     fun typeAnother() {
-        state = state?.copy(step = LinkStep.Entry, typing = true)
+        state = state?.copy(step = LinkStep.Entry, typing = true, showing = false)
     }
 
     fun scanInstead() {
-        state = state?.copy(typing = false, step = LinkStep.Entry)
+        stopShowing()
+        state = state?.copy(typing = false, step = LinkStep.Entry, showing = false)
     }
 
     /**
@@ -137,6 +166,7 @@ internal class LinkSession(
      */
     fun retry() {
         val failed = state?.step as? LinkStep.Failed ?: return
+        if (state?.showing == true) return showHere()
         val again = failed.code.takeIf { failed.reason == LinkFailure.OFFLINE || failed.reason == LinkFailure.NO_ANSWER }
         if (again != null) start(again) else state = state?.copy(step = LinkStep.Entry)
     }
@@ -145,24 +175,29 @@ internal class LinkSession(
         if (attempt?.isActive == true) return
         state = state?.copy(step = LinkStep.Linking) ?: return
         attempt = scope.launch {
-            val result = try {
-                link(code)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LinkResult.Failed(LinkFailure.NO_ANSWER)
-            }
-            state = state?.copy(
-                step = when (result) {
-                    is LinkResult.Linked -> LinkStep.Linked(result.name)
-                    is LinkResult.Failed -> {
-                        refused += code
-                        LinkStep.Failed(result.reason, code)
-                    }
-                },
-            )
+            val result = attempted { link(code) }
+            if (result is LinkResult.Failed) refused += code
+            state = state?.copy(step = result.step(code))
         }
     }
+
+    private suspend fun attempted(attempt: suspend () -> LinkResult): LinkResult = try {
+        attempt()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        LinkResult.Failed(LinkFailure.NO_ANSWER)
+    }
+
+    private fun LinkResult.step(code: String?): LinkStep = when (this) {
+        is LinkResult.Linked -> LinkStep.Linked(name)
+        is LinkResult.Failed -> LinkStep.Failed(reason, code)
+    }
+}
+
+/** A device of the network the listener is seeing to: this one or another, and what about it. */
+internal data class DeviceAsk(val id: String, val name: String, val platform: String, val isThis: Boolean, val about: About) {
+    enum class About { OPTIONS, NAME, REMOVAL }
 }
 
 /** The app's one link screen, and what else the listener asked of the links that is drawn over the app. */
@@ -170,11 +205,11 @@ object LinkFlow {
     private const val EXTRA_CONSUMED = "auden.linkConsumed"
 
     internal val session by lazy {
-        LinkSession(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) { LinkManager.link(it) }
+        LinkSession(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), { LinkManager.show(it) }) { LinkManager.link(it) }
     }
 
-    /** The computer the listener is being asked about unlinking. */
-    internal var unlinking: LinkedComputer? by mutableStateOf(null)
+    /** The device whose dialog is up. */
+    internal var asking: DeviceAsk? by mutableStateOf(null)
 
     val isOpen: Boolean get() = session.isOpen
 
@@ -185,8 +220,17 @@ object LinkFlow {
         session.open()
     }
 
-    fun askUnlink(computer: LinkedComputer) {
-        unlinking = computer
+    /** What can be done with another device of the network. */
+    fun manage(device: LinkedDevice) {
+        asking = DeviceAsk(device.id, device.name, device.platform, isThis = false, DeviceAsk.About.OPTIONS)
+    }
+
+    /** The same with this one: with no other, all there is to it is its name. */
+    fun manageThis(name: String, alone: Boolean) {
+        asking = DeviceAsk(
+            LinkManager.myId, name, BuildConfig.CONNECT_PLATFORM, isThis = true,
+            if (alone) DeviceAsk.About.NAME else DeviceAsk.About.OPTIONS,
+        )
     }
 
     /**

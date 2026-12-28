@@ -208,6 +208,24 @@ platform `BuildConfig.CONNECT_PLATFORM` (`android` for the phone build, `tv` for
 * `LocaleStringsTest[ko]` already failed before this work (174 keys missing from `values-ko`); it is unrelated.
 * The wear module does not use Connect (no `watch` platform client was written).
 
+## The devices as a network (2.5.1)
+
+Up to 8 devices, any of which can add, rename and take out any other (`dev.auden.connect.link`). The server knows nothing of it: it is all
+in sealed `data` messages between the devices, two at a time.
+
+* **What is kept** (`Network`): the members and the playback room. Three things of it are dated apart, the later one standing and the greater
+  device id on a tie: whether a device is in (with its public key), what it is called, and the room. Each device keeps all of it, tells it
+  whole in a `net` message as it meets another and when something changes, and merges what it is told; two that know the same say nothing.
+* **Channels**: one per pair. Two that were linked by a code keep that code's secret. Any other two work theirs out from their P-256 keys:
+  `hex(sha256("auden-connect:net:" + hex(ECDH)))`. The private key is with the links, in no backup.
+* **Adding**: one shows a code (`LinkHub.show`), the other reads it (`LinkHub.link`). Each sends its network, and the two become one;
+  over 8 devices it is `pair.no`.
+* **Taking one out** changes the room, since whoever goes knows it. After one that left on its own, the first by id of those left does.
+* **The library**: a device that passes on a removal may lack what it removes. It is taken when it, or whoever made it, had all of the list.
+  Two copies of one list are merged by one device, keeping the oldest, so that no two undo each other.
+* **Before 2.5.1 and Desktop 0.2.0**: a device whose `hi` has no `net` is linked with the one that added it only. It is listed on all, its new name is
+  kept by the network, and it goes on working as it did.
+
 ## Manual test plan (phone + web, same account)
 
 1. Sign in with the same Google account on the phone build and on the web player; Settings > Play on my other devices is on (both).

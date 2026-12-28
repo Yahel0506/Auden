@@ -96,8 +96,7 @@ val AudioOutputMenuWidth = 300.dp
  * foot.
  *
  * Every device appears once. The one playing is named near the top and left out of the list below it. Auden
- * Connect lists the device it runs on, and every other install of the app on this phone (a second build is a
- * second device to it) — all of those are the phone's own output row, not further entries.
+ * Connect lists the device it runs on as well: that is the phone's own output row, not a further entry.
  *
  * Drawn inside an [IosMenuPopover]; what a row does beyond switching device — the party, the receiver picker,
  * the pipeline — goes to the host through [onParty], [onCast] and [onPipeline], which close the menu.
@@ -124,12 +123,7 @@ fun AudioOutputMenu(
 
     val connectDevices = if (connect.visible) connect.devices else emptyList()
     val thisDevice = connectDevices.firstOrNull { it.isThisDevice }
-    // Other devices that are this phone: the same model and platform as this install, which is what a second
-    // build of the app on it looks like from the room.
-    val thisPhone: (ConnectDeviceUi) -> Boolean = { device ->
-        device.isThisDevice || (thisDevice != null && device.platform == thisDevice.platform && device.name == thisDevice.name)
-    }
-    val remote = connectDevices.firstOrNull { it.isActive && !thisPhone(it) }
+    val remote = connectDevices.firstOrNull { it.isActive && !it.isThisDevice }
 
     val phoneTitle = accountName?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotBlank() }
         ?.let { stringResource(Res.string.personal_phone, it) }
@@ -189,7 +183,7 @@ fun AudioOutputMenu(
                 ),
             )
         }
-        connectDevices.filter { !thisPhone(it) }.forEach { device ->
+        connectDevices.filter { !it.isThisDevice }.forEach { device ->
             add(
                 OutputDestination(
                     key = "connect-${device.id}",

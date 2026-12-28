@@ -19,6 +19,9 @@ internal fun isLinkAddress(text: String): Boolean = text.startsWith(LINK_PREFIX,
 internal fun codeFromAddress(text: String): String? =
     if (isLinkAddress(text)) LinkCode.parse(LINK_PREFIX + text.substring(LINK_PREFIX.length)) else null
 
+/** The address of [code], as a QR has it. */
+internal fun linkAddress(code: String): String = LINK_PREFIX + code
+
 /**
  * What the code field holds after the keyboard said [text]: the whole code when [LinkCode.parse] understands it (a
  * pasted address included), and otherwise what of it can be part of one, so that a half-typed code is kept.

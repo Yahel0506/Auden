@@ -15,6 +15,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -82,7 +85,7 @@ import com.music.bitchord.ui.icons.SfIcons
 import dev.auden.connect.link.LinkCode
 import dev.auden.connect.link.LinkFailure
 
-/** The page that links this phone with a computer: scan its code, or type it. */
+/** The page that adds a device: scan the code it shows, type it, or show one here for it to read. */
 @Composable
 internal fun LinkScreen(session: LinkSession) {
     // Closing clears the session at once; the page on its way out keeps drawing where it was.
@@ -105,7 +108,7 @@ internal fun LinkScreen(session: LinkSession) {
         if (granted) session.cameraDenied = false
         onPauseOrDispose {}
     }
-    val scanning = state.step == LinkStep.Entry && !state.typing
+    val scanning = state.step == LinkStep.Entry && !state.typing && !state.showing
     LaunchedEffect(scanning, granted) {
         when {
             !scanning -> Unit
@@ -129,7 +132,7 @@ internal fun LinkScreen(session: LinkSession) {
             ) {
                 AnimatedContent(
                     targetState = state,
-                    contentKey = { it.step::class to it.typing },
+                    contentKey = { Triple(it.step::class, it.typing, it.showing) },
                     transitionSpec = {
                         fadeIn(spring(dampingRatio = 1f, stiffness = 300f)) togetherWith
                             fadeOut(spring(dampingRatio = 1f, stiffness = 300f))
@@ -139,7 +142,9 @@ internal fun LinkScreen(session: LinkSession) {
                 ) { shown ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         when (val step = shown.step) {
-                            LinkStep.Entry -> if (shown.typing) {
+                            LinkStep.Entry -> if (shown.showing) {
+                                ShowStep(session, session.state?.shownCode ?: shown.shownCode, canScan = hasCamera && !session.cameraBroken)
+                            } else if (shown.typing) {
                                 TypeStep(
                                     session = session,
                                     typed = session.state?.typed ?: shown.typed,
@@ -176,7 +181,7 @@ internal fun LinkScreen(session: LinkSession) {
                                     AlertAction(stringResource(R.string.close), emphasised = true, onClick = session::close)
                                 } else {
                                     AlertAction(stringResource(R.string.link_try_again), emphasised = true, onClick = session::retry)
-                                    if (!shown.typing) {
+                                    if (!shown.typing || shown.showing) {
                                         AlertAction(
                                             stringResource(R.string.link_type_instead),
                                             emphasised = false,
@@ -221,6 +226,52 @@ private fun ScanStep(session: LinkSession, granted: Boolean) {
         }
     }
     Spacer(Modifier.height(20.dp))
+    AlertAction(stringResource(R.string.link_show_here), emphasised = false, onClick = session::showHere)
+    AlertAction(stringResource(R.string.link_type_instead), emphasised = false, onClick = session::typeInstead)
+}
+
+/** The code of this device, as a QR and in letters, for as long as it takes the other to read it. */
+@Composable
+private fun ShowStep(session: LinkSession, code: String?, canScan: Boolean) {
+    Title(stringResource(R.string.link_show_title))
+    Message(stringResource(R.string.link_show_instructions))
+    Spacer(Modifier.height(20.dp))
+    val description = stringResource(R.string.link_qr_description)
+    // White whatever the theme is: a camera wants the dark on the light.
+    Box(
+        Modifier
+            .padding(horizontal = 24.dp)
+            .widthIn(max = 260.dp)
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Color.White)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (code == null) {
+            CircularProgressIndicator(color = Color.Black)
+        } else {
+            val modules = remember(code) { qrOf(linkAddress(code)) }
+            Canvas(Modifier.fillMaxSize().padding(22.dp)) {
+                val side = size.minDimension / modules.width
+                for (y in 0 until modules.height) for (x in 0 until modules.width) {
+                    // A hair over its square, so that no light shows between two that touch.
+                    if (modules.get(x, y)) drawRect(Color.Black, Offset(x * side, y * side), Size(side + 0.5f, side + 0.5f))
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(
+        text = code?.let { it.take(4) + " " + it.drop(4) }.orEmpty(),
+        style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 4.sp, fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(20.dp))
+    if (canScan) AlertAction(stringResource(R.string.link_scan_instead), emphasised = false, onClick = session::scanInstead)
     AlertAction(stringResource(R.string.link_type_instead), emphasised = false, onClick = session::typeInstead)
 }
 
@@ -285,6 +336,7 @@ private fun TypeStep(session: LinkSession, typed: String, canScan: Boolean, onSc
     } else if (canScan) {
         AlertAction(stringResource(R.string.link_scan_instead), emphasised = false, onClick = onScan)
     }
+    AlertAction(stringResource(R.string.link_show_here), emphasised = false, onClick = session::showHere)
 }
 
 @Composable
@@ -340,7 +392,7 @@ private fun LinkFailure.message(): Int = when (this) {
     LinkFailure.TOO_MANY -> R.string.link_error_too_many
 }
 
-/** The code as the computer writes it, in two halves. */
+/** The code as it is shown, in two halves. */
 private val FourAndFour = VisualTransformation { text ->
     val raw = text.text
     val shown = if (raw.length > 4) raw.substring(0, 4) + " " + raw.substring(4) else raw
