@@ -126,6 +126,13 @@ interface PlayerHost {
     @Composable
     fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit)
 
+    /**
+     * What is known of [song], the one playing: the quality it is heard in, then the song's own facts. Opened by the
+     * quality badge under the seek bar, which turns into it.
+     */
+    @Composable
+    fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit)
+
     /** Casting to a network receiver. Absent, and so never drawn, where the platform has none. */
     val castState: StateFlow<CastUi> get() = NoCast
 

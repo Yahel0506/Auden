@@ -285,4 +285,5 @@
     <string name="queue_history">تاریخچه</string>
     <string name="keep_playing">ادامهٔ پخش</string>
     <string name="keep_playing_from">از %1$s</string>
+    <string name="song_info">اطلاعات آهنگ</string>
 </resources>

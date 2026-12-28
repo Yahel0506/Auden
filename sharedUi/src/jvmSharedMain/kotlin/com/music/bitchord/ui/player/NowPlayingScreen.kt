@@ -1456,7 +1456,7 @@ fun NowPlayingScreen(
         derivedStateOf {
             currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
                 showLyricsProviders || lyricsProviderMenu?.open == true || showListenTogetherMembers ||
-                lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open
+                lyricsShare != null || currentLyricsOffsetOpen || MixViewRequest.open || QualityInfoRequest.open
         }
     }
     // What keeps the controls under the lyrics from standing down.
@@ -2177,6 +2177,7 @@ fun NowPlayingScreen(
             )
         }
         MixViewOverlay(hazeState = playerHaze)
+        QualityInfoOverlay(hazeState = playerHaze, song = song)
     }
 
     // A landscape window — a tablet, or a phone on its side — takes an entirely
@@ -2468,13 +2469,16 @@ fun NowPlayingScreen(
                             onScrub = onScrub,
                             onScrubFinished = onScrubFinished,
                         ) {
-                            PlaybackQualityLabel(
-                                song = song,
-                                isLoading = isLoading,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .padding(horizontal = 8.dp),
-                            )
+                            // Plain here: a video is no source of the glass.
+                            CompositionLocalProvider(LocalPlayerGlass provides null) {
+                                PlaybackQualityLabel(
+                                    song = song,
+                                    isLoading = isLoading,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 8.dp),
+                                )
+                            }
                         }
                     },
                     transport = {

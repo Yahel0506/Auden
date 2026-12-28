@@ -327,6 +327,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             isPlaying = isPlaying,
         )
 
+    @Composable
+    override fun QualityInfo(hazeState: HazeState, song: Song, onDismiss: () -> Unit) =
+        com.music.bitchord.ui.components.QualityInfoAlert(hazeState = hazeState, song = song, onDismiss = onDismiss)
+
     // The Automix mix view, as one of the app's alerts: the same card, glass and capsule to close it, over the
     // player's own still.
     @Composable

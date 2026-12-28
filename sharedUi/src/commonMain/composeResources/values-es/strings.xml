@@ -353,4 +353,5 @@
     <string name="change_lyrics_provider">Cambiar proveedor</string>
     <string name="romanize_short">Romanizar</string>
     <string name="lyrics_original_short">Ver original</string>
+    <string name="song_info">Información de la canción</string>
 </resources>

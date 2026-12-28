@@ -337,4 +337,5 @@
     <string name="queue_history">ประวัติ</string>
     <string name="keep_playing">เล่นต่อ</string>
     <string name="keep_playing_from">จาก %1$s</string>
+    <string name="song_info">ข้อมูลเพลง</string>
 </resources>

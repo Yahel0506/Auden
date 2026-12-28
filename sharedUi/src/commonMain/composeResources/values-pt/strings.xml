@@ -337,4 +337,5 @@
     <string name="queue_history">Histórico</string>
     <string name="keep_playing">Continuar a tocar</string>
     <string name="keep_playing_from">De %1$s</string>
+    <string name="song_info">Informações da música</string>
 </resources>

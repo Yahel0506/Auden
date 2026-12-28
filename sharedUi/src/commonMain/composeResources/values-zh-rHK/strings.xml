@@ -340,4 +340,5 @@
     <string name="queue_history">歷史記錄</string>
     <string name="keep_playing">繼續播放</string>
     <string name="keep_playing_from">來自 %1$s</string>
+    <string name="song_info">歌曲資訊</string>
 </resources>

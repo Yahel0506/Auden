@@ -355,4 +355,5 @@
     <string name="change_lyrics_provider">Change provider</string>
     <string name="romanize_short">Romanize</string>
     <string name="lyrics_original_short">Show original</string>
+    <string name="song_info">Song Info</string>
 </resources>

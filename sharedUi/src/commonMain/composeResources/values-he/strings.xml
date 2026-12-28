@@ -337,4 +337,5 @@
     <string name="queue_history">היסטוריה</string>
     <string name="keep_playing">המשך ניגון</string>
     <string name="keep_playing_from">מתוך %1$s</string>
+    <string name="song_info">מידע על השיר</string>
 </resources>

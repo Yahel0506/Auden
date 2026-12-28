@@ -337,4 +337,5 @@
     <string name="queue_history">Geçmiş</string>
     <string name="keep_playing">Çalmaya devam et</string>
     <string name="keep_playing_from">Kaynak: %1$s</string>
+    <string name="song_info">Şarkı Bilgisi</string>
 </resources>

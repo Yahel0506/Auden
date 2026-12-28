@@ -285,4 +285,5 @@
     <string name="queue_history">Historik</string>
     <string name="keep_playing">Fortsätt spela</string>
     <string name="keep_playing_from">Från %1$s</string>
+    <string name="song_info">Låtinfo</string>
 </resources>
