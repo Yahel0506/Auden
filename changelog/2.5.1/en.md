@@ -1,0 +1,22 @@
+Pick how your songs mix, keep Canvases and animated covers offline, unify YouTube Music with Auden, and a Connect that shows everything the computer plays.
+
+## Player
+
+- **Audio quality card.** The quality label under the progress bar is a glass pill now: touch it and it turns into a card with the quality of what is playing and the song's details.
+- **Choose the transition.** Automix can use loop, on the beat, filter, bass swap, echo, crossfade or no mix, always or just for the next song, from the Automix overview.
+
+## Library
+
+- **Download Spotify Canvases and animated covers,** each on its own, and see them offline. When you turn one on, Auden asks whether you want it for the songs you already have too.
+- **YouTube Music's library** can be shown in yours.
+
+## Account
+
+- **Account and integrations, redone.** Your profile is a single card, and under it is every service, with which ones are connected and an arrow to its options.
+- **Sync what you listen to with YouTube Music,** from its new options. It is off until you turn it on.
+
+## Connect
+
+- **The progress bar follows the computer** when it is the one playing.
+- **Where it is playing from** shows on both: the playlist, the album or the artist.
+- **AutoPlay and its moods** are the same on both, and can be changed from either.

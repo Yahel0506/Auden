@@ -1,0 +1,22 @@
+Elige cómo se mezclan tus canciones, guarda los Canvas y las portadas animadas sin conexión, une YouTube Music con Auden, y un Connect que muestra todo lo que suena en la computadora.
+
+## Reproductor
+
+- **Tarjeta de calidad de audio.** La etiqueta de calidad bajo la barra de reproducción ahora es una cajita de cristal: tócala y se convierte en una tarjeta con la calidad de lo que suena y los datos de la canción.
+- **Elige la transición.** Automix puede usar bucle, al ritmo, filtro, cambio de bajos, eco, fundido o sin mezcla, siempre o solo para la próxima canción, desde el resumen de Automix.
+
+## Biblioteca
+
+- **Descarga los Canvas de Spotify y las portadas animadas,** cada uno por separado, y velos sin conexión. Al activar uno, Auden pregunta si lo quieres también para las canciones que ya tienes.
+- **La biblioteca de YouTube Music** se puede mostrar en la tuya.
+
+## Cuenta
+
+- **Cuenta e integraciones, rediseñada.** Tu perfil es una sola tarjeta y debajo están todos los servicios, con cuáles están conectados y una flecha a sus opciones.
+- **Sincroniza lo que escuchas con YouTube Music,** desde sus nuevas opciones. Está apagado hasta que lo actives.
+
+## Connect
+
+- **La barra de progreso sigue a la computadora** cuando es ella la que reproduce.
+- **Desde dónde suena** se ve en los dos: la playlist, el álbum o el artista.
+- **La reproducción automática y sus estados de ánimo** son los mismos en los dos y se cambian desde cualquiera.
