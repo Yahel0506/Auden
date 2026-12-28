@@ -33,10 +33,44 @@ interface ConnectLocal {
 
     /** Do what a remote asked of the active device. */
     fun applyCommand(command: Command)
+
+    /** [applyCommand] for a `load` whose queue is known to come from [source]. */
+    fun applyLoad(command: Command, source: ConnectSource) = applyCommand(command)
+
+    /** Whether this player answers [now]: without it, nothing beside the protocol's own frames is said or asked. */
+    val tellsNow: Boolean get() = false
+
+    /**
+     * The rest of what [snapshot] last stated: the exact clock, the source, AutoPlay and each row's section, dated
+     * [serverNowMs]. Null when there is nothing to share.
+     */
+    fun now(serverNowMs: Long): ConnectNow? = null
+
+    /** A remote turned AutoPlay on or off here. */
+    fun applyAutoSwitch(on: Boolean) = Unit
+
+    /** A remote chose a kind of songs for this device's AutoPlay; null is the plain radio. */
+    fun applyAutoChip(chip: String?) = Unit
 }
 
-/** What another device is playing, as it last said so, and the server time it said it. */
-data class RemoteSession(val state: PlaybackState, val atServerMs: Long)
+/**
+ * What another device is playing, as it last said so, and the server time it said it. [now] is the rest of it, from a
+ * device that tells it (see [ConnectNow]).
+ */
+data class RemoteSession(val state: PlaybackState, val atServerMs: Long, val now: ConnectNow? = null) {
+    /** [now] when it speaks of the song of [state], and not of the one before or after. */
+    val clock: ConnectNow? get() = now?.takeIf { it.song == state.current?.videoId }
+
+    /** The song's length: the playing device's own measure, or what its card says. */
+    val durationMs: Long? get() = clock?.lengthMs ?: state.current?.durationSec?.takeIf { it > 0 }?.let { it * 1000L }
+
+    /** Where the song is at the server time [serverNowMs]. */
+    fun headMs(serverNowMs: Long): Long {
+        val c = clock ?: return playheadMs(state, atServerMs, serverNowMs, durationMs)
+        val at = (if (state.isPlaying) c else c.copy(moving = false)).headMs(serverNowMs)
+        return durationMs?.let { minOf(at, it) } ?: at
+    }
+}
 
 /**
  * Auden Connect, the logic: one signed-in account's devices handing playback to each other.
@@ -100,6 +134,27 @@ class ConnectManager(
     /** The user started something of their own here while another device was playing; see [leaveMirror]. */
     private var leftMirror = false
 
+    /** The last `now` of each device, this session's and the one about to begin: a claim's comes just before it. */
+    private val nows = HashMap<String, ConnectNow>()
+
+    /** What the others were last told, and which of them. */
+    private var told: ConnectNow? = null
+    private val toldTo = HashSet<String>()
+    private var askedNow: String? = null
+    private var watch: Job? = null
+    private var announce: Job? = null
+
+    /** The source a remote gave for the `load` it is about to send, and when. */
+    private class Coming(val from: String, val message: SideMessage.LoadSource, val atMs: Long)
+    private var coming: Coming? = null
+
+    /**
+     * The `now` of the device this one is taking the music from, for the queue it hands over: read by
+     * [ConnectLocal.takeover], and gone after it.
+     */
+    var inherited: ConnectNow? = null
+        private set
+
     val isActive: Boolean get() = myId.isNotEmpty() && _activeDeviceId.value == myId
 
     /** True while another device is the one making sound and this one is its remote. */
@@ -108,7 +163,11 @@ class ConnectManager(
     val isMirroring: Boolean get() = _mirroring.value
 
     private fun setActive(id: String?) {
-        if (id != _activeDeviceId.value) leftMirror = false
+        if (id != _activeDeviceId.value) {
+            leftMirror = false
+            askedNow = null
+            forgetTold()
+        }
         _activeDeviceId.value = id
         refreshMirroring()
     }
@@ -116,6 +175,11 @@ class ConnectManager(
     private fun setRemote(session: RemoteSession?) {
         _remote.value = session
         refreshMirroring()
+    }
+
+    private fun forgetTold() {
+        told = null
+        toldTo.clear()
     }
 
     private fun refreshMirroring() {
@@ -138,9 +202,7 @@ class ConnectManager(
 
     /** Where the remote song is now, in ms, by the server's clock; 0 without one. */
     fun remotePlayheadMs(): Long {
-        val r = _remote.value ?: return 0L
-        val durationMs = r.state.current?.durationSec?.let { it * 1000L }
-        return playheadMs(r.state, r.atServerMs, serverNowMs(), durationMs)
+        return _remote.value?.headMs(serverNowMs()) ?: 0L
     }
 
     /** Joins [room] as [device] until [stop]. Calling it again leaves the first room. */
@@ -167,6 +229,15 @@ class ConnectManager(
                 if (isActive && local.snapshot()?.isPlaying == true) publish()
             }
         }
+        if (local.tellsNow) {
+            // The others count on their own: only a playhead that left theirs behind (a stall, a tempo change) is said.
+            watch = scope.launch {
+                while (true) {
+                    delay(CLOCK_CHECK_MS)
+                    if (isActive) tell()
+                }
+            }
+        }
     }
 
     fun stop() {
@@ -174,11 +245,18 @@ class ConnectManager(
         heartbeat?.cancel(); heartbeat = null
         debounce?.cancel(); debounce = null
         intent?.cancel(); intent = null
+        watch?.cancel(); watch = null
+        announce?.cancel(); announce = null
         transport?.stop()
         transport = null
         local = null
         applying = false
         leftMirror = false
+        nows.clear()
+        forgetTold()
+        askedNow = null
+        coming = null
+        inherited = null
         _status.value = ConnectStatus.OFF
         _devices.value = emptyList()
         _activeDeviceId.value = null
@@ -199,6 +277,16 @@ class ConnectManager(
      */
     fun onLocalChanged() {
         if (isActive) publishSoon()
+    }
+
+    /** Something only [ConnectLocal.now] says changed (AutoPlay, its chips, a song starting to sound). */
+    fun onLocalNowChanged() {
+        if (!isActive || local?.tellsNow != true) return
+        announce?.cancel()
+        announce = scope.launch {
+            delay(debounceMs)
+            tell()
+        }
     }
 
     /**
@@ -228,8 +316,39 @@ class ConnectManager(
         val l = local ?: return
         if (!isActive || applying) return
         val state = l.snapshot() ?: PlaybackState.IDLE.copy(volume = l.volume())
+        tell()
         send(ClientMessage.State(state.trimmedForWire()))
     }
+
+    private fun side(to: String, message: SideMessage): Boolean = send(ClientMessage.Data(to, SideCodec.encode(message)))
+
+    /** Tells the others what [ConnectLocal.now] says, when it is news to them (or to one that just came). */
+    private fun tell() {
+        val l = local ?: return
+        if (!l.tellsNow || applying) return
+        val others = _devices.value.map { it.deviceId }.filter { it != myId }
+        toldTo.retainAll(others.toSet())
+        if (others.isEmpty()) return
+        val now = l.now(serverNowMs()) ?: return
+        val same = told?.let { now.saysNoMoreThan(it, CLOCK_DRIFT_MS) } == true
+        val to = if (same) others - toldTo else others
+        if (to.isEmpty()) return
+        if (!same) {
+            told = now
+            toldTo.clear()
+        }
+        for (id in to) if (side(id, SideMessage.Now(now))) toldTo += id
+    }
+
+    /** Asks the playing device, once, for what it has not told: it was playing before this one came. */
+    private fun askNow() {
+        val active = _activeDeviceId.value ?: return
+        if (local?.tellsNow != true || active == myId || askedNow == active || nows[active] != null) return
+        if (side(active, SideMessage.AskNow)) askedNow = active
+    }
+
+    private fun sessionOf(from: String?, state: PlaybackState, atServerMs: Long) =
+        RemoteSession(state, atServerMs, from?.let(nows::get))
 
     private fun publishSoon() {
         debounce?.cancel()
@@ -250,17 +369,22 @@ class ConnectManager(
         if (!state.isPlaying) return
         setActive(myId)
         setRemote(null)
+        tell()
         send(ClientMessage.Claim(state.trimmedForWire()))
     }
 
     private fun takeover(state: PlaybackState?, play: Boolean) {
         val l = local ?: return
+        // What the queue was where it comes from, so it is the same one here: its source, its sections, its AutoPlay.
+        val before = _remote.value?.now ?: _activeDeviceId.value?.let(nows::get)
         setActive(myId)
         setRemote(null)
         if (state == null || state.index < 0 || state.queue.isEmpty() || !state.isWellFormed()) return
         applying = true
+        inherited = before?.takeIf { it.song == state.current?.videoId || it.tiers.length == state.queue.size }
         l.takeover(state, play) {
             applying = false
+            inherited = null
             publish()
         }
     }
@@ -268,9 +392,11 @@ class ConnectManager(
     private fun release(to: String?) {
         val l = local ?: return
         val mine = l.snapshot()
+        // Until the other device speaks, what this one was playing is what it now shows.
+        val now = if (l.tellsNow && mine != null) l.now(serverNowMs()) else null
         l.pause()
         setActive(to)
-        setRemote(mine?.let { RemoteSession(it.copy(isPlaying = true), serverNowMs()) })
+        setRemote(mine?.let { RemoteSession(it.copy(isPlaying = true), serverNowMs(), now) })
     }
 
     // ---- Messages ---------------------------------------------------------------------------
@@ -284,8 +410,10 @@ class ConnectManager(
                 setRemote(
                     message.state?.normalized()
                         ?.takeIf { message.activeDeviceId != null && message.activeDeviceId != myId && it.isWellFormed() }
-                        ?.let { RemoteSession(it, message.stateServerMs) },
+                        ?.let { sessionOf(message.activeDeviceId, it, message.stateServerMs) },
                 )
+                nows.keys.retainAll(_devices.value.mapTo(HashSet()) { it.deviceId })
+                askNow()
                 pauseIfActiveGone()
                 // A restart leaves the room thinking this device still plays: say what it really holds.
                 if (message.activeDeviceId == myId) publish() else claimIfPlaying()
@@ -296,18 +424,23 @@ class ConnectManager(
                 setActive(message.activeDeviceId)
                 if (message.activeDeviceId == null || message.activeDeviceId == myId) setRemote(null)
                 else pauseIfActiveGone()
+                nows.keys.retainAll(_devices.value.mapTo(HashSet()) { it.deviceId })
+                // Someone who just came has been told nothing.
+                if (isActive) tell()
             }
 
             is ServerMessage.State -> {
                 if (message.from.isNotEmpty() && message.from == myId) return
                 val state = message.state.normalized()
                 if (!state.isWellFormed()) return
-                setRemote(if (isActive) null else RemoteSession(state, message.serverMs))
+                setRemote(if (isActive) null else sessionOf(message.from, state, message.serverMs))
+                askNow()
             }
 
             is ServerMessage.Remote -> {
                 if (isActive) {
-                    local?.applyCommand(message.command)
+                    val source = sourceFor(message)
+                    if (source != null) local?.applyLoad(message.command, source) else local?.applyCommand(message.command)
                     publishSoon()
                 }
             }
@@ -318,10 +451,44 @@ class ConnectManager(
                 if (isActive || _activeDeviceId.value == null) release(message.to)
 
             is ServerMessage.Pong -> Unit
-            // Sealed text belongs to the link channels; nothing is said that way in the playback room.
-            is ServerMessage.Data -> Unit
+            is ServerMessage.Data -> SideCodec.parse(message.data)?.let { onSide(message.from, it) }
             is ServerMessage.Error -> Log.w(TAG, "connect error: ${message.code}")
         }
+    }
+
+    private fun onSide(from: String, message: SideMessage) {
+        val l = local ?: return
+        if (!l.tellsNow || from == myId) return
+        when (message) {
+            is SideMessage.Now -> {
+                nows[from] = message.now
+                val session = _remote.value
+                // Kept, when it is not the playing device's: its claim comes right behind.
+                if (from == _activeDeviceId.value && !isActive && session != null) setRemote(session.copy(now = message.now))
+            }
+            is SideMessage.AutoSwitch -> if (isActive) {
+                l.applyAutoSwitch(message.on)
+                onLocalNowChanged()
+            }
+            is SideMessage.AutoChip -> if (isActive) {
+                l.applyAutoChip(message.chip)
+                onLocalNowChanged()
+            }
+            is SideMessage.LoadSource -> coming = Coming(from, message, nowMs())
+            SideMessage.AskNow -> if (isActive) {
+                toldTo -= from
+                tell()
+            }
+        }
+    }
+
+    /** Where the queue of this `load` comes from, if its sender said so just before it. */
+    private fun sourceFor(message: ServerMessage.Remote): ConnectSource? {
+        if (message.command.action != CommandAction.LOAD) return null
+        val c = coming ?: return null
+        coming = null
+        val song = message.command.index?.let { message.command.tracks?.getOrNull(it) }?.videoId
+        return c.message.source.takeIf { c.from == message.from && c.message.song == song && nowMs() - c.atMs < SOURCE_WAIT_MS }
     }
 
     /**
@@ -335,7 +502,14 @@ class ConnectManager(
         val session = _remote.value ?: return
         if (!session.state.isPlaying) return
         val head = remotePlayheadMs()
-        setRemote(RemoteSession(session.state.copy(isPlaying = false, positionMs = head), serverNowMs()))
+        val at = serverNowMs()
+        setRemote(
+            RemoteSession(
+                session.state.copy(isPlaying = false, positionMs = head),
+                at,
+                session.now?.copy(positionMs = head, atServerMs = at, moving = false),
+            ),
+        )
     }
 
     // ---- What the user does -----------------------------------------------------------------
@@ -361,9 +535,13 @@ class ConnectManager(
      * none to drive. The session shown here is updated at once as the command will leave it, and the active
      * device's next state is the truth.
      */
-    fun remoteCommand(command: Command): Boolean {
+    fun remoteCommand(command: Command, source: ConnectSource? = null): Boolean {
         val current = _remote.value
         if (current == null || isActive) return false
+        val first = command.index?.let { command.tracks?.getOrNull(it) }?.videoId
+        if (command.action == CommandAction.LOAD && source != null && first != null && current.now != null) {
+            _activeDeviceId.value?.let { side(it, SideMessage.LoadSource(first, source)) }
+        }
         val sent = send(ClientMessage.Remote(command = command))
         if (sent) {
             val state = current.state
@@ -372,16 +550,41 @@ class ConnectManager(
             val next = state.afterCommand(command, head)
             if (next !== state) {
                 // A command that moves the playhead or the play state starts a new clock; a queue edit leaves it.
-                setRemote(RemoteSession(next, if (command.reanchors()) now else current.atServerMs))
+                val rest = current.now?.afterCommand(command, state, next, now)
+                    ?.let { if (command.action == CommandAction.LOAD) it.copy(source = source) else it }
+                setRemote(RemoteSession(next, if (command.reanchors()) now else current.atServerMs, rest))
             }
         }
         return sent
+    }
+
+    /** Turns AutoPlay on or off on the device that is playing; false when there is none, or it does not share it. */
+    fun remoteAutoSwitch(on: Boolean): Boolean = remoteAuto(SideMessage.AutoSwitch(on)) { it.copy(on = on) }
+
+    /** Chooses a kind of songs on the device that is playing (null: the plain radio); false as [remoteAutoSwitch]. */
+    fun remoteAutoChip(chip: String?): Boolean =
+        remoteAuto(SideMessage.AutoChip(chip)) { it.copy(chip = chip, loading = it.on) }
+
+    private fun remoteAuto(message: SideMessage, then: (ConnectAuto) -> ConnectAuto): Boolean {
+        val session = _remote.value ?: return false
+        val active = _activeDeviceId.value ?: return false
+        val auto = session.now?.auto ?: return false
+        if (isActive || !side(active, message)) return false
+        setRemote(session.copy(now = session.now.copy(auto = then(auto))))
+        return true
     }
 
     companion object {
         private const val TAG = "ConnectManager"
         const val PUBLISH_DEBOUNCE_MS = 120L
         const val INTENT_SETTLE_MS = 200L
+
+        /** How often the active device looks whether the others still count its playhead right, and how far off is off. */
+        const val CLOCK_CHECK_MS = 5_000L
+        const val CLOCK_DRIFT_MS = 400L
+
+        /** How long a source waits for the `load` it was sent with. */
+        const val SOURCE_WAIT_MS = 10_000L
 
         /** The app's one manager; the playback service starts it and the UI reads it. */
         val shared: ConnectManager by lazy {

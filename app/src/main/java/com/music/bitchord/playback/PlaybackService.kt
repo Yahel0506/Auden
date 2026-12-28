@@ -2170,6 +2170,7 @@ class PlaybackService : MediaLibraryService() {
         partySync = PartySync(scope) { player }.also { it.start() }
         connectSync = ConnectSync(
             this, scope, { player }, { mediaSession?.player }, ConnectManager.shared, connectSpeaker,
+            onToggleAutoplay = ::toggleAutoplayFromNotification,
         ).also { it.start() }
         // AutoPlay has one shared supplier in a party. The host supplies it
         // while connected; if they disappear, the lowest stable connected member
@@ -3516,7 +3517,8 @@ class PlaybackService : MediaLibraryService() {
         if (!chosen.isShareable()) return false
         val shareable = songs.filter { it.isShareable() }
         val at = songs.take(request.startIndex).count { it.isShareable() }
-        if (!mirrorDoor.load(shareable.map { it.toConnectTrack(null) }, at)) return false
+        val source = connectSource(request.source.title, request.source.type, request.source.id)
+        if (!mirrorDoor.load(shareable.map { it.toConnectTrack(null) }, at, source)) return false
         if (request.shuffle) mirrorDoor.shuffle(true)
         BoundedContextRequests.discard(token)
         return true
@@ -3848,6 +3850,13 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
+        // Mirroring: the songs are the other device's to bring or take back, and the switch is one for both.
+        if (mirrorDoor.active) {
+            mirrorDoor.autoplay(enabled)
+            AppSettings.setAutoplay(enabled)
+            refreshCustomLayouts()
+            return
+        }
         AppSettings.setAutoplay(enabled)
         if (party.inParty) {
             // The party owns this setting while connected. The state frame
@@ -8162,6 +8171,8 @@ class PlaybackService : MediaLibraryService() {
             // the queue is topped up again with the new one.
             AutoplayMood.selected.drop(1).collect {
                 val live = player ?: return@collect
+                // The other device's choice, shown here: its queue comes with it.
+                if (mirrorGate.blocks(Effect.QUEUE_GROWTH)) return@collect
                 if (!autoplayEnabled(ListenTogether.state.value)) return@collect
                 autoplayLoadJob?.cancel()
                 autoplayLoadJob = null
@@ -9627,7 +9638,7 @@ class PlaybackService : MediaLibraryService() {
             if (!chosen.isShareable()) return false
             val songs = items.map { it.toSong() }
             val at = songs.take(startIndex).count { it.isShareable() }
-            return load(songs.filter { it.isShareable() }.map { it.toConnectTrack(null) }, at)
+            return load(songs.filter { it.isShareable() }.map { it.toConnectTrack(null) }, at, chosen.connectSource())
         }
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {

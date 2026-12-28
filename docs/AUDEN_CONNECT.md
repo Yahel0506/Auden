@@ -110,6 +110,32 @@ Native apps send no `Origin` header.
 `ConnectTrack` = `{videoId, title, artist, album?, artworkUrl?, durationSec?}`. The remote playhead is
 `positionMs + (isPlaying ? serverNow - stateServerMs : 0)`, capped at the duration (`playheadMs`).
 
+## Side messages (2.5.1)
+
+What the room's `state` has no field for goes in `data` frames of the playback room, which the server passes on as they are: no
+deploy, and an older client ignores them. The payload is plain JSON with a `k` (`ConnectNow.kt`: `SideCodec`, unknown ones dropped).
+
+| `k` | from | to | what |
+|---|---|---|---|
+| `now` | the active device | each of the others | `song`, `pos` at the server's `at`, `moving`, `len`, `source`, `auto {on, chips, chip, loading}`, `tiers` (a letter a row: `c`ontext, `u`ser queue, `a`utoplay) |
+| `auto` | a remote | the active device | `on`: AutoPlay on or off; or `chip`: the mood chosen, null for none |
+| `load` | a remote | the active device | the `source` of the `load` command right behind it |
+| `now?` | a remote | the active device | asks for its `now`, once per active device |
+
+* **When a `now` is sent**: before every `state` and `claim`; when anything in it but the running position changes; to whoever comes
+  online or asks; and when the position is 400 ms off what the others are counting (checked here every 5 s, silent otherwise).
+* **The clock** (`RemoteSession.headMs`): the `now` of the song playing is the clock, else the `state`. `moving` is false while the
+  song loads, when `isPlaying` is already true. The server drops a `state` within 2.5 s of what it counts, so without this a bar kept
+  the time a song took to load.
+* **The duration**: `len`, else the card's `durationSec`. The mirror's queue is never prepared, so no window of its timeline had a
+  duration and a controller's bar had no length: `QueueOrderTimeline` (`StableSessionPlayer.kt`) gives the playing one the session's.
+* **The source and the sections**: hydration writes `source` and `tiers` on the rows, so the player's title, the queue sheet and the
+  notification read them as they do for the phone's own queue. A local list of a computer has no page here: it opens the queue.
+* **AutoPlay**: the switch follows the active device and is kept; the chips shown are its chips (`AutoplayMood.mirror`), and a tap on
+  one asks it (`AutoplayMood.elsewhere`). A mirror adds no songs of its own.
+* **Takeover**: carries only the `state`; the source, the sections and the chip come from the last `now` heard (`ConnectManager.inherited`).
+  A `now` from a device that is not the active one yet is kept, as its `claim` comes right behind it.
+
 ## How the halves map
 
 | web | Android |
@@ -148,8 +174,8 @@ platform `BuildConfig.CONNECT_PLATFORM` (`android` for the phone build, `tv` for
 * **Defaults chosen** (the brief left them open): a queue tap in the mirror is `jump` + `play`; "back" always sends `previous` and the active
   device decides restart-vs-previous; `playNext` lands right behind the playing song and `addToQueue` behind the user's queued songs (as on this
   phone); `clearUpcoming` removes everything after the playing song; a Clear-queue button on the phone (which clears only user-queued songs) arrives as
-  `remove`s; stop (dismissed notification) pauses the other device; the autoplay toggle stays a local setting; mirrored rows are all tier CONTEXT
-  (the wire has no tiers), so the queue sheet shows them as one list.
+  `remove`s; stop (dismissed notification) pauses the other device.
+  Until 2.5.0 the autoplay toggle was a local setting and mirrored rows one list; against an older client they still are.
 * **Mirror needs the service**: the mirror lives in `PlaybackService`; a phone whose service is stopped is offline in the list, not a mirror.
 * **Strings**: English and Spanish are translated; the settings strings are copied in English into the other locales (the key-completeness
   test requires every key), and the drawer strings fall back to English where a locale has none.

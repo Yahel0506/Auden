@@ -6,6 +6,7 @@ import com.music.bitchord.data.connect.Command
 import com.music.bitchord.data.connect.CommandAction
 import com.music.bitchord.data.connect.ConnectManager
 import com.music.bitchord.data.connect.ConnectRepeat
+import com.music.bitchord.data.connect.ConnectSource
 import com.music.bitchord.data.connect.ConnectTrack
 import com.music.bitchord.data.connect.MirrorPlan
 import com.music.bitchord.data.connect.QueueEdit
@@ -91,7 +92,10 @@ interface MirrorDoor {
      * The user starts a queue of songs on this phone while another device plays: they play there instead, from
      * [index]. False when they cannot be sent, and the caller ends the mirror as it always did.
      */
-    fun load(tracks: List<ConnectTrack>, index: Int): Boolean
+    fun load(tracks: List<ConnectTrack>, index: Int, source: ConnectSource? = null): Boolean
+
+    /** AutoPlay on or off; false when the playing device does not share it, and the switch is only this phone's. */
+    fun autoplay(on: Boolean): Boolean
 
     /** The user starts something of their own on this phone: the mirror ends and the phone is its own player. */
     fun newSession()
@@ -113,7 +117,8 @@ object NoMirror : MirrorDoor {
     override fun add(index: Int, tracks: List<ConnectTrack>, currentIndex: Int) = Unit
     override fun remove(from: Int, to: Int, currentIndex: Int, count: Int) = Unit
     override fun move(from: Int, to: Int) = Unit
-    override fun load(tracks: List<ConnectTrack>, index: Int) = false
+    override fun load(tracks: List<ConnectTrack>, index: Int, source: ConnectSource?) = false
+    override fun autoplay(on: Boolean) = false
     override fun newSession() = Unit
 }
 
@@ -132,7 +137,7 @@ class MirrorRouting(private val manager: ConnectManager) : MirrorDoor {
     override fun seekBack(incrementMs: Long) = send(Command.seek((manager.remotePlayheadMs() - incrementMs).coerceAtLeast(0L)))
 
     override fun seekForward(incrementMs: Long) {
-        val duration = manager.remote.value?.state?.current?.durationSec?.let { it * 1000L }
+        val duration = manager.remote.value?.durationMs
         val to = manager.remotePlayheadMs() + incrementMs
         send(Command.seek(if (duration != null && duration > 0) minOf(to, duration) else to))
     }
@@ -173,12 +178,14 @@ class MirrorRouting(private val manager: ConnectManager) : MirrorDoor {
         if (from != to) send(Command.move(from, to))
     }
 
-    override fun load(tracks: List<ConnectTrack>, index: Int): Boolean {
+    override fun autoplay(on: Boolean): Boolean = manager.remoteAutoSwitch(on)
+
+    override fun load(tracks: List<ConnectTrack>, index: Int, source: ConnectSource?): Boolean {
         if (tracks.isEmpty() || index !in tracks.indices) return false
         // A window of a long list around the song, as a published state carries it.
         val from = (index - LOAD_BEHIND).coerceAtLeast(0)
         val window = tracks.subList(from, minOf(tracks.size, index + LOAD_AHEAD + 1))
-        return manager.remoteCommand(Command.load(window, index - from))
+        return manager.remoteCommand(Command.load(window, index - from), source)
     }
 
     override fun newSession() = manager.leaveMirror()
@@ -209,7 +216,7 @@ class ConnectSpeaker(private val manager: ConnectManager) : RemoteSpeaker {
     override val positionMs: Long get() = if (active) manager.remotePlayheadMs() else 0L
 
     override val durationMs: Long
-        get() = session?.state?.current?.durationSec?.takeIf { it > 0 }?.let { it * 1000L } ?: C.TIME_UNSET
+        get() = session?.durationMs ?: C.TIME_UNSET
 
     override val deviceVolume: Int get() = ((session?.state?.volume ?: 0.0) * 100).roundToInt().coerceIn(0, 100)
 
@@ -269,6 +276,9 @@ interface MirrorTarget {
     fun seekTo(index: Int, positionMs: Long)
     fun setRepeat(repeat: ConnectRepeat)
 
+    /** Each row's section ([ConnectNow.tiers], when it has one letter per row) and where the queue comes from. */
+    suspend fun describe(tiers: String, source: ConnectSource?) = Unit
+
     /** The shuffle flag of the session, with the unshuffled order when it was sent, for the queue now held. */
     fun setShuffle(on: Boolean, order: List<String>?)
 }
@@ -297,6 +307,8 @@ class MirrorHydrator(private val target: MirrorTarget, private val stillMirrorin
             // A long build can outlive the mirror (the user started something of their own meanwhile).
             if (!stillMirroring()) return
         }
+        session.now?.let { target.describe(it.tiers, it.source) }
+        if (!stillMirroring()) return
         if (MirrorPlan.needsSeek(target.currentIndex(), state)) target.seekTo(state.index, headMs)
         target.setRepeat(state.repeat)
         target.setShuffle(state.shuffle, state.order)
