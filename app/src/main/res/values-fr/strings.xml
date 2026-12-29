@@ -586,6 +586,7 @@
     </plurals>
     <string name="all_audio_folders">Tous les dossiers audio</string>
     <string name="local_music_folder">Dossier de musique locale</string>
+    <string name="local_music_folder_hint">Tous les dossiers audio. Choisissez le vôtre pour utiliser aussi ses pochettes et ses paroles</string>
     <string name="sort_music">Trier la musique</string>
     <string name="sort_title_ascending">Alphabétique (A à Z)</string>
     <string name="sort_title_descending">Alphabétique (Z à A)</string>
@@ -2890,4 +2891,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Type de verre</string>
+    <string name="glass_style_liquid">Liquide</string>
+    <string name="glass_style_liquid_about">Il change avec sa taille : clair dans les barres, profond dans les panneaux, avec des lumières sur les bords.</string>
+    <string name="glass_style_prism">Prisme</string>
+    <string name="glass_style_prism_about">Un film laiteux qui sépare la lumière en couleurs sur ses bords.</string>
+    <string name="lyrics_own">Vos paroles</string>
+    <string name="lyrics_own_add">Ajouter vos propres paroles</string>
+    <string name="lyrics_own_formats">Texte, LRC, TTML, SRT et plus</string>
+    <string name="lyrics_own_use">Touchez pour les utiliser</string>
+    <string name="lyrics_own_change">Utilisées · Touchez pour changer de fichier</string>
+    <string name="lyrics_own_remove">Retirer vos paroles</string>
+    <string name="lyrics_own_unreadable">Aucune parole n\'a pu être lue dans ce fichier</string>
 </resources>

@@ -612,6 +612,7 @@
     </plurals>
     <string name="all_audio_folders">Tüm ses klasörleri</string>
     <string name="local_music_folder">Yerel müzik klasörü</string>
+    <string name="local_music_folder_hint">Tüm ses klasörleri. İçindeki kapakları ve sözleri de kullanmak için kendi klasörünü seç</string>
     <string name="sort_music">Müziği sırala</string>
     <string name="sort_title_ascending">Alfabetik (A\'dan Z\'ye)</string>
     <string name="sort_title_descending">Alfabetik (Z\'den A\'ya)</string>
@@ -2841,4 +2842,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Cam türü</string>
+    <string name="glass_style_liquid">Sıvı</string>
+    <string name="glass_style_liquid_about">Boyutuyla değişir: çubuklarda berrak, panellerde derin, kenarlarında ışıklarla.</string>
+    <string name="glass_style_prism">Prizma</string>
+    <string name="glass_style_prism_about">Kenarlarında ışığı renklere ayıran sütlü bir tabaka.</string>
+    <string name="lyrics_own">Senin sözlerin</string>
+    <string name="lyrics_own_add">Kendi sözlerini ekle</string>
+    <string name="lyrics_own_formats">Metin, LRC, TTML, SRT ve daha fazlası</string>
+    <string name="lyrics_own_use">Kullanmak için dokun</string>
+    <string name="lyrics_own_change">Kullanımda · Dosyayı değiştirmek için dokun</string>
+    <string name="lyrics_own_remove">Sözlerini kaldır</string>
+    <string name="lyrics_own_unreadable">Bu dosyada şarkı sözü okunamadı</string>
 </resources>

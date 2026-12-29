@@ -25,6 +25,9 @@ object CurrentLyrics {
     @Volatile var onDownload: (LyricsSource) -> Unit = {}
     @Volatile var onRemove: (LyricsSource) -> Unit = {}
 
+    /** Gives the song with this key the lyrics file at this address, as its own lyrics. */
+    @Volatile var onOwnFile: (songKey: String, uri: String) -> Unit = { _, _ -> }
+
     fun setStored(value: Set<LyricsSource>) { _stored.value = value }
 
     fun setDownloading(source: LyricsSource, on: Boolean) {

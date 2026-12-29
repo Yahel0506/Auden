@@ -486,6 +486,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         dev.auden.library.lyrics.CurrentLyrics.onDownload = ::downloadLyricsProvider
         dev.auden.library.lyrics.CurrentLyrics.onRemove = ::removeStoredLyrics
+        dev.auden.library.lyrics.CurrentLyrics.onOwnFile = ::addOwnLyrics
         // The lyrics of the song on screen were changed from elsewhere (the options sheet): look again.
         viewModelScope.launch {
             dev.auden.library.lyrics.LyricsStore.changes.collect { key ->
@@ -541,6 +542,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private var lyricsFor: List<Any>? = null
 
+    /** The last lookup's call, for one that has to be made anew with nothing changed but what is stored. */
+    private var lookUpAgain: (() -> Unit)? = null
+
     /**
      * Called as the playing track changes; cheap no-op when already loaded.
      *
@@ -582,6 +586,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
+        lookUpAgain = {
+            loadLyrics(videoId, title, artist, durationMs, album, localUri, localLyricsUri, localLyricsSource, localLyricsFormat)
+        }
         // Its own timing, if the listener gave it one.
         dev.auden.library.lyrics.SongLyricsOffset.onSongChanged(videoId)
         refreshStoredProviders(videoId)
@@ -686,12 +693,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
-            // 2. The file first, and without the duration gate below: a length is
+            // 2. The file first (what lies beside it in its folder, then its own tags),
+            // and without the duration gate below: a length is
             // only needed to *match* a track against a stranger's database, and
             // nothing is being matched here — these lyrics were written into
             // this exact file, for this exact recording.
             if (localUri != null) {
-                EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
+                dev.auden.library.folder.LocalLyrics.of(getApplication(), localUri, title, artist)?.let { embedded ->
                     _lyrics.value = embedded
                     // No source to name: what the file records is the lyrics,
                     // not which of the eight services they came from months ago.
@@ -846,10 +854,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Keeps the lyrics file at [uri] for the song [songKey] and makes it the one shown, from now on and with no connection.
+     * A download's own file is left as it is, so taking these away gives back what it had.
+     * The song may no longer be the one playing: picking a file takes as long as the listener takes.
+     */
+    private fun addOwnLyrics(songKey: String, uri: String) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val artifact = withContext(Dispatchers.IO) {
+                dev.auden.library.folder.SongFolder.readBytes(app, Uri.parse(uri))
+                    ?.let { com.music.bitchord.data.lyrics.LyricsFile.parse(it) }
+            }
+            if (artifact == null) {
+                android.widget.Toast.makeText(app, R.string.lyrics_own_unreadable, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            // A favourite provider goes before every choice made for the song: this file is the newer one.
+            if (AppSettings.lyricsFavorites.value[songKey] != null) AppSettings.setLyricsFavorite(songKey, LyricsSource.OWN_FILE)
+            dev.auden.library.lyrics.LyricsStore.save(app, songKey, artifact, makeActive = true)
+        }
+    }
+
     /** Throws away the downloaded lyrics of [source] for the song on screen. */
     private fun removeStoredLyrics(source: LyricsSource) {
         val request = currentLyricsRequest ?: return
-        viewModelScope.launch { dev.auden.library.lyrics.LyricsStore.delete(getApplication(), request.videoId, source) }
+        val own = source == LyricsSource.OWN_FILE
+        if (own && AppSettings.lyricsFavorites.value[request.videoId] == source) AppSettings.setLyricsFavorite(request.videoId, null)
+        val shown = selectedLyricsSource == source
+        viewModelScope.launch {
+            dev.auden.library.lyrics.LyricsStore.delete(getApplication(), request.videoId, source)
+            // Nowhere to fetch it from again, so it does not stay up: back to what the song had.
+            if (own && shown && currentLyricsRequest?.videoId == request.videoId) {
+                lyricsFor = null
+                lookUpAgain?.invoke()
+            }
+        }
     }
 
     private fun rememberChoice(videoId: String, source: LyricsSource) {
@@ -1350,14 +1390,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val byId = contents.groupBy { it.videoId }
         val byUri = contents.filter { it.localUri != null }.groupBy { it.localUri }
         val byTitle by lazy {
-            contents.groupBy { dev.auden.library.io.PlaylistMatcher.normalize(it.title) }
+            contents.groupBy { dev.auden.library.SongIdentity.titleKey(it.title) }
         }
         val entries = LinkedHashSet<Song>()
         val missing = ArrayList<Song>()
         for (song in picked) {
             val rows = byId[song.videoId]?.takeIf { song.videoId.isNotBlank() }
                 ?: song.localUri?.let { byUri[it] }
-                ?: byTitle[dev.auden.library.io.PlaylistMatcher.normalize(song.title)]
+                ?: byTitle[dev.auden.library.SongIdentity.titleKey(song.title)]
                     ?.filter { dev.auden.library.SongIdentity.same(it, song) }
                     .orEmpty()
             if (rows.isEmpty()) missing += song else entries += rows

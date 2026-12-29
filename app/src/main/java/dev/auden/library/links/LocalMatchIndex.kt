@@ -3,7 +3,6 @@ package dev.auden.library.links
 import com.music.bitchord.data.model.Song
 import dev.auden.library.SongIdentity
 import dev.auden.library.db.TrackEntity
-import dev.auden.library.io.PlaylistMatcher
 
 /**
  * The tracks on this device, looked up by what they are rather than where they
@@ -16,7 +15,7 @@ import dev.auden.library.io.PlaylistMatcher
 class LocalMatchIndex(tracks: List<TrackEntity>) {
     private val byTitle: Map<String, List<TrackEntity>> = tracks
         .filter { it.localUri != null }
-        .groupBy { PlaylistMatcher.normalize(it.title) }
+        .groupBy { SongIdentity.titleKey(it.title) }
         .filterKeys { it.isNotEmpty() }
 
     private val byVideoId: Map<String, List<TrackEntity>> = tracks
@@ -29,7 +28,7 @@ class LocalMatchIndex(tracks: List<TrackEntity>) {
     fun matches(song: Song, unlinked: (videoId: String, uri: String) -> Boolean = { _, _ -> false }): List<TrackEntity> {
         // Files already identified as this song, whatever their own title says.
         val identified = byVideoId[song.videoId].orEmpty()
-        val byMetadata = byTitle[PlaylistMatcher.normalize(song.title)].orEmpty().filter { track ->
+        val byMetadata = byTitle[SongIdentity.titleKey(song.title)].orEmpty().filter { track ->
             SongIdentity.same(song, track.asSong())
         }
         // A pair the listener unlinked stays unlinked, however well the metadata agrees.

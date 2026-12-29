@@ -761,6 +761,7 @@
         </plurals>
     <string name="all_audio_folders">Alla ljudmappar</string>
     <string name="local_music_folder">Lokal musikmapp</string>
+    <string name="local_music_folder_hint">Alla ljudmappar. Välj din för att även använda omslag och låttexter i den</string>
     <string name="sort_music">Sortera musik</string>
     <string name="sort_title_ascending">Alfabetisk (A till Ö)</string>
     <string name="sort_title_descending">Alfabetisk (Ö till A)</string>
@@ -2654,4 +2655,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Glastyp</string>
+    <string name="glass_style_liquid">Flytande</string>
+    <string name="glass_style_liquid_about">Det ändras med storleken: klart i fält, djupt i paneler, med ljus längs kanterna.</string>
+    <string name="glass_style_prism">Prisma</string>
+    <string name="glass_style_prism_about">En mjölkig film som delar upp ljuset i färger vid kanterna.</string>
+    <string name="lyrics_own">Din låttext</string>
+    <string name="lyrics_own_add">Lägg till en egen låttext</string>
+    <string name="lyrics_own_formats">Text, LRC, TTML, SRT med mera</string>
+    <string name="lyrics_own_use">Tryck för att använda</string>
+    <string name="lyrics_own_change">Används · Tryck för att byta fil</string>
+    <string name="lyrics_own_remove">Ta bort din låttext</string>
+    <string name="lyrics_own_unreadable">Ingen låttext kunde läsas i den filen</string>
 </resources>

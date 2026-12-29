@@ -12,7 +12,6 @@ import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.LyricsSidecarStore
 import com.music.bitchord.download.SavedSongMetadata
 import dev.auden.library.SongIdentity
-import dev.auden.library.io.PlaylistMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -90,7 +89,7 @@ object DownloadAudit {
     }
 
     private fun duplicatesOf(downloads: List<Download>): List<List<Download>> {
-        val buckets = downloads.groupBy { PlaylistMatcher.normalize(it.meta.title) }.filterKeys { it.isNotEmpty() }
+        val buckets = downloads.groupBy { SongIdentity.titleKey(it.meta.title) }.filterKeys { it.isNotEmpty() }
         return buckets.values.flatMap { bucket ->
             val songs = bucket.map { it to it.asSong() }
             val used = HashSet<Int>()

@@ -8,7 +8,6 @@ import dev.auden.library.db.IdentSource
 import dev.auden.library.db.IdentStatus
 import dev.auden.library.db.TrackEntity
 import dev.auden.library.db.TrackOrigin
-import dev.auden.library.io.PlaylistMatcher
 import com.music.bitchord.download.SavedSongMetadata
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -370,7 +369,7 @@ object LocalLinks {
  */
 internal class SameAudioIndex(
     val source: Map<String, SavedSongMetadata>,
-    private val normalize: (String) -> String = PlaylistMatcher::normalize,
+    private val normalize: (String) -> String = dev.auden.library.SongIdentity::titleKey,
 ) {
     private val byTitle: Map<String, List<SavedSongMetadata>> = source.values.groupBy { normalize(it.title) }
     private val ids = ConcurrentHashMap<String, List<String>>()

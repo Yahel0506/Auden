@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -36,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +94,13 @@ fun LyricsProviderAlert(
     states: Map<LyricsSource, LyricsProviderState>,
     onSelect: (LyricsSource) -> Unit,
 ) {
+    // Held out here, and with the song it was asked for: the picker is another app, and the queue plays on meanwhile.
+    var pickingFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        val key = pickingFor
+        pickingFor = null
+        if (file != null && key != null) CurrentLyrics.onOwnFile(key, file.toString())
+    }
     if (!state.open) return
     val savedOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
@@ -169,6 +179,23 @@ fun LyricsProviderAlert(
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+        OwnLyricsRow(
+            current = currentSource == LyricsSource.OWN_FILE,
+            stored = LyricsSource.OWN_FILE in stored,
+            enabled = songKey != null,
+            onPick = {
+                pickingFor = songKey
+                // Lyrics files have no type of their own on Android: a filter would gray most of them out.
+                runCatching { filePicker.launch(arrayOf("*/*")) }.onFailure { pickingFor = null }
+            },
+            onSelect = {
+                onSelect(LyricsSource.OWN_FILE)
+                close()
+            },
+            onRemove = { CurrentLyrics.onRemove(LyricsSource.OWN_FILE) },
+        )
+
         Spacer(Modifier.height(14.dp))
         val isFavorite = currentSource != null && favorite == currentSource
         AlertAction(
@@ -183,6 +210,93 @@ fun LyricsProviderAlert(
             },
         )
         AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = close)
+    }
+}
+
+/**
+ * The listener's own lyrics, under the providers: a file they pick for this song. It stays out of the list that scrolls, so
+ * it is there without looking for it, and it has nothing to fetch: with no file yet the row picks one, with one it uses it,
+ * and in use it picks another.
+ */
+@Composable
+private fun OwnLyricsRow(
+    current: Boolean,
+    stored: Boolean,
+    enabled: Boolean,
+    onPick: () -> Unit,
+    onSelect: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val fill by animateColorAsState(
+        targetValue = onSurface.copy(alpha = if (current) 0.28f else if (pressed) 0.16f else 0.09f),
+        animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
+        label = "ownLyricsFill",
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ALERT_ACTION_INSET)
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(PROVIDER_ROW_CORNER).continuous())
+            .background(fill)
+            .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, role = Role.Button) {
+                haptics.play(Haptic.Select)
+                if (stored && !current) onSelect() else onPick()
+            }
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(if (stored) R.string.lyrics_own else R.string.lyrics_own_add),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp,
+                    fontWeight = if (current) FontWeight.W600 else FontWeight.W400,
+                ),
+                color = onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    when {
+                        current -> R.string.lyrics_own_change
+                        stored -> R.string.lyrics_own_use
+                        else -> R.string.lyrics_own_formats
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                color = onSurface.copy(alpha = if (current) 0.8f else 0.6f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = enabled && stored,
+                    role = Role.Button,
+                ) {
+                    haptics.play(Haptic.Tap)
+                    onRemove()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (stored) SfIcons.Trash else SfIcons.Add,
+                contentDescription = if (stored) stringResource(R.string.lyrics_own_remove) else null,
+                tint = onSurface.copy(alpha = 0.9f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

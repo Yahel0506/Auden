@@ -84,6 +84,7 @@ object LocalCovers {
         if (song == null || !::dir.isInitialized) return null
         return byId[song.videoId]?.file?.takeIf(::exists)
             ?: song.thumbnailUrl?.let(::keyOf)?.let { byKey[it] }?.takeIf(::exists)
+            ?: dev.auden.library.folder.SongFolder.knownCover(song.thumbnailUrl)
     }
 
     /** Tells the rows showing covers to ask again: the library has kept some more. */
@@ -244,8 +245,13 @@ object LocalCovers {
         override suspend fun intercept(chain: coil3.intercept.Interceptor.Chain): ImageResult {
             val url = chain.request.data as? String
             val web = url != null && url.startsWith("http", ignoreCase = true)
-            // The cover of a song kept on the phone first, then the cover of a list of the library.
-            val local = if (web) forUrl(url!!) ?: dev.auden.library.LibraryCoverStore.forUrl(url) else null
+            // The cover of a song kept on the phone first, then the cover of a list of the library. A file of the device
+            // shows the cover in its folder, where there is one, over the one in its tags.
+            val local = when {
+                url == null -> null
+                web -> forUrl(url) ?: dev.auden.library.LibraryCoverStore.forUrl(url)
+                else -> dev.auden.library.folder.SongFolder.coverFor(app, url)
+            }
             return if (local == null) chain.proceed() else chain.withRequest(chain.request.newBuilder().data(local).build()).proceed()
         }
     }

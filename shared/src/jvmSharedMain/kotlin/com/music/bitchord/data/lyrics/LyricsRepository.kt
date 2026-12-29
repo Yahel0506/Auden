@@ -290,6 +290,7 @@ object LyricsRepository {
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album).art()
             LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist).art()
             LyricsSource.GENIUS -> Genius.lyrics(title, artist).art()
+            LyricsSource.OWN_FILE -> null
         }
         // An instrumental's "pure music, please enjoy" is no lyrics, whoever relays it.
         val kept = found?.takeUnless { KuGou.isInstrumentalNotice(it.lines) }

@@ -623,6 +623,7 @@
     </plurals>
     <string name="all_audio_folders">Все папки с аудио</string>
     <string name="local_music_folder">Папка локальной музыки</string>
+    <string name="local_music_folder_hint">Все папки с аудио. Выберите свою, чтобы использовать и обложки с текстами из неё</string>
     <string name="sort_music">Сортировка музыки</string>
     <string name="sort_title_ascending">По алфавиту (А — Я)</string>
     <string name="sort_title_descending">По алфавиту (Я — А)</string>
@@ -2952,4 +2953,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Тип стекла</string>
+    <string name="glass_style_liquid">Жидкое</string>
+    <string name="glass_style_liquid_about">Меняется с размером: прозрачное в панелях управления, глубокое в окнах, со светом по краям.</string>
+    <string name="glass_style_prism">Призма</string>
+    <string name="glass_style_prism_about">Молочная плёнка, которая по краям раскладывает свет на цвета.</string>
+    <string name="lyrics_own">Ваш текст</string>
+    <string name="lyrics_own_add">Добавить свой текст</string>
+    <string name="lyrics_own_formats">Текст, LRC, TTML, SRT и другие</string>
+    <string name="lyrics_own_use">Нажмите, чтобы использовать</string>
+    <string name="lyrics_own_change">Используется · Нажмите, чтобы сменить файл</string>
+    <string name="lyrics_own_remove">Удалить свой текст</string>
+    <string name="lyrics_own_unreadable">В этом файле не удалось прочитать текст песни</string>
 </resources>

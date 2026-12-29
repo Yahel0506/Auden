@@ -612,6 +612,7 @@
     </plurals>
     <string name="all_audio_folders">โฟลเดอร์เสียงทั้งหมด</string>
     <string name="local_music_folder">โฟลเดอร์เพลงในเครื่อง</string>
+    <string name="local_music_folder_hint">ทุกโฟลเดอร์เสียง เลือกโฟลเดอร์ของคุณเพื่อใช้ปกและเนื้อเพลงในนั้นด้วย</string>
     <string name="sort_music">จัดเรียงเพลง</string>
     <string name="sort_title_ascending">ตามตัวอักษร (ก ถึง ฮ)</string>
     <string name="sort_title_descending">ตามตัวอักษร (ฮ ถึง ก)</string>
@@ -2884,4 +2885,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">ชนิดของกระจก</string>
+    <string name="glass_style_liquid">ของเหลว</string>
+    <string name="glass_style_liquid_about">เปลี่ยนไปตามขนาด: ใสในแถบ ลึกในแผง พร้อมแสงตามขอบ</string>
+    <string name="glass_style_prism">ปริซึม</string>
+    <string name="glass_style_prism_about">ฟิล์มสีน้ำนมที่แยกแสงเป็นสีต่าง ๆ ที่ขอบ</string>
+    <string name="lyrics_own">เนื้อเพลงของคุณ</string>
+    <string name="lyrics_own_add">เพิ่มเนื้อเพลงของคุณเอง</string>
+    <string name="lyrics_own_formats">ข้อความ, LRC, TTML, SRT และอื่น ๆ</string>
+    <string name="lyrics_own_use">แตะเพื่อใช้</string>
+    <string name="lyrics_own_change">กำลังใช้ · แตะเพื่อเปลี่ยนไฟล์</string>
+    <string name="lyrics_own_remove">ลบเนื้อเพลงของคุณ</string>
+    <string name="lyrics_own_unreadable">อ่านเนื้อเพลงในไฟล์นั้นไม่ได้</string>
 </resources>

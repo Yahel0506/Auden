@@ -860,6 +860,7 @@
     </plurals>
     <string name="all_audio_folders">All audio folders</string>
     <string name="local_music_folder">Local music folder</string>
+    <string name="local_music_folder_hint">All audio folders. Choose yours to also use the covers and lyrics files in it</string>
     <string name="sort_music">Sort music</string>
     <string name="sort_title_ascending">Alphabetical (A to Z)</string>
     <string name="sort_title_descending">Alphabetical (Z to A)</string>
@@ -1495,6 +1496,13 @@
     <string name="lyrics_favorite_set">Set as favorite</string>
     <string name="lyrics_favorite_remove">Remove favorite</string>
     <string name="lyrics_favorite">Favorite for this song</string>
+    <string name="lyrics_own">Your lyrics</string>
+    <string name="lyrics_own_add">Add your own lyrics</string>
+    <string name="lyrics_own_formats">Text, LRC, TTML, SRT and more</string>
+    <string name="lyrics_own_use">Tap to use</string>
+    <string name="lyrics_own_change">In use · Tap to change the file</string>
+    <string name="lyrics_own_remove">Remove your lyrics</string>
+    <string name="lyrics_own_unreadable">No lyrics could be read in that file</string>
     <string name="download_lyrics_extras">Extra lyrics to keep</string>
     <string name="download_lyrics_extras_hint">The best match is always saved. Tick providers to also keep their versions, so you can switch later.</string>
     <string name="download_lyrics_extras_count">%1$d extra</string>
@@ -2009,6 +2017,11 @@
     <string name="glass_material">Material</string>
     <string name="material_settings">Material settings</string>
     <string name="glass_accent_tint">Tint with accent color</string>
+    <string name="glass_style">Glass type</string>
+    <string name="glass_style_liquid">Liquid</string>
+    <string name="glass_style_liquid_about">It changes with its size: clear in bars, deep in panels, with lights along its edges.</string>
+    <string name="glass_style_prism">Prism</string>
+    <string name="glass_style_prism_about">A milky film that parts the light into colors at its edges.</string>
     <string name="glass_material_glass">Glass</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>
