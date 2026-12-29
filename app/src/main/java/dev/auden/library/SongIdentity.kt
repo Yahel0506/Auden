@@ -36,7 +36,8 @@ object SongIdentity {
 
     /**
      * What [title] is matched by: [PlaylistMatcher.normalize]d, without the edition after a dash ("Song - Remastered 2011",
-     * "Song - Live at …", as Spotify writes what others put in brackets) nor the guests written with none ("Song feat. X").
+     * "Song - Live", as Spotify writes what others put in brackets) nor the guests written with none ("Song feat. X").
+     * Whose remix it is, or where it was played live, stays in the name: two of them are two songs.
      * A file's tags and a playlist's row seldom agree on those. The version they name is compared apart, by [versionOf].
      */
     fun titleKey(title: String): String {
@@ -57,10 +58,10 @@ object SongIdentity {
 
     /** The whole of what follows the dash, so that a song with a dash of its own keeps it. */
     private val EDITION = Regex(
-        """(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?(?:re-?master(?:ed|izad[oa])?)\b.*|.*\b(?:re-?master(?:ed)?|remix|soundtrack|session)(?:\s+\d{4})?""" +
+        """(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?(?:re-?master(?:ed|izad[oa])?)\b.*|.*\b(?:re-?master(?:ed)?|soundtrack)(?:\s+\d{4})?|remix""" +
             """|(?:the\s+)?(?:$NEUTRAL)\s+(?:mix|version|versi[oó]n|edit|edition|edici[oó]n)(?:\s+\d{4})?""" +
             """|(?:live|en vivo|en directo|acoustic|ac[uú]stic[oa]|unplugged|instrumental|demo|karaoke|a ?cappella)""" +
-            """(?:\s+(?:version|versi[oó]n|(?:at|from|in|on|en|desde|\d{4})\b.*))?""" +
+            """(?:\s+(?:version|versi[oó]n))?""" +
             """|sped up|slowed(?:\s*(?:\+|&|and)\s*reverb)?|nightcore|mono|stereo|explicit|clean|bonus track""" +
             """|(?:feat|ft|featuring)\b.*|from\s+["“'‘].*|from the\b.*""",
         RegexOption.IGNORE_CASE,

@@ -44,7 +44,7 @@ class SongVersionIdentityTest {
         assertTrue(same("Come Together - 2009 Remaster", "Come Together (Remastered)"))
         assertTrue(same("Song - Single Version", "Song"))
         assertTrue(same("Song feat. Guest", "Song"))
-        assertTrue(same("Song - Live at Wembley", "Song (Live)"))
+        assertTrue(same("Song - Live", "Song (Live)"))
         assertTrue(same("Song - From \"The Film\"", "Song"))
     }
 
@@ -56,6 +56,9 @@ class SongVersionIdentityTest {
         assertFalse(same("Song - Live at Wembley", "Song"))
         assertFalse(same("Billy - Piano Man", "Billy"))
         assertFalse(same("Song - Part 2", "Song"))
+        assertFalse("another's remix", same("Song - Kygo Remix", "Song - Avicii Remix"))
+        assertFalse("another night", same("Song - Live at Wembley", "Song - Live in Paris"))
+        assertFalse(same("Song - Live 1999", "Song - Live 2005"))
         assertTrue(same("Drift Away", "drift away"))
     }
 }
