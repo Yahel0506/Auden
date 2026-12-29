@@ -14,7 +14,7 @@ Para leer lo que hay en tus carpetas, Auden necesita que elijas tu carpeta de m�
 
 ## Imagen y cristal
 
-- **Dos cristales para elegir.** Líquido es el de siempre desde la 2.5.0. Prisma es el que tenía Auden hasta la 2.4.3: una capa lechosa que separa la luz en colores en los bordes. Cámbialo en Ajustes, Apariencia, Configuración del material, donde ves el resultado al momento.
+- **Dos cristales para elegir.** Dinámico es el que hay desde la 2.5.0, transparente y casi sin desenfoque en las barras y profundo en los paneles. Uniforme es el que tenía Auden hasta la 2.4.3: la misma capa lechosa en todos los tamaños, con toques de color en los bordes de las barras. Cámbialo en Ajustes, Apariencia, Configuración del material, donde ves el resultado al momento.
 
 ## Connect
 

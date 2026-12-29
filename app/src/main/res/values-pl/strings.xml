@@ -2960,10 +2960,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Rodzaj szkła</string>
-    <string name="glass_style_liquid">Płynne</string>
-    <string name="glass_style_liquid_about">Zmienia się wraz z rozmiarem: przejrzyste w paskach, głębokie w panelach, ze światłem na krawędziach.</string>
-    <string name="glass_style_prism">Pryzmat</string>
-    <string name="glass_style_prism_about">Mleczna powłoka, która na krawędziach rozszczepia światło na kolory.</string>
+    <string name="glass_style_liquid">Dynamiczne</string>
+    <string name="glass_style_liquid_about">Zmienia się wraz z rozmiarem: przejrzyste i prawie bez rozmycia w paskach, głębokie w panelach.</string>
+    <string name="glass_style_prism">Jednolite</string>
+    <string name="glass_style_prism_about">Ta sama mleczna powłoka w każdym rozmiarze, z odrobiną koloru na krawędziach pasków.</string>
     <string name="lyrics_own">Twój tekst</string>
     <string name="lyrics_own_add">Dodaj własny tekst</string>
     <string name="lyrics_own_formats">Tekst, LRC, TTML, SRT i inne</string>

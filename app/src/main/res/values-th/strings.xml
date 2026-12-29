@@ -2886,10 +2886,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">ชนิดของกระจก</string>
-    <string name="glass_style_liquid">ของเหลว</string>
-    <string name="glass_style_liquid_about">เปลี่ยนไปตามขนาด: ใสในแถบ ลึกในแผง พร้อมแสงตามขอบ</string>
-    <string name="glass_style_prism">ปริซึม</string>
-    <string name="glass_style_prism_about">ฟิล์มสีน้ำนมที่แยกแสงเป็นสีต่าง ๆ ที่ขอบ</string>
+    <string name="glass_style_liquid">ไดนามิก</string>
+    <string name="glass_style_liquid_about">เปลี่ยนไปตามขนาด: ใสและแทบไม่เบลอในแถบ ลึกในแผง</string>
+    <string name="glass_style_prism">สม่ำเสมอ</string>
+    <string name="glass_style_prism_about">ฟิล์มสีน้ำนมแบบเดียวกันทุกขนาด พร้อมสีสันเล็กน้อยที่ขอบของแถบ</string>
     <string name="lyrics_own">เนื้อเพลงของคุณ</string>
     <string name="lyrics_own_add">เพิ่มเนื้อเพลงของคุณเอง</string>
     <string name="lyrics_own_formats">ข้อความ, LRC, TTML, SRT และอื่น ๆ</string>

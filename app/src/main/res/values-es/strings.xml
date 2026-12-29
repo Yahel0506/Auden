@@ -2090,10 +2090,10 @@
     <string name="material_settings">Configuración del material</string>
     <string name="glass_accent_tint">Teñir del color de acento</string>
     <string name="glass_style">Tipo de cristal</string>
-    <string name="glass_style_liquid">Líquido</string>
-    <string name="glass_style_liquid_about">Cambia con su tamaño: transparente en las barras y profundo en los paneles, con luces en los bordes.</string>
-    <string name="glass_style_prism">Prisma</string>
-    <string name="glass_style_prism_about">Una capa lechosa que separa la luz en colores en los bordes.</string>
+    <string name="glass_style_liquid">Dinámico</string>
+    <string name="glass_style_liquid_about">Cambia con su tamaño: transparente y casi sin desenfoque en las barras, profundo en los paneles.</string>
+    <string name="glass_style_prism">Uniforme</string>
+    <string name="glass_style_prism_about">La misma capa lechosa en todos los tamaños, con toques de color en los bordes de las barras.</string>
     <string name="glass_material_glass">Cristal</string>
     <string name="glass_material_solid">Sólido</string>
     <string name="update_screen_version">v%1$s</string>

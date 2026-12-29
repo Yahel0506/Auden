@@ -2880,10 +2880,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">玻璃类型</string>
-    <string name="glass_style_liquid">液态</string>
-    <string name="glass_style_liquid_about">随大小变化：在栏中清透，在面板中深邃，边缘有光。</string>
-    <string name="glass_style_prism">棱镜</string>
-    <string name="glass_style_prism_about">一层乳白薄膜，在边缘将光分成各种颜色。</string>
+    <string name="glass_style_liquid">动态</string>
+    <string name="glass_style_liquid_about">随大小变化：在栏中清透、几乎不模糊，在面板中深邃。</string>
+    <string name="glass_style_prism">均匀</string>
+    <string name="glass_style_prism_about">任何大小都是同一层乳白薄膜，栏的边缘带有一点色彩。</string>
     <string name="lyrics_own">你的歌词</string>
     <string name="lyrics_own_add">添加自己的歌词</string>
     <string name="lyrics_own_formats">文本、LRC、TTML、SRT 等</string>

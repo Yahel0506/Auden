@@ -40,10 +40,10 @@ import kotlin.math.min
  * Their names are the strings `glass_style_*`; these are only what the choice is kept as.
  */
 enum class GlassStyle {
-    /** The one of 2.5.0 on ([GlassMaterial]): it follows its size and what is around it, clear in a bar and deep in a panel. */
+    /** "Dynamic", the one of 2.5.0 on ([GlassMaterial]): it follows its size and what is around it, clear in a bar and deep in a panel. */
     LIQUID,
 
-    /** The one of 2.4.0 to 2.4.3 (below): one milky film for every size, that parts the light into colours at its rim. */
+    /** "Uniform", the one of 2.4.0 to 2.4.3 (below): one milky film for every size, that parts the light into colours at its rim. */
     PRISM,
 }
 

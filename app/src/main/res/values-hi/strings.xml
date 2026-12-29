@@ -2886,10 +2886,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">काँच का प्रकार</string>
-    <string name="glass_style_liquid">तरल</string>
-    <string name="glass_style_liquid_about">यह आकार के साथ बदलता है: पट्टियों में साफ़, पैनलों में गहरा, किनारों पर रोशनी के साथ।</string>
-    <string name="glass_style_prism">प्रिज़्म</string>
-    <string name="glass_style_prism_about">एक दूधिया परत जो किनारों पर रोशनी को रंगों में बाँटती है।</string>
+    <string name="glass_style_liquid">डायनेमिक</string>
+    <string name="glass_style_liquid_about">यह आकार के साथ बदलता है: पट्टियों में साफ़ और लगभग बिना धुंधलेपन के, पैनलों में गहरा।</string>
+    <string name="glass_style_prism">एकसमान</string>
+    <string name="glass_style_prism_about">हर आकार में वही दूधिया परत, पट्टियों के किनारों पर रंग की झलक के साथ।</string>
     <string name="lyrics_own">आपके बोल</string>
     <string name="lyrics_own_add">अपने बोल जोड़ें</string>
     <string name="lyrics_own_formats">टेक्स्ट, LRC, TTML, SRT और अन्य</string>

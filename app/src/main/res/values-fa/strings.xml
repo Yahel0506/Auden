@@ -2656,10 +2656,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">نوع شیشه</string>
-    <string name="glass_style_liquid">مایع</string>
-    <string name="glass_style_liquid_about">با اندازه‌اش تغییر می‌کند: شفاف در نوارها، عمیق در پنل‌ها، با نور در لبه‌ها.</string>
-    <string name="glass_style_prism">منشور</string>
-    <string name="glass_style_prism_about">لایه‌ای شیری که نور را در لبه‌ها به رنگ‌ها تجزیه می‌کند.</string>
+    <string name="glass_style_liquid">پویا</string>
+    <string name="glass_style_liquid_about">با اندازه‌اش تغییر می‌کند: شفاف و تقریباً بدون تاری در نوارها، عمیق در پنل‌ها.</string>
+    <string name="glass_style_prism">یکنواخت</string>
+    <string name="glass_style_prism_about">همان لایهٔ شیری در همهٔ اندازه‌ها، با ته‌رنگی در لبهٔ نوارها.</string>
     <string name="lyrics_own">متن شما</string>
     <string name="lyrics_own_add">افزودن متن خودتان</string>
     <string name="lyrics_own_formats">متن ساده، LRC، TTML، SRT و بیشتر</string>

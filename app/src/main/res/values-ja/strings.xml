@@ -2881,10 +2881,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">ガラスの種類</string>
-    <string name="glass_style_liquid">リキッド</string>
-    <string name="glass_style_liquid_about">大きさで変わります。バーでは透明に、パネルでは深く、縁には光が入ります。</string>
-    <string name="glass_style_prism">プリズム</string>
-    <string name="glass_style_prism_about">縁で光を色に分ける、乳白色の膜です。</string>
+    <string name="glass_style_liquid">ダイナミック</string>
+    <string name="glass_style_liquid_about">大きさで変わります。バーでは透明でぼかしはほとんどなく、パネルでは深くなります。</string>
+    <string name="glass_style_prism">ユニフォーム</string>
+    <string name="glass_style_prism_about">どの大きさでも同じ乳白色の膜で、バーの縁にほのかな色が入ります。</string>
     <string name="lyrics_own">自分の歌詞</string>
     <string name="lyrics_own_add">自分の歌詞を追加</string>
     <string name="lyrics_own_formats">テキスト、LRC、TTML、SRT など</string>

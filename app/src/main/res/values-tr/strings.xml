@@ -2843,10 +2843,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Cam türü</string>
-    <string name="glass_style_liquid">Sıvı</string>
-    <string name="glass_style_liquid_about">Boyutuyla değişir: çubuklarda berrak, panellerde derin, kenarlarında ışıklarla.</string>
-    <string name="glass_style_prism">Prizma</string>
-    <string name="glass_style_prism_about">Kenarlarında ışığı renklere ayıran sütlü bir tabaka.</string>
+    <string name="glass_style_liquid">Dinamik</string>
+    <string name="glass_style_liquid_about">Boyutuyla değişir: çubuklarda berrak ve neredeyse bulanıksız, panellerde derin.</string>
+    <string name="glass_style_prism">Tekdüze</string>
+    <string name="glass_style_prism_about">Her boyutta aynı sütlü tabaka, çubukların kenarlarında renk dokunuşlarıyla.</string>
     <string name="lyrics_own">Senin sözlerin</string>
     <string name="lyrics_own_add">Kendi sözlerini ekle</string>
     <string name="lyrics_own_formats">Metin, LRC, TTML, SRT ve daha fazlası</string>

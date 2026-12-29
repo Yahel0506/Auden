@@ -2896,10 +2896,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">סוג הזכוכית</string>
-    <string name="glass_style_liquid">נוזלי</string>
-    <string name="glass_style_liquid_about">משתנה לפי הגודל: שקוף בסרגלים, עמוק בחלוניות, עם אורות לאורך הקצוות.</string>
-    <string name="glass_style_prism">פריזמה</string>
-    <string name="glass_style_prism_about">שכבה חלבית שמפרידה את האור לצבעים בקצוות.</string>
+    <string name="glass_style_liquid">דינמי</string>
+    <string name="glass_style_liquid_about">משתנה לפי הגודל: שקוף וכמעט ללא טשטוש בסרגלים, עמוק בחלוניות.</string>
+    <string name="glass_style_prism">אחיד</string>
+    <string name="glass_style_prism_about">אותה שכבה חלבית בכל גודל, עם נגיעות צבע בקצוות הסרגלים.</string>
     <string name="lyrics_own">המילים שלך</string>
     <string name="lyrics_own_add">הוספת מילים משלך</string>
     <string name="lyrics_own_formats">טקסט, LRC, TTML, SRT ועוד</string>

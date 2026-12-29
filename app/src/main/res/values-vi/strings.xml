@@ -2820,10 +2820,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Loại kính</string>
-    <string name="glass_style_liquid">Lỏng</string>
-    <string name="glass_style_liquid_about">Thay đổi theo kích thước: trong ở các thanh, sâu ở các bảng, có ánh sáng dọc viền.</string>
-    <string name="glass_style_prism">Lăng kính</string>
-    <string name="glass_style_prism_about">Một lớp màng trắng sữa tách ánh sáng thành các màu ở viền.</string>
+    <string name="glass_style_liquid">Linh hoạt</string>
+    <string name="glass_style_liquid_about">Thay đổi theo kích thước: trong và gần như không mờ ở các thanh, sâu ở các bảng.</string>
+    <string name="glass_style_prism">Đồng nhất</string>
+    <string name="glass_style_prism_about">Cùng một lớp màng trắng sữa ở mọi kích thước, với chút màu sắc ở viền các thanh.</string>
     <string name="lyrics_own">Lời của bạn</string>
     <string name="lyrics_own_add">Thêm lời của riêng bạn</string>
     <string name="lyrics_own_formats">Văn bản, LRC, TTML, SRT và khác</string>

@@ -2954,10 +2954,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Тип стекла</string>
-    <string name="glass_style_liquid">Жидкое</string>
-    <string name="glass_style_liquid_about">Меняется с размером: прозрачное в панелях управления, глубокое в окнах, со светом по краям.</string>
-    <string name="glass_style_prism">Призма</string>
-    <string name="glass_style_prism_about">Молочная плёнка, которая по краям раскладывает свет на цвета.</string>
+    <string name="glass_style_liquid">Динамичное</string>
+    <string name="glass_style_liquid_about">Меняется с размером: прозрачное и почти без размытия в панелях управления, глубокое в окнах.</string>
+    <string name="glass_style_prism">Однородное</string>
+    <string name="glass_style_prism_about">Одна и та же молочная плёнка при любом размере, с оттенками цвета по краям панелей.</string>
     <string name="lyrics_own">Ваш текст</string>
     <string name="lyrics_own_add">Добавить свой текст</string>
     <string name="lyrics_own_formats">Текст, LRC, TTML, SRT и другие</string>

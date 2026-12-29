@@ -2656,10 +2656,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Glastyp</string>
-    <string name="glass_style_liquid">Flytande</string>
-    <string name="glass_style_liquid_about">Det ändras med storleken: klart i fält, djupt i paneler, med ljus längs kanterna.</string>
-    <string name="glass_style_prism">Prisma</string>
-    <string name="glass_style_prism_about">En mjölkig film som delar upp ljuset i färger vid kanterna.</string>
+    <string name="glass_style_liquid">Dynamiskt</string>
+    <string name="glass_style_liquid_about">Det ändras med storleken: klart och knappt suddigt i fält, djupt i paneler.</string>
+    <string name="glass_style_prism">Enhetligt</string>
+    <string name="glass_style_prism_about">Samma mjölkiga film i alla storlekar, med inslag av färg vid fältens kanter.</string>
     <string name="lyrics_own">Din låttext</string>
     <string name="lyrics_own_add">Lägg till en egen låttext</string>
     <string name="lyrics_own_formats">Text, LRC, TTML, SRT med mera</string>

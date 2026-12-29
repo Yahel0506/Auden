@@ -2018,10 +2018,10 @@
     <string name="material_settings">Material settings</string>
     <string name="glass_accent_tint">Tint with accent color</string>
     <string name="glass_style">Glass type</string>
-    <string name="glass_style_liquid">Liquid</string>
-    <string name="glass_style_liquid_about">It changes with its size: clear in bars, deep in panels, with lights along its edges.</string>
-    <string name="glass_style_prism">Prism</string>
-    <string name="glass_style_prism_about">A milky film that parts the light into colors at its edges.</string>
+    <string name="glass_style_liquid">Dynamic</string>
+    <string name="glass_style_liquid_about">It changes with its size: clear and barely blurred in bars, deep in panels.</string>
+    <string name="glass_style_prism">Uniform</string>
+    <string name="glass_style_prism_about">The same milky film at every size, with touches of color at the edges of bars.</string>
     <string name="glass_material_glass">Glass</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>

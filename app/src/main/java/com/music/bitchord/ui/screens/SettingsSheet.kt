@@ -1825,7 +1825,7 @@ fun SettingsScreen(
             dividerStart = ROW_INSET,
         ) {
             val glassStyleTitle = stringResource(R.string.glass_style)
-            row(glassStyleTitle, "glass", "liquid", "prism", "classic", "old", "legacy") {
+            row(glassStyleTitle, "glass", "liquid", "dynamic", "uniform", "classic", "old", "legacy") {
                 GlassStyleRow()
             }
             val glassOpacityTitle = stringResource(R.string.glass_opacity)

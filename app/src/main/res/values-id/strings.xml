@@ -2880,10 +2880,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Jenis kaca</string>
-    <string name="glass_style_liquid">Cair</string>
-    <string name="glass_style_liquid_about">Berubah sesuai ukurannya: jernih di bilah, dalam di panel, dengan cahaya di tepinya.</string>
-    <string name="glass_style_prism">Prisma</string>
-    <string name="glass_style_prism_about">Lapisan seperti susu yang memecah cahaya menjadi warna di tepinya.</string>
+    <string name="glass_style_liquid">Dinamis</string>
+    <string name="glass_style_liquid_about">Berubah sesuai ukurannya: jernih dan nyaris tanpa blur di bilah, dalam di panel.</string>
+    <string name="glass_style_prism">Seragam</string>
+    <string name="glass_style_prism_about">Lapisan seperti susu yang sama di setiap ukuran, dengan sentuhan warna di tepi bilah.</string>
     <string name="lyrics_own">Lirikmu</string>
     <string name="lyrics_own_add">Tambahkan lirikmu sendiri</string>
     <string name="lyrics_own_formats">Teks, LRC, TTML, SRT, dan lainnya</string>

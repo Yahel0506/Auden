@@ -14,7 +14,7 @@ To read what is in your folders, Auden needs you to pick your music folder under
 
 ## Look & Glass
 
-- **Two glasses to choose from.** Liquid is the one since 2.5.0. Prism is the one Auden had until 2.4.3: a milky film that parts the light into colors at its edges. Change it in Settings, Appearance, Material settings, where you see it at once.
+- **Two glasses to choose from.** Dynamic is the one since 2.5.0, clear and barely blurred in bars and deep in panels. Uniform is the one Auden had until 2.4.3: the same milky film at every size, with touches of color at the edges of bars. Change it in Settings, Appearance, Material settings, where you see it at once.
 
 ## Connect
 

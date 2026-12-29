@@ -2896,10 +2896,10 @@
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="glass_style">Tipo de vidro</string>
-    <string name="glass_style_liquid">Líquido</string>
-    <string name="glass_style_liquid_about">Muda com o tamanho: transparente nas barras, profundo nos painéis, com luzes nas bordas.</string>
-    <string name="glass_style_prism">Prisma</string>
-    <string name="glass_style_prism_about">Uma película leitosa que separa a luz em cores nas bordas.</string>
+    <string name="glass_style_liquid">Dinâmico</string>
+    <string name="glass_style_liquid_about">Muda com o tamanho: transparente e quase sem desfoque nas barras, profundo nos painéis.</string>
+    <string name="glass_style_prism">Uniforme</string>
+    <string name="glass_style_prism_about">A mesma película leitosa em todos os tamanhos, com toques de cor nas bordas das barras.</string>
     <string name="lyrics_own">Sua letra</string>
     <string name="lyrics_own_add">Adicionar sua própria letra</string>
     <string name="lyrics_own_formats">Texto, LRC, TTML, SRT e mais</string>
