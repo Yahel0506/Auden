@@ -509,6 +509,15 @@ object LocalMediaRepository {
 
     private data class SelectedFolder(val absolutePath: String, val label: String)
 
+    /** Where the picked folder with the document id [treeId] is on disk, as it is written there; null for one of a kind unknown here. */
+    internal fun pathOfTree(treeId: String): String? {
+        if (treeId.startsWith("raw:")) return treeId.removePrefix("raw:").trimEnd('/')
+        if (':' !in treeId) return null
+        val volume = treeId.substringBefore(':')
+        val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
+        return listOf(root, treeId.substringAfter(':').trim('/')).filter { it.isNotEmpty() }.joinToString("/")
+    }
+
     private fun selectedFolder(treeUri: String): SelectedFolder? = runCatching {
         val documentId = DocumentsContract.getTreeDocumentId(Uri.parse(treeUri))
         if (documentId.startsWith("raw:")) {

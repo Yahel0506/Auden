@@ -585,6 +585,7 @@
     </plurals>
     <string name="all_audio_folders">Alle Audioordner</string>
     <string name="local_music_folder">Lokaler Musikordner</string>
+    <string name="local_music_folder_hint">Alle Audioordner. Wähle deinen, um auch die Cover und Songtexte darin zu verwenden</string>
     <string name="sort_music">Musik sortieren</string>
     <string name="sort_title_ascending">Alphabetisch (A bis Z)</string>
     <string name="sort_title_descending">Alphabetisch (Z bis A)</string>
@@ -2884,4 +2885,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Glasart</string>
+    <string name="glass_style_liquid">Dynamisch</string>
+    <string name="glass_style_liquid_about">Verändert sich mit seiner Größe: klar und kaum unscharf in Leisten, tief in Flächen.</string>
+    <string name="glass_style_prism">Einheitlich</string>
+    <string name="glass_style_prism_about">Derselbe milchige Film in jeder Größe, mit Farbtupfern an den Rändern der Leisten.</string>
+    <string name="lyrics_own">Dein Songtext</string>
+    <string name="lyrics_own_add">Eigenen Songtext hinzufügen</string>
+    <string name="lyrics_own_formats">Text, LRC, TTML, SRT und mehr</string>
+    <string name="lyrics_own_use">Zum Verwenden tippen</string>
+    <string name="lyrics_own_change">In Verwendung · Tippen, um die Datei zu ändern</string>
+    <string name="lyrics_own_remove">Deinen Songtext entfernen</string>
+    <string name="lyrics_own_unreadable">In dieser Datei wurde kein Songtext gefunden</string>
 </resources>

@@ -24,8 +24,8 @@ object SongIdentity {
     fun same(a: Song, b: Song): Boolean {
         if (a.videoId.isNotBlank() && a.videoId == b.videoId) return true
         if (a.localUri != null && a.localUri == b.localUri) return true
-        val title = PlaylistMatcher.normalize(a.title)
-        if (title.isEmpty() || title != PlaylistMatcher.normalize(b.title)) return false
+        val title = titleKey(a.title)
+        if (title.isEmpty() || title != titleKey(b.title)) return false
         // "Song" and "Song (Live)" lose their brackets to the normaliser above: the version they name is not a credit.
         if (versionOf(a.title) != versionOf(b.title)) return false
         if (!sharesACredit(a.artist, b.artist)) return false
@@ -33,6 +33,39 @@ object SongIdentity {
         val lengthB = seconds(b.durationText)
         return lengthA == null || lengthB == null || kotlin.math.abs(lengthA - lengthB) <= LENGTH_TOLERANCE_SEC
     }
+
+    /**
+     * What [title] is matched by: [PlaylistMatcher.normalize]d, without the edition after a dash ("Song - Remastered 2011",
+     * "Song - Live", as Spotify writes what others put in brackets) nor the guests written with none ("Song feat. X").
+     * Whose remix it is, or where it was played live, stays in the name: two of them are two songs.
+     * A file's tags and a playlist's row seldom agree on those. The version they name is compared apart, by [versionOf].
+     */
+    fun titleKey(title: String): String {
+        var name = title
+        while (true) {
+            val at = name.lastIndexOf(" - ").takeIf { it > 0 } ?: break
+            if (!EDITION.matches(name.substring(at + 3).trim())) break
+            name = name.substring(0, at)
+        }
+        GUESTS.find(name)?.let { if (it.range.first > 0) name = name.substring(0, it.range.first) }
+        return PlaylistMatcher.normalize(name).ifEmpty { PlaylistMatcher.normalize(title) }
+    }
+
+    private val GUESTS = Regex("""\s(?:feat|ft|featuring)\b\.?\s.+$""", RegexOption.IGNORE_CASE)
+
+    /** Mixes and versions that are the song everyone knows. A "Club Mix" or a "Spanish Version" is another, and keeps its name. */
+    private const val NEUTRAL = "album|single|original|studio|radio|extended|full|deluxe|expanded|anniversary|stereo|mono|explicit|clean"
+
+    /** The whole of what follows the dash, so that a song with a dash of its own keeps it. */
+    private val EDITION = Regex(
+        """(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?(?:re-?master(?:ed|izad[oa])?)\b.*|.*\b(?:re-?master(?:ed)?|soundtrack)(?:\s+\d{4})?|remix""" +
+            """|(?:the\s+)?(?:$NEUTRAL)\s+(?:mix|version|versi[oó]n|edit|edition|edici[oó]n)(?:\s+\d{4})?""" +
+            """|(?:live|en vivo|en directo|acoustic|ac[uú]stic[oa]|unplugged|instrumental|demo|karaoke|a ?cappella)""" +
+            """(?:\s+(?:version|versi[oó]n))?""" +
+            """|sped up|slowed(?:\s*(?:\+|&|and)\s*reverb)?|nightcore|mono|stereo|explicit|clean|bonus track""" +
+            """|(?:feat|ft|featuring)\b.*|from\s+["“'‘].*|from the\b.*""",
+        RegexOption.IGNORE_CASE,
+    )
 
     /**
      * The versions a title names, in its brackets or after a dash ("Song - Live at …", "Song (Sped Up)"): the ones that

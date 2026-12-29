@@ -129,6 +129,8 @@ internal fun MaterialSettingsPage(song: Song?, contentPadding: PaddingValues, mo
                     .padding(bottom = contentPadding.calculateBottomPadding()),
             ) {
                 SettingsGroup(topSpacing = 14.dp) {
+                    GlassStyleRow()
+                    RowDivider(start = ROW_INSET)
                     GlassOpacityRow()
                     RowDivider(start = ROW_INSET)
                     GlassAccentRow()

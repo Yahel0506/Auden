@@ -130,7 +130,14 @@ deploy, and an older client ignores them. The payload is plain JSON with a `k` (
 * **The duration**: `len`, else the card's `durationSec`. The mirror's queue is never prepared, so no window of its timeline had a
   duration and a controller's bar had no length: `QueueOrderTimeline` (`StableSessionPlayer.kt`) gives the playing one the session's.
 * **The source and the sections**: hydration writes `source` and `tiers` on the rows, so the player's title, the queue sheet and the
-  notification read them as they do for the phone's own queue. A local list of a computer has no page here: it opens the queue.
+  notification read them as they do for the phone's own queue. One that is a list of this library is that list (below); a list this
+  library does not have opens the queue.
+* **Which list is playing** (2.5.2, `ConnectLists.kt`): a list of the library travels as `type: library` with the id the computer gives
+  it. The library sync gives a list the same id on every device but for its prefix, `local:playlist:sp_local_X` here and
+  `local:playlist:X` there; `local:offline:liked` here is `local:playlist:liked` there. The computer's is the one sent, as a 0.2.0
+  translates nothing. `src`, optional, is what the list was copied from. What is heard is looked up by id in either form, then by
+  `src`, then by its service's id (`VL…`, `spotify:X`), and the rows take the list's own page and name: that is what lights it up in
+  the library and keeps the recents from making another. A page only this phone has (downloads, a folder) goes without an id.
 * **AutoPlay**: the switch follows the active device and is kept; the chips shown are its chips (`AutoplayMood.mirror`), and a tap on
   one asks it (`AutoplayMood.elsewhere`). A mirror adds no songs of its own.
 * **Takeover**: carries only the `state`; the source, the sections and the chip come from the last `now` heard (`ConnectManager.inherited`).

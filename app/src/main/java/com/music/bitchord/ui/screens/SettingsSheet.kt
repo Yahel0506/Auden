@@ -150,6 +150,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.ui.components.GlassAlertDialog
+import com.music.bitchord.ui.components.GlassStyle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -1823,6 +1824,10 @@ fun SettingsScreen(
             header = stringResource(R.string.glass_material),
             dividerStart = ROW_INSET,
         ) {
+            val glassStyleTitle = stringResource(R.string.glass_style)
+            row(glassStyleTitle, "glass", "liquid", "dynamic", "uniform", "classic", "old", "legacy") {
+                GlassStyleRow()
+            }
             val glassOpacityTitle = stringResource(R.string.glass_opacity)
             row(glassOpacityTitle, "glass", "opacity", "transparency", "tint") {
                 GlassOpacityRow()
@@ -2223,7 +2228,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = localMusicFolderTitle,
                     subtitle = LocalMediaRepository.selectedFolderLabel(localMusicFolderUri)
-                        ?: stringResource(R.string.all_audio_folders),
+                        ?: stringResource(R.string.local_music_folder_hint),
                     onClick = { localMusicFolderPicker.launch(null) },
                 )
             }
@@ -3216,6 +3221,44 @@ private inline fun SearchableSettingsGroup(
 internal fun SettingsPageTitle(text: String) {
     com.music.bitchord.ui.components.LargePageTitle(com.music.bitchord.ui.components.rememberPageTitle(text))
 }
+
+/** Which of the two glasses, with what is seen of the one that is set. Two, side by side: neither is the other's improvement. */
+@Composable
+internal fun GlassStyleRow() {
+    val style by AppSettings.glassStyle.collectAsStateWithLifecycle()
+    val styles = GlassStyle.entries
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
+        Text(
+            text = stringResource(R.string.glass_style),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        SegmentedControl(
+            options = styles.map { stringResource(it.label) },
+            selectedIndex = styles.indexOf(style),
+            onSelect = { AppSettings.setGlassStyle(styles[it]) },
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(
+            text = stringResource(style.about),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+/** What each glass is called, and what is seen of it. */
+private val GlassStyle.label: Int
+    get() = when (this) {
+        GlassStyle.LIQUID -> R.string.glass_style_liquid
+        GlassStyle.PRISM -> R.string.glass_style_prism
+    }
+private val GlassStyle.about: Int
+    get() = when (this) {
+        GlassStyle.LIQUID -> R.string.glass_style_liquid_about
+        GlassStyle.PRISM -> R.string.glass_style_prism_about
+    }
 
 @Composable
 internal fun GlassAccentRow() {

@@ -23,11 +23,13 @@ import com.music.bitchord.data.connect.PlaybackState
 import com.music.bitchord.data.connect.QueueEdit
 import com.music.bitchord.data.connect.RemoteSession
 import com.music.bitchord.data.connect.thisConnectDevice
+import com.music.bitchord.data.spotify.LocalPlaylist
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.wear.WearBridge
 import dev.auden.autoplay.MoodEngine
 import dev.auden.connect.link.LinkManager
 import dev.auden.dj.DjSession
+import dev.auden.library.LocalPlaylists
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -48,6 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Binds the ExoPlayer to Auden Connect ([ConnectManager]), the way [PartySync] binds it to a party.
@@ -417,6 +420,7 @@ class ConnectSync(
             if (tiers.length != count && source == null) return
             val rows = List(count) { exo.getMediaItemAt(it) }
             val wanted = withContext(Dispatchers.Default) {
+                awaitLibrary(source)
                 rows.mapIndexed { i, row -> row.toSong().let { it to it.described(tiers.takeIf { t -> t.length == count }?.get(i), source) } }
             }
             val first = wanted.indexOfFirst { (was, now) -> was != now }
@@ -549,6 +553,7 @@ class ConnectSync(
             // Off the main thread: building an item resolves artwork sizes and asks Downloads whether each
             // track is on disk (see PartySync.load, which does the same).
             val items = withContext(Dispatchers.Default) {
+                awaitLibrary(before?.source)
                 state.queue.mapIndexed { i, track -> track.toSong().described(tiers?.get(i), before?.source).toMediaItem() }
             }
             val exo = player()
@@ -621,7 +626,10 @@ class ConnectSync(
         val tracks = command.tracks?.take(ConnectLimits.MAX_QUEUE) ?: return
         val at = command.index?.takeIf { it in tracks.indices } ?: return
         scope.launch {
-            val items = withContext(Dispatchers.Default) { tracks.map { it.toSong().described(null, source).toMediaItem() } }
+            val items = withContext(Dispatchers.Default) {
+                awaitLibrary(source)
+                tracks.map { it.toSong().described(null, source).toMediaItem() }
+            }
             val exo = player() ?: return@launch
             val wasShuffled = QueueShuffle.enabled.value
             exo.setMediaItems(items, at, 0L)
@@ -709,8 +717,20 @@ private val QueueTier.letter: Char
         QueueTier.AUTOPLAY -> ConnectNow.TIER_AUTO
     }
 
-/** This row in the section [tier] names (as it is, without one), and coming from [source] when it is known. */
-internal fun Song.described(tier: Char?, source: ConnectSource?): Song {
+/** A source is looked up in the library: just after launch, that waits for it to be read (briefly; without it, by name). */
+private suspend fun awaitLibrary(source: ConnectSource?) {
+    if (source != null && LocalPlaylists.isInitialised) withTimeoutOrNull(LIBRARY_WAIT_MS) { LocalPlaylists.awaitLoaded() }
+}
+
+private const val LIBRARY_WAIT_MS = 2_000L
+
+/**
+ * This row in the section [tier] names (as it is, without one), and coming from [source] when it is known: from the list
+ * of this library that it is, where there is one.
+ */
+internal fun Song.described(
+    tier: Char?, source: ConnectSource?, lists: List<LocalPlaylist> = LocalPlaylists.playlists.value,
+): Song {
     val placed = when (tier) {
         ConnectNow.TIER_USER -> copy(queueTier = QueueTier.USER_QUEUE)
         ConnectNow.TIER_AUTO -> copy(queueTier = QueueTier.AUTOPLAY)
@@ -718,6 +738,13 @@ internal fun Song.described(tier: Char?, source: ConnectSource?): Song {
         else -> this
     }
     if (source == null) return placed
+    ConnectLists.find(source, lists)?.let { found ->
+        return placed.copy(
+            playbackSource = found.title ?: source.title,
+            playbackSourceType = PlaybackSourceType.BROWSE,
+            playbackSourceId = found.page,
+        )
+    }
     val type = source.playbackType()
     return placed.copy(
         playbackSource = source.title,
@@ -726,7 +753,7 @@ internal fun Song.described(tier: Char?, source: ConnectSource?): Song {
     )
 }
 
-/** Ids a page of this app opens by. A computer's own list ids, and Spotify's, are not. */
+/** Ids a page of this app opens by. The library's own are found apart ([ConnectLists]), and Spotify's are none. */
 private val PAGE_ID = Regex("^(MPREb_|VL|PL|RD|OLAK5uy_|UC|MPLA|LM$).*")
 
 /** Where a tap on the source goes here. One with no page this phone can open leads to the queue. */
@@ -745,8 +772,14 @@ internal fun ConnectSource.playbackType(): PlaybackSourceType = when (type) {
 /** Where this song's queue was started from, as another device is told; null when nothing was noted. */
 internal fun Song.connectSource(): ConnectSource? = connectSource(playbackSource, playbackSourceType, playbackSourceId)
 
-internal fun connectSource(title: String?, type: PlaybackSourceType?, id: String?): ConnectSource? {
+internal fun connectSource(
+    title: String?, type: PlaybackSourceType?, id: String?, lists: List<LocalPlaylist> = LocalPlaylists.playlists.value,
+): ConnectSource? {
     if (title.isNullOrBlank()) return null
+    if (type == PlaybackSourceType.BROWSE && id != null && ConnectLists.isLibraryId(id)) {
+        val src = lists.firstOrNull { it.browseId == id }?.sourceId?.takeIf { it.isNotBlank() }
+        return ConnectSource(title, ConnectSource.Types.LIBRARY, ConnectLists.toWire(id), src)
+    }
     val wire = when (type) {
         PlaybackSourceType.HOME -> ConnectSource.Types.HOME
         PlaybackSourceType.SEARCH -> ConnectSource.Types.SEARCH

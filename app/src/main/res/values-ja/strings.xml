@@ -585,6 +585,7 @@
     </plurals>
     <string name="all_audio_folders">すべてのオーディオフォルダ</string>
     <string name="local_music_folder">ローカルミュージックフォルダ</string>
+    <string name="local_music_folder_hint">すべてのオーディオフォルダ。自分のフォルダを選ぶと、中のカバーと歌詞も使います</string>
     <string name="sort_music">音楽を並べ替え</string>
     <string name="sort_title_ascending">アルファベット順（A→Z）</string>
     <string name="sort_title_descending">アルファベット順（Z→A）</string>
@@ -2879,4 +2880,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">ガラスの種類</string>
+    <string name="glass_style_liquid">ダイナミック</string>
+    <string name="glass_style_liquid_about">大きさで変わります。バーでは透明でぼかしはほとんどなく、パネルでは深くなります。</string>
+    <string name="glass_style_prism">ユニフォーム</string>
+    <string name="glass_style_prism_about">どの大きさでも同じ乳白色の膜で、バーの縁にほのかな色が入ります。</string>
+    <string name="lyrics_own">自分の歌詞</string>
+    <string name="lyrics_own_add">自分の歌詞を追加</string>
+    <string name="lyrics_own_formats">テキスト、LRC、TTML、SRT など</string>
+    <string name="lyrics_own_use">タップして使用</string>
+    <string name="lyrics_own_change">使用中 · タップしてファイルを変更</string>
+    <string name="lyrics_own_remove">自分の歌詞を削除</string>
+    <string name="lyrics_own_unreadable">そのファイルから歌詞を読み取れませんでした</string>
 </resources>

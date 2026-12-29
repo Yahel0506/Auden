@@ -623,6 +623,7 @@
     </plurals>
     <string name="all_audio_folders">Tất cả thư mục âm thanh</string>
     <string name="local_music_folder">Thư mục nhạc trên thiết bị</string>
+    <string name="local_music_folder_hint">Tất cả thư mục âm thanh. Chọn thư mục của bạn để dùng cả ảnh bìa và lời trong đó</string>
     <string name="sort_music">Sắp xếp nhạc</string>
     <string name="sort_title_ascending">Theo thứ tự bảng chữ cái (A đến Z)</string>
     <string name="sort_title_descending">Theo thứ tự bảng chữ cái (Z đến A)</string>
@@ -2818,4 +2819,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Loại kính</string>
+    <string name="glass_style_liquid">Linh hoạt</string>
+    <string name="glass_style_liquid_about">Thay đổi theo kích thước: trong và gần như không mờ ở các thanh, sâu ở các bảng.</string>
+    <string name="glass_style_prism">Đồng nhất</string>
+    <string name="glass_style_prism_about">Cùng một lớp màng trắng sữa ở mọi kích thước, với chút màu sắc ở viền các thanh.</string>
+    <string name="lyrics_own">Lời của bạn</string>
+    <string name="lyrics_own_add">Thêm lời của riêng bạn</string>
+    <string name="lyrics_own_formats">Văn bản, LRC, TTML, SRT và khác</string>
+    <string name="lyrics_own_use">Chạm để dùng</string>
+    <string name="lyrics_own_change">Đang dùng · Chạm để đổi tệp</string>
+    <string name="lyrics_own_remove">Xóa lời của bạn</string>
+    <string name="lyrics_own_unreadable">Không đọc được lời bài hát nào trong tệp đó</string>
 </resources>

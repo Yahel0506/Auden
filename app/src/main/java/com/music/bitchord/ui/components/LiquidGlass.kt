@@ -54,9 +54,9 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
 /** The slider position (0..1) the glass is as designed at: 60%. */
-private const val GLASS_DESIGN_POINT = 0.6f
+internal const val GLASS_DESIGN_POINT = 0.6f
 
-private fun slider(opacity: Float) = (opacity / 1.5f).coerceIn(0f, 1f)
+internal fun slider(opacity: Float) = (opacity / 1.5f).coerceIn(0f, 1f)
 
 /**
  * The refraction against the designed one, bounded tighter than the blur: it costs more to draw and is the part of
@@ -120,16 +120,16 @@ fun navGlassTint(
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
 ): Color {
     val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
-    val base = if (dark) {
-        Color(0xFF454549).copy(alpha = 0.68f)
-    } else {
-        Color(0xFFFFFFFF).copy(alpha = 0.66f)
-    }
+    val base = if (dark) DARK_FILM else LIGHT_FILM
     return (GlassTint.colour(dark) ?: base).copy(alpha = (base.alpha * opacity).coerceIn(0f, 0.97f))
 }
 
+/** The film of either palette's glass. */
+internal val DARK_FILM = Color(0xFF454549).copy(alpha = 0.68f)
+internal val LIGHT_FILM = Color(0xFFFFFFFF).copy(alpha = 0.66f)
+
 /** How much denser the film of an alert or a menu is than the nav bar's. */
-private const val ALERT_FILM_GAIN = 1.28f
+internal const val ALERT_FILM_GAIN = 1.28f
 
 /**
  * The nav bar's rim, as Apple's: a fine line, but bright, and lit from one side — light caught in the glass's
@@ -242,6 +242,7 @@ fun Modifier.liquidGlass(
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
     /** The blur against the material's own, 1 as it is. */
     blur: Float = 1f,
+    role: GlassRole = GlassRole.BAR,
 ): Modifier {
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -250,10 +251,13 @@ fun Modifier.liquidGlass(
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
-    return glassSurface(LocalAppBackdrop.current, shape, dark, glassOpacity, blur, exported = LocalGlassExport.current)
+    return glassSurface(LocalAppBackdrop.current, shape, dark, glassOpacity, blur, exported = LocalGlassExport.current, role = role)
 }
 
-/** [liquidGlass] over any [backdrop]: the one place the material is put together. */
+/**
+ * [liquidGlass] over any [backdrop]: the one place the material is put together, in whichever glass is set
+ * ([GlassChoice]). [role] and [fill], the film of its own a menu may ask for, are the prism's; liquid glass needs neither.
+ */
 internal fun Modifier.glassSurface(
     backdrop: Backdrop,
     shape: CornerBasedShape,
@@ -262,7 +266,9 @@ internal fun Modifier.glassSurface(
     blur: Float = 1f,
     castsShadow: Boolean = true,
     exported: LayerBackdrop? = null,
-): Modifier = this
+    role: GlassRole = GlassRole.BAR,
+    fill: Color? = null,
+): Modifier = if (GlassChoice.isPrism) prismSurface(backdrop, shape, dark, opacity, role, blur, fill, castsShadow, exported) else this
     .then(if (castsShadow) Modifier.glassDropShadow(shape, dark) else Modifier)
     .glassSideLine(shape, dark)
     .drawBackdrop(
@@ -287,11 +293,11 @@ fun Modifier.navGlass(shape: CornerBasedShape): Modifier = liquidGlass(shape)
 fun alertTint(dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f): Color = navGlassTint(dark).let { it.copy(alpha = (it.alpha * ALERT_FILM_GAIN).coerceAtMost(0.96f)) }
 
 /**
- * The same glass for a card that holds text (the alerts). It needs nothing of its own: at a card's size the material is
- * already a dim, deeply blurred pane.
+ * The same glass for a card that holds text (the alerts). Liquid glass needs nothing of its own for it: at a card's size
+ * the material is already a dim, deeply blurred pane. The prism has a denser, even film and no lens there.
  */
 @Composable
-fun Modifier.alertGlass(shape: CornerBasedShape, blur: Float = 1f): Modifier = liquidGlass(shape, blur = blur)
+fun Modifier.alertGlass(shape: CornerBasedShape, blur: Float = 1f): Modifier = liquidGlass(shape, blur = blur, role = GlassRole.CARD)
 
 /**
  * The same glass for the surfaces that are blurred by Haze rather than drawn over the backdrop (alerts, dialogs,

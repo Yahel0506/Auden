@@ -761,6 +761,7 @@
         </plurals>
     <string name="all_audio_folders">همهٔ پوشه‌های صوتی</string>
     <string name="local_music_folder">پوشهٔ موسیقی محلی</string>
+    <string name="local_music_folder_hint">همهٔ پوشه‌های صوتی. پوشهٔ خود را انتخاب کنید تا کاورها و متن‌های داخل آن هم استفاده شوند</string>
     <string name="sort_music">مرتب‌سازی موسیقی</string>
     <string name="sort_title_ascending">الفبایی (الف تا ی / A تا Z)</string>
     <string name="sort_title_descending">الفبایی (ی تا الف / Z تا A)</string>
@@ -2654,4 +2655,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">نوع شیشه</string>
+    <string name="glass_style_liquid">پویا</string>
+    <string name="glass_style_liquid_about">با اندازه‌اش تغییر می‌کند: شفاف و تقریباً بدون تاری در نوارها، عمیق در پنل‌ها.</string>
+    <string name="glass_style_prism">یکنواخت</string>
+    <string name="glass_style_prism_about">همان لایهٔ شیری در همهٔ اندازه‌ها، با ته‌رنگی در لبهٔ نوارها.</string>
+    <string name="lyrics_own">متن شما</string>
+    <string name="lyrics_own_add">افزودن متن خودتان</string>
+    <string name="lyrics_own_formats">متن ساده، LRC، TTML، SRT و بیشتر</string>
+    <string name="lyrics_own_use">برای استفاده ضربه بزنید</string>
+    <string name="lyrics_own_change">در حال استفاده · برای تغییر فایل ضربه بزنید</string>
+    <string name="lyrics_own_remove">حذف متن شما</string>
+    <string name="lyrics_own_unreadable">در آن فایل متنی خوانده نشد</string>
 </resources>

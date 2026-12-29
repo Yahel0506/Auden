@@ -90,7 +90,7 @@ internal fun ManageLyricsSection(song: Song, palette: ArtworkPalette) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(v.provider.label, style = MaterialTheme.typography.titleSmall, color = palette.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (v.provider == LyricsSource.OWN_FILE) stringResource(R.string.lyrics_own) else v.provider.label, style = MaterialTheme.typography.titleSmall, color = palette.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = listOf(
                             stringResource(

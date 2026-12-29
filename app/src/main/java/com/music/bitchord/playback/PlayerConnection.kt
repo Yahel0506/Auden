@@ -792,7 +792,7 @@ private fun Song.artworkForPlayback(): String? {
     // Media3 loads this itself, with no way to try a second URL, so a YouTube cover goes at the size every
     // video has: a larger one is a 404 for an old upload, and a blank lock screen.
     val own = artworkAt(NOTIFICATION_ART_PX)?.let { youTubeThumbnailFallback(it) ?: it }
-    if (own != null && !own.startsWith("http")) return own
+    if (own != null && !own.startsWith("http")) return dev.auden.library.folder.SongFolder.knownCover(own) ?: own
     val saved = Downloads.savedMetadata.value[videoId]?.thumbnailUrl
         ?.takeIf { it.startsWith("file:") && !Downloads.isMissingLocalFile(it) }
     return saved ?: own

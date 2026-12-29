@@ -622,6 +622,7 @@
     </plurals>
     <string name="all_audio_folders">Todas las carpetas de audio</string>
     <string name="local_music_folder">Carpeta de música local</string>
+    <string name="local_music_folder_hint">Todas las carpetas de audio. Elige la tuya para usar también las portadas y letras que hay en ella</string>
     <string name="sort_music">Ordenar música</string>
     <string name="sort_title_ascending">Alfabético (A a Z)</string>
     <string name="sort_title_descending">Alfabético (Z a A)</string>
@@ -1520,6 +1521,13 @@
     <string name="lyrics_favorite_set">Marcar favorito</string>
     <string name="lyrics_favorite_remove">Quitar favorito</string>
     <string name="lyrics_favorite">Favorito de esta canción</string>
+    <string name="lyrics_own">Tu letra</string>
+    <string name="lyrics_own_add">Agregar tu propia letra</string>
+    <string name="lyrics_own_formats">Texto, LRC, TTML, SRT y más</string>
+    <string name="lyrics_own_use">Toca para usarla</string>
+    <string name="lyrics_own_change">En uso · Toca para cambiar el archivo</string>
+    <string name="lyrics_own_remove">Quitar tu letra</string>
+    <string name="lyrics_own_unreadable">No se pudo leer ninguna letra en ese archivo</string>
     <string name="download_lyrics_extras">Letras adicionales a guardar</string>
     <string name="download_lyrics_extras_hint">Siempre se guarda la mejor. Marca proveedores para conservar también sus versiones y cambiar después.</string>
     <string name="download_lyrics_extras_count">%1$d adicionales</string>
@@ -2081,6 +2089,11 @@
     <string name="glass_material">Material</string>
     <string name="material_settings">Configuración del material</string>
     <string name="glass_accent_tint">Teñir del color de acento</string>
+    <string name="glass_style">Tipo de cristal</string>
+    <string name="glass_style_liquid">Dinámico</string>
+    <string name="glass_style_liquid_about">Cambia con su tamaño: transparente y casi sin desenfoque en las barras, profundo en los paneles.</string>
+    <string name="glass_style_prism">Uniforme</string>
+    <string name="glass_style_prism_about">La misma capa lechosa en todos los tamaños, con toques de color en los bordes de las barras.</string>
     <string name="glass_material_glass">Cristal</string>
     <string name="glass_material_solid">Sólido</string>
     <string name="update_screen_version">v%1$s</string>

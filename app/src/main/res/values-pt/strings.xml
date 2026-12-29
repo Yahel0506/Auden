@@ -538,6 +538,7 @@
     <string name="your_rewind">Seu Auden Rewind</string>
     <string name="all_audio_folders">Todas as pastas de áudio</string>
     <string name="local_music_folder">Pasta de música local</string>
+    <string name="local_music_folder_hint">Todas as pastas de áudio. Escolha a sua para usar também as capas e letras que há nela</string>
     <string name="sort_music">Ordenar música</string>
     <string name="sort_title_ascending">Alfabética (A a Z)</string>
     <string name="sort_title_descending">Alfabética (Z a A)</string>
@@ -2894,4 +2895,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">Tipo de vidro</string>
+    <string name="glass_style_liquid">Dinâmico</string>
+    <string name="glass_style_liquid_about">Muda com o tamanho: transparente e quase sem desfoque nas barras, profundo nos painéis.</string>
+    <string name="glass_style_prism">Uniforme</string>
+    <string name="glass_style_prism_about">A mesma película leitosa em todos os tamanhos, com toques de cor nas bordas das barras.</string>
+    <string name="lyrics_own">Sua letra</string>
+    <string name="lyrics_own_add">Adicionar sua própria letra</string>
+    <string name="lyrics_own_formats">Texto, LRC, TTML, SRT e mais</string>
+    <string name="lyrics_own_use">Toque para usar</string>
+    <string name="lyrics_own_change">Em uso · Toque para trocar o arquivo</string>
+    <string name="lyrics_own_remove">Remover sua letra</string>
+    <string name="lyrics_own_unreadable">Não foi possível ler nenhuma letra nesse arquivo</string>
 </resources>

@@ -584,6 +584,7 @@
     </plurals>
     <string name="all_audio_folders">所有音訊資料夾</string>
     <string name="local_music_folder">本地音樂資料夾</string>
+    <string name="local_music_folder_hint">所有音訊資料夾。選擇你的資料夾，即可同時使用其中的封面和歌詞</string>
     <string name="sort_music">排序方式</string>
     <string name="sort_title_ascending">按字母順序（A 到 Z）</string>
     <string name="sort_title_descending">按字母順序（Z 到 A）</string>
@@ -2880,4 +2881,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">玻璃類型</string>
+    <string name="glass_style_liquid">動態</string>
+    <string name="glass_style_liquid_about">隨大小變化：在列中清透、幾乎不模糊，在面板中深邃。</string>
+    <string name="glass_style_prism">均勻</string>
+    <string name="glass_style_prism_about">任何大小都是同一層乳白薄膜，列的邊緣帶有一點色彩。</string>
+    <string name="lyrics_own">你的歌詞</string>
+    <string name="lyrics_own_add">加入自己的歌詞</string>
+    <string name="lyrics_own_formats">文字、LRC、TTML、SRT 等</string>
+    <string name="lyrics_own_use">點一下即可使用</string>
+    <string name="lyrics_own_change">使用中 · 點一下以更換檔案</string>
+    <string name="lyrics_own_remove">移除你的歌詞</string>
+    <string name="lyrics_own_unreadable">無法從該檔案讀取歌詞</string>
 </resources>

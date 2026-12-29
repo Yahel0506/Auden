@@ -796,6 +796,7 @@
     </plurals>
     <string name="all_audio_folders">모든 오디오 폴더</string>
     <string name="local_music_folder">로컬 음악 폴더</string>
+    <string name="local_music_folder_hint">모든 오디오 폴더. 내 폴더를 선택하면 그 안의 커버와 가사도 사용합니다</string>
     <string name="sort_music">음악 정렬</string>
     <string name="sort_title_ascending">이름순 (오름차순)</string>
     <string name="sort_title_descending">이름순 (내림차순)</string>
@@ -2718,4 +2719,16 @@
     <string name="ytmusic_listens_subtitle">The songs you play in Auden count in your YouTube Music history</string>
     <string name="ytmusic_options_footer">It counts from when you turn it on. Local files that YouTube Music doesn\'t have are left out.</string>
     <string name="profile_edit">Edit profile</string>
+    <string name="glass_style">유리 종류</string>
+    <string name="glass_style_liquid">다이내믹</string>
+    <string name="glass_style_liquid_about">크기에 따라 달라집니다. 막대에서는 맑고 흐림이 거의 없으며 패널에서는 깊습니다.</string>
+    <string name="glass_style_prism">유니폼</string>
+    <string name="glass_style_prism_about">모든 크기에서 같은 우윳빛 막이며 막대 가장자리에 색이 살짝 비칩니다.</string>
+    <string name="lyrics_own">내 가사</string>
+    <string name="lyrics_own_add">내 가사 추가</string>
+    <string name="lyrics_own_formats">텍스트, LRC, TTML, SRT 등</string>
+    <string name="lyrics_own_use">탭하여 사용</string>
+    <string name="lyrics_own_change">사용 중 · 탭하여 파일 변경</string>
+    <string name="lyrics_own_remove">내 가사 삭제</string>
+    <string name="lyrics_own_unreadable">이 파일에서 가사를 읽을 수 없습니다</string>
 </resources>

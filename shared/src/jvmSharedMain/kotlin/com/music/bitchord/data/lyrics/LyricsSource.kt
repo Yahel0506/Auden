@@ -107,6 +107,17 @@ enum class LyricsSource(
         detail = "Plain text fallback, massive web catalogue",
         wordSynced = false,
     ),
+
+    /**
+     * A file the listener gave a song. No host to ask, so it is never looked up, ordered or ticked with the others: the
+     * provider picker draws it apart, and what it holds is kept for its song like any provider's download.
+     */
+    OWN_FILE(
+        label = "Your lyrics",
+        detail = "A file of yours",
+        wordSynced = true,
+        hidden = true,
+    ),
     ;
 
     companion object {
