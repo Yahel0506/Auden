@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.music.bitchord.ui.components.GlassChoice
 import com.music.bitchord.ui.components.LensContent
 import com.music.bitchord.ui.components.LensGlass
 import com.music.bitchord.ui.components.LocalAppBackdrop
@@ -646,6 +647,7 @@ internal fun GlassSelectionPill(
     dark: Boolean,
     modifier: Modifier,
 ) {
+    if (GlassChoice.isPrism) return PrismSelectionPill(motion, fillColor, barGlass, tabRow, accent, modifier)
     val page = LocalAppBackdrop.current
     val shape = remember { SquirclePillShape() }
     val glass = remember { LensGlass(control = true) }

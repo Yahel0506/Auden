@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
+import com.music.bitchord.ui.player.LocalPlayerFrost
 import com.music.bitchord.ui.utils.containSheetGestures
 import kotlin.math.ceil
 import kotlin.math.max
@@ -94,7 +95,7 @@ private class DropShape(private val drop: RoundRect) : Shape {
 /** The two drops of [morph] in the app's glass over [backdrop], or in a plain slab with none. */
 @Composable
 private fun Modifier.dropsSurface(
-    morph: LiquidMorph, backdrop: Backdrop?, fill: Color, rim: Color, fromBubble: Boolean,
+    morph: LiquidMorph, backdrop: Backdrop?, fill: Color, rim: Color, fromBubble: Boolean, role: GlassRole,
 ): Modifier {
     val drops = morph::drops
     val shown = graphicsLayer {
@@ -117,7 +118,12 @@ private fun Modifier.dropsSurface(
         .drawBackdrop(
             backdrop = backdrop,
             shape = { RectangleShape },
-            effects = { glassMaterial(dark, opacity, drops = morph.drops(), room = MORPH_ROOM.toPx(), coarse = backdrop.isCoarse) },
+            effects = {
+                glassMaterial(
+                    dark, opacity, drops = morph.drops(), room = MORPH_ROOM.toPx(), coarse = backdrop.isCoarse,
+                    role = role, hairline = rim,
+                )
+            },
             highlight = null,
             shadow = null,
             // Read as it is drawn too, so that every move of theirs is a new frame of it.
@@ -155,6 +161,11 @@ internal fun MorphPanel(
     content: @Composable () -> Unit,
 ) {
     val flex = rememberGlassFlex(kind)
+    val role = when {
+        kind == FlexKind.Menu -> GlassRole.MENU
+        LocalPlayerFrost.current != null -> GlassRole.CARD_OVER_PLAYER
+        else -> GlassRole.CARD
+    }
     val source = origin?.source
     val shape = remember(corner) { RoundedCornerShape(corner).continuous(SQUIRCLE_PILL_SMOOTHING) }
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
@@ -206,7 +217,7 @@ internal fun MorphPanel(
                     this.shape = DropShape(drops.panelRound)
                 },
             )
-            Box(Modifier.dropsSurface(morph, backdrop, fill, rim, source?.isBubble == true))
+            Box(Modifier.dropsSurface(morph, backdrop, fill, rim, source?.isBubble == true, role))
             // What is on the button, going with its drop. Before it sets off and once it is back, the button as it was.
             Box(if (source == null) Modifier else Modifier.sourceGlyphs(morph, source) { stand[0] })
             Box(

@@ -196,7 +196,7 @@ internal fun glassColorMatrix(
     }
 }
 
-private fun Array<FloatArray>.washed(color: Color?, amount: Float): Array<FloatArray> {
+internal fun Array<FloatArray>.washed(color: Color?, amount: Float): Array<FloatArray> {
     if (color == null) return this
     val channels = floatArrayOf(color.red, color.green, color.blue)
     return Array(3) { row -> FloatArray(4) { col -> this[row][col] * (1f - amount) + if (col == 3) channels[row] * amount else 0f } }
@@ -224,25 +224,32 @@ internal object GlassTint {
 /** Skia's blur radius for a [sigma] in pixels. */
 private fun blurRadius(sigma: Float): Float = ((sigma - 0.5f) / 0.57735f).coerceAtLeast(0f)
 
-private fun blurred(sigma: Float): RenderEffect? =
+internal fun blurred(sigma: Float): RenderEffect? =
     blurRadius(sigma).takeIf { it > 0f }?.let { RenderEffect.createBlurEffect(it, it, Shader.TileMode.CLAMP) }
 
 /**
  * [blurred], the same one for the same radius: set again on a layer it changes nothing, where another as strong would have
- * the layer drawn and blurred anew. Only from the main thread.
+ * the layer drawn and blurred anew. [saturation] is that of the page before it is blurred. Only from the main thread.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun keptBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect? {
+internal fun keptBlur(sigma: Float, saturation: Float = 1f): androidx.compose.ui.graphics.RenderEffect? {
     val radius = blurRadius(sigma)
-    if (radius <= 0f) return null
-    return blurs.getOrPut(radius) { RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP).asComposeRenderEffect() }
+    if (radius <= 0f && saturation == 1f) return null
+    return blurs.getOrPut(radius to saturation) {
+        val colours = if (saturation == 1f) null else RenderEffect.createColorFilterEffect(
+            ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(saturation) }),
+        )
+        val blur = if (radius > 0f) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) else null
+        (blur?.after(colours) ?: colours!!).asComposeRenderEffect()
+    }
 }
 
-private val blurs = object : LinkedHashMap<Float, androidx.compose.ui.graphics.RenderEffect>(16, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Float, androidx.compose.ui.graphics.RenderEffect>) = size > 48
+private val blurs = object : LinkedHashMap<Pair<Float, Float>, androidx.compose.ui.graphics.RenderEffect>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Float, Float>, androidx.compose.ui.graphics.RenderEffect>) = size > 48
 }
 
-private infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
+@RequiresApi(Build.VERSION_CODES.S)
+internal infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
     if (first == null) this else RenderEffect.createChainEffect(this, first)
 
 /**
@@ -252,7 +259,10 @@ private infix fun RenderEffect.after(first: RenderEffect?): RenderEffect =
  */
 internal fun BackdropEffectScope.glassMaterial(
     dark: Boolean, opacity: Float, gain: Float = 1f, drops: GlassForm? = null, room: Float = 0f, coarse: Boolean = false,
+    /** What two drops open into, and the line round it: the prism is made for each, where this goes by its size. */
+    role: GlassRole = GlassRole.CARD, hairline: Color = Color.Transparent,
 ) {
+    if (drops != null && GlassChoice.isPrism) return prismDrops(dark, opacity, drops, role, hairline, coarse)
     // Of no size at all yet when it is attached, which is no number either.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !(size.minDimension >= 1f)) return
     val tint = GlassMaterial.tintOf(opacity)
@@ -272,7 +282,7 @@ internal fun BackdropEffectScope.glassMaterial(
 
 /** Tells a shader that includes [DROPS] where the two are, [margin] pixels into what it draws. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun android.graphics.RuntimeShader.setDrops(drops: GlassDrops, margin: Float, ovalization: Float) {
+internal fun android.graphics.RuntimeShader.setDrops(drops: GlassDrops, margin: Float, ovalization: Float) {
     fun half(rect: Rect) = max(rect.width / 2f, 0.5f) to max(rect.height / 2f, 0.5f)
     val (panelWidth, panelHeight) = half(drops.panel)
     val (buttonWidth, buttonHeight) = half(drops.button)
@@ -288,7 +298,7 @@ private fun android.graphics.RuntimeShader.setDrops(drops: GlassDrops, margin: F
 
 /** The same for a [poolOf] as many as it holds. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun android.graphics.RuntimeShader.setPool(pool: GlassPool, margin: Float = 0f, ovalization: Float = 0f) {
+internal fun android.graphics.RuntimeShader.setPool(pool: GlassPool, margin: Float = 0f, ovalization: Float = 0f) {
     setFloatUniform("margin", margin)
     setFloatUniform("ovalization", ovalization)
     setFloatUniform("pieces", pool.packed)
@@ -372,7 +382,7 @@ private fun BackdropEffectScope.refracted(
 
 /** The one of [code] there is: every uniform of it is set again before each use. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun glassShader(@Language("AGSL") code: String): android.graphics.RuntimeShader {
+internal fun glassShader(@Language("AGSL") code: String): android.graphics.RuntimeShader {
     warmed
     return SharedRuntimeShaders.obtain(code).asAndroidRuntimeShader()
 }
@@ -382,7 +392,7 @@ private fun glassShader(@Language("AGSL") code: String): android.graphics.Runtim
 private val warmed: Unit by lazy(LazyThreadSafetyMode.NONE) {
     kotlin.concurrent.thread(name = "glass-shaders", priority = Thread.MIN_PRIORITY) {
         val pools = MATERIAL_POOL.values + POOL_EDGE.values + POOL_WASH.values + POOL_SPOT.values
-        for (code in listOf(MATERIAL_ALONE, SIDE_LINE_ALONE, MATERIAL_DROPS, SIDE_LINE_DROPS) + pools) {
+        for (code in listOf(MATERIAL_ALONE, SIDE_LINE_ALONE, MATERIAL_DROPS, SIDE_LINE_DROPS) + pools + PRISM_SHADERS) {
             SharedRuntimeShaders.obtain(code)
         }
     }
@@ -478,8 +488,16 @@ internal fun Modifier.glassDropsSideLine(dark: Boolean, drops: () -> GlassDrops)
             val now = drops()
             shader.setDrops(now, 0f, 0f)
             shader.setFloatUniform("spread", cosine(GlassMaterial.resolve(now.side / density, dark, 0.5f).sideSpread))
-            val bubble = GlassMaterial.resolve(now.bubbleSide / density, dark, 0.5f)
-            shader.setFloatUniform("shadow", 8f * density, 2f * bubble.shadowRadius * density, bubble.shadowOpacity * now.shade)
+            if (GlassChoice.isPrism) {
+                // It has no line outside its edge, only the bubble's shadow.
+                shader.setFloatUniform("strength", 0f)
+                val (down, soft, shade) = PRISM_SHADOW
+                shader.setFloatUniform("shadow", down * density, soft * density, shade * now.shade)
+            } else {
+                val bubble = GlassMaterial.resolve(now.bubbleSide / density, dark, 0.5f)
+                shader.setFloatUniform("strength", 1f)
+                shader.setFloatUniform("shadow", 8f * density, 2f * bubble.shadowRadius * density, bubble.shadowOpacity * now.shade)
+            }
             drawRect(brush)
         }
     }
@@ -537,7 +555,14 @@ internal fun Modifier.glassPoolEdge(dark: Boolean, pool: () -> GlassPool): Modif
             val material = GlassMaterial.resolve(now.side / density, dark, 0.5f)
             shader.setPool(now)
             shader.setFloatUniform("spread", cosine(material.sideSpread))
-            shader.setFloatUniform("shadow", 8f * density, 2f * material.shadowRadius * density, material.shadowOpacity)
+            if (GlassChoice.isPrism) {
+                val (down, soft, shade) = PRISM_SHADOW
+                shader.setFloatUniform("strength", 0f)
+                shader.setFloatUniform("shadow", down * density, soft * density, shade)
+            } else {
+                shader.setFloatUniform("strength", 1f)
+                shader.setFloatUniform("shadow", 8f * density, 2f * material.shadowRadius * density, material.shadowOpacity)
+            }
             drawRect(ShaderBrush(shader))
         }
     }
@@ -673,7 +698,7 @@ float3 joined(float3 a, float3 b, float reach) {
  * nearer than `blend`. Nothing else cuts these, so `cover` does.
  */
 @Language("AGSL")
-private const val DROPS = """
+internal const val DROPS = """
 uniform float margin;
 uniform float ovalization;
 uniform float4 panel;
@@ -693,7 +718,7 @@ float cover(float3 f) { return clamp(0.5 - f.x, 0.0, 1.0); }
 """ + BEVEL
 
 /** The same for a row of [held] of them, all round at their ends. */
-private fun poolOf(held: Int): String = """
+internal fun poolOf(held: Int): String = """
 uniform float margin;
 uniform float ovalization;
 uniform float4 pieces[$held];
@@ -844,10 +869,11 @@ half4 main(float2 coord) {
     return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)));
 }"""
 
-/** The side line, and under it the shadow. `shadow`: how far down it falls, how soft it is, how dark. */
+/** The side line, by its `strength`, and under it the shadow. `shadow`: how far down it falls, how soft it is, how dark. */
 @Language("AGSL")
 private const val POOL_EDGE_BODY = """
 uniform float spread;
+uniform float strength;
 uniform float3 shadow;
 
 half4 main(float2 coord) {
@@ -857,13 +883,14 @@ half4 main(float2 coord) {
     float line = outside * clamp(mix(0.85, 1.25, lobe) - f.x + 0.5, 0.0, 1.0);
     float under = field(coord - float2(0.0, shadow.x)).x;
     float shade = outside * shadow.z * (1.0 - smoothstep(-shadow.y, shadow.y, under));
-    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)) * (1.0 - shade));
+    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * strength * mix(0.2, 0.52, lobe)) * (1.0 - shade));
 }"""
 
 /** The dark line round both drops, and the shadow a bubble has at rest under the button's: as in [POOL_EDGE_BODY]. */
 @Language("AGSL")
 private const val DROPS_EDGE_BODY = """
 uniform float spread;
+uniform float strength;
 uniform float3 shadow;
 
 half4 main(float2 coord) {
@@ -876,7 +903,7 @@ half4 main(float2 coord) {
         float under = drop(coord - margin - button.xy - float2(0.0, shadow.x), button.zw, corners.y).x;
         shade = outside * shadow.z * (1.0 - smoothstep(-shadow.y, shadow.y, under));
     }
-    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * mix(0.2, 0.52, lobe)) * (1.0 - shade));
+    return half4(0.0, 0.0, 0.0, 1.0 - exp(-line * strength * mix(0.2, 0.52, lobe)) * (1.0 - shade));
 }"""
 
 @Language("AGSL")

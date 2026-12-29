@@ -192,8 +192,8 @@ fun Modifier.iosMenuPanel(
     }
     return surface
         .clip(IosMenuShape)
-        // The glass has its own edge.
-        .then(if (backdropFrost) Modifier else Modifier.border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape))
+        // Liquid glass has its own edge.
+        .then(if (backdropFrost && !GlassChoice.isPrism) Modifier else Modifier.border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape))
 }
 
 /** The shadow the menu panel casts. */
@@ -206,8 +206,8 @@ fun Modifier.iosMenuShadow(shape: Shape = IosMenuShape): Modifier = shadow(
 
 /**
  * The menu panel's glass drawn from a recorded [backdrop], in [shape] — the panel's own, and the player's drawers' and
- * popups', so they are one material (see [com.music.bitchord.ui.player.PlayerFrost]). [fill], the slab they would have
- * been, says only whether the glass is the dark one.
+ * popups', so they are one material (see [com.music.bitchord.ui.player.PlayerFrost]). Of [fill], the slab they would have
+ * been, liquid glass takes only whether it is the dark one; the prism lays it over the blur.
  */
 fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, blurGain: Float = 1f): Modifier = glassSurface(
     backdrop = backdrop,
@@ -217,6 +217,8 @@ fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color, bl
     blur = blurGain,
     // The menus cast their own.
     castsShadow = false,
+    role = GlassRole.MENU,
+    fill = fill,
 )
 
 internal val MENU_CORNER = 33.dp

@@ -548,8 +548,8 @@ private fun artworkPageSurface(
                 )
             },
         )
-        // The glass has its own edge; the frost is given one.
-        .then(if (useLiquidGlass) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
+        // Liquid glass has its own edge; the frost is given one, and the prism has always had this over its rim.
+        .then(if (useLiquidGlass && !GlassChoice.isPrism) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /**

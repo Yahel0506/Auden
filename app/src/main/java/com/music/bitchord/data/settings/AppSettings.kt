@@ -2,6 +2,7 @@ package com.music.bitchord.data.settings
 
 import com.music.bitchord.ui.theme.BuiltInFont
 import com.music.bitchord.data.webdav.update
+import com.music.bitchord.ui.components.GlassStyle
 import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.haptics.HapticsSettings
 import android.content.Context
@@ -610,6 +611,9 @@ object AppSettings {
      * show through, a higher one makes the glass milkier.
      */
     val glassOpacity = MutableStateFlow(0.9f)
+
+    /** Which of the two glasses the app is made of. */
+    val glassStyle = MutableStateFlow(GlassStyle.LIQUID)
 
     /** Whether the glass takes the accent's colour. */
     val glassAccentTint = MutableStateFlow(false)
@@ -1333,6 +1337,9 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         glassOpacity.value = prefs.getFloat(KEY_GLASS_OPACITY, 0.9f).coerceIn(0f, 1.5f)
+        glassStyle.value = prefs.getString(KEY_GLASS_STYLE, null)
+            ?.let { name -> GlassStyle.entries.firstOrNull { it.name == name } } ?: GlassStyle.LIQUID
+        com.music.bitchord.ui.components.GlassChoice.style = glassStyle.value
         glassAccentTint.value = prefs.getBoolean(KEY_GLASS_ACCENT_TINT, false)
         betaUpdates.value = prefs.getBoolean(KEY_BETA_UPDATES, '-' in com.music.bitchord.BuildConfig.VERSION_NAME)
         com.music.bitchord.ui.components.GlassTint.on = glassAccentTint.value
@@ -2001,6 +2008,12 @@ object AppSettings {
     fun setBetaUpdates(value: Boolean) {
         betaUpdates.value = value
         prefs.edit().putBoolean(KEY_BETA_UPDATES, value).apply()
+    }
+
+    fun setGlassStyle(value: GlassStyle) {
+        glassStyle.value = value
+        com.music.bitchord.ui.components.GlassChoice.style = value
+        prefs.edit().putString(KEY_GLASS_STYLE, value.name).apply()
     }
 
     fun setGlassAccentTint(value: Boolean) {
@@ -2700,6 +2713,8 @@ object AppSettings {
 
     fun setLocalMusicFolderUri(value: String) {
         localMusicFolderUri.value = value
+        dev.auden.library.folder.SongFolder.forget()
+        com.music.bitchord.data.LocalCovers.bump()
         prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
     }
 
@@ -3058,6 +3073,7 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_GLASS_ACCENT_TINT = "glass_accent_tint"
+    private const val KEY_GLASS_STYLE = "glass_style"
     private const val KEY_BETA_UPDATES = "beta_updates"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
     private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"
