@@ -21,7 +21,13 @@ import kotlin.math.abs
  */
 
 /** Where a queue was started from; [type] is one of [Types], shared with the computer. */
-data class ConnectSource(val title: String, val type: String = Types.OTHER, val id: String? = null) {
+data class ConnectSource(
+    val title: String,
+    val type: String = Types.OTHER,
+    val id: String? = null,
+    /** For a list of the library that is a copy of another: that one's id, as the library keeps it. */
+    val src: String? = null,
+) {
     object Types {
         const val ALBUM = "album"
         const val PLAYLIST = "playlist"
@@ -192,6 +198,7 @@ object SideCodec {
         put("title", title.take(ConnectLimits.MAX_TEXT))
         put("type", type)
         id?.takeIf { it.length <= ConnectLimits.MAX_TEXT }?.let { put("id", it) }
+        src?.takeIf { it.length <= ConnectLimits.MAX_TEXT }?.let { put("src", it) }
     }
 
     private fun source(raw: JsonElement?): ConnectSource? {
@@ -201,6 +208,7 @@ object SideCodec {
             title,
             o.text("type") ?: ConnectSource.Types.OTHER,
             o.text("id")?.takeIf { it.isNotEmpty() && it.length <= ConnectLimits.MAX_TEXT },
+            o.text("src")?.takeIf { it.isNotEmpty() && it.length <= ConnectLimits.MAX_TEXT },
         )
     }
 

@@ -23,6 +23,7 @@ import com.music.bitchord.data.connect.SideMessage
 import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.spotify.LocalPlaylist
 import com.music.bitchord.playback.AutoplayMood
 import com.music.bitchord.playback.MoodChip
 import com.music.bitchord.playback.connectSource
@@ -352,6 +353,34 @@ class ConnectNowTest {
         assertEquals(PlaybackSourceType.QUEUE, ConnectSource("Mine", "something new").playbackType())
         assertEquals(ConnectSource.Types.ALBUM, connectSource("B", PlaybackSourceType.BROWSE, "MPREb_1")?.type)
         assertNull(connectSource(" ", PlaybackSourceType.HOME, null))
+    }
+
+    @Test
+    fun aListOfThisLibrary_isTheSameOneOnEveryDevice() {
+        val mine = LocalPlaylist("sp_local_ab12", "Corridos", emptyList(), sourceId = "spotify:playlist:37i9")
+        val lists = listOf(LocalPlaylist("sp_local_zz", "Otra", emptyList()), mine)
+        val song = Song(videoId = id("a"), title = "A", artist = "X", thumbnailUrl = null)
+
+        // Told as the computer names it.
+        val told = connectSource("Corridos", PlaybackSourceType.BROWSE, mine.browseId, lists)
+        assertEquals(ConnectSource("Corridos", ConnectSource.Types.LIBRARY, "local:playlist:ab12", "spotify:playlist:37i9"), told)
+        assertEquals("local:playlist:liked", connectSource("Me gusta", PlaybackSourceType.BROWSE, "local:offline:liked", lists)?.id)
+        assertNull("only this phone has it", connectSource("Descargas", PlaybackSourceType.BROWSE, "local:offline:all", lists)?.id)
+
+        fun heard(source: ConnectSource) = song.described(null, source, lists)
+        val fromPc = heard(ConnectSource("Corridos (PC)", ConnectSource.Types.LIBRARY, "local:playlist:ab12"))
+        assertEquals(mine.browseId, fromPc.playbackSourceId)
+        assertEquals("Corridos", fromPc.playbackSource)
+        assertEquals(PlaybackSourceType.BROWSE, fromPc.playbackSourceType)
+        assertEquals("from another phone", mine.browseId, heard(ConnectSource("Corridos", "library", mine.browseId)).playbackSourceId)
+        assertEquals("the page it was copied from", mine.browseId, heard(ConnectSource("Corridos", "playlist", "spotify:37i9")).playbackSourceId)
+        assertEquals("a copy of its own there", mine.browseId, heard(ConnectSource("Corridos", "library", "local:playlist:other", "spotify:playlist:37i9")).playbackSourceId)
+        val liked = heard(ConnectSource("Liked", "library", "local:playlist:liked"))
+        assertEquals("local:offline:liked", liked.playbackSourceId)
+        assertEquals("Liked", liked.playbackSource)
+        val unknown = heard(ConnectSource("Nueva", "library", "local:playlist:new"))
+        assertEquals(PlaybackSourceType.QUEUE, unknown.playbackSourceType)
+        assertNull(unknown.playbackSourceId)
     }
 
     @Test
