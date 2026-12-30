@@ -613,12 +613,13 @@ private fun GlassNowPlaying(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
+            // Outside what gives under the finger, so that a menu comes out of it, and goes back into it, as it is at rest.
+            .then(around)
             // Swells and lights while touched, and stays so through a long press, like every glass button.
             .liquidSlot(pool, slot)
             .glassFlexTouch(flex)
             .pooledFlex(pool, slot, flex, rememberMorphPress(dock))
             .then(modifier)
-            .then(around)
             .heldBubbleAnchor()
             .playerDockContainer(dock)
             .onGloballyPositioned { barBounds = it.boundsInWindow() }

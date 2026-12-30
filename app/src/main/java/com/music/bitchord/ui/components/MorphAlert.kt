@@ -80,7 +80,7 @@ internal class AlertMotion(val origin: AlertOrigin?) {
         when {
             still -> morph.fade(open = false)
             home == null -> morph.rise(open = false)
-            else -> morph.close({ home.source?.isThere != false }) { home.source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
+            else -> morph.close(home.source.isStillThere(), home.source.isTouchedFromNow()) { home.source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
         }
         after?.invoke()
         after = null

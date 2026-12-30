@@ -537,7 +537,7 @@ internal fun <T : Any> MorphMenu(
                 reduceMotion -> morph.fade(open = false)
                 // Scrolled away, or its page is leaving: there is nothing to go back into.
                 source?.isThere == false -> morph.rise(open = false)
-                else -> morph.close({ source?.isThere != false }) { source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
+                else -> morph.close(source.isStillThere(), source.isTouchedFromNow()) { source?.takeIf { it.isBubble }?.let(MenuAnchor::giveBack) }
             }
             last = null
         }

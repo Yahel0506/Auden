@@ -337,8 +337,9 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
-            .glassPress(shape, morph = rememberMorphPress(dock))
+            // Outside what gives under the finger, so that a menu comes out of it, and goes back into it, as it is at rest.
             .then(around)
+            .glassPress(shape, morph = rememberMorphPress(dock))
             .heldBubbleAnchor()
             .playerDockContainer(dock)
             // Deliberately silent: the whole bar is the target, so it catches

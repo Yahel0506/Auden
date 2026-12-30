@@ -217,6 +217,25 @@ class LiquidMorphTest {
     }
 
     @Test
+    fun aBubbleThatIsTouchedHasNothingLeftOverIt() = kotlinx.coroutines.runBlocking {
+        // Pressed on the way back, or while the drop melts into it.
+        for (after in listOf(0, 5)) {
+            val morph = morph(bubble = bubble)
+            morph.startOpening()
+            morph.settle()
+            val frames = Frames()
+            var landed = 0
+            kotlinx.coroutines.withContext(frames) {
+                morph.close(isTouched = { landed > 0 && frames.count >= landed + after }, onLanded = { landed = frames.count })
+            }
+            assertTrue("it never landed", landed > 0)
+            assertTrue("it stays ${frames.count - landed} frames over it", frames.count - landed <= after)
+            assertTrue(!morph.isOut)
+            assertEquals(1f, morph.held(), 0f)
+        }
+    }
+
+    @Test
     fun withNowhereToGoBackToItIsGoneAtOnce() = kotlinx.coroutines.runBlocking {
         val morph = morph(bubble = bubble)
         morph.startOpening()

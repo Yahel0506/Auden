@@ -223,6 +223,7 @@ internal class LiquidMorph(
     private val handing = Channel(0f)
     private var isHanding = false
     private var isThere: () -> Boolean = { true }
+    private var isTouched: () -> Boolean = { false }
     private var onLanded: () -> Unit = {}
     private var visible by mutableStateOf(false)
     private var opening = false
@@ -330,10 +331,12 @@ internal class LiquidMorph(
     /**
      * Goes back into the button. Returns once there is nothing left of it. A bubble is to be in its place again from
      * [onLanded]: this lies over it then, and melts into it. Where it no longer [isThere] there is nothing to go back to,
-     * and it is gone at once.
+     * and it is gone at once. Nor does it melt into a bubble that [isTouched]: that one is giving under the finger, and
+     * this, which is as it is at rest, would be seen as a second one over it.
      */
-    suspend fun close(isThere: () -> Boolean = { true }, onLanded: () -> Unit = {}) {
+    suspend fun close(isThere: () -> Boolean = { true }, isTouched: () -> Boolean = { false }, onLanded: () -> Unit = {}) {
         this.isThere = isThere
+        this.isTouched = isTouched
         this.onLanded = onLanded
         startClosing()
         run()
@@ -445,14 +448,16 @@ internal class LiquidMorph(
             shown.rests(0.001f) && faded.rests(0.002f)
         val gone = !opening && faded.target == 0f && faded.value < 0.004f
         if (isHanding && !gone) {
-            if (handing.value < 0.99f) return true
+            if (handing.value < 0.99f && !isTouched()) return true
         } else if (!back && !home && !gone) {
             return true
         } else if (!opening && !gone && bubble != null && buttonForm == ButtonForm.Button) {
-            isHanding = true
-            handing.aim(1f, HAND)
             onLanded()
-            return true
+            if (!isTouched()) {
+                isHanding = true
+                handing.aim(1f, HAND)
+                return true
+            }
         }
         isHanding = false
         handing.snap(0f)
