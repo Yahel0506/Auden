@@ -105,24 +105,17 @@ class PlayerSheetMotion(
      */
     private var closeFrom by mutableFloatStateOf(Float.NaN)
 
-    /** Where in the morph under way the player is opaque: see [PlayerDock.opaqueAt]. */
-    var opaqueAt by mutableFloatStateOf(MORPH_PLAYER_OPAQUE)
+    /** [held] for the artwork, while a finger's speed has the card ahead of it: see [PlayerDock.artFraction]. */
+    private var artHeld by mutableFloatStateOf(Float.NaN)
+
+    /** Where the player stood as the morph began: see [PlayerDock.morphBase]. */
+    fun morphBase(): Float = closeFrom.takeUnless { it.isNaN() } ?: 0f
+
+    /** See [PlayerDock.rising]. */
+    var rising by mutableStateOf(false)
         private set
 
-    /**
-     * A close turns to glass from much further out: from [MORPH_CLOSE_OPAQUE], or from where the player stands if that
-     * is lower (a pull let go of, an open turned back), so that it never goes see-through all at once. One caught on its
-     * way down is already turning, and keeps the point it started from until it is next at rest.
-     */
-    private fun turnToGlassEarly() {
-        MorphStill.take()
-        val at = morphFraction()
-        if (at >= 1f) {
-            opaqueAt = MORPH_CLOSE_OPAQUE
-        } else if (opaqueAt == MORPH_PLAYER_OPAQUE) {
-            opaqueAt = at.coerceIn(MORPH_PLAYER_OPAQUE, MORPH_CLOSE_OPAQUE)
-        }
-    }
+    fun artFraction(): Float? = artHeld.takeUnless { it.isNaN() }?.let { fractionAt(it).coerceIn(0f, 1f) }
 
     /** The morph's own fraction: 1 open, 0 on the mini player. 1 while a finger slides the sheet itself. */
     fun morphFraction(): Float = rawMorphFraction().coerceIn(0f, 1f)
@@ -132,6 +125,10 @@ class PlayerSheetMotion(
         val at = held
         if (at.isNaN()) return 1f
         if (waiting) return 0f
+        return fractionAt(at)
+    }
+
+    private fun fractionAt(at: Float): Float {
         val travel = travel().takeIf { it > 0f } ?: return 1f
         val from = closeFrom
         return if (from.isNaN()) {
@@ -263,7 +260,9 @@ class PlayerSheetMotion(
                 settle?.cancel()
                 reopening()
                 // Back the way it came: as an open, from where it stands in the morph.
+                val art = artFraction()
                 held = travel() * (1f - morphFraction())
+                if (art != null) artHeld = travel() * (1f - art)
                 closeFrom = Float.NaN
                 val from = held
                 settle = scope.launch {
@@ -276,7 +275,9 @@ class PlayerSheetMotion(
         settle?.cancel()
         closing = false
         closeFrom = Float.NaN
-        opaqueAt = MORPH_PLAYER_OPAQUE
+        artHeld = Float.NaN
+        rising = true
+        MorphStill.take()
         val travel = travel()
         held = travel
         // Raised already open: [held] is what slides it up.
@@ -285,6 +286,8 @@ class PlayerSheetMotion(
             // The sheet's window takes a frame or two to exist. Started before
             // then, the first stretch of the slide would happen to nothing.
             withTimeoutOrNull(LAYOUT_WAIT_MS) { snapshotFlow { laidOut }.first { it } }
+            // The page's still, taken meanwhile: coming in once the card was growing, it showed as a blink.
+            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { MorphStill.ready }.first { it } }
             slide(from = travel, to = 0f)
             held = Float.NaN
         }
@@ -353,7 +356,9 @@ class PlayerSheetMotion(
     fun close() {
         if (!shown() || closing) return
         closing = true
-        turnToGlassEarly()
+        MorphStill.take()
+        // From where it stands open; one turned back half-way goes down as it came up.
+        if (!holding) rising = false
         quietWindow()
         passTouchesThrough(true)
         settle?.cancel()
@@ -386,7 +391,9 @@ class PlayerSheetMotion(
         settle?.cancel()
         closing = false
         closeFrom = Float.NaN
-        opaqueAt = MORPH_PLAYER_OPAQUE
+        artHeld = Float.NaN
+        rising = true
+        MorphStill.take()
         waiting = true
         held = travel()
         pullStartAt = held
@@ -398,6 +405,7 @@ class PlayerSheetMotion(
         if (!holding) begin()
         if (!holding) return
         settle?.cancel()
+        artHeld = Float.NaN
         // Measured again as it starts: the sheet may not have been laid out when it was raised.
         val from = if (waiting) travel() else held
         held = (from + delta).coerceIn(0f, travel())
@@ -437,7 +445,6 @@ class PlayerSheetMotion(
         val open = if (flick) speed < 0f else held < travel / 2f
         if (!open) {
             closing = true
-            turnToGlassEarly()
             quietWindow()
             passTouchesThrough(true)
         } else if (closing) {
@@ -464,6 +471,7 @@ class PlayerSheetMotion(
         settle?.cancel()
         windowRestore?.cancel()
         held = Float.NaN
+        artHeld = Float.NaN
         closeFrom = Float.NaN
         laidOut = false
         sheet = null
@@ -472,20 +480,23 @@ class PlayerSheetMotion(
 
     private suspend fun slide(from: Float, to: Float, velocity: Float = 0f) {
         val travel = travel()
-        // Measured off Apple Music frame by frame: opening is a critically damped spring of about 0.33 s
-        // (61% at 117 ms, 88% at 200 ms); a close runs faster, about 0.2 s, carrying the finger's speed.
-        val stiffness = if (to < from) OPEN_STIFFNESS else CLOSE_STIFFNESS
-        val spring = TargetBasedAnimation(
+        fun springFrom(start: Float, speed: Float) = TargetBasedAnimation(
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = stiffness,
+                stiffness = if (to > from) CLOSE_STIFFNESS else OPEN_STIFFNESS,
                 visibilityThreshold = SLIDE_SETTLED_PX,
             ),
             typeConverter = Float.VectorConverter,
-            initialValue = from,
+            initialValue = start,
             targetValue = to,
-            initialVelocity = velocity,
+            initialVelocity = speed,
         )
+        val spring = springFrom(from, velocity)
+        // The card carries the finger's speed. The artwork sets off from rest and trails it, but on a short lead: left to
+        // itself, a quick flick had it come away from the player altogether.
+        val lead = (travel - morphBase()) * ART_LEAD
+        val behind = artHeld.takeUnless { it.isNaN() }?.let { slack(from - it, lead) } ?: 0f
+        val art = if (velocity != 0f || behind != 0f) springFrom(from - behind, 0f) else null
         // The system's animation scale, which `animate` would have applied: 0 is no animation at all.
         val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
         // On a clock of its own, that no single frame moves by more than [LONGEST_STEP_NANOS]. The first frames of a
@@ -493,20 +504,36 @@ class PlayerSheetMotion(
         // player and the page, each in its own window, then stood that far apart for as long as one lagged the other.
         var played = 0L
         var last = withFrameNanos { it }
-        while (scale > 0f && !spring.isFinishedFromNanos(played)) {
+        while (scale > 0f && !(spring.isFinishedFromNanos(played) && art?.isFinishedFromNanos(played) != false)) {
             withFrameNanos { now ->
                 played += ((now - last).coerceIn(0L, LONGEST_STEP_NANOS) / scale).toLong()
                 last = now
                 held = spring.getValueFromNanos(played).coerceIn(0f, travel)
+                if (art != null) artHeld = (held - trail(held - art.getValueFromNanos(played), lead)).coerceIn(0f, travel)
             }
         }
         held = to.coerceIn(0f, travel)
+        artHeld = Float.NaN
     }
 
     companion object {
-        /** Apple Music's player: opening ω ≈ 18 rad/s, closing ω ≈ 23 rad/s, both critically damped. */
+        /** Apple Music's player, measured frame by frame: ω ≈ 18 rad/s, critically damped. */
         private const val OPEN_STIFFNESS = 324f
-        private const val CLOSE_STIFFNESS = 520f
+
+        /** A touch quicker than it opens: ω ≈ 20.5 rad/s. */
+        private const val CLOSE_STIFFNESS = 420f
+
+        /** The furthest the artwork is ever from the card's own progress, as a share of the way. */
+        private const val ART_LEAD = 0.05f
+
+        /** [gap] drawn in so that it never reaches [lead], whichever way it is; [slack] is its inverse. */
+        internal fun trail(gap: Float, lead: Float): Float = if (lead <= 0f) 0f else gap * lead / (lead + abs(gap))
+
+        internal fun slack(trail: Float, lead: Float): Float {
+            if (lead <= 0f) return 0f
+            val within = trail.coerceIn(-0.95f * lead, 0.95f * lead)
+            return within * lead / (lead - abs(within))
+        }
 
         /** A frame and a half at 60 Hz. */
         private const val LONGEST_STEP_NANOS = 25_000_000L

@@ -123,24 +123,12 @@ class ArtworkMesh internal constructor(
 
     /** The same mesh blurred further, for the lyrics and the queue to stand on — made once, when first wanted. */
     internal val soft: ImageBitmap by lazy { image.boxBlurred(MESH_SOFT_PASSES) }
-
-    /** The one colour of the player's top, which is all of it that shows as it closes down to the mini player. */
-    internal val top: Color by lazy {
-        val pixels = cover.argbPixels().let { it.copyOf((it.size / 4).coerceAtLeast(1)) }
-        var r = 0L
-        var g = 0L
-        var b = 0L
-        for (pixel in pixels) {
-            r += pixel shr 16 and 0xFF
-            g += pixel shr 8 and 0xFF
-            b += pixel and 0xFF
-        }
-        val count = pixels.size.coerceAtLeast(1)
-        Color((r / count).toInt(), (g / count).toInt(), (b / count).toInt())
-    }
 }
 
 private const val MESH_SOFT_PASSES = 3
+
+/** How far what is above the seam runs on under what is below it. */
+private const val SEAM_OVERLAP_PX = 3
 
 /**
  * One pre-blurred bitmap for the full-cover player backdrop.
@@ -528,7 +516,9 @@ private fun DrawScope.drawMesh(
     // Above the seam: the sleeve's bottom edge, held, and the blurred cover over it. Skipped when the seam is
     // at the very top, where there is no such stretch to fill.
     if (seamY > 0.5f) {
-        val above = IntSize(width, seamY.roundToInt())
+        // A little past the seam, under the mesh drawn over it next: ending on the same pixel, the two left a hairline of
+        // the dark floor between them whenever the player was drawn scaled, flickering as it grew out of the mini player.
+        val above = IntSize(width, (seamY.roundToInt() + SEAM_OVERLAP_PX).coerceAtMost(size.height.roundToInt()))
         if (coverBehind < 0.999f) {
             drawImage(
                 image = image,

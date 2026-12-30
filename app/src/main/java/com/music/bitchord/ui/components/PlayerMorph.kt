@@ -37,14 +37,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.music.bitchord.ui.player.PlayerDock
-import com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE
-import com.music.bitchord.ui.player.morphPlayerShare
 import kotlin.math.roundToInt
 
 /*
@@ -52,9 +49,6 @@ import kotlin.math.roundToInt
  * it, each in its own window: the mini player's own material, stretched to it here, and over that the player, clipped
  * to the very same outline, whose colours come up through the material until they are all there is.
  */
-
-/** How much of the morph the bar's lines last: while the card is still about the bar's size. */
-private const val LINES_SPAN = 0.14f
 
 /**
  * How much of the morph the bar's real glass is drawn for, and where in it the still ([morphPane]) lies over it whole and
@@ -65,9 +59,6 @@ private const val LINES_SPAN = 0.14f
 private const val GLASS_SPAN = 0.45f
 private const val PANE_WHOLE = 0.34f
 private const val PANE_GONE = 0.14f
-
-/** How soon the transport is gone. */
-private const val TRANSPORT_SPAN = 0.25f
 
 /** How soon a pressed bar's swell and light are gone from the card. */
 private const val PRESS_SPAN = 0.12f
@@ -122,7 +113,7 @@ internal fun Modifier.morphStretch(dock: PlayerDock?, covered: Boolean): Modifie
         }
     }
 
-/** The page behind a closing player, once, small and blurred: what the card shows of it while it is large. */
+/** The page behind a player opening or closing, once, small and blurred: what the card shows of it while it is large. */
 internal object MorphStill {
     internal val source = SnapshotBackdrop()
     internal var image: ImageBitmap? by mutableStateOf(null)
@@ -166,8 +157,7 @@ internal fun Modifier.morphStillSource(floor: Color): Modifier {
 }
 
 /**
- * Over the bar's glass in the morph: the still of the page while the card is large, and the player's colour coming up in
- * it as the player does over it (see [PlayerDock.playerTint]).
+ * Over the bar's glass in the morph: the still of the page while the card is large.
  */
 @Composable
 internal fun Modifier.morphPane(dock: PlayerDock?): Modifier {
@@ -178,23 +168,17 @@ internal fun Modifier.morphPane(dock: PlayerDock?): Modifier {
     return drawBehind {
         val card = dock.localCard(size.width) ?: return@drawBehind
         val t = dock.openFraction()
-        val closing = dock.opaqueAt() > MORPH_PLAYER_OPAQUE
         val path = morphPath(card, dock.morphCorner(), this, layoutDirection)
-        val pane = smooth(((t - PANE_GONE) / (PANE_WHOLE - PANE_GONE)).coerceIn(0f, 1f))
-        if (closing && pane > 0f) {
-            val still = MorphStill.image
-            if (still != null) {
-                clipPath(path) { stillOnScreen(dock, still, pane) }
-                drawPath(path, film, alpha = pane)
-            } else if (reduceDynamicBlur) {
-                drawPath(path, solid, alpha = pane)
-            }
+        val still = MorphStill.image
+        // With no still in yet there is only the bar's own glass to see, which has its film already: the film again by
+        // itself was a dark blink as the player set off. It waits for the still, or for the glass to be gone.
+        val from = if (still != null || reduceDynamicBlur) PANE_GONE else PANE_WHOLE
+        val whole = if (still != null || reduceDynamicBlur) PANE_WHOLE else GLASS_SPAN
+        val pane = smooth(((t - from) / (whole - from)).coerceIn(0f, 1f))
+        if (pane > 0f) {
+            if (still != null) clipPath(path) { stillOnScreen(dock, still, pane) }
+            drawPath(path, if (reduceDynamicBlur) solid else film, alpha = pane)
         }
-        val tint = dock.playerTint
-        val player = morphPlayerShare(t, dock.opaqueAt())
-        // In a close the colour goes ahead of the player: with both at the same share the two together hid the glass until late.
-        val share = if (closing) player * player else player
-        if (tint.isSpecified && share > 0f) drawPath(path, tint, alpha = share)
     }
 }
 
@@ -213,21 +197,15 @@ private fun DrawScope.stillOnScreen(dock: PlayerDock, still: ImageBitmap, alpha:
     )
 }
 
-/** The mini player's title and artist in the morph: they ride the card's top edge and give way to the player. */
+/** The mini player's title and artist in the morph: they ride the card's top edge, and the player comes up over them. */
 internal fun Modifier.morphLines(dock: PlayerDock?): Modifier = if (dock == null) this else graphicsLayer {
     if (dock.morphCard() != null) {
-        alpha = 1f - gone(dock.openFraction(), LINES_SPAN)
         translationY = dock.rise()
     }
 }
 
-/** The same for its buttons, which last a little longer. */
-internal fun Modifier.morphTransport(dock: PlayerDock?): Modifier = if (dock == null) this else graphicsLayer {
-    if (dock.morphCard() != null) {
-        alpha = (1f - dock.openFraction() / TRANSPORT_SPAN).coerceIn(0f, 1f)
-        translationY = dock.rise()
-    }
-}
+/** The same for its buttons. */
+internal fun Modifier.morphTransport(dock: PlayerDock?): Modifier = morphLines(dock)
 
 /** How far the card's top stands above the mini player's, this frame. */
 private fun PlayerDock.rise(): Float {

@@ -6167,7 +6167,9 @@ private fun BitChordApp(
                     playerDock.fractionOverride = playerSheetMotion::morphFraction
                     playerDock.placementOverride = { playerSheetMotion.morphPlacement() }
                     playerDock.leaving = { playerSheetMotion.leaving }
-                    playerDock.opaqueAt = { playerSheetMotion.opaqueAt }
+                    playerDock.artOverride = playerSheetMotion::artFraction
+                    playerDock.morphBase = playerSheetMotion::morphBase
+                    playerDock.rising = { playerSheetMotion.rising }
                     playerDock.morphing = { playerSheetMotion.holding }
                     playerSheetMotion.miniTop = { playerDock.miniContainerOnScreen()?.top }
                     playerDock.morphCard = card@{
@@ -6181,19 +6183,22 @@ private fun BitChordApp(
                         val window = box.findRootCoordinates().positionOnScreen()
                         // No bigger than where the player over it is opaque: the page's window can be a frame behind
                         // the player's, and a surface still following it there showed round the player's edge.
-                        val k = t.coerceAtMost(playerDock.opaqueAt())
+                        val k = t.coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE)
+                        val sides = if (k < t) k else playerDock.artFraction()
                         val origin = Offset(window.x, window.y + (playerSheetMotion.morphPlacement(k) ?: 0f))
-                        morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, k)
+                        morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, sides, morphFloor(k, sides, playerDock.morphBase() > 0f))
                             .translate(origin.x, origin.y)
                     }
                     playerDock.morphCorner = {
                         val bar = playerDock.miniContainerOnScreen()
-                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction().coerceAtMost(playerDock.opaqueAt()))
+                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction().coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE))
                     }
                 }
                 onDispose {
                     playerDock.fractionOverride = null
                     playerDock.placementOverride = null
+                    playerDock.artOverride = null
+                    playerDock.flyingArt = null
                     playerDock.morphing = { false }
                     playerDock.leaving = { false }
                     playerDock.morphCard = { null }
@@ -6270,10 +6275,21 @@ private fun BitChordApp(
                             val box = playerSheetBox[0]?.takeIf { it.isAttached }
                             if (!reducePlayerMotion && playerSheetMotion.holding && t < 1f && bar != null && box != null) {
                                 val origin = box.positionOnScreen()
-                                val card = morphCard(bar.translate(-origin.x, -origin.y), size.width, size.height - origin.y, t)
+                                val card = morphCard(bar.translate(-origin.x, -origin.y), size.width, size.height - origin.y, playerDock.artFraction(), morphFloor(t, playerDock.artFraction(), playerDock.morphBase() > 0f))
+                                val dim = pageDim(origin.y, bar.top)
                                 val path = com.music.bitchord.ui.components.morphPath(
                                     card, morphCorner(bar.height, PLAYER_SHEET_CORNER.toPx(), t), this, layoutDirection,
                                 )
+                                // The page, darker the further up the card is over it.
+                                clipPath(path, androidx.compose.ui.graphics.ClipOp.Difference) {
+                                    drawRect(Color.Black, -origin, Size(size.width, size.height + origin.y), alpha = dim)
+                                }
+                                // Trailing the card, the artwork can stand out of its top.
+                                playerDock.flyingArt?.takeIf { it.top < card.top }?.let { art ->
+                                    path.addRoundRect(
+                                        androidx.compose.ui.geometry.RoundRect(art, androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())),
+                                    )
+                                }
                                 clipPath(path) { this@drawWithContent.drawContent() }
                             } else {
                                 // Slid by a finger, the player is a sheet: its top corners round off as it leaves the top.
@@ -6289,6 +6305,10 @@ private fun BitChordApp(
                                     0f
                                 }
                                 if (!reducePlayerMotion && slid > 0.5f) {
+                                    val top = playerDock.miniContainerOnScreen()?.top
+                                    if (top != null) {
+                                        drawRect(Color.Black, Offset(0f, -slid), Size(size.width, size.height), alpha = pageDim(slid, top))
+                                    }
                                     val radius = PLAYER_SHEET_CORNER.toPx() * (slid / PLAYER_SHEET_CORNER_RAMP.toPx()).coerceIn(0f, 1f)
                                     val path = androidx.compose.ui.graphics.Path().apply {
                                         addRoundRect(
@@ -8763,35 +8783,45 @@ private val PLAYER_SHEET_CORNER = 38.dp
 private val PLAYER_SHEET_CORNER_RAMP = 48.dp
 
 /**
- * The card the mini player becomes, in the pixels of whatever draws it, from [bar] (the mini player) at 0 to the
- * whole of [width] down to [bottom] (the screen's bottom) at 1: its top rides with the player (local 0 is the
- * player's top edge once the content rides it), its sides open out, and its bottom reaches the screen's bottom in
- * the first stretch of an open — and comes back up into the bar over the last stretch of a close, so the card
- * closes onto the bar itself rather than leaving a piece of itself over the tab bar.
+ * The card the mini player becomes, in the pixels of the player it is cut out of, from [bar] (the mini player) to the
+ * whole of [width] down to [bottom] (the screen's bottom). Its top is the player's own, which already rides from the one
+ * to the other; its sides are [sides] of the way out, and its bottom [floor] of the way down (see [morphFloor]).
  */
-internal fun morphCard(bar: Rect, width: Float, bottom: Float, t: Float): Rect {
-    val k = t.coerceIn(0f, 1f)
-    val f = (k / MORPH_FLOOR_SPAN).coerceIn(0f, 1f)
-    val floor = bar.bottom + (bottom - bar.bottom) * (f * f * (3f - 2f * f))
+internal fun morphCard(bar: Rect, width: Float, bottom: Float, sides: Float, floor: Float): Rect {
+    val k = sides.coerceIn(0f, 1f)
     return Rect(
         bar.left * (1f - k),
-        bar.top * (1f - k),
+        0f,
         bar.right + (width - bar.right) * k,
-        floor,
+        bar.bottom + (bottom - bar.bottom) * floor.coerceIn(0f, 1f),
     )
 }
+
+/**
+ * How far down the card's bottom is, [t] into the morph: as far as everything else. [released] by a finger, though, the
+ * player is a sheet standing on the screen's bottom, and stays on it until the artwork, at [art], has all but landed.
+ */
+internal fun morphFloor(t: Float, art: Float, released: Boolean): Float =
+    if (released) (art / MORPH_FLOOR_LIFT).coerceIn(0f, 1f) else t
+
+private const val MORPH_FLOOR_LIFT = 0.075f
 
 /** The card's corner: the pill's half height, opening to a sheet's corner, squaring off as it fills the screen. */
 internal fun morphCorner(barHeight: Float, sheetCorner: Float, t: Float): Float {
     val k = t.coerceIn(0f, 1f)
     return when {
-        k < 0.3f -> barHeight / 2f + (sheetCorner - barHeight / 2f) * (k / 0.3f)
-        k > 0.85f -> sheetCorner * (1f - (k - 0.85f) / 0.15f)
-        else -> sheetCorner
+        k > 0.92f -> sheetCorner * (1f - (k - 0.92f) / 0.08f)
+        else -> barHeight / 2f + (sheetCorner - barHeight / 2f) * (k / MORPH_CORNER_SPAN).coerceAtMost(1f)
     }
 }
 
-private const val MORPH_FLOOR_SPAN = 0.3f
+private const val MORPH_CORNER_SPAN = 0.7f
+
+/** How dark the page is with the player's top at [top], the mini player's being at [barTop]. */
+private fun pageDim(top: Float, barTop: Float): Float {
+    val up = (1f - top / barTop.coerceAtLeast(1f)).coerceIn(0f, 1f)
+    return 0.5f * Math.pow(up.toDouble(), 1.6).toFloat()
+}
 
 /**
  * "Liked Music" as a row of its own for a signed-in Library whose playlists shelf does not list it, or null when it is

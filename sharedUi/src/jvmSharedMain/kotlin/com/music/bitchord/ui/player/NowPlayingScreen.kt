@@ -374,7 +374,6 @@ private fun PlayerMeshBackdrop(
     val panelsNow by rememberUpdatedState(panels)
     val mesh = key(trackKey) { rememberArtworkMesh(imageUrl, canvasFrame(), ART_PX) }
     val dock = LocalPlayerDock.current
-    if (dock != null && mesh != null) SideEffect { dock.playerTint = mesh.top }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
     // Glides to a clip's edge as the clip fades in, and is put straight where
@@ -570,6 +569,12 @@ private const val DOCK_FADE_LEAD = 0.15f
 
 /** The least the faded player is drawn at while docking — see the player's fade. */
 private const val DOCK_FADE_FLOOR = 1f / 255f
+
+/** What the player's head keeps of the status bar's room as it leaves the mini player. */
+private val HEAD_ROOM = 9.dp
+
+/** The artwork's size runs a little behind its place on the way. */
+private const val ART_GROWTH = 1.1f
 
 /**
  * What one frame of docking into the mini player worked out — see
@@ -2260,7 +2265,15 @@ fun NowPlayingScreen(
             }
         }
     }
-    val docking: () -> Boolean = { dockT() < 1f }
+    // The artwork's own, which can trail behind: see [PlayerDock.artFraction].
+    val artT: () -> Float = {
+        val t = dockT()
+        if (dock?.morphing?.invoke() == true && dockFrame.anchor != null && dock.hasMiniArt()) dock.artFraction() else t
+    }
+    val docking: () -> Boolean = { dockT() < 1f || artT() < 1f }
+    // How far the player's head is tucked up into the card as it opens out of the bar: all but a little of the status
+    // bar's room, which there is no need of until it gets there.
+    val headTuck = with(LocalDensity.current) { (statusBarTop - HEAD_ROOM).toPx() }.coerceAtLeast(0f)
     // The same, for composition: derived, so it recomposes the player twice a
     // trip — as the sheet leaves fully open and as it gets back — rather than
     // on each frame between.
@@ -2279,10 +2292,8 @@ fun NowPlayingScreen(
     val dockFade: () -> Float = {
         if (dock?.morphing?.invoke() == true) {
             // The morph: the mini player's glass grows into the player's shape (drawn by the host), and the
-            // player itself only comes through it at the end — and leaves first on the way down.
-            // On the way up the card is the player, in its colours, almost at once; on the way down it turns back
-            // into the bar's glass little by little, from [MORPH_CLOSE_OPAQUE].
-            morphPlayerShare(dockT(), dock.opaqueAt())
+            // player comes up through it, and goes, little by little.
+            morphPlayerShare(dockT())
         } else {
             ((dockT() - DOCK_FADE_LEAD) / (1f - DOCK_FADE_LEAD)).coerceIn(0f, 1f)
         }
@@ -2411,7 +2422,24 @@ fun NowPlayingScreen(
         // way home the cover went on being drawn from a stale recording,
         // bigger and higher than the bar's. One step of 255 is nothing to
         // look at and keeps the subtree drawing.
-        .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+        .graphicsLayer {
+            alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f
+            // In the morph the player is as wide as its card, and starts tucked into the bar it opens from. The artwork
+            // is drawn outside this, on a way of its own.
+            if (dock?.morphing?.invoke() == true) {
+                val gone = 1f - dockT()
+                val bar = dock.miniContainerOnScreen()
+                if (bar != null && gone > 0f && size.width > 0f) {
+                    val left = (bar.left - (dockFrame.anchor?.x ?: 0f)) * gone
+                    val scale = 1f - gone * (1f - bar.width / size.width)
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = left
+                    translationY = if (dock.rising()) -headTuck * gone else 0f
+                }
+            }
+        }
 
     // The ⋯ menu's frost for the drawers and popups over the player — see
     // [FrostedPlayerFrame], which records the player for it and draws them
@@ -3670,6 +3698,17 @@ fun NowPlayingScreen(
                         // the sheet has gone.
                         fun towardsDock(rect: Rect, mini: Rect?): Rect {
                             if (mini == null) return rect
+                            if (dock?.morphing?.invoke() == true) {
+                                // A straight line on screen, from the bar to where the artwork stands with the morph
+                                // over: not to its place in the player, which is itself on its way and bent the line.
+                                val t = artT()
+                                val home = rect.translate(0f, dock.morphBase().toInt() - dockFrame.offset)
+                                val grown = t.pow(ART_GROWTH)
+                                return Rect(
+                                    offset = lerp(mini.topLeft, home.topLeft, t),
+                                    size = lerp(mini.size, home.size, grown),
+                                )
+                            }
                             val unridden = dockFrame.offset * (1f - dockFrame.ride)
                             return lerp(mini, rect.translate(0f, -unridden), dockT())
                         }
@@ -3715,11 +3754,7 @@ fun NowPlayingScreen(
                                     // within this, and for the player's own draw.
                                     val mini = miniInBox()
                                     val open = sleeveRect()
-                                    // In the morph the player does not travel with the sheet, so the artwork
-                                    // goes the straight way between the bar and its place.
-                                    if (mini != null) {
-                                        dockFrame.ride = if (dock?.morphing?.invoke() == true) 1f else dockRide(open, mini)
-                                    }
+                                    if (mini != null) dockFrame.ride = dockRide(open, mini)
                                     val rect = towardsDock(open, mini)
                                     dockFrame.miniInBox = mini
                                     dockFrame.sleeve = rect
@@ -3732,6 +3767,10 @@ fun NowPlayingScreen(
                                         dockFrame.portalLeft = (boxLeftPx + x).toFloat()
                                         dockFrame.portalScale = 1f
                                         dockFrame.portalTop = (y - bannerTopPx).toFloat()
+                                        dock?.flyingArt = if (mini == null) null else Rect(
+                                            Offset(dockFrame.portalLeft, dockFrame.portalTop),
+                                            Size(rect.width, rect.height),
+                                        )
                                         placeable.place(x, y)
                                     }
                                 }
@@ -3785,7 +3824,9 @@ fun NowPlayingScreen(
                                         (if (!videoMode || docking()) 1f else (p() * 2f - 1f).coerceIn(0f, 1f))
                                 }
                                 .graphicsLayer {
-                                    val shown = sleeveShown()
+                                    // The banner's own share, not what is left of it in flight: a cover on its way to being
+                                    // the banner cast one for the first half of the way, a dark edge that came and went.
+                                    val shown = bannerShown()
                                     // A drop shadow grounds a photo; on the flat
                                     // placeholder tile it has nothing to sit behind, so
                                     // it just reads as a second, darker square ringing

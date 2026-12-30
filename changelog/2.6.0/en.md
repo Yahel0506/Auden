@@ -6,7 +6,7 @@ Send feedback from inside the app, and join the Auden Discord.
 
 ## Animations
 
-- **The player turns to glass sooner.** Closing it, the glass comes in gradually on the way down instead of all at once at the end.
+- **A new way to open and close the player.** The mini player grows into the player and back in one piece: the cover travels in a straight line, the glass gives way little by little, and the page dims behind it.
 - **Back gestures shrink the page.** The page follows your finger from either edge, shrinking towards the middle with rounded corners, and leaves to the right when you let go.
 
 ## Settings

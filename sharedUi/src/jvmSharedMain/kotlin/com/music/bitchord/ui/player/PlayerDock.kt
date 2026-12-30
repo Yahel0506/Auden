@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,8 +118,22 @@ class PlayerDock {
     var morphCard: () -> Rect? by mutableStateOf({ null })
     var morphCorner: () -> Float by mutableStateOf({ 0f })
 
-    /** Where in this morph the player is opaque: [MORPH_PLAYER_OPAQUE] on the way up, earlier in a close. */
-    var opaqueAt: () -> Float by mutableStateOf({ MORPH_PLAYER_OPAQUE })
+    /**
+     * The artwork's own fraction of the morph. It is the morph's, except let go of by a finger: the card takes the
+     * finger's speed and the artwork does not, so it trails a little behind. Null where there is no such difference.
+     */
+    var artOverride: (() -> Float?)? = null
+
+    fun artFraction(): Float = (artOverride?.invoke() ?: openFraction()).coerceIn(0f, 1f)
+
+    /** Where the player stood as the morph began, below fully open: 0 but for a close from where a finger let go of it. */
+    var morphBase: () -> Float = { 0f }
+
+    /** Whether the morph under way began at the bar: only on the way up does the player's head start tucked into it. */
+    var rising: () -> Boolean by mutableStateOf({ false })
+
+    /** The artwork in flight, in the player's own pixels, for the host to leave it whole where it sticks out of the card. */
+    var flyingArt: Rect? = null
 
     /**
      * Whether the player is about to go, or is being pulled down: known before the morph starts, so that what has to be
@@ -130,14 +143,6 @@ class PlayerDock {
 
     /** Whether the artwork can fly: a motion cover's frame takes a moment to be read off it. Set by the player. */
     var flightReady: () -> Boolean by mutableStateOf({ true })
-        internal set
-
-    /**
-     * What colour the player is, on the whole. The mini player's glass takes it on as it is stretched to the card: the
-     * player comes up over it in a window of its own, which the page's can be a frame ahead of or behind, and a glass
-     * left with its own colour showed through as a flash in every one of those frames.
-     */
-    var playerTint: Color by mutableStateOf(Color.Unspecified)
         internal set
 
     /** Reported by the mini player's cover whenever it is placed. */
@@ -205,28 +210,17 @@ class PlayerDock {
     // and every one of those invalidated the page's whole window behind the
     // player: a full redraw, liquid glass and all, for a cover that hadn't
     // changed.
-    private val coversMiniArtState = derivedStateOf { attached && openFraction() > 0f }
+    private val coversMiniArtState = derivedStateOf { attached && (openFraction() > 0f || artFraction() > 0f) }
 }
 
 /**
- * How much of the morph's card is the player's, at [t] of it: none on the mini player, all of it from
- * [opaqueAt] on. The player fades by this, and the glass under it takes its colour by it.
+ * How much of the morph's card is the player's, at [t] of it: it comes up evenly from the mini player on, and is all there
+ * is from [MORPH_PLAYER_OPAQUE]. The mini player's own lines and buttons stay under it, and are seen through it till then.
  */
-fun morphPlayerShare(t: Float, opaqueAt: Float): Float {
-    val x = ((t - MORPH_FADE_FROM) / (opaqueAt - MORPH_FADE_FROM)).coerceIn(0f, 1f)
-    return x * x * (3f - 2f * x)
-}
-
-private const val MORPH_FADE_FROM = 0.02f
+fun morphPlayerShare(t: Float): Float = (t / MORPH_PLAYER_OPAQUE).coerceIn(0f, 1f)
 
 /** Where in the morph the player is opaque, and hides whatever is under it. */
-const val MORPH_PLAYER_OPAQUE = 0.28f
-
-/**
- * The same for a close, which turns to glass from almost its first frame and all the way down: left to the last quarter,
- * all of the change came as the card was dropping onto the bar, and the bar's glass seemed to switch on.
- */
-const val MORPH_CLOSE_OPAQUE = 0.95f
+const val MORPH_PLAYER_OPAQUE = 0.86f
 
 /** The [PlayerDock] around the player, if its host has a mini player to dock into. */
 val LocalPlayerDock = staticCompositionLocalOf<PlayerDock?> { null }
