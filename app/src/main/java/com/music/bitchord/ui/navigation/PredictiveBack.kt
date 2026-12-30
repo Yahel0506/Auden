@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.music.bitchord.ui.components.draggedCorner
-import com.music.bitchord.ui.components.draggedScale
 import com.music.bitchord.ui.components.draggedX
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.ExperimentalTransitionApi
@@ -101,8 +100,8 @@ internal val StackPushSpec = tween<IntOffset>(
 )
 
 /**
- * A page being taken off the one under it: a slide off to the right. In a back gesture neither moves here: the one under
- * is in its place already, and the one on top is where [draggedOff] has it.
+ * A page being taken off the one under it: a slide off to the right. In a back gesture neither moves here: both are where
+ * [draggedOff] has them.
  */
 internal fun popSlide(): ContentTransform {
     val slide = if (predictiveBackInFlight) {
@@ -114,9 +113,9 @@ internal fun popSlide(): ContentTransform {
 }
 
 /**
- * A page a back gesture takes away: it goes the way the finger does, from either edge, growing smaller about its centre
- * with its corners rounding, and let go of it leaves to the right. [flies] is asked as it starts to leave: a flight has a
- * pose of its own. Left by a button it is the transition's to move, or with [slides], this one's.
+ * A page a back gesture takes away: it goes with the finger, from either edge, its size kept and its corners rounding, and
+ * let go of it goes on the same way. The page under it comes in a little from the other side. [flies] is asked as it starts
+ * to leave: a flight has a pose of its own. Left by a button it is the transition's to move, or with [slides], this one's.
  */
 @Composable
 internal fun AnimatedVisibilityScope.draggedOff(
@@ -140,28 +139,36 @@ internal fun AnimatedVisibilityScope.draggedOff(
         },
         label = "dragged off",
     ) { if (it == EnterExitState.PostExit) 1f else 0f }
+    // The page returned to, for as long as it is the one under a gesture.
+    val over = remember(leaving) {
+        if (leaving || transition.currentState != EnterExitState.PreEnter || flies()) null else dragUnderWay
+    }
+    val back by transition.animateFloat(
+        transitionSpec = { if (over == null) snap() else spring(dampingRatio = 1f, stiffness = 300f) },
+        label = "returned to",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    if (over != null) return Modifier.graphicsLayer {
+        translationX = -over.side * size.width * UNDER_REACH * (1f - over.share) * (1f - back)
+    }
     if (drag == null) return Modifier
     return Modifier
         // Over the page under it, which shows on every side of this one.
         .drawBehind { if (drag.byGesture) drawRect(Color.Black, alpha = 0.2f * (1f - out).coerceIn(0f, 1f)) }
         .graphicsLayer {
             val from = draggedX(size.width, drag.share, drag.side)
-            translationX = from + (size.width - from) * out
+            translationX = from + (size.width * drag.side - from) * out
             if (!drag.byGesture) return@graphicsLayer
-            // A flick lets go of it near its full size: it goes on shrinking on its way out.
-            val share = drag.share + (LEAVING_SHARE - drag.share).coerceAtLeast(0f) * out
-            val scale = draggedScale(share)
-            scaleX = scale
-            scaleY = scale
-            shape = RoundedCornerShape(draggedCorner(share) / scale)
+            // A flick lets go of it with its corners hardly begun: they go on rounding on its way out.
+            val share = maxOf(drag.share, out)
+            shape = RoundedCornerShape(draggedCorner(share))
             clip = share > 0f
         }
         // Most pages leave the window's own background to show, and this one is over another page.
         .background(background)
 }
 
-/** The least a page let go of has shrunk by the time it is gone, as a finger's share of the way: see [draggedScale]. */
-private const val LEAVING_SHARE = 0.5f
+/** How far to the side the page under a dragged one starts, in page widths. */
+private const val UNDER_REACH = 1f / 3f
 
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
