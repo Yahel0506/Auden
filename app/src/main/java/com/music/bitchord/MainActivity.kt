@@ -3739,7 +3739,8 @@ private fun BitChordApp(
                 },
                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                 onSettings = { navigator.push(AppRoute.Settings) },
-                version = "v" + BuildConfig.VERSION_NAME.substringBefore('-'),
+                version = "v" + com.music.bitchord.data.AppVersion.number(BuildConfig.VERSION_NAME),
+                beta = com.music.bitchord.data.AppVersion.beta(BuildConfig.VERSION_NAME),
                 onAbout = { showWhatsNew = true },
                 progress = sheetProgress,
                 backEnabled = !stackedOnSheet,
@@ -8883,7 +8884,7 @@ private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> 
     ) {
         val whatsNewContext = LocalContext.current
         UpdateScreen(
-            version = BuildConfig.VERSION_NAME.substringBefore('-'),
+            version = BuildConfig.VERSION_NAME,
             notes = remember(whatsNewContext) { com.music.bitchord.data.ReleaseNotes.forInstalledVersion(whatsNewContext) },
             onBack = onBack,
             onUpdateFound = onUpdateFound,

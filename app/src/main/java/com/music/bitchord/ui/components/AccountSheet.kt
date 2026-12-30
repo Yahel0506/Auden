@@ -83,6 +83,8 @@ fun AccountSheet(
     onSettings: () -> Unit,
     /** The version, as shown in its block: "v2.0.0". */
     version: String,
+    /** "Beta 2" on a beta, shown under the version; null on a release. */
+    beta: String?,
     onAbout: () -> Unit,
     /** Drawn over the sheet — the profile alert — with the sheet itself as what its glass blurs. */
     overlay: @Composable () -> Unit = {},
@@ -256,6 +258,7 @@ fun AccountSheet(
                                 color = onSurface,
                                 maxLines = 1,
                             )
+                            beta?.let { Text(it, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = accent) }
                         }
                         Chevron(secondary)
                     }

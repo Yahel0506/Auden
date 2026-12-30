@@ -41,7 +41,7 @@ internal fun SettingsCredits(version: String) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "v$version",
+            text = "v" + com.music.bitchord.data.AppVersion.label(version),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

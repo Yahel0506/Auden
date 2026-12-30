@@ -118,7 +118,7 @@ fun UpdateScreen(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.update_screen_version, version),
+                    text = stringResource(R.string.update_screen_version, com.music.bitchord.data.AppVersion.label(version)),
                     color = p.fg,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Bold,
