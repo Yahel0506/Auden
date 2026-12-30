@@ -252,7 +252,6 @@
     <string name="disable_blend_effects">Disattiva effetti di fusione</string>
     <string name="disable_blend_effects_subtitle">Mostra icone, testo e menu scuri del player in bianco pieno invece di colorarli con la copertina</string>
     <string name="liquid_glass_unavailable">Richiede Android 12 o versioni successive</string>
-    <string name="full_screen_cover_art">Copertina a tutto schermo</string>
     <string name="animated_cover_art">Copertina animata</string>
     <string name="synced_lyrics">Testi sincronizzati</string>
     <string name="synced_lyrics_subtitle">Evidenzia le parole sul player mentre vengono cantate</string>
@@ -283,7 +282,6 @@
     <string name="system">Sistema</string>
     <string name="light">Chiaro</string>
     <string name="dark">Scuro</string>
-    <string name="full_screen_cover_art_subtitle">Estende la copertina fino ai bordi del player invece di un quadrato</string>
     <string name="full_screen_detail_cover">Copertina album/playlist a tutto schermo</string>
     <string name="full_screen_detail_cover_subtitle">Estende le copertine di album e playlist fino ai bordi della pagina invece di incorniciarle</string>
     <string name="animated_cover_art_subtitle">Riproduce il video in loop fornito da alcune release invece di una copertina statica</string>
@@ -2803,7 +2801,10 @@
     <string name="element_status_bar_desc">Ora e batteria in alto</string>
     <string name="element_mini_lyrics_desc">Una riga di testo sopra la barra</string>
     <string name="element_volume_desc">Il cursore del volume</string>
-    <string name="element_cover_full_desc">La copertina fino ai bordi</string>
+    <string name="cover_mode">Vista copertina</string>
+    <string name="cover_mode_auto">Automatica</string>
+    <string name="cover_mode_card">Scheda</string>
+    <string name="cover_mode_full">Schermo intero</string>
     <string name="element_cover_animated_desc">Un video in loop della copertina</string>
     <string name="element_cover_square_desc">Video come quadrati</string>
     <string name="element_bg_video_desc">Un video in loop dietro il player</string>

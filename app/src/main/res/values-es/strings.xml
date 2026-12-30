@@ -237,7 +237,6 @@
     <string name="disable_blend_effects">Desactivar efectos de fusión</string>
     <string name="disable_blend_effects_subtitle">Muestra los iconos, el texto y los menús oscuros del reproductor en blanco, sin teñirlos con la portada</string>
     <string name="liquid_glass_unavailable">Requiere Android 12 o posterior</string>
-    <string name="full_screen_cover_art">Portada a pantalla completa</string>
     <string name="animated_cover_art">Portada animada</string>
     <string name="synced_lyrics">Letras sincronizadas</string>
     <string name="synced_lyrics_subtitle">Ilumina las palabras mientras se cantan</string>
@@ -268,7 +267,6 @@
     <string name="system">Sistema</string>
     <string name="light">Claro</string>
     <string name="dark">Oscuro</string>
-    <string name="full_screen_cover_art_subtitle">Lleva la portada a los bordes del reproductor en lugar de mostrarla cuadrada</string>
     <string name="full_screen_detail_cover">Portada de álbum/playlist a pantalla completa</string>
     <string name="full_screen_detail_cover_subtitle">Lleva las portadas de álbumes y playlists a los bordes de la página en lugar de enmarcarlas</string>
     <string name="animated_cover_art_subtitle">Reproduce el video en bucle que incluyen algunos lanzamientos</string>
@@ -2906,7 +2904,10 @@
     <string name="element_status_bar_desc">Reloj y batería arriba</string>
     <string name="element_mini_lyrics_desc">Una línea de letra sobre la barra</string>
     <string name="element_volume_desc">El control de volumen</string>
-    <string name="element_cover_full_desc">La portada llega a los bordes</string>
+    <string name="cover_mode">Vista de la portada</string>
+    <string name="cover_mode_auto">Automática</string>
+    <string name="cover_mode_card">Tarjeta</string>
+    <string name="cover_mode_full">Completa</string>
     <string name="element_cover_animated_desc">Un video en bucle de la portada</string>
     <string name="element_cover_square_desc">Videos como cuadrados</string>
     <string name="element_bg_video_desc">Un video en bucle de fondo</string>

@@ -20,6 +20,7 @@ import com.music.bitchord.data.settings.MixChoice
 import com.music.bitchord.data.settings.MixMenu
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.BackdropMotion
+import com.music.bitchord.data.settings.CoverMode
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.SmartAnalysis
@@ -344,7 +345,7 @@ interface PlayerSettingsSource {
     val audioQualityCellular: StateFlow<AudioQuality>
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
-    val fullBleedArtwork: StateFlow<Boolean>
+    val coverMode: StateFlow<CoverMode>
     val hideSongStatus: StateFlow<Boolean>
     val showQueueHistory: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
@@ -531,6 +532,9 @@ class CanvasVideoSpec(
     val offerPosition: ((() -> Long)?) -> Unit = {},
     val syncTo: (() -> Long)? = null,
     val offerCover: ((() -> Float)?) -> Unit = {},
+    val keepsStill: Boolean = false,
+    val underCover: Boolean = false,
+    val mayShow: Boolean = true,
 )
 
 /**
@@ -583,6 +587,15 @@ fun CanvasArtworkPlayer(
     onStillCaptured: (ImageBitmap?, Long) -> Unit = { _, _ -> },
     /** The clip has moved on from the frame it was last captured or started at. */
     onResumed: () -> Unit = {},
+    /**
+     * Keeps a frame at hand through [onStillCaptured] without being asked: soon after the clip first shows, when the app
+     * leaves the screen, and when the clip fails. For a caller that has it stand in until the clip is back.
+     */
+    keepsStill: Boolean = false,
+    /** Whether the caller's cover is over the clip, and leaves by [coverOverClip] as the clip comes in. */
+    underCover: Boolean = false,
+    /** False holds a clip that is ready out of sight, for a cover still on its way to where the clip plays. */
+    mayShow: Boolean = true,
 ) {
     PlayerPlatform.host.CanvasVideo(
         CanvasVideoSpec(
@@ -610,6 +623,9 @@ fun CanvasArtworkPlayer(
             captureStill = captureStill,
             onStillCaptured = onStillCaptured,
             onResumed = onResumed,
+            keepsStill = keepsStill,
+            underCover = underCover,
+            mayShow = mayShow,
         ),
         modifier,
     )

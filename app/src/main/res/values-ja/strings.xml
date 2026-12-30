@@ -211,7 +211,6 @@
     <string name="reduce_animation_subtitle">メインプレイヤーのグラデーションを動かさず固定します</string>
     <string name="disable_blend_effects">ブレンド効果をオフ</string>
     <string name="disable_blend_effects_subtitle">プレーヤーのアイコン、テキスト、ダークメニューをアートワークの色に染めず、白で表示します</string>
-    <string name="full_screen_cover_art">全画面カバーアート</string>
     <string name="animated_cover_art">アニメーションカバーアート</string>
     <string name="synced_lyrics">同期歌詞</string>
     <string name="synced_lyrics_subtitle">歌われている歌詞をプレイヤー上でハイライト表示します</string>
@@ -242,7 +241,6 @@
     <string name="system">システム</string>
     <string name="light">ライト</string>
     <string name="dark">ダーク</string>
-    <string name="full_screen_cover_art_subtitle">正方形のジャケットの代わりにカバーをプレイヤーの端まで広げます</string>
     <string name="full_screen_detail_cover">アルバム/プレイリストの全画面カバー</string>
     <string name="full_screen_detail_cover_subtitle">アルバムとプレイリストのカバーを枠に収めず、ページの端まで広げます</string>
     <string name="animated_cover_art_subtitle">静止画のジャケットの代わりに一部のリリースが持つループ動画を再生します</string>
@@ -2854,7 +2852,10 @@
     <string name="element_status_bar_desc">上部の時計とバッテリー</string>
     <string name="element_mini_lyrics_desc">進行バーの上の歌詞1行</string>
     <string name="element_volume_desc">音量スライダー</string>
-    <string name="element_cover_full_desc">ジャケットを端まで表示</string>
+    <string name="cover_mode">ジャケットの表示</string>
+    <string name="cover_mode_auto">自動</string>
+    <string name="cover_mode_card">カード</string>
+    <string name="cover_mode_full">全画面</string>
     <string name="element_cover_animated_desc">ジャケットのループ動画</string>
     <string name="element_cover_square_desc">動画を正方形で表示</string>
     <string name="element_bg_video_desc">プレーヤー背面のループ動画</string>

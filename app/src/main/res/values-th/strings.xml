@@ -234,7 +234,6 @@
     <string name="disable_blend_effects">ปิดเอฟเฟกต์ผสมสี</string>
     <string name="disable_blend_effects_subtitle">แสดงไอคอน ข้อความ และเมนูสีเข้มของเครื่องเล่นเป็นสีขาวล้วน แทนการย้อมด้วยสีจากปกอัลบั้ม</string>
     <string name="liquid_glass_unavailable">ต้องใช้ Android 12 ขึ้นไป</string>
-    <string name="full_screen_cover_art">ปกอัลบั้มเต็มจอ</string>
     <string name="animated_cover_art">ปกอัลบั้มเคลื่อนไหว</string>
     <string name="synced_lyrics">เนื้อเพลงซิงค์</string>
     <string name="synced_lyrics_subtitle">ไฮไลต์คำร้องบนหน้าเครื่องเล่นตามจังหวะที่ร้อง</string>
@@ -265,7 +264,6 @@
     <string name="system">ระบบ</string>
     <string name="light">สว่าง</string>
     <string name="dark">มืด</string>
-    <string name="full_screen_cover_art_subtitle">ขยายปกอัลบั้มเต็มขอบเครื่องเล่นแทนปกสี่เหลี่ยมจัตุรัส</string>
     <string name="full_screen_detail_cover">ปกอัลบั้ม/เพลย์ลิสต์เต็มจอ</string>
     <string name="full_screen_detail_cover_subtitle">ขยายปกอัลบั้มและเพลย์ลิสต์เต็มขอบหน้าแทนการแสดงในกรอบ</string>
     <string name="animated_cover_art_subtitle">เล่นวิดีโอวนซ้ำที่บางผลงานมีให้แทนปกนิ่ง</string>
@@ -2859,7 +2857,10 @@
     <string name="element_status_bar_desc">นาฬิกาและแบตเตอรี่ด้านบน</string>
     <string name="element_mini_lyrics_desc">เนื้อเพลงหนึ่งบรรทัดเหนือแถบเวลา</string>
     <string name="element_volume_desc">แถบปรับระดับเสียง</string>
-    <string name="element_cover_full_desc">ปกเต็มถึงขอบ</string>
+    <string name="cover_mode">มุมมองปก</string>
+    <string name="cover_mode_auto">อัตโนมัติ</string>
+    <string name="cover_mode_card">การ์ด</string>
+    <string name="cover_mode_full">เต็มจอ</string>
     <string name="element_cover_animated_desc">วิดีโอวนซ้ำของปก</string>
     <string name="element_cover_square_desc">วิดีโอเป็นสี่เหลี่ยมจัตุรัส</string>
     <string name="element_bg_video_desc">วิดีโอวนซ้ำด้านหลังเครื่องเล่น</string>

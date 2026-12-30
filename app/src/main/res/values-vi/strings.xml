@@ -244,7 +244,6 @@
     <string name="disable_blend_effects">Tắt hiệu ứng hòa màu</string>
     <string name="disable_blend_effects_subtitle">Hiển thị biểu tượng, chữ và menu tối của trình phát bằng màu trắng thay vì nhuộm theo ảnh bìa</string>
     <string name="liquid_glass_unavailable">Yêu cầu Android 12 trở lên</string>
-    <string name="full_screen_cover_art">Ảnh bìa toàn màn hình</string>
     <string name="player_theme">Giao diện trình phát</string>
     <string name="player_theme_default_subtitle">Màu của ảnh bìa kéo dài xuống bên dưới</string>
     <string name="player_theme_simple_subtitle">Ảnh bìa làm mờ phía sau toàn bộ trình phát</string>
@@ -279,7 +278,6 @@
     <string name="system">Hệ thống</string>
     <string name="light">Sáng</string>
     <string name="dark">Tối</string>
-    <string name="full_screen_cover_art_subtitle">Mở rộng ảnh bìa ra các cạnh của trình phát thay vì khung vuông</string>
     <string name="full_screen_detail_cover">Ảnh bìa album/danh sách phát toàn màn hình</string>
     <string name="full_screen_detail_cover_subtitle">Mở rộng ảnh bìa album và danh sách phát ra các cạnh trang thay vì khung</string>
     <string name="animated_cover_art_subtitle">Phát video vòng lặp mà một số bản phát hành cung cấp thay vì ảnh tĩnh</string>
@@ -2793,7 +2791,10 @@
     <string name="element_status_bar_desc">Đồng hồ và pin ở trên</string>
     <string name="element_mini_lyrics_desc">Một dòng lời trên thanh tiến trình</string>
     <string name="element_volume_desc">Thanh âm lượng</string>
-    <string name="element_cover_full_desc">Bìa tràn ra các cạnh</string>
+    <string name="cover_mode">Kiểu hiển thị bìa</string>
+    <string name="cover_mode_auto">Tự động</string>
+    <string name="cover_mode_card">Thẻ</string>
+    <string name="cover_mode_full">Toàn màn hình</string>
     <string name="element_cover_animated_desc">Video lặp của bìa</string>
     <string name="element_cover_square_desc">Video dạng hình vuông</string>
     <string name="element_bg_video_desc">Video lặp phía sau trình phát</string>

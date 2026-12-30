@@ -246,6 +246,7 @@ import com.music.bitchord.ui.player.description
 import com.music.bitchord.ui.player.label
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.settings.BackdropMotion
+import com.music.bitchord.data.settings.CoverMode
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
@@ -1951,7 +1952,7 @@ fun SettingsScreen(
                 }
             editorRow(stringResource(R.string.player_theme), PlayerEditorZone.BACKGROUND, null, "background", "player", "mesh", "gradient", "legacy", "simple", "blur")
             editorRow(stringResource(R.string.backdrop_motion), PlayerEditorZone.BACKGROUND, null, "background", "player", "motion", "animated", "reactive", "static", "music")
-            editorRow(stringResource(R.string.full_screen_cover_art), PlayerEditorZone.COVER, null, "artwork", "player")
+            editorRow(stringResource(R.string.cover_mode), PlayerEditorZone.COVER, null, "artwork", "player", "full screen", "card", "automatic")
             editorRow(stringResource(R.string.animated_cover_art), PlayerEditorZone.COVER, null, "canvas", "motion", "apple", "tidal")
             editorRow(stringResource(R.string.background_video), PlayerEditorZone.BACKGROUND, null, "canvas", "video", "spotify", "background")
             editorRow(stringResource(R.string.animated_cover_cellular), null, PlayerEditorOption.CELLULAR, "canvas", "cellular")
@@ -2839,6 +2840,15 @@ internal fun PlayerTheme.localizedLabel(): String = stringResource(
         PlayerTheme.DEFAULT -> R.string.player_theme_default
         PlayerTheme.LEGACY -> R.string.player_theme_legacy
         PlayerTheme.SIMPLE -> R.string.player_theme_simple
+    },
+)
+
+@Composable
+internal fun CoverMode.localizedLabel(): String = stringResource(
+    when (this) {
+        CoverMode.AUTO -> R.string.cover_mode_auto
+        CoverMode.CARD -> R.string.cover_mode_card
+        CoverMode.FULL -> R.string.cover_mode_full
     },
 )
 

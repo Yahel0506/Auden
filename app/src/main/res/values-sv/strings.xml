@@ -317,7 +317,6 @@
     <string name="disable_blend_effects">Inaktivera blandningseffekter</string>
     <string name="disable_blend_effects_subtitle">Visar spelarens ikoner, text och mörka menyer i vanlig vit färg i stället för att färga dem efter omslaget</string>
     <string name="liquid_glass_unavailable">Kräver Android 12 eller nyare</string>
-    <string name="full_screen_cover_art">Helskärms-omslag</string>
     <string name="player_theme">Spelartema</string>
     <string name="player_theme_default_subtitle">Omslagets egna färger fortsätter nedanför det</string>
     <string name="player_theme_simple_subtitle">En mjuk oskärpa av omslaget bakom hela spelaren</string>
@@ -360,7 +359,6 @@
     <string name="system">System</string>
     <string name="light">Ljust</string>
     <string name="dark">Mörkt</string>
-    <string name="full_screen_cover_art_subtitle">Drar omslaget till kanterna på spelaren istället för en kvadratisk fodral</string>
     <string name="full_screen_detail_cover">Omslag i helskärm för album/spellistor</string>
     <string name="full_screen_detail_cover_subtitle">Låter album- och spellistomslag gå ut till sidans kanter i stället för ett inramat konvolut</string>
     <string name="animated_cover_art_subtitle">Spelar den loopande video som vissa utgåvor levererar istället för ett stilla omslag</string>
@@ -2629,7 +2627,10 @@
     <string name="element_status_bar_desc">Klocka och batteri överst</string>
     <string name="element_mini_lyrics_desc">En textrad över förloppsfältet</string>
     <string name="element_volume_desc">Volymreglaget</string>
-    <string name="element_cover_full_desc">Omslaget når kanterna</string>
+    <string name="cover_mode">Omslagsvy</string>
+    <string name="cover_mode_auto">Automatisk</string>
+    <string name="cover_mode_card">Kort</string>
+    <string name="cover_mode_full">Helskärm</string>
     <string name="element_cover_animated_desc">En videoslinga av omslaget</string>
     <string name="element_cover_square_desc">Videor som kvadrater</string>
     <string name="element_bg_video_desc">En videoslinga bakom spelaren</string>

@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.BackdropMotion
+import com.music.bitchord.data.settings.CoverMode
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -166,7 +167,8 @@ private fun topBarCards(): List<OptionCard> {
 
 @Composable
 private fun coverCards(windowWidth: Dp): List<OptionCard> {
-    val fullBleed by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val coverMode by AppSettings.coverMode.collectAsStateWithLifecycle()
+    val coverLabel: @Composable (CoverMode) -> String = { it.localizedLabel() }
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val squareVideo by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     return buildList {
@@ -174,9 +176,9 @@ private fun coverCards(windowWidth: Dp): List<OptionCard> {
         if (fullBleedArtworkAvailable(windowWidth)) {
             add(
                 OptionCard(
-                    null, SfIcons.EdFullscreen, stringResource(R.string.full_screen_cover_art), stringResource(R.string.element_cover_full_desc),
-                    onClick = { AppSettings.setFullBleedArtwork(!fullBleed) },
-                ) { EditorSwitch(fullBleed, AppSettings::setFullBleedArtwork) },
+                    null, SfIcons.EdFullscreen, stringResource(R.string.cover_mode),
+                    choice = { WordChoice(CoverMode.entries.toList(), coverMode, coverLabel, AppSettings::setCoverMode) },
+                ),
             )
         }
         add(

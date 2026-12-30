@@ -234,7 +234,6 @@
     <string name="disable_blend_effects">Karışım efektlerini kapat</string>
     <string name="disable_blend_effects_subtitle">Oynatıcı simgelerini, metni ve koyu menüleri kapak rengiyle boyamak yerine düz beyaz gösterir</string>
     <string name="liquid_glass_unavailable">Android 12 veya daha yenisini gerektirir</string>
-    <string name="full_screen_cover_art">Tam ekran kapak resmi</string>
     <string name="animated_cover_art">Hareketli kapak resmi</string>
     <string name="synced_lyrics">Senkronize sözler</string>
     <string name="synced_lyrics_subtitle">Söylenirken oynatıcıdaki kelimeleri aydınlatır</string>
@@ -265,7 +264,6 @@
     <string name="system">Sistem</string>
     <string name="light">Açık</string>
     <string name="dark">Koyu</string>
-    <string name="full_screen_cover_art_subtitle">Kapağı kare bir kılıf yerine oynatıcının kenarlarına kadar uzatır</string>
     <string name="full_screen_detail_cover">Tam ekran albüm/çalma listesi kapağı</string>
     <string name="full_screen_detail_cover_subtitle">Albüm ve çalma listesi kapaklarını çerçeve yerine sayfanın kenarlarına kadar uzatır</string>
     <string name="animated_cover_art_subtitle">Bazı sürümlerin geldiği döngülü videoyu sabit bir kılıf yerine oynatır</string>
@@ -2816,7 +2814,10 @@
     <string name="element_status_bar_desc">Üstte saat ve pil</string>
     <string name="element_mini_lyrics_desc">İlerleme çubuğu üstünde bir söz satırı</string>
     <string name="element_volume_desc">Ses kaydırıcısı</string>
-    <string name="element_cover_full_desc">Kapak kenarlara uzanır</string>
+    <string name="cover_mode">Kapak görünümü</string>
+    <string name="cover_mode_auto">Otomatik</string>
+    <string name="cover_mode_card">Kart</string>
+    <string name="cover_mode_full">Tam ekran</string>
     <string name="element_cover_animated_desc">Kapağın döngüdeki videosu</string>
     <string name="element_cover_square_desc">Videolar kare olarak</string>
     <string name="element_bg_video_desc">Oynatıcı arkasında video döngüsü</string>

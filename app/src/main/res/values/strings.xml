@@ -391,7 +391,6 @@
     <string name="disable_blend_effects">Disable blend effects</string>
     <string name="disable_blend_effects_subtitle">Shows player icons, text and dark menus in plain white instead of tinting them with the artwork</string>
     <string name="liquid_glass_unavailable">Requires Android 12 or newer</string>
-    <string name="full_screen_cover_art">Full-screen cover art</string>
     <string name="player_theme">Player theme</string>
     <string name="player_theme_default">Continuation</string>
     <string name="player_theme_legacy">Colors</string>
@@ -437,7 +436,6 @@
     <string name="system">System</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
-    <string name="full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square sleeve</string>
     <string name="full_screen_detail_cover">Full-screen album/playlist cover</string>
     <string name="full_screen_detail_cover_subtitle">Runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
     <string name="animated_cover_art_subtitle">Plays the looping video some releases ship instead of a still sleeve</string>
@@ -2779,7 +2777,10 @@
     <string name="element_status_bar_desc">Clock and battery on top</string>
     <string name="element_mini_lyrics_desc">One lyric line over the scrubber</string>
     <string name="element_volume_desc">The volume slider</string>
-    <string name="element_cover_full_desc">Art runs to the edges</string>
+    <string name="cover_mode">Cover view</string>
+    <string name="cover_mode_auto">Automatic</string>
+    <string name="cover_mode_card">Card</string>
+    <string name="cover_mode_full">Full screen</string>
     <string name="element_cover_animated_desc">A looping video of the cover</string>
     <string name="element_cover_square_desc">Videos shown as squares</string>
     <string name="element_bg_video_desc">A video loop behind the player</string>

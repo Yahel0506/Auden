@@ -212,7 +212,6 @@
     <string name="reduce_animation_subtitle">Fige le dégradé du lecteur principal au lieu de le faire dériver</string>
     <string name="disable_blend_effects">Désactiver les effets de fusion</string>
     <string name="disable_blend_effects_subtitle">Affiche les icônes, le texte et les menus sombres du lecteur en blanc pur, sans les teinter avec la pochette</string>
-    <string name="full_screen_cover_art">Pochette plein écran</string>
     <string name="animated_cover_art">Pochette animée</string>
     <string name="synced_lyrics">Paroles synchronisées</string>
     <string name="synced_lyrics_subtitle">Met en surbrillance les mots au fil de la chanson</string>
@@ -243,7 +242,6 @@
     <string name="system">Système</string>
     <string name="light">Clair</string>
     <string name="dark">Sombre</string>
-    <string name="full_screen_cover_art_subtitle">Étend la pochette jusqu\'aux bords du lecteur au lieu d\'un carré</string>
     <string name="full_screen_detail_cover">Pochette d\'album/playlist plein écran</string>
     <string name="full_screen_detail_cover_subtitle">Étend les pochettes d\'albums et de playlists jusqu\'aux bords de la page au lieu d\'un cadre</string>
     <string name="animated_cover_art_subtitle">Lit la vidéo en boucle que proposent certaines sorties au lieu d\'une pochette fixe</string>
@@ -2865,7 +2863,10 @@
     <string name="element_status_bar_desc">Heure et batterie en haut</string>
     <string name="element_mini_lyrics_desc">Une ligne de paroles au-dessus de la barre</string>
     <string name="element_volume_desc">Le curseur de volume</string>
-    <string name="element_cover_full_desc">La pochette jusqu\'aux bords</string>
+    <string name="cover_mode">Affichage de la pochette</string>
+    <string name="cover_mode_auto">Auto</string>
+    <string name="cover_mode_card">Carte</string>
+    <string name="cover_mode_full">Plein écran</string>
     <string name="element_cover_animated_desc">Une vidéo en boucle de la pochette</string>
     <string name="element_cover_square_desc">Vidéos en carrés</string>
     <string name="element_bg_video_desc">Une vidéo en boucle en arrière-plan</string>

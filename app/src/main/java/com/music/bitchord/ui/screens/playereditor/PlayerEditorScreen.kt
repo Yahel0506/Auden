@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.CoverMode
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.ui.player.PlayerZone
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
@@ -129,7 +130,7 @@ private fun EditorStage(
     val hideStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideMini by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
     val hideVolume by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
-    val fullBleed by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val coverMode by AppSettings.coverMode.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable {
         mutableIntStateOf(if (initialZone == PlayerEditorZone.LYRICS || initialOption?.onLyrics == true) 1 else 0)
@@ -314,7 +315,12 @@ private fun EditorStage(
                                 else -> false
                             }
                             // A full-bleed cover is the banner from the frame's top edge to the sleeve's bottom, whatever its slot.
-                            val banner = zone == PlayerZone.COVER && fullBleed && fullBleedArtworkAvailable(PREVIEW_WIDTH_DP.dp)
+                            // Under Automatic it is whichever the song in the preview has, by how wide it is drawn.
+                            val banner = zone == PlayerZone.COVER && fullBleedArtworkAvailable(PREVIEW_WIDTH_DP.dp) && when (coverMode) {
+                                CoverMode.FULL -> true
+                                CoverMode.CARD -> false
+                                CoverMode.AUTO -> r.width * s >= frameWidthPx * 0.98f
+                            }
                             // Kept inside the frame, so no outline is cut by its rounded corners.
                             val edge = with(density) { 6.dp.toPx() }
                             val card = if (banner) {

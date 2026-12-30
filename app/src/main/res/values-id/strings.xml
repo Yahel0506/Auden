@@ -211,7 +211,6 @@
     <string name="reduce_animation_subtitle">Membekukan gradien pemutar utama alih-alih bergerak</string>
     <string name="disable_blend_effects">Nonaktifkan efek campuran</string>
     <string name="disable_blend_effects_subtitle">Menampilkan ikon, teks, dan menu gelap pemutar dalam warna putih polos, tanpa diwarnai sampul</string>
-    <string name="full_screen_cover_art">Sampul layar penuh</string>
     <string name="animated_cover_art">Sampul animasi</string>
     <string name="synced_lyrics">Lirik tersinkron</string>
     <string name="synced_lyrics_subtitle">Menyorot kata-kata di pemutar saat dinyanyikan</string>
@@ -242,7 +241,6 @@
     <string name="system">Sistem</string>
     <string name="light">Terang</string>
     <string name="dark">Gelap</string>
-    <string name="full_screen_cover_art_subtitle">Membuat sampul memenuhi tepi pemutar alih-alih berbentuk persegi</string>
     <string name="full_screen_detail_cover">Sampul album/playlist layar penuh</string>
     <string name="full_screen_detail_cover_subtitle">Membuat sampul album dan playlist memenuhi tepi halaman alih-alih berbingkai</string>
     <string name="animated_cover_art_subtitle">Memutar video berulang yang disertakan beberapa rilisan alih-alih sampul diam</string>
@@ -2853,7 +2851,10 @@
     <string name="element_status_bar_desc">Jam dan baterai di atas</string>
     <string name="element_mini_lyrics_desc">Satu baris lirik di atas bilah</string>
     <string name="element_volume_desc">Penggeser volume</string>
-    <string name="element_cover_full_desc">Sampul hingga ke tepi</string>
+    <string name="cover_mode">Tampilan sampul</string>
+    <string name="cover_mode_auto">Otomatis</string>
+    <string name="cover_mode_card">Kartu</string>
+    <string name="cover_mode_full">Layar penuh</string>
     <string name="element_cover_animated_desc">Video sampul berulang</string>
     <string name="element_cover_square_desc">Video sebagai persegi</string>
     <string name="element_bg_video_desc">Video berulang di belakang pemutar</string>

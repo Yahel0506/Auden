@@ -317,7 +317,6 @@
     <string name="disable_blend_effects">غیرفعال کردن جلوه‌های ترکیب رنگ</string>
     <string name="disable_blend_effects_subtitle">آیکون‌ها، متن و منوهای تیرهٔ پخش‌کننده را به‌جای رنگ‌پذیری از تصویر جلد، با سفید ساده نمایش می‌دهد</string>
     <string name="liquid_glass_unavailable">نیازمند اندروید 12 یا جدیدتر است</string>
-    <string name="full_screen_cover_art">جلد تمام‌صفحه</string>
     <string name="player_theme">تم پخش‌کننده</string>
     <string name="player_theme_default_subtitle">رنگ‌های خود جلد در زیر آن امتداد پیدا می‌کنند</string>
     <string name="player_theme_simple_subtitle">یک تارشدگی ملایم از جلد در پشت کل پخش‌کننده</string>
@@ -360,7 +359,6 @@
     <string name="system">سیستم</string>
     <string name="light">روشن</string>
     <string name="dark">تیره</string>
-    <string name="full_screen_cover_art_subtitle">جلد را به‌جای قاب مربعی تا لبه‌های پخش‌کننده می‌کشاند</string>
     <string name="full_screen_detail_cover">جلد تمام‌صفحهٔ آلبوم/لیست پخش</string>
     <string name="full_screen_detail_cover_subtitle">جلد آلبوم‌ها و لیست‌های پخش را به‌جای قاب‌دار، تا لبه‌های صفحه می‌کشاند</string>
     <string name="animated_cover_art_subtitle">ویدیوی چرخشی برخی آثار را به‌جای تصویر ثابت پخش می‌کند</string>
@@ -2629,7 +2627,10 @@
     <string name="element_status_bar_desc">ساعت و باتری در بالا</string>
     <string name="element_mini_lyrics_desc">یک خط از متن بالای نوار پیشرفت</string>
     <string name="element_volume_desc">لغزنده صدا</string>
-    <string name="element_cover_full_desc">جلد تا لبه‌ها</string>
+    <string name="cover_mode">نمای جلد</string>
+    <string name="cover_mode_auto">خودکار</string>
+    <string name="cover_mode_card">کارت</string>
+    <string name="cover_mode_full">تمام‌صفحه</string>
     <string name="element_cover_animated_desc">ویدیوی تکرارشونده جلد</string>
     <string name="element_cover_square_desc">ویدیوها به شکل مربع</string>
     <string name="element_bg_video_desc">ویدیوی تکرارشونده پشت پخش‌کننده</string>

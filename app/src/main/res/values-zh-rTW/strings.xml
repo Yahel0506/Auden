@@ -211,7 +211,6 @@
     <string name="reduce_animation_subtitle">讓主播放器的漸變保持靜止，而不是流動</string>
     <string name="disable_blend_effects">關閉混合效果</string>
     <string name="disable_blend_effects_subtitle">播放器圖示、文字和深色選單以純白顯示，不再混入封面顏色</string>
-    <string name="full_screen_cover_art">全屏封面</string>
     <string name="animated_cover_art">動態封面</string>
     <string name="synced_lyrics">同步歌詞</string>
     <string name="synced_lyrics_subtitle">隨著演唱在播放器上高亮顯示歌詞</string>
@@ -242,7 +241,6 @@
     <string name="system">跟隨系統</string>
     <string name="light">淺色</string>
     <string name="dark">深色</string>
-    <string name="full_screen_cover_art_subtitle">讓封面延伸至播放器邊緣，而不是顯示為方形</string>
     <string name="full_screen_detail_cover">全屏專輯/播放清單封面</string>
     <string name="full_screen_detail_cover_subtitle">讓專輯和播放清單封面延伸至頁面邊緣，而不是顯示為方形</string>
     <string name="animated_cover_art_subtitle">播放部分發行版自帶的迴圈影片，而不是靜態封面</string>
@@ -2853,7 +2851,10 @@
     <string name="element_status_bar_desc">頂部的時間與電量</string>
     <string name="element_mini_lyrics_desc">進度列上方的一行歌詞</string>
     <string name="element_volume_desc">音量滑桿</string>
-    <string name="element_cover_full_desc">封面鋪滿邊緣</string>
+    <string name="cover_mode">封面顯示</string>
+    <string name="cover_mode_auto">自動</string>
+    <string name="cover_mode_card">卡片</string>
+    <string name="cover_mode_full">全螢幕</string>
     <string name="element_cover_animated_desc">封面的循環影片</string>
     <string name="element_cover_square_desc">影片以方形顯示</string>
     <string name="element_bg_video_desc">播放器背後的循環影片</string>

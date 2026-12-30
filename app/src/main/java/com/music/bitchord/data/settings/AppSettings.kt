@@ -712,16 +712,11 @@ object AppSettings {
     val signatureApiUrl = MutableStateFlow("")
 
     /**
-     * Blows the player's cover art out to a full-bleed banner running off the
-     * top of the screen, rather than sitting it in a square card.
-     *
-     * The treatment motion artwork has always had, applied to still sleeves too.
-     * Off restores the card: the sleeve keeps its corners, its shadow and its
-     * shrink-while-paused, and only a clip goes full-bleed. Phones only either
-     * way — see the hero notes in
+     * Whether the player's cover is a square card or a full-bleed banner running off the top of the screen, or
+     * whichever the song's cover calls for. Phones only — see the hero notes in
      * [NowPlayingScreen][com.music.bitchord.ui.player.NowPlayingScreen].
      */
-    val fullBleedArtwork = MutableStateFlow(true)
+    val coverMode = MutableStateFlow(CoverMode.FULL)
 
     /** Which of Home's local shelves are on, by [dev.auden.home.LocalShelfKind] name. All, until chosen. */
     val homeLocalShelves = MutableStateFlow(dev.auden.home.LocalShelfKind.entries.map { it.name }.toSet())
@@ -741,7 +736,7 @@ object AppSettings {
 
     val homeLocalWeight = MutableStateFlow(dev.auden.home.HomeSettings.DEFAULT_WEIGHT)
     /**
-     * The album and playlist page's answer to [fullBleedArtwork]: the sleeve
+     * The album and playlist page's answer to [coverMode]: the sleeve
      * runs edge to edge off the top of the screen and dissolves into the page
      * colour, instead of sitting framed in the middle. Everything under it —
      * the page colour, title, credit and buttons — stays as it is. Off by
@@ -1129,6 +1124,7 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
+        seedNewInstall()
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.YtPlaylistSync.init(context)
@@ -1140,6 +1136,16 @@ object AppSettings {
         dev.auden.library.PlaylistNotes.init(context)
         readAll()
         watchConnection(context)
+    }
+
+    /**
+     * Writes down the defaults that are only for someone new. A file with nothing in it is a new install: any earlier run
+     * left its version and more in it, and so does a backup restored by the system. Written rather than read as a default,
+     * so that nobody updating is moved to them, and so that a backup imported later brings its own look back.
+     */
+    private fun seedNewInstall() {
+        if (prefs.all.isNotEmpty()) return
+        prefs.edit().putString(KEY_COVER_MODE, CoverMode.FOR_NEW_INSTALLS.name).apply()
     }
 
     /**
@@ -1380,7 +1386,8 @@ object AppSettings {
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
-        fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
+        // The old full-screen switch answers until a mode has been picked.
+        coverMode.value = CoverMode.of(prefs.getString(KEY_COVER_MODE, null), prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true))
         homeLocalShelves.value = prefs.getStringSet(KEY_HOME_LOCAL_SHELVES, null)?.toSet()
             ?: dev.auden.home.LocalShelfKind.entries.map { it.name }.toSet()
         djVoice.value = prefs.getBoolean(KEY_DJ_VOICE, true)
@@ -2304,9 +2311,9 @@ object AppSettings {
         prefs.edit().putInt(KEY_HOME_LOCAL_WEIGHT, clean).apply()
     }
 
-    fun setFullBleedArtwork(value: Boolean) {
-        fullBleedArtwork.value = value
-        prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
+    fun setCoverMode(value: CoverMode) {
+        coverMode.value = value
+        prefs.edit().putString(KEY_COVER_MODE, value.name).apply()
     }
 
     fun setFullBleedDetailArtwork(value: Boolean) {
@@ -3101,6 +3108,7 @@ object AppSettings {
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
+    private const val KEY_COVER_MODE = "cover_mode"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_HOME_LOCAL_SHELVES = "home_local_shelves"
     private const val KEY_HOME_LOCAL_WEIGHT = "home_local_weight"

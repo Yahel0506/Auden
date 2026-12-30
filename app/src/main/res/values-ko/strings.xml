@@ -341,7 +341,6 @@
     <string name="disable_blend_effects">블렌드 효과 끄기</string>
     <string name="disable_blend_effects_subtitle">플레이어 아이콘, 텍스트, 어두운 메뉴를 앨범 아트 색으로 물들이지 않고 흰색으로 표시합니다</string>
     <string name="liquid_glass_unavailable">Android 12 이상 필요</string>
-    <string name="full_screen_cover_art">전체화면 커버 아트</string>
     <string name="player_theme">플레이어 테마</string>
     <string name="player_theme_default">이어서 재생</string>
     <string name="player_theme_legacy">색상</string>
@@ -387,7 +386,6 @@
     <string name="system">시스템</string>
     <string name="light">밝게</string>
     <string name="dark">어둡게</string>
-    <string name="full_screen_cover_art_subtitle">커버를 정사각형에 가두지 않고 화면 모서리까지 확대합니다</string>
     <string name="full_screen_detail_cover">앨범/재생목록 전체화면 커버</string>
     <string name="full_screen_detail_cover_subtitle">앨범과 재생목록 커버를 액자 대신 페이지 모서리까지 확대합니다</string>
     <string name="animated_cover_art_subtitle">일부 출시 버전에 반복 동영상이 있다면 정적 커버 대신 우선으로 재생합니다</string>
@@ -2693,7 +2691,10 @@
     <string name="element_status_bar_desc">상단의 시계와 배터리</string>
     <string name="element_mini_lyrics_desc">진행 바 위의 가사 한 줄</string>
     <string name="element_volume_desc">볼륨 슬라이더</string>
-    <string name="element_cover_full_desc">커버를 가장자리까지</string>
+    <string name="cover_mode">커버 보기</string>
+    <string name="cover_mode_auto">자동</string>
+    <string name="cover_mode_card">카드</string>
+    <string name="cover_mode_full">전체 화면</string>
     <string name="element_cover_animated_desc">커버의 반복 영상</string>
     <string name="element_cover_square_desc">영상을 정사각형으로</string>
     <string name="element_bg_video_desc">플레이어 뒤의 반복 영상</string>

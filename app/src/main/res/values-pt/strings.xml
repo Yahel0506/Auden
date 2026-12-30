@@ -213,7 +213,6 @@
     <string name="reduce_animation_subtitle">Congela o gradiente do player principal em vez de mover</string>
     <string name="disable_blend_effects">Desativar efeitos de mesclagem</string>
     <string name="disable_blend_effects_subtitle">Mostra ícones, texto e menus escuros do player em branco, sem tingi-los com a capa</string>
-    <string name="full_screen_cover_art">Capa em tela cheia</string>
     <string name="animated_cover_art">Capa animada</string>
     <string name="synced_lyrics">Letras sincronizadas</string>
     <string name="synced_lyrics_subtitle">Destaca as palavras no player conforme são cantadas</string>
@@ -244,7 +243,6 @@
     <string name="system">Sistema</string>
     <string name="light">Claro</string>
     <string name="dark">Escuro</string>
-    <string name="full_screen_cover_art_subtitle">Estende a capa até as bordas do player em vez de um quadrado</string>
     <string name="full_screen_detail_cover">Capa de álbum/playlist em tela cheia</string>
     <string name="full_screen_detail_cover_subtitle">Estende as capas de álbuns e playlists até as bordas da página em vez de emoldurá-las</string>
     <string name="animated_cover_art_subtitle">Reproduz o vídeo em loop que alguns lançamentos trazem em vez de uma capa estática</string>
@@ -2869,7 +2867,10 @@
     <string name="element_status_bar_desc">Relógio e bateria no topo</string>
     <string name="element_mini_lyrics_desc">Uma linha de letra sobre a barra</string>
     <string name="element_volume_desc">O controle de volume</string>
-    <string name="element_cover_full_desc">A capa vai até as bordas</string>
+    <string name="cover_mode">Exibição da capa</string>
+    <string name="cover_mode_auto">Automática</string>
+    <string name="cover_mode_card">Cartão</string>
+    <string name="cover_mode_full">Tela cheia</string>
     <string name="element_cover_animated_desc">Um vídeo em loop da capa</string>
     <string name="element_cover_square_desc">Vídeos como quadrados</string>
     <string name="element_bg_video_desc">Um vídeo em loop ao fundo</string>

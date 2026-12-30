@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import com.music.bitchord.data.canvas.CanvasArtwork
+import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import kotlin.math.abs
@@ -35,12 +37,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** What is known of a song's clip: [artwork], and whether the search for one is over. */
+internal class CanvasLookup(val artwork: CanvasArtwork?, val settled: Boolean)
+
 /**
  * The looping clip some releases publish alongside their cover, for [song], or
  * null — a miss is the normal answer.
  */
 @Composable
-internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
+internal fun rememberCanvasArtwork(song: Song): CanvasLookup {
     val canvasEnabled by PlayerSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by PlayerSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by PlayerSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
@@ -57,21 +62,33 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     // clean; the same-titled-impostor case is guarded where the clip is
     // adopted, by [CanvasArtwork.matches].
     //
+    // The last song's clip goes on while this one's is looked up, if the two wear the same cover: an album's songs share
+    // their animated one, and dropped for that moment it gave way to the plain cover between two of them. Not a Canvas,
+    // which is a song's own.
+    val last = remember { arrayOfNulls<Pair<Song, CanvasArtwork>>(1) }
+    val carried = remember(song.title, song.artist) {
+        last[0]?.takeIf { (from, clip) ->
+            canvasAllowedNow && clip.source != CanvasSource.SPOTIFY &&
+                from.thumbnailUrl != null && from.thumbnailUrl == song.thumbnailUrl
+        }?.second
+    }
     // Starts on what is already known: found an effect later, a reopened player drew its first frame with the plain cover
     // where the clip's own still belongs.
     var canvas by remember(song.title, song.artist) {
         mutableStateOf(
             when {
-                canvasAllowedNow -> PlayerPlatform.host.cachedCanvas(song)
+                canvasAllowedNow -> PlayerPlatform.host.cachedCanvas(song) ?: carried
                 canvasEnabled -> PlayerPlatform.host.savedCanvas(song)
                 else -> null
             },
         )
     }
+    var settled by remember(song.title, song.artist) { mutableStateOf(canvas != null || !canvasAllowedNow) }
     LaunchedEffect(song.videoId, song.albumName, canvasEnabled, canvasAllowedNow, prioritizeSpotifyCanvas) {
         if (!canvasAllowedNow) {
             // One kept on the device spends nothing.
             canvas = if (canvasEnabled) PlayerPlatform.host.savedCanvas(song) else null
+            settled = true
             return@LaunchedEffect
         }
         // Anything already settled for this track paints immediately: a
@@ -83,7 +100,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         // what is playing: [CanvasArtwork.matches] is what stops a preserved
         // clip from being a different song's that happens to share a title.
         canvas = PlayerPlatform.host.cachedCanvas(song)
-            ?: canvas?.takeIf { it.matches(song.title, song.artist, song.albumName) }
+            ?: canvas?.takeIf { it === carried || it.matches(song.title, song.artist, song.albumName) }
 
         // The album name is looked up separately and lands a moment after the
         // player opens, and it is the field that makes the catalogue searches
@@ -94,10 +111,12 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         if (canvas == null && song.albumName == null) delay(ALBUM_SETTLE_MS)
         // Keep what an earlier pass found if this one comes back empty, rather
         // than pulling a playing clip out from under itself.
-        canvas = PlayerPlatform.host.canvasFor(song) ?: canvas
+        canvas = PlayerPlatform.host.canvasFor(song) ?: canvas?.takeIf { it !== carried }
+        settled = true
     }
+    SideEffect { canvas?.let { last[0] = song to it } }
 
-    return canvas
+    return CanvasLookup(canvas, settled)
 }
 
 /**

@@ -211,7 +211,6 @@
     <string name="reduce_animation_subtitle">Friert den Farbverlauf des Hauptplayers ein, statt ihn treiben zu lassen</string>
     <string name="disable_blend_effects">Mischeffekte deaktivieren</string>
     <string name="disable_blend_effects_subtitle">Zeigt Player-Symbole, Text und dunkle Menüs in reinem Weiß, statt sie mit dem Cover einzufärben</string>
-    <string name="full_screen_cover_art">Vollbild-Cover</string>
     <string name="animated_cover_art">Animiertes Cover</string>
     <string name="synced_lyrics">Synchronisierte Songtexte</string>
     <string name="synced_lyrics_subtitle">Hebt die Wörter im Player passend zum Gesang hervor</string>
@@ -242,7 +241,6 @@
     <string name="system">System</string>
     <string name="light">Hell</string>
     <string name="dark">Dunkel</string>
-    <string name="full_screen_cover_art_subtitle">Zieht das Cover bis an die Ränder des Players statt es quadratisch darzustellen</string>
     <string name="full_screen_detail_cover">Vollbild-Album-/Playlist-Cover</string>
     <string name="full_screen_detail_cover_subtitle">Zieht Album- und Playlist-Cover bis an die Ränder der Seite statt sie gerahmt darzustellen</string>
     <string name="animated_cover_art_subtitle">Spielt das Endlosvideo ab, das manche Veröffentlichungen anstelle eines Standbilds mitbringen</string>
@@ -2859,7 +2857,10 @@
     <string name="element_status_bar_desc">Uhr und Akku oben</string>
     <string name="element_mini_lyrics_desc">Eine Textzeile über dem Fortschritt</string>
     <string name="element_volume_desc">Der Lautstärkeregler</string>
-    <string name="element_cover_full_desc">Cover bis an den Rand</string>
+    <string name="cover_mode">Cover-Ansicht</string>
+    <string name="cover_mode_auto">Automatisch</string>
+    <string name="cover_mode_card">Karte</string>
+    <string name="cover_mode_full">Vollbild</string>
     <string name="element_cover_animated_desc">Ein Video-Loop des Covers</string>
     <string name="element_cover_square_desc">Videos als Quadrate</string>
     <string name="element_bg_video_desc">Ein Video-Loop hinter dem Player</string>

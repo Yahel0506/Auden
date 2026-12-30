@@ -217,7 +217,6 @@
     <string name="reduce_animation_subtitle">Zatrzymuje gradient głównego odtwarzacza zamiast dryfowania</string>
     <string name="disable_blend_effects">Wyłącz efekty mieszania</string>
     <string name="disable_blend_effects_subtitle">Pokazuje ikony, tekst i ciemne menu odtwarzacza w czystej bieli zamiast barwić je kolorem okładki</string>
-    <string name="full_screen_cover_art">Pełnoekranowa okładka</string>
     <string name="animated_cover_art">Animowana okładka</string>
     <string name="synced_lyrics">Zsynchronizowany tekst</string>
     <string name="synced_lyrics_subtitle">Podświetla słowa na odtwarzaczu w miarę ich śpiewania</string>
@@ -248,7 +247,6 @@
     <string name="system">System</string>
     <string name="light">Jasny</string>
     <string name="dark">Ciemny</string>
-    <string name="full_screen_cover_art_subtitle">Wyświetla okładkę na całym ekranie odtwarzacza zamiast kwadratowej okładki</string>
     <string name="full_screen_detail_cover">Pełnoekranowa okładka albumu/playlisty</string>
     <string name="full_screen_detail_cover_subtitle">Wyświetla okładki albumów i playlist do krawędzi strony zamiast w ramce</string>
     <string name="animated_cover_art_subtitle">Odtwarza animowaną okładkę dostępną w niektórych wydaniach zamiast statycznej</string>
@@ -2933,7 +2931,10 @@
     <string name="element_status_bar_desc">Zegar i bateria u góry</string>
     <string name="element_mini_lyrics_desc">Jedna linijka tekstu nad paskiem</string>
     <string name="element_volume_desc">Suwak głośności</string>
-    <string name="element_cover_full_desc">Okładka do krawędzi</string>
+    <string name="cover_mode">Widok okładki</string>
+    <string name="cover_mode_auto">Automatyczny</string>
+    <string name="cover_mode_card">Karta</string>
+    <string name="cover_mode_full">Pełny ekran</string>
     <string name="element_cover_animated_desc">Pętla wideo okładki</string>
     <string name="element_cover_square_desc">Filmy jako kwadraty</string>
     <string name="element_bg_video_desc">Pętla wideo w tle</string>

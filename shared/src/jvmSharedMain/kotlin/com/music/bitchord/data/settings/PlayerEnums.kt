@@ -39,6 +39,28 @@ enum class PlayerTheme {
     SIMPLE,
 }
 
+/** How the main player shows the cover on a phone. */
+enum class CoverMode {
+    /** Full screen for a song with an animated cover, a card for any other. */
+    AUTO,
+
+    /** Always a card, an animated cover inside it. */
+    CARD,
+
+    /** Always full screen, still or animated. */
+    FULL,
+    ;
+
+    companion object {
+        /** What a new install starts on. An existing one keeps what it had: see [of]. */
+        val FOR_NEW_INSTALLS = CARD
+
+        /** The mode [saved], or else what the full-screen switch that came before it said. */
+        fun of(saved: String?, wasFullScreen: Boolean): CoverMode =
+            entries.firstOrNull { it.name == saved } ?: if (wasFullScreen) FULL else CARD
+    }
+}
+
 /** How much the Continuation backdrop moves. */
 enum class BackdropMotion {
     /** The colours hold still. */
