@@ -65,6 +65,14 @@ class PlayerMorphTest {
     }
 
     @Test
+    fun `the page comes back to its place as the player goes down onto the bar`() {
+        assertEquals(1f, PlayerSheetMotion.awayAt(0f, 2000f), 0f)
+        assertEquals(0.5f, PlayerSheetMotion.awayAt(1000f, 2000f), 0f)
+        assertEquals(0f, PlayerSheetMotion.awayAt(2000f, 2000f), 0f)
+        assertEquals(0f, PlayerSheetMotion.awayAt(2300f, 2000f), 0f)
+    }
+
+    @Test
     fun `what is left of the mini player under the player is what the recording shows`() {
         for ((t, seen) in listOf(0.307f to 0.59f, 0.434f to 0.44f, 0.548f to 0.31f, 0.644f to 0.22f, 0.788f to 0.09f)) {
             assertEquals(seen, 1f - morphPlayerShare(t), 0.07f)

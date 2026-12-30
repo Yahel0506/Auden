@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.components
 
-import android.os.SystemClock
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,9 +11,6 @@ import com.music.bitchord.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -38,9 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +45,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
@@ -77,11 +69,8 @@ import androidx.compose.animation.core.animateDpAsState
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 /**
  * The transport buttons' touch target. Material's default 48dp is what a bar
@@ -158,55 +147,10 @@ private val TRACK_SWIPE_THRESHOLD = 72.dp
 private const val PULL_BIAS = 1.5f
 
 /**
- * The finger distance over which the bar's own rise slows to about half its
- * starting rate. It is the player that follows the finger; the bar gives a
- * little and then less, so the pull visibly takes hold of something before
- * the player has come up over it.
- */
-private val PULL_LIFT_EASE = 72.dp
-
-/** The bar's rise per pixel of finger as a pull starts. */
-private const val PULL_LIFT_RATE = 0.5f
-
-/** How far the finger pulls the bar up before the bar, as high as it goes, starts turning into the player. */
-private val PULL_LIFT_REACH = 64.dp
-
-/**
- * How far the bar rises for [pulled] pixels of finger: [PULL_LIFT_RATE] of the
- * finger to begin with, slowing the further it goes, up to [PULL_LIFT_REACH].
- * Its rate is RATE / sqrt(1 + pulled / ease).
- */
-private fun pullLift(pulled: Float, ease: Float): Float =
-    if (pulled <= 0f || ease <= 0f) {
-        0f
-    } else {
-        PULL_LIFT_RATE * 2f * ease * (sqrt(1f + pulled / ease) - 1f)
-    }
-
-/**
- * Pulling the mini player up into the full player. The bar first only rises
- * under the finger; from as high as it goes, it turns into the player, which
- * follows the finger the rest of the way. On release it carries on to whichever
- * end the gesture meant — open for a flick upwards or for most of the way up,
- * closed for anything less.
- *
- * Implemented by the host, which owns the player's sheet.
- */
-interface MiniPlayerPull {
-    /** The bar has begun to rise: the player is got ready, unseen, for the [drag] that may follow. */
-    fun begin()
-
-    /** The finger moved this far, in pixels — negative is upwards. */
-    fun drag(delta: Float)
-
-    /** The finger lifted, moving this fast in pixels a second. */
-    fun release(velocity: Float)
-}
-
-/**
  * Both of the bar's drags, for both mini-player materials: sideways through
  * the queue — a left swipe advances, a right one goes back, matching the full
- * player's artwork — and up into the player through [pull].
+ * player's artwork — and up, which opens the player as a tap does: at its own
+ * pace, from the moment the drag is known to be one.
  *
  * One detector rather than one per axis, so a gesture is decided once, by the
  * way it is heading as it passes the touch slop. Two detectors raced each
@@ -214,16 +158,12 @@ interface MiniPlayerPull {
  * [PULL_BIAS] for what that did to pulls. The tap to expand is left to the
  * clickable, and is cancelled by this consuming the drag, as it was before.
  *
- * Under a pull the bar itself rises with it, less and less ([pullLift]), so this goes
- * where the bar's own transforms start: the finger is read outside that lift,
- * so a rising bar doesn't take distance off the finger it is following.
- *
  * Track swipes wait until the finger lifts, so one long gesture never skips
  * more than one item.
  */
 @Composable
 internal fun Modifier.miniPlayerGestures(
-    pull: MiniPlayerPull?,
+    onPullUp: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     /** Listening in a party whose host holds the controls. Swipes say so instead of skipping. */
@@ -233,20 +173,13 @@ internal fun Modifier.miniPlayerGestures(
     // Playback state updates can recompose the bar while a finger is down.
     // Keep the gesture coroutine alive through those updates while still
     // dispatching to the latest controller callbacks when the drag finishes.
-    val currentPull by rememberUpdatedState(pull)
+    val currentOnPullUp by rememberUpdatedState(onPullUp)
     val currentOnNext by rememberUpdatedState(onNext)
     val currentOnPrevious by rememberUpdatedState(onPrevious)
     val currentLocked by rememberUpdatedState(locked)
     val currentOnBlocked by rememberUpdatedState(onBlocked)
-    val scope = rememberCoroutineScope()
-    // Read at draw only, in the layer below: a pull moves the bar without
-    // recomposing it.
-    val lift = remember { mutableFloatStateOf(0f) }
-    val settle = remember { arrayOfNulls<Job>(1) }
     return pointerInput(Unit) {
         val trackThreshold = TRACK_SWIPE_THRESHOLD.toPx()
-        val liftEase = PULL_LIFT_EASE.toPx()
-        val maxVelocity = viewConfiguration.maximumFlingVelocity
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val pointer = down.id
@@ -261,11 +194,9 @@ internal fun Modifier.miniPlayerGestures(
                 val moved = change.position - down.position
                 if (moved.getDistance() < viewConfiguration.touchSlop) continue
                 vertical = moved.y < 0f && abs(moved.x) < -moved.y * PULL_BIAS
-                // Downwards has nothing to do on the bar, and nor has a pull
-                // with no player to pull: left as they always were, a drag that
-                // ends inside the bar still counts as its tap.
+                // Downwards has nothing to do on the bar: left as it always was,
+                // a drag that ends inside the bar still counts as its tap.
                 if (!vertical && abs(moved.x) < abs(moved.y)) return@awaitEachGesture
-                if (vertical && currentPull == null) return@awaitEachGesture
                 change.consume()
                 start = change
             }
@@ -288,54 +219,11 @@ internal fun Modifier.miniPlayerGestures(
                 return@awaitEachGesture
             }
 
-            val target = currentPull ?: return@awaitEachGesture
-            settle[0]?.cancel()
-            val tracker = VelocityTracker()
-            tracker.addPointerInputChange(down)
-            tracker.addPointerInputChange(slopped)
-            // The bar starts from here, from nothing: lifted by the slop as
-            // well, it jumped a few pixels in one frame before it followed.
-            target.begin()
-            val reach = PULL_LIFT_REACH.toPx()
-            var pulled = 0f
-            val finished = drag(pointer) { change ->
-                val before = (pulled - reach).coerceAtLeast(0f)
-                pulled -= change.positionChange().y
-                change.consume()
-                tracker.addPointerInputChange(change)
-                lift.floatValue = pullLift(pulled.coerceAtMost(reach), liftEase)
-                // Past the reach the bar stays put and turns into the player.
-                val beyond = (pulled - reach).coerceAtLeast(0f)
-                if (beyond != before) target.drag(before - beyond)
-            }
-            val lifted = tracker.calculateVelocity().y.coerceIn(-maxVelocity, maxVelocity)
-            // A short, fast swipe can lift with no speed on its last event at
-            // all: before the bar has begun to turn, its whole way counts.
-            val seconds = (SystemClock.uptimeMillis() - down.uptimeMillis) / 1000f
-            val average = if (pulled in 0f..reach && seconds > 0f) -pulled / seconds else 0f
-            target.release(
-                when {
-                    !finished -> 0f
-                    abs(average) > abs(lifted) -> average
-                    else -> lifted
-                },
-            )
-            // Let go, the bar goes home: under the player on its way up, or in
-            // full view if the pull fell short.
-            val from = lift.floatValue
-            settle[0] = scope.launch {
-                animate(
-                    initialValue = from,
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        // No bounce once it has turned: the card would bounce with it.
-                        dampingRatio = if (pulled > reach) 1f else 0.65f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) { value, _ -> lift.floatValue = value }
-            }
+            currentOnPullUp()
+            // The rest of the way is nobody's: not the bar's tap, nor the page's under it.
+            drag(pointer) { it.consume() }
         }
-    }.graphicsLayer { translationY = -lift.floatValue }
+    }
 }
 
 /**
@@ -418,7 +306,6 @@ fun MiniPlayer(
     /** Where the player's artwork lands when it closes into this bar. */
     dock: PlayerDock? = null,
     /** Dragging the bar up into the player. */
-    pull: MiniPlayerPull? = null,
     modifier: Modifier = Modifier,
 ) = MenuBubbleScope { around, inside ->
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -438,7 +325,7 @@ fun MiniPlayer(
             .padding(horizontal = BAR_GUTTER)
             // Ahead of everything, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
-                pull = pull,
+                onPullUp = onExpand,
                 onNext = {
                     haptics.play(Haptic.SkipNext)
                     onNext()

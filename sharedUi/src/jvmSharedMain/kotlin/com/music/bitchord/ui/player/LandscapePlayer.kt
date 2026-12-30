@@ -110,7 +110,7 @@ private const val LANDSCAPE_PANE_FADE_OUT_MS = 140
 internal enum class PlayerPane { Main, Lyrics, Queue }
 
 /** The landscape sleeve's corner radius, at rest. */
-internal val LANDSCAPE_ART_CORNER = 10.dp
+internal val LANDSCAPE_ART_CORNER = 6.dp
 
 /** The landscape sleeve's shape at rest, for a caller with no docking to do. */
 private val LandscapeArtShape = RoundedCornerShape(LANDSCAPE_ART_CORNER)
@@ -254,8 +254,8 @@ internal fun LandscapePlayerLayout(
             if (!hideHandle) Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = 8.dp)
-                    .width(38.dp)
+                    .offset(y = 13.dp)
+                    .width(PLAYER_HANDLE_WIDTH)
                     .height(5.dp)
                     .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
                     .clip(RoundedCornerShape(3.dp))

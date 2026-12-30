@@ -150,7 +150,6 @@ fun GlassNavBar(
     /** Where the player's artwork lands when it closes into this bar. */
     dock: PlayerDock? = null,
     /** Dragging the bar's player up into the full player. */
-    pull: MiniPlayerPull? = null,
     modifier: Modifier = Modifier,
 ) {
     // Held for the same reason [tabs] is. The glass factory below closes over
@@ -517,7 +516,6 @@ fun GlassNavBar(
                     controlsLocked = controlsLocked,
                     onBlockedControl = onBlockedControl,
                     dock = dock,
-                    pull = pull,
                     swell = { swell(narrow.value, drop.value) },
                     glass = glassIn,
                     pool = pool,
@@ -558,7 +556,6 @@ private fun GlassNowPlaying(
     controlsLocked: Boolean,
     onBlockedControl: () -> Unit,
     dock: PlayerDock?,
-    pull: MiniPlayerPull?,
     swell: () -> Float = { 0f },
     glass: @Composable (CornerBasedShape) -> Modifier = { Modifier },
     /** What it melts into its neighbours in, while [folded] between them. */
@@ -604,7 +601,7 @@ private fun GlassNowPlaying(
         modifier = Modifier
             // Outside the press scale, which it lifts along with everything else.
             .miniPlayerGestures(
-                pull = pull,
+                onPullUp = onExpand,
                 onNext = {
                     haptics.play(Haptic.SkipNext)
                     onNext()

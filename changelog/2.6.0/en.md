@@ -6,8 +6,9 @@ Send feedback from inside the app, and join the Auden Discord.
 
 ## Animations
 
-- **A new way to open and close the player.** The mini player grows into the player and back in one piece: the cover travels in a straight line, the glass gives way little by little, and the page dims behind it.
-- **Back gestures shrink the page.** The page follows your finger from either edge, shrinking towards the middle with rounded corners, and leaves to the right when you let go.
+- **A new way to open and close the player.** The mini player grows into the player and back in one piece: the cover travels in a straight line, the glass gives way little by little, and the page dims behind it. The page stands back as a rounded card as it opens, and comes forward to fill the screen as it closes. Dragging the mini player up now opens it at once.
+- **Cover and handle, better placed.** When it is not full screen, the player's cover sits a little lower, with less rounded corners. The handle for dragging it down is longer and lower too.
+- **Back gestures carry the page.** The page follows your finger from either edge, with rounded corners, and leaves the way you push it.
 
 ## Settings
 

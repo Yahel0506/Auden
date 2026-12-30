@@ -283,11 +283,11 @@ private const val QUEUE_FLICK_VELOCITY = 450f
  *
  * It isn't the only place that does — the artwork and the credits under it pass
  * theirs on as well, which is what makes the whole top of the player closable
- * rather than just its topmost 32dp. See the dismiss band in `NowPlayingScreen`.
+ * rather than just its topmost 36dp. See the dismiss band in `NowPlayingScreen`.
  */
-private val DISMISS_STRIP_HEIGHT = 32.dp
+private val DISMISS_STRIP_HEIGHT = 36.dp
 /** The breathing room above the sleeve, needed twice: once to apply, once to measure past. */
-private val ART_BOX_TOP_PAD = 8.dp
+private val ART_BOX_TOP_PAD = 4.dp
 
 /** Between the credits row and the lyric strip and scrubber under it. */
 private val ART_BOX_BOTTOM_PAD = 4.dp
@@ -298,6 +298,16 @@ private val ART_BOX_BOTTOM_PAD = 4.dp
  * this lets it take that height, up to a margin of PLAYER_GUTTER minus this.
  */
 private val CARD_GUTTER_BLEED = 16.dp
+
+/** How far below the centre of its room the card sits, towards the title: only the card, so a full-bleed cover stays put. */
+private val CARD_DROP = 8.dp
+
+/** The cover's corners in the player, a music video's in its place included. */
+internal val PLAYER_ART_CORNER = 5.dp
+
+/** The bar at the top of the player that says it can be dragged down, in every layout. */
+internal val PLAYER_HANDLE_WIDTH = 56.dp
+
 /**
  * How far below the sleeve's top edge the video/audio pill floats.
  *
@@ -2373,6 +2383,21 @@ fun NowPlayingScreen(
     }
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
+    // The strip over the artwork's top (the shade under the status bar, the handle, the caption), drawn over the sleeve in
+    // turn: under it for the whole flight, all of it appeared at once as a full-bleed cover landed.
+    val headLayer = rememberGraphicsLayer()
+    // Where the player is drawn within itself in the morph: as wide as its card, and starting tucked into the bar it opens
+    // from. Its left edge, its top, and its width.
+    fun morphPane(width: Float): Rect? {
+        if (dock?.morphing?.invoke() != true || width <= 0f) return null
+        val gone = 1f - dockT()
+        val bar = dock.miniContainerOnScreen()
+        if (bar == null || gone <= 0f) return null
+        return Rect(
+            Offset((bar.left - (dockFrame.anchor?.x ?: 0f)) * gone, if (dock.rising()) -headTuck * gone else 0f),
+            Size(width - gone * (width - bar.width), 0f),
+        )
+    }
 
     // The player's own end of the docking, for whichever shape it takes: where
     // it sits on screen, the fade, and the artwork drawn over that fade.
@@ -2414,6 +2439,14 @@ fun NowPlayingScreen(
                     val portalScale = dockFrame.portalScale
                     scale(portalScale, portalScale, pivot = Offset.Zero) { drawLayer(sleeveLayer) }
                 }
+                if (!landscape && headLayer.size.width > 0) {
+                    headLayer.alpha = dockFade()
+                    val pane = morphPane(size.width)
+                    val paneScale = if (pane == null) 1f else pane.width / size.width
+                    translate(pane?.left ?: 0f, pane?.top ?: 0f) {
+                        scale(paneScale, paneScale, pivot = Offset.Zero) { drawLayer(headLayer) }
+                    }
+                }
             }
         }
         // Never quite zero while docking. A layer at alpha 0 is skipped
@@ -2424,20 +2457,13 @@ fun NowPlayingScreen(
         // look at and keeps the subtree drawing.
         .graphicsLayer {
             alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f
-            // In the morph the player is as wide as its card, and starts tucked into the bar it opens from. The artwork
-            // is drawn outside this, on a way of its own.
-            if (dock?.morphing?.invoke() == true) {
-                val gone = 1f - dockT()
-                val bar = dock.miniContainerOnScreen()
-                if (bar != null && gone > 0f && size.width > 0f) {
-                    val left = (bar.left - (dockFrame.anchor?.x ?: 0f)) * gone
-                    val scale = 1f - gone * (1f - bar.width / size.width)
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = left
-                    translationY = if (dock.rising()) -headTuck * gone else 0f
-                }
+            // The artwork is drawn outside this, on a way of its own.
+            morphPane(size.width)?.let { pane ->
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = pane.width / size.width
+                scaleY = pane.width / size.width
+                translationX = pane.left
+                translationY = pane.top
             }
         }
 
@@ -3210,6 +3236,19 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .height(topStrip)
                             .then(zones.zone(PlayerZone.TOP_BAR))
+                            // While the player docks it is drawn over the artwork in flight: see [headLayer]. Recorded
+                            // from the screen's top, which is where the shade starts.
+                            .drawWithContent {
+                                if (docking()) {
+                                    val above = statusBarTop.toPx()
+                                    val whole = IntSize(size.width.roundToInt(), (size.height + above).roundToInt())
+                                    headLayer.record(size = whole) {
+                                        translate(top = above) { this@drawWithContent.drawContent() }
+                                    }
+                                } else {
+                                    drawContent()
+                                }
+                            }
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid
                                 // out from the canvas origin, not from the rect's.
@@ -3235,13 +3274,13 @@ fun NowPlayingScreen(
                                     IntOffset(
                                         x = 0,
                                         y = lerp(
-                                            6.dp,
+                                            11.dp,
                                             (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
                                             p(),
                                         ).roundToPx(),
                                     )
                                 }
-                                .width(38.dp)
+                                .width(PLAYER_HANDLE_WIDTH)
                                 .height(5.dp)
                                 .graphicsLayer { alpha = spotifyChromeAlpha }
                                 .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
@@ -3512,7 +3551,7 @@ fun NowPlayingScreen(
                             return ((queueShiftPx() + header) / (header * 0.6f)).coerceIn(0f, 1f)
                         }
                         fun artSize(): Dp = lerp(fullArt, THUMB_SIZE, p())
-                        fun artTop(): Dp = lerp(groupTop, queueShiftDp(), p())
+                        fun artTop(): Dp = lerp(groupTop + CARD_DROP, queueShiftDp(), p())
                         // Expanded and height-bound, the sleeve is narrower than the
                         // player and has to be centred in it; collapsed, it belongs
                         // hard against the left edge with the credits beside it.
@@ -3716,7 +3755,7 @@ fun NowPlayingScreen(
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val corner = PLAYER_ART_CORNER * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
@@ -4175,7 +4214,7 @@ fun NowPlayingScreen(
                                         VideoLoadingBackdrop(
                                             Modifier
                                                 .fillMaxSize()
-                                                .clip(RoundedCornerShape(10.dp)),
+                                                .clip(RoundedCornerShape(PLAYER_ART_CORNER)),
                                         )
                                     }
                                     MusicVideoSurface(
@@ -4184,7 +4223,7 @@ fun NowPlayingScreen(
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(10.dp)),
+                                            .clip(RoundedCornerShape(PLAYER_ART_CORNER)),
                                     )
                                     VideoCornerControls(
                                         fullscreen = false,

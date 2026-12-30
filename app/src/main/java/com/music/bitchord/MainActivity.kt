@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.music.bitchord.ui.components.morphStillSource
+import com.music.bitchord.ui.components.recedingPage
 import com.music.bitchord.ui.navigation.StackPushSpec
 import com.music.bitchord.ui.navigation.draggedOff
 import com.music.bitchord.ui.navigation.PredictivePageBack
@@ -424,7 +425,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
-import com.music.bitchord.ui.components.MiniPlayerPull
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -927,7 +927,6 @@ private fun BitChordApp(
     // dock or the motion directly.
     val reducePlayerMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
-    playerSheetMotion.flingVelocity = with(LocalDensity.current) { PLAYER_PULL_FLING_VELOCITY.toPx() }
     // How the app takes the player down, whatever for: a back press, or a page
     // opened from inside it. Set straight to false, the sheet left in one frame
     // on its window's own exit animation — the old fast drop, with a copy of the
@@ -3766,6 +3765,15 @@ private fun BitChordApp(
                 .morphStillSource(MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                // The page and what is laid over it, standing back while the player is over it. Not the bars under
+                // it: the player lands on them.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .recedingPage(MaterialTheme.colorScheme.background) {
+                            if (reducePlayerMotion || !showNowPlaying) 0f else playerSheetMotion.pageAway()
+                        },
+                ) {
                 // A list's page flies out of the card it is opened from: see [CoverTravel].
                 // What the glass over the page samples is recorded here, around the pages.
                 com.music.bitchord.ui.components.CoverTravelArea(
@@ -5507,6 +5515,7 @@ private fun BitChordApp(
                     pageColor = chromePageColor,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                }
 
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
@@ -5633,7 +5642,6 @@ private fun BitChordApp(
                         controlsLocked = controlsLocked,
                         onBlockedControl = showHostOnlyNotice,
                         dock = activeDock,
-                        pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else Column(
@@ -5675,7 +5683,6 @@ private fun BitChordApp(
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
-                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             // Over the tab bar, which the card it opens into covers.
                             modifier = Modifier.zIndex(1f).fillMaxWidth(),
                         )
@@ -6269,7 +6276,6 @@ private fun BitChordApp(
                         // The morph's surface: the mini player's shape growing into the whole player and back,
                         // the player drawn only inside it. The artwork and the credits fly within it.
                         .drawWithContent {
-                            if (playerSheetMotion.waiting) return@drawWithContent
                             val t = playerDock.openFraction()
                             val bar = playerDock.miniContainerOnScreen()
                             val box = playerSheetBox[0]?.takeIf { it.isAttached }
@@ -8521,15 +8527,6 @@ private const val SEEK_END_GUARD_MS = 1_000L
  * between that estimate and a particular page's real header.
  */
 private val DETAIL_TITLE_DROP = 320.dp
-
-/**
- * How fast, a second, a mini-player pull has to be moving when the finger
- * lifts to decide open or closed on its own, wherever it got to — see
- * [MiniPlayerPull]. A flick is a whole gesture; only a slow pull is judged by
- * the distance it covered.
- */
-private val PLAYER_PULL_FLING_VELOCITY = 400.dp
-
 
 /**
  * [content] in a recompose scope of its own, so state read inside it
