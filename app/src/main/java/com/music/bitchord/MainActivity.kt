@@ -5044,6 +5044,8 @@ private fun BitChordApp(
                     }
                 }
                 com.music.bitchord.ui.components.PageTitlesInBar(route.isSettingsRoute() || route is AppRoute.SettingsChoice)
+                val homeFeedback = com.music.bitchord.ui.feedback.isBetaBuild && com.music.bitchord.data.feedback.FeedbackClient.configured &&
+                    route == null && detail == null && selectedTab == TAB_HOME && !stackedOnSheet && !wasStacked
                 if (startStage >= com.music.bitchord.ui.START_STAGE_TOP_BAR) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Downloads -> stringResource(R.string.downloads)
@@ -5435,7 +5437,17 @@ private fun BitChordApp(
                             // Nor on a screen opened from the account sheet: it would open the sheet it came from.
                             // On the Library the photo has a bubble of its own (the bar's `profile`).
                             // Nor on a list kept on this device: its pill is for the list's own options.
-                            if (!(route == null && detail == null && selectedTab == TAB_LIBRARY) &&
+                            // Home on a beta: the way to send feedback, with the photo in a bubble of its own past it.
+                            if (homeFeedback) {
+                                IconButton(onClick = { com.music.bitchord.ui.feedback.FeedbackUi.open = true }) {
+                                    Icon(
+                                        com.music.bitchord.ui.icons.SfIcons.Bug,
+                                        contentDescription = stringResource(R.string.feedback_title),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            if (!homeFeedback && !(route == null && detail == null && selectedTab == TAB_LIBRARY) &&
                                 !isReleaseDetail && !isLocalDetail && !stackedOnSheet && !wasStacked) TopBarAccountButton(
                                 name = audenProfile.name.takeIf { !audenProfile.isPlaceholder },
                                 photo = audenProfile.photo,
@@ -5448,8 +5460,9 @@ private fun BitChordApp(
                             )
                         }
                     },
-                    profile = if (route == null && detail == null && selectedTab == TAB_LIBRARY &&
-                        LibraryEditing.mode == LibraryEditMode.NONE && !stackedOnSheet && !wasStacked) {
+                    profile = if (route == null && detail == null &&
+                        (selectedTab == TAB_LIBRARY && LibraryEditing.mode == LibraryEditMode.NONE || homeFeedback) &&
+                        !stackedOnSheet && !wasStacked) {
                         {
                             TopBarAccountButton(
                                 name = audenProfile.name.takeIf { !audenProfile.isPlaceholder },
@@ -8156,6 +8169,12 @@ private fun BitChordApp(
             }
 
             if (!playerRaised) SharedAlerts(hazeState, addonLeftOutOfDownload) { addonLeftOutOfDownload = null }
+
+            // Feedback's sheet and the shake that asks for it, and the first beta's invitation to the Discord.
+            com.music.bitchord.ui.feedback.FeedbackHost(inSettings = route.isSettingsRoute(), ready = onboardingComplete)
+            com.music.bitchord.ui.feedback.BetaDiscordAlert(
+                enabled = onboardingComplete && !showDiwali && !showUpdateDialog && !showWhatsNew,
+            )
 
             // The link screen, unlinking and the note about Auden Desktop, which waits its turn behind the rest.
             dev.auden.connect.ui.LinkHost(

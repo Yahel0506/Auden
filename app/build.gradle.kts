@@ -113,6 +113,21 @@ val djAppSecret: String = (
         ?: ""
     ).trim()
 
+/*
+ * Where "Send feedback" goes: the Cloudflare Worker in web/feedback, which holds the Discord webhook (never in the APK)
+ * and refuses anything not signed with FEEDBACK_APP_SECRET. A build without the secret offers no feedback.
+ */
+val feedbackUrl: String = (
+    localProps.getProperty("FEEDBACK_URL")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("FEEDBACK_URL")?.takeIf { it.isNotBlank() }
+        ?: "https://auden-feedback.yahelloppez.workers.dev"
+    ).trim().trimEnd('/')
+val feedbackAppSecret: String = (
+    localProps.getProperty("FEEDBACK_APP_SECRET")
+        ?: System.getenv("FEEDBACK_APP_SECRET")
+        ?: ""
+    ).trim()
+
 // See the root build.gradle.kts: one version for the phone and its watch app.
 val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
 
@@ -157,6 +172,8 @@ android {
         buildConfigField("String", "CONNECT_SERVER", "\"${connectServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "DJ_INTERPRETER_URL", "\"${djInterpreterUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "DJ_APP_SECRET", "\"${djAppSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "FEEDBACK_URL", "\"${feedbackUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "FEEDBACK_APP_SECRET", "\"${feedbackAppSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "MONOCHROME_SERVER", "\"${monochromeServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "CONNECT_PLATFORM", "\"android\"")
         buildConfigField(

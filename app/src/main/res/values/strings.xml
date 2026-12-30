@@ -2841,4 +2841,41 @@
     <string name="link_kind_android">Android</string>
     <string name="link_kind_tv">TV</string>
     <string name="link_kind_web">Web</string>
+
+    <!-- Feedback and the Discord invitation -->
+    <string name="feedback_title">Send feedback</string>
+    <string name="feedback_send">Send</string>
+    <string name="feedback_sent">Thanks, your report was sent</string>
+    <string name="feedback_settings_subtitle">Report a problem or suggest an idea</string>
+    <string name="feedback_type">Type</string>
+    <string name="feedback_tag_bug">Bug</string>
+    <string name="feedback_tag_idea">Idea</string>
+    <string name="feedback_tag_design">Design</string>
+    <string name="feedback_tag_performance">Performance</string>
+    <string name="feedback_tag_playback">Audio &amp; playback</string>
+    <string name="feedback_tag_other">Other</string>
+    <string name="feedback_description">Description</string>
+    <string name="feedback_description_hint">What happened, and what did you expect? How can it be repeated?</string>
+    <string name="feedback_images">Images and video</string>
+    <string name="feedback_add_image">Add image or video</string>
+    <string name="feedback_remove_image">Remove attachment</string>
+    <string name="feedback_include">Include</string>
+    <string name="feedback_logs">App logs</string>
+    <string name="feedback_logs_note">Recent app activity and the last crash. It can name songs you played.</string>
+    <string name="feedback_device">Device data</string>
+    <string name="feedback_device_note">Model, Android version, screen, language, network, memory and storage.</string>
+    <string name="feedback_contact">Contact (optional)</string>
+    <string name="feedback_contact_hint">Your Discord username</string>
+    <string name="feedback_error">Couldn’t send it. Check your connection and try again.</string>
+    <string name="feedback_error_too_many">Too many reports at once. Wait a minute and try again.</string>
+    <string name="feedback_error_too_large">It’s too large. Remove an attachment and try again.</string>
+    <string name="feedback_error_image">One of the images couldn’t be read.</string>
+    <string name="discord_banner_title">Join the Auden Discord</string>
+    <string name="discord_banner_subtitle">News, betas and help with the community</string>
+    <string name="discord_beta_title">You’re on a beta</string>
+    <string name="discord_beta_message">Join the Auden Discord to follow the betas and tell us what you find.</string>
+    <string name="discord_beta_join">Join the Discord</string>
+    <string name="discord_beta_later">Not now</string>
+    <string name="feedback_error_video">The video couldn’t be processed.</string>
+    <string name="feedback_video_too_long">Videos can be up to 30 seconds long.</string>
 </resources>

@@ -2489,7 +2489,20 @@ fun SettingsScreen(
 
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
-        if (section == null && searchQuery.isBlank()) SettingsCredits(version)
+        if (section == null && searchQuery.isBlank()) {
+            if (com.music.bitchord.data.feedback.FeedbackClient.configured) {
+                SettingsGroup {
+                    SettingsRow(
+                        icon = com.music.bitchord.ui.icons.SfIcons.Bug,
+                        title = stringResource(R.string.feedback_title),
+                        subtitle = stringResource(R.string.feedback_settings_subtitle),
+                        onClick = { com.music.bitchord.ui.feedback.FeedbackUi.open = true },
+                    )
+                }
+            }
+            SettingsCredits(version)
+            com.music.bitchord.ui.feedback.DiscordBanner()
+        }
     }
 
     if (pickingLyricsExtras) {

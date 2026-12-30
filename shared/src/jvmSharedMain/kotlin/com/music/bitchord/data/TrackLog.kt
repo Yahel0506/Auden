@@ -248,6 +248,12 @@ object TrackLog {
             "\n"
     }
 
+    /** Everything held, about any track or none: what a feedback report attaches. Redacted as it was recorded. */
+    fun everything(): String {
+        val held = synchronized(lines) { lines.toList() }
+        return held.joinToString("\n") { "${CLOCK.format(Date(it.at))} ${it.level} ${it.text}" }
+    }
+
     // ── The part that isn't the log ─────────────────────────────────────────
 
     /**

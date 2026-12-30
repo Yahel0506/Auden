@@ -34,14 +34,16 @@ object CrashReport {
     }
 
     /** The report as text: the build and the phone, the last exception caught, and the process's recent ends. */
-    fun text(context: Context): String = buildString {
+    fun text(context: Context, device: Boolean = true): String = buildString {
         appendLine("Auden crash report — ${CLOCK.format(Date())}")
         appendLine("app ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${context.packageName}")
-        appendLine("${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) — Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("fingerprint ${Build.FINGERPRINT}")
-        appendLine("abi ${Build.SUPPORTED_ABIS.joinToString()} — ${Build.HARDWARE} / ${Build.SOC_MODEL.takeIf { Build.VERSION.SDK_INT >= 31 } ?: "?"}")
+        if (device) {
+            appendLine("${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) — Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("fingerprint ${Build.FINGERPRINT}")
+            appendLine("abi ${Build.SUPPORTED_ABIS.joinToString()} — ${Build.HARDWARE} / ${Build.SOC_MODEL.takeIf { Build.VERSION.SDK_INT >= 31 } ?: "?"}")
+        }
         val manager = context.getSystemService(ActivityManager::class.java)
-        appendLine("memory class ${manager?.memoryClass} MB — low RAM ${manager?.isLowRamDevice}")
+        if (device) appendLine("memory class ${manager?.memoryClass} MB — low RAM ${manager?.isLowRamDevice}")
         appendLine(runCatching { com.music.bitchord.ui.components.AppMixCoverVideos.report(context) }.getOrDefault("cover films: unknown"))
         appendLine()
         val saved = runCatching { File(context.filesDir, FILE).takeIf { it.exists() }?.readText() }.getOrNull()

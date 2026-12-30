@@ -1,0 +1,10 @@
+name = "auden-feedback"
+main = "src/worker.ts"
+compatibility_date = "2026-01-01"
+
+# A person sends a report now and then, never many a minute.
+[[unsafe.bindings]]
+name = "LIMITER"
+type = "ratelimit"
+namespace_id = "7002"
+simple = { limit = 4, period = 60 }
