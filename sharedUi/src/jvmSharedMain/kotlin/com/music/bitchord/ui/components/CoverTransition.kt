@@ -7,6 +7,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,8 +110,11 @@ object CoverTravel {
 
     val running: Boolean get() = runner != null && runner == activePage
 
-    /** How far the back gesture has dragged the page off its place, in page widths: its edge is under the finger. */
+    /** How far the finger of a back gesture has gone, in page widths. The page goes with it: see [draggedX]. */
     var drag: Float by mutableFloatStateOf(0f)
+
+    /** Which way it goes: 1 to the right, from the left edge, and -1 to the left, from the right one. */
+    var dragSide: Int by mutableIntStateOf(1)
 
     internal var card: CardSpot? by mutableStateOf(null)
         private set

@@ -356,11 +356,20 @@ private fun DrawScope.carryCard(id: String, pose: Pose, amount: Float, motion: C
 }
 
 /** The page at the end of its travel: in place, or where the back gesture has dragged it. */
-private fun restScale(drag: Float): Float = 1f - 0.07f * drag
+private fun restScale(drag: Float): Float = draggedScale(drag)
+
+/** How large a page is, about its own centre, with the finger of a back gesture [share] of the page's width in. */
+fun draggedScale(share: Float): Float = 1f - 0.25f * share
+
+/** How far that page has moved: the way the finger went ([side]), and less than it, so that it stays about the middle. */
+fun draggedX(width: Float, share: Float, side: Int): Float = width * 0.5f * share * side
+
+/** The corners of that page: round almost as soon as it leaves its place. */
+fun Density.draggedCorner(share: Float): Float = 32.dp.toPx() * min(1f, share * 4f)
 
 private fun restOffset(size: Size, drag: Float): Offset {
     val scale = restScale(drag)
-    return Offset(size.width * drag, size.height / 2f * (1f - scale))
+    return Offset(draggedX(size.width, drag, CoverTravel.dragSide) + size.width / 2f * (1f - scale), size.height / 2f * (1f - scale))
 }
 
 private fun Rect.onPage(scale: Float, offset: Offset): Rect =
@@ -382,7 +391,7 @@ private fun Density.pose(id: String, size: Size, e: Float, time: Float, opening:
     val drag = CoverTravel.drag
     val rest = restScale(drag)
     val offset = restOffset(size, drag)
-    val restCorner = 32.dp.toPx() * min(1f, drag * 4f)
+    val restCorner = draggedCorner(drag)
     val page = Rect(0f, 0f, size.width, size.height)
     val spot = CoverTravel.cardFor(id)
     if (spot == null) {

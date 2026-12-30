@@ -7,24 +7,8 @@ import androidx.compose.animation.core.Easing
 internal val StackPushEasing: Easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 
 /**
- * How far into a slide that runs on [StackPushEasing] the page has moved by [share] of its way. A finger that scrubbed the
- * slide's time instead would throw the page most of the way out in its first fifth.
- */
-internal fun slideTimeFor(share: Float): Float {
-    if (share <= 0f) return 0f
-    if (share >= 1f) return 1f
-    var low = 0f
-    var high = 1f
-    repeat(20) {
-        val middle = (low + high) / 2f
-        if (StackPushEasing.transform(middle) < share) low = middle else high = middle
-    }
-    return (low + high) / 2f
-}
-
-/**
- * Where a back gesture has the edge of the page it drags, from 0 in place to 1 off the screen: under the finger, for one
- * that comes from the left, and as far from its place as the finger is from the right edge for one that comes from there.
+ * How far the finger of a back gesture has gone over the page, from 0 to 1 of its width: from the left edge, or from the
+ * right one for a gesture that comes from there.
  */
 internal class BackDrag(private val pageWidth: Float, private val windowWidth: Float) {
     private var start = Float.NaN

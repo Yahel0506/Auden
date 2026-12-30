@@ -16,6 +16,8 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.music.bitchord.ui.components.morphStillSource
+import com.music.bitchord.ui.navigation.StackPushSpec
+import com.music.bitchord.ui.navigation.draggedOff
 import com.music.bitchord.ui.navigation.PredictivePageBack
 import com.music.bitchord.ui.navigation.PredictiveSlideBack
 import com.music.bitchord.ui.navigation.destinationAfterBack
@@ -3662,7 +3664,7 @@ private fun BitChordApp(
         // something that never appeared.
         val replayDrawable = replay.summary?.isEmpty == false
         BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
-        // What's new slides in over the account sheet; its back gesture scrubs that slide.
+        // What's new slides in over the account sheet; its back gesture drags it off.
         val whatsNewState = rememberShownState(showWhatsNew)
         PredictiveSlideBack(enabled = showWhatsNew, state = whatsNewState) { showWhatsNew = false }
         BackHandler(enabled = showUpdateDialog && !showWhatsNew) {
@@ -3809,8 +3811,7 @@ private fun BitChordApp(
                             (slideInHorizontally(StackPushSpec) { it } togetherWith slideOutHorizontally(StackPushSpec) { -it / 3 })
                                 .apply { targetContentZIndex = com.music.bitchord.ui.navigation.pushZ() }
                         } else if (showAccountSheet && owner != null && target.key == owner && initial.key != owner) {
-                            (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
-                                .apply { targetContentZIndex = com.music.bitchord.ui.navigation.backZ() }
+                            com.music.bitchord.ui.navigation.popSlide()
                         } else if (pushedFolder != null && (initial.isPushedFolder(pushedFolder) != target.isPushedFolder(pushedFolder))) {
                             // A device folder opened from its row is a pushed screen: in from the right over the page it
                             // came from, and back out the same way.
@@ -3818,8 +3819,7 @@ private fun BitChordApp(
                                 (slideInHorizontally(StackPushSpec) { it } togetherWith slideOutHorizontally(StackPushSpec) { -it / 3 })
                                     .apply { targetContentZIndex = com.music.bitchord.ui.navigation.pushZ() }
                             } else {
-                                (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
-                                    .apply { targetContentZIndex = com.music.bitchord.ui.navigation.backZ() }
+                                com.music.bitchord.ui.navigation.popSlide()
                             }
                         } else if ((initial as? AppDestination.Route)?.entry?.route is AppRoute.PlayerEditor ||
                             (target as? AppDestination.Route)?.entry?.route is AppRoute.PlayerEditor
@@ -3837,8 +3837,7 @@ private fun BitChordApp(
                                 (slideInHorizontally(StackPushSpec) { it } togetherWith slideOutHorizontally(StackPushSpec) { -it / 3 })
                                     .apply { targetContentZIndex = com.music.bitchord.ui.navigation.pushZ() }
                             } else {
-                                (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
-                                    .apply { targetContentZIndex = com.music.bitchord.ui.navigation.backZ() }
+                                com.music.bitchord.ui.navigation.popSlide()
                             }
                         } else {
                         val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
@@ -3853,15 +3852,14 @@ private fun BitChordApp(
                             val forward = target.index > initial.index
                             (slideInHorizontally(tween(200)) { if (forward) it / 8 else -it / 8 } + fadeIn(tween(200))) togetherWith
                                 (slideOutHorizontally(tween(200)) { if (forward) -it / 8 else it / 8 } + fadeOut(tween(200)))
-                        } else if (tabSwap || libraryShowAllSwap) {
+                        } else if (tabSwap || (libraryShowAllSwap && !com.music.bitchord.ui.navigation.predictiveBackInFlight)) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else if (planCoverFlight(initial, target).also { move = it } != null) {
                             // The page brings its own motion: see [CoverTravelSlot].
                             coverFlightTransform(move)
                         } else if (com.music.bitchord.ui.navigation.predictiveBackInFlight) {
-                            // A back gesture scrubs this: the page on top slides off over the one under it.
-                            (slideInHorizontally(StackPushSpec) { -it / 3 } togetherWith slideOutHorizontally(StackPushSpec) { it })
-                                .apply { targetContentZIndex = com.music.bitchord.ui.navigation.backZ() }
+                            // A back gesture drags the page on top over the one under it.
+                            com.music.bitchord.ui.navigation.popSlide()
                         } else {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
@@ -4910,9 +4908,12 @@ private fun BitChordApp(
                     val slotSettings = destination.isSettingsPage()
                     val slotGrouped = lightTheme && pageRoute.isSettingsRoute()
                     CoverTravelSlot((destination as? AppDestination.Release)?.browseId) {
+                    val dragged = draggedOff(if (slotGrouped) GroupedLightPage else MaterialTheme.colorScheme.background) {
+                        com.music.bitchord.ui.components.CoverTravel.activePage != null
+                    }
                     Box(
                         if (slotStacked) {
-                            Modifier
+                            dragged
                                 .fillMaxSize()
                                 // The shadow the leading edge of a stacked screen throws on what it covers.
                                 .drawWithContent {
@@ -4931,12 +4932,12 @@ private fun BitChordApp(
                                 }
                                 .background(if (slotGrouped) GroupedLightPage else MaterialTheme.colorScheme.background)
                         } else if (slotGrouped) {
-                            Modifier.fillMaxSize().background(GroupedLightPage)
+                            dragged.fillMaxSize().background(GroupedLightPage)
                         } else if (slotSettings) {
                             // Opaque: it slides over the page it was opened from.
-                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                            dragged.fillMaxSize().background(MaterialTheme.colorScheme.background)
                         } else {
-                            Modifier
+                            dragged
                         },
                     ) {
                       MaterialTheme(
@@ -8564,12 +8565,6 @@ private fun AppDestination.stackOrder(): Long = when (this) {
 /** The grouped grey a settings page stands on in the light theme, and the account sheet's. */
 private val GroupedLightPage = Color(0xFFF2F2F7)
 
-/** A screen stacked on another. A back gesture undoes the easing to follow the finger: see [StackPushEasing]. */
-private val StackPushSpec = tween<androidx.compose.ui.unit.IntOffset>(
-    durationMillis = 340,
-    easing = com.music.bitchord.ui.navigation.StackPushEasing,
-)
-
 /**
  * The scroll edge at the top of the page: the blur, or the flat fade where there is none. Held off while [header], the
  * list whose first item is the page's heading, is at rest; always there without one. A function of its own because
@@ -8883,7 +8878,8 @@ private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> 
     rememberTransition(state, label = "whatsNew").AnimatedVisibility(
         visible = { it },
         enter = slideInHorizontally(StackPushSpec) { it },
-        exit = slideOutHorizontally(StackPushSpec) { it },
+        // Its own to make: see [draggedOff].
+        exit = ExitTransition.None,
     ) {
         val whatsNewContext = LocalContext.current
         UpdateScreen(
@@ -8891,6 +8887,7 @@ private fun WhatsNewPage(state: SeekableTransitionState<Boolean>, onBack: () -> 
             notes = remember(whatsNewContext) { com.music.bitchord.data.ReleaseNotes.forInstalledVersion(whatsNewContext) },
             onBack = onBack,
             onUpdateFound = onUpdateFound,
+            modifier = draggedOff(MaterialTheme.colorScheme.background, slides = true),
         )
     }
 }
