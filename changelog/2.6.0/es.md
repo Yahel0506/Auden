@@ -23,3 +23,6 @@ Manda feedback desde la app y entra al Discord de Auden.
 
 - **Enviar feedback.** Elige de qué trata, descríbelo y adjunta imágenes, un video de hasta 30 segundos, logs y datos del dispositivo si quieres. Agitar el teléfono dentro de Ajustes también lo abre.
 - **El Discord.** Un banner hasta abajo de Ajustes te lleva a la comunidad.
+- **Las filas se quedan en su lugar.** Los menús y alertas que abres desde Ajustes salen de la fila sin moverla ni borrarla.
+- **Desconectar, en rojo.** Los botones para desconectar o cerrar sesión en las integraciones ahora se distinguen a simple vista.
+- **Visit Auden en Discord.** El segundo botón de tu actividad ya lleva el nombre de Auden.

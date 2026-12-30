@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.RemoveRed
 import com.music.bitchord.ui.components.accentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -195,7 +196,7 @@ private fun Sources(
                 onClick = onSwitchYtAccount,
             )
             FullWidthDivider()
-            DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOutYt)
+            DestructiveRow(label = stringResource(R.string.sign_out), color = RemoveRed, onClick = onSignOutYt)
         }
         FullWidthDivider()
         SettingsRow(
@@ -208,6 +209,7 @@ private fun Sources(
             FullWidthDivider()
             DestructiveRow(
                 label = stringResource(R.string.spotify_disconnect),
+                color = RemoveRed,
                 onClick = {
                     com.music.bitchord.auth.clearSpotifyWebSession()
                     com.music.bitchord.data.settings.AppSettings.setSpotifySpdcToken("")
@@ -228,6 +230,7 @@ private fun Sources(
             FullWidthDivider()
             DestructiveRow(
                 label = stringResource(R.string.disconnect_service, stringResource(R.string.apple_music)),
+                color = RemoveRed,
                 onClick = { dev.auden.transfer.services.ServiceConnect.disconnect(Service.APPLE_MUSIC) },
             )
         }
@@ -242,6 +245,7 @@ private fun Sources(
             FullWidthDivider()
             DestructiveRow(
                 label = stringResource(R.string.disconnect_service, stringResource(R.string.tidal)),
+                color = RemoveRed,
                 onClick = { dev.auden.transfer.services.ServiceConnect.disconnect(Service.TIDAL) },
             )
         }

@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.ui.components.RemoveRed
 import com.music.bitchord.R
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.settings.AppSettings
@@ -292,7 +293,7 @@ private fun TransferRow(which: Integration, onOpen: (AppRoute) -> Unit) {
 
 @Composable
 private fun EndSession(label: String, onClick: () -> Unit) {
-    SettingsGroup { DestructiveRow(label = label, onClick = onClick) }
+    SettingsGroup { DestructiveRow(label = label, color = RemoveRed, onClick = onClick) }
 }
 
 @Composable

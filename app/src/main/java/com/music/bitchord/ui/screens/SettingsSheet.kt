@@ -3388,13 +3388,15 @@ internal fun SettingsRow(
     enabled: Boolean = true,
     iconPainter: Painter? = null,
     iconContent: (@Composable () -> Unit)? = null,
+    titleColor: Color = MaterialTheme.colorScheme.onBackground,
+    valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null && enabled) Modifier.menuAnchor().clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null && enabled) Modifier.menuAnchor(stays = true).clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
@@ -3423,7 +3425,7 @@ internal fun SettingsRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3451,7 +3453,7 @@ internal fun SettingsRow(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = valueColor,
                     maxLines = 1,
                 )
                 Spacer(Modifier.width(4.dp))
@@ -3603,7 +3605,7 @@ internal fun DestructiveRow(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .menuAnchor()
+            .menuAnchor(stays = true)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 15.dp),
         contentAlignment = Alignment.Center,

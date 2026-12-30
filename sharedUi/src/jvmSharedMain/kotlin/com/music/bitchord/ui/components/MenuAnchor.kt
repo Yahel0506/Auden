@@ -263,9 +263,12 @@ fun menuBubbleTaken(): () -> Boolean {
 /**
  * Marks this — a ⋮ or ⋯ button — as what a menu hangs off and grows out of: it goes to [MenuAnchor] the moment it is
  * pressed, without taking the press from the button's own click.
+ *
+ * One that [stays], as a row of Settings does, is only where the menu comes out from and goes back to: it is drawn in its
+ * place all the while, and none of it is carried off.
  */
 @Composable
-fun Modifier.menuAnchor(): Modifier {
+fun Modifier.menuAnchor(stays: Boolean = false): Modifier {
     val context = LocalGraphicsContext.current
     val picture = remember(context) { Picture(context) }
     val anchor = remember { AnchorCoordinates() }
@@ -273,7 +276,7 @@ fun Modifier.menuAnchor(): Modifier {
     val leaving by rememberUpdatedState(LocalAnchorLeaving.current)
     return this
         .onPlaced { anchor.coordinates = it }
-        .pointerInput(bubble) {
+        .pointerInput(bubble, stays) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val placed = anchor.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
@@ -281,7 +284,12 @@ fun Modifier.menuAnchor(): Modifier {
                 val touch = placed.localToWindow(down.position)
                 val around = bubble?.coordinates?.takeIf { it.isAttached }?.wholeInWindow()
                 MenuAnchor.record(
-                    if (bubble != null && around != null) {
+                    if (stays) {
+                        // Under a key of its own, which nothing drawn goes by, and with no picture to show.
+                        MenuSource(button, { button }, false, Any(), { null }, { null }, touch) {
+                            !leaving() && anchor.coordinates?.isSeen() == true
+                        }
+                    } else if (bubble != null && around != null) {
                         bubble.source(button, around, touch)
                     } else {
                         picture.prepare()

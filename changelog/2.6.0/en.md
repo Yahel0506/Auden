@@ -23,3 +23,6 @@ Send feedback from inside the app, and join the Auden Discord.
 
 - **Send feedback.** Pick what it is about, describe it, and attach images, a video of up to 30 seconds, logs and device data if you want. Shaking the phone in Settings opens it too.
 - **The Discord.** A banner at the foot of Settings takes you to the community.
+- **Rows stay where they are.** The menus and alerts you open from Settings come out of the row without moving or erasing it.
+- **Disconnect, in red.** The buttons that disconnect or sign out of an integration now stand out.
+- **Visit Auden on Discord.** The second button of your activity now carries Auden's name.
