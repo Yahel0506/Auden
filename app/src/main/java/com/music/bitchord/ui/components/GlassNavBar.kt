@@ -639,9 +639,9 @@ private fun GlassNowPlaying(
                 .matchParentSize()
                 .liquidGlassOf(pool, slot)
                 .morphStretch(dock, covered)
-                .then(glass(morphShape))
-                .morphTint(dock, morphShape),
+                .then(glass(morphShape)),
         )
+        Box(Modifier.matchParentSize().morphPane(dock))
         // All of the bar, so that the picture of what is on it is as large as the glass is.
         Box(Modifier.fillMaxSize().then(inside), contentAlignment = Alignment.Center) {
         Row(

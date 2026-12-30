@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.components.MorphStill
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.Spring
@@ -48,6 +49,9 @@ private const val LAYOUT_WAIT_MS = 300L
 
 /** The longest a close waits for the artwork to be ready to fly. */
 private const val FLIGHT_WAIT_MS = 200L
+
+/** The longest it waits for the still of the page: a few frames, as nothing moves meanwhile. */
+private const val STILL_WAIT_MS = 60L
 
 /**
  * How long after the sheet appears its window gets its exit animation back —
@@ -100,6 +104,25 @@ class PlayerSheetMotion(
      * which morph from the bar with the player standing fully open.
      */
     private var closeFrom by mutableFloatStateOf(Float.NaN)
+
+    /** Where in the morph under way the player is opaque: see [PlayerDock.opaqueAt]. */
+    var opaqueAt by mutableFloatStateOf(MORPH_PLAYER_OPAQUE)
+        private set
+
+    /**
+     * A close turns to glass from much further out: from [MORPH_CLOSE_OPAQUE], or from where the player stands if that
+     * is lower (a pull let go of, an open turned back), so that it never goes see-through all at once. One caught on its
+     * way down is already turning, and keeps the point it started from until it is next at rest.
+     */
+    private fun turnToGlassEarly() {
+        MorphStill.take()
+        val at = morphFraction()
+        if (at >= 1f) {
+            opaqueAt = MORPH_CLOSE_OPAQUE
+        } else if (opaqueAt == MORPH_PLAYER_OPAQUE) {
+            opaqueAt = at.coerceIn(MORPH_PLAYER_OPAQUE, MORPH_CLOSE_OPAQUE)
+        }
+    }
 
     /** The morph's own fraction: 1 open, 0 on the mini player. 1 while a finger slides the sheet itself. */
     fun morphFraction(): Float = rawMorphFraction().coerceIn(0f, 1f)
@@ -253,6 +276,7 @@ class PlayerSheetMotion(
         settle?.cancel()
         closing = false
         closeFrom = Float.NaN
+        opaqueAt = MORPH_PLAYER_OPAQUE
         val travel = travel()
         held = travel
         // Raised already open: [held] is what slides it up.
@@ -329,6 +353,7 @@ class PlayerSheetMotion(
     fun close() {
         if (!shown() || closing) return
         closing = true
+        turnToGlassEarly()
         quietWindow()
         passTouchesThrough(true)
         settle?.cancel()
@@ -348,6 +373,8 @@ class PlayerSheetMotion(
                 withFrameNanos { }
                 snapshotFlow { dock.flightReady() }.first { it }
             }
+            // The page, for the card to show blurred. Asked for as the close began.
+            withTimeoutOrNull(STILL_WAIT_MS) { snapshotFlow { MorphStill.ready }.first { it } }
             slide(from = from, to = travel(), velocity = velocity.coerceAtLeast(0f))
             dismissQuietly()
         }
@@ -359,6 +386,7 @@ class PlayerSheetMotion(
         settle?.cancel()
         closing = false
         closeFrom = Float.NaN
+        opaqueAt = MORPH_PLAYER_OPAQUE
         waiting = true
         held = travel()
         pullStartAt = held
@@ -409,6 +437,7 @@ class PlayerSheetMotion(
         val open = if (flick) speed < 0f else held < travel / 2f
         if (!open) {
             closing = true
+            turnToGlassEarly()
             quietWindow()
             passTouchesThrough(true)
         } else if (closing) {
@@ -427,6 +456,7 @@ class PlayerSheetMotion(
 
     /** From the host, once the sheet has left composition. */
     fun onSheetGone() {
+        MorphStill.drop()
         closing = false
         waiting = false
         sheetSampleAt = Float.NaN

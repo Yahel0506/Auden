@@ -2280,9 +2280,9 @@ fun NowPlayingScreen(
         if (dock?.morphing?.invoke() == true) {
             // The morph: the mini player's glass grows into the player's shape (drawn by the host), and the
             // player itself only comes through it at the end — and leaves first on the way down.
-            // As Apple Music's: the card is the player, in the player's colours, almost the whole way; only
-            // at about the bar's own size does it turn back into the bar's glass.
-            morphPlayerShare(dockT())
+            // On the way up the card is the player, in its colours, almost at once; on the way down it turns back
+            // into the bar's glass little by little, from [MORPH_CLOSE_OPAQUE].
+            morphPlayerShare(dockT(), dock.opaqueAt())
         } else {
             ((dockT() - DOCK_FADE_LEAD) / (1f - DOCK_FADE_LEAD)).coerceIn(0f, 1f)
         }

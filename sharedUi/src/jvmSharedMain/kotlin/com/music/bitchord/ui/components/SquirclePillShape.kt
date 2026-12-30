@@ -2,6 +2,8 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
@@ -52,6 +54,9 @@ class SquirclePillShape(val smoothing: Float = SQUIRCLE_PILL_SMOOTHING) :
 /** How much of each end's turn is spent on the curvature ramp: 0 is a plain capsule, 1 the most Apple's corner has. */
 const val SQUIRCLE_PILL_SMOOTHING = 0.82f
 
+/** How many times its corner a card's half height is by the time the corner's own curve no longer tells. */
+private const val PLAIN_CORNER_FROM = 1.6f
+
 /**
  * The squircle pill while the corners are the full half-height, and a continuous rounded rectangle of the corner
  * given once they are less — the mini player's own, which opens into the player and back.
@@ -78,6 +83,11 @@ class MorphingSquirclePillShape(
     ): Outline {
         val half = size.minDimension / 2f
         if (topStart >= half - 0.5f) return pill.createOutline(size, topStart, topEnd, bottomEnd, bottomStart, layoutDirection)
+        // Well open, a plain rounded rectangle, which the renderer draws as such. Anything else is a path to it: rasterised
+        // by the CPU at the size of the card, nearly the screen's, and again on every frame as the card is another size.
+        if (half > topStart * PLAIN_CORNER_FROM) {
+            return Outline.Rounded(RoundRect(size.toRect(), CornerRadius(topStart)))
+        }
         return ContinuousCornerShape(CornerSize(topStart), CornerSize(topStart), CornerSize(topStart), CornerSize(topStart))
             .createOutline(size, topStart, topStart, topStart, topStart, layoutDirection)
     }

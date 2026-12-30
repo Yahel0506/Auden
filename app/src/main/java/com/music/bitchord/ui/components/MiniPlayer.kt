@@ -482,9 +482,9 @@ fun MiniPlayer(
                         )
                     },
                 )
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape)
-                .morphTint(dock, morphShape),
+                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape),
         )
+        Box(Modifier.matchParentSize().morphPane(dock))
         Row(
             modifier = Modifier
                 .then(inside)

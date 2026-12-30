@@ -15,6 +15,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.music.bitchord.ui.components.morphStillSource
 import com.music.bitchord.ui.navigation.PredictivePageBack
 import com.music.bitchord.ui.navigation.PredictiveSlideBack
 import com.music.bitchord.ui.navigation.destinationAfterBack
@@ -3759,7 +3760,8 @@ private fun BitChordApp(
         Row(
             Modifier
                 .fillMaxSize()
-                .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
+                .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background)
+                .morphStillSource(MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 // A list's page flies out of the card it is opened from: see [CoverTravel].
@@ -6164,6 +6166,7 @@ private fun BitChordApp(
                     playerDock.fractionOverride = playerSheetMotion::morphFraction
                     playerDock.placementOverride = { playerSheetMotion.morphPlacement() }
                     playerDock.leaving = { playerSheetMotion.leaving }
+                    playerDock.opaqueAt = { playerSheetMotion.opaqueAt }
                     playerDock.morphing = { playerSheetMotion.holding }
                     playerSheetMotion.miniTop = { playerDock.miniContainerOnScreen()?.top }
                     playerDock.morphCard = card@{
@@ -6177,14 +6180,14 @@ private fun BitChordApp(
                         val window = box.findRootCoordinates().positionOnScreen()
                         // No bigger than where the player over it is opaque: the page's window can be a frame behind
                         // the player's, and a surface still following it there showed round the player's edge.
-                        val k = t.coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE)
+                        val k = t.coerceAtMost(playerDock.opaqueAt())
                         val origin = Offset(window.x, window.y + (playerSheetMotion.morphPlacement(k) ?: 0f))
                         morphCard(bar.translate(-origin.x, -origin.y), box.size.width.toFloat(), box.size.height - origin.y, k)
                             .translate(origin.x, origin.y)
                     }
                     playerDock.morphCorner = {
                         val bar = playerDock.miniContainerOnScreen()
-                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction().coerceAtMost(com.music.bitchord.ui.player.MORPH_PLAYER_OPAQUE))
+                        if (bar == null) 0f else morphCorner(bar.height, with(sheetDensity) { PLAYER_SHEET_CORNER.toPx() }, playerDock.openFraction().coerceAtMost(playerDock.opaqueAt()))
                     }
                 }
                 onDispose {

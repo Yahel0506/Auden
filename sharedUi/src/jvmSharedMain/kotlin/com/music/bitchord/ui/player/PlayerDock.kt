@@ -119,6 +119,9 @@ class PlayerDock {
     var morphCard: () -> Rect? by mutableStateOf({ null })
     var morphCorner: () -> Float by mutableStateOf({ 0f })
 
+    /** Where in this morph the player is opaque: [MORPH_PLAYER_OPAQUE] on the way up, earlier in a close. */
+    var opaqueAt: () -> Float by mutableStateOf({ MORPH_PLAYER_OPAQUE })
+
     /**
      * Whether the player is about to go, or is being pulled down: known before the morph starts, so that what has to be
      * ready for it (a motion cover stopped, and its frame in hand to fly) is.
@@ -207,10 +210,10 @@ class PlayerDock {
 
 /**
  * How much of the morph's card is the player's, at [t] of it: none on the mini player, all of it from
- * [MORPH_PLAYER_OPAQUE] on. The player fades by this, and the glass under it takes its colour by it.
+ * [opaqueAt] on. The player fades by this, and the glass under it takes its colour by it.
  */
-fun morphPlayerShare(t: Float): Float {
-    val x = ((t - MORPH_FADE_FROM) / (MORPH_PLAYER_OPAQUE - MORPH_FADE_FROM)).coerceIn(0f, 1f)
+fun morphPlayerShare(t: Float, opaqueAt: Float): Float {
+    val x = ((t - MORPH_FADE_FROM) / (opaqueAt - MORPH_FADE_FROM)).coerceIn(0f, 1f)
     return x * x * (3f - 2f * x)
 }
 
@@ -218,6 +221,12 @@ private const val MORPH_FADE_FROM = 0.02f
 
 /** Where in the morph the player is opaque, and hides whatever is under it. */
 const val MORPH_PLAYER_OPAQUE = 0.28f
+
+/**
+ * The same for a close, which turns to glass from almost its first frame and all the way down: left to the last quarter,
+ * all of the change came as the card was dropping onto the bar, and the bar's glass seemed to switch on.
+ */
+const val MORPH_CLOSE_OPAQUE = 0.95f
 
 /** The [PlayerDock] around the player, if its host has a mini player to dock into. */
 val LocalPlayerDock = staticCompositionLocalOf<PlayerDock?> { null }
