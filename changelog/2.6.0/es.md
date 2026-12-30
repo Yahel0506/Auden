@@ -11,6 +11,13 @@ Manda feedback desde la app y entra al Discord de Auden.
 - **La portada decide su tamaño.** En el editor del reproductor, la portada puede ser automática, siempre tarjeta, con un fondo más luminoso, o siempre a pantalla completa. Si actualizas, se queda como la tenías; las instalaciones nuevas empiezan con la tarjeta. En automática, las canciones con portada animada pasan de tarjeta a pantalla completa con una transición que funde la imagen fija, la animada y el fondo.
 - **La portada animada ya no se pierde.** Al volver a la app o abrir de nuevo el reproductor sigue en su último cuadro hasta que la animación continúa, y si falla se vuelve a intentar. También se corrige que se hiciera más pequeña al pasar a otra canción del mismo álbum.
 - **El gesto de atrás se lleva la página.** La página sigue tu dedo desde cualquier borde, con esquinas redondeadas, y se va hacia donde la empujas.
+- **La portada crece al jalar la página.** En listas, álbumes y artistas con la portada a pantalla completa, jalar hacia abajo desde el principio la agranda, en lugar de dejar un hueco desenfocado encima.
+- **Portadas animadas opacas.** En álbumes y artistas ya no se ve la portada fija a través de la animada.
+- **Los botones de cristal ya no se duplican.** Tocar un botón justo después de cerrar su menú responde sobre el botón mismo, y no sobre la gota que va de regreso.
+
+## Listas y álbumes
+
+- **El botón de Reproducir se adapta a tu letra.** Se ensancha con el tamaño de texto y de pantalla del teléfono, y si no cabe se reduce, en lugar de cortarse.
 
 ## Ajustes
 

@@ -59,8 +59,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberOverscrollEffect
+import com.music.bitchord.ui.utils.PulledOverscroll
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -128,6 +129,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -661,6 +663,12 @@ fun DetailScreen(
                 val backdrop = rememberPageBackdrop(pageColor)
                 val pageWidth = maxWidth
                 val pageHeight = maxHeight
+                // How far the list is pulled down past its top. A cover that starts at the top of the screen fills what
+                // that opens above it by growing; the others come down with the list.
+                val overscroll = rememberOverscrollEffect()
+                val pull: () -> Float = {
+                    if (isArtist || fullBleedSleeve) (overscroll as? PulledOverscroll)?.pullY?.coerceAtLeast(0f) ?: 0f else 0f
+                }
                 Box(Modifier.matchParentSize().pageBackdrop(backdrop)) {
                 // The cover's colours carrying on below it, fading down into the page's own colour: from
                 // where a full-bleed sleeve or an artist's photograph ends, or from under a framed sleeve.
@@ -681,6 +689,7 @@ fun DetailScreen(
                         ink = palette.onBackgroundVariant,
                         framed = !isArtist && !fullBleedSleeve,
                         listState = listState,
+                        pull = pull,
                         modifier = Modifier.matchParentSize(),
                     )
                 }
@@ -696,6 +705,7 @@ fun DetailScreen(
                         canvas = canvas,
                         artHeight = artHeight,
                         listState = listState,
+                        pull = pull,
                         heroUrl = appleArt?.heroUrl,
                         onCanvasRenderedChanged = { if (!it) artistCanvasFrame = null },
                         onCanvasFrameCaptured = { artistCanvasFrame = it },
@@ -709,6 +719,7 @@ fun DetailScreen(
                 } else LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
+                    overscrollEffect = overscroll,
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
@@ -722,6 +733,7 @@ fun DetailScreen(
                         palette = palette,
                         sleeveSize = sleeveSize,
                         fullBleed = fullBleedSleeve,
+                        pull = pull,
                         canvas = canvas,
                         songs = songs,
                         onPlay = { onPlayAll?.invoke(songs) ?: onSongClick(songs, 0) },
@@ -1068,6 +1080,8 @@ private fun ReleaseHeader(
      * one. Everything under it is unchanged.
      */
     fullBleed: Boolean,
+    /** How far the page is pulled down past its top, which a [fullBleed] sleeve grows by. */
+    pull: () -> Float,
     canvas: CanvasArtwork?,
     songs: List<Song>,
     onPlay: () -> Unit,
@@ -1125,13 +1139,19 @@ private fun ReleaseHeader(
                     }
                     .aspectRatio(1f)
                     // After the ratio, so that a flight measures the whole square and not the shortened layout.
-                    .pageCover(page.browseId),
+                    .pageCover(page.browseId)
+                    // From its foot, which goes down with the list: its top stays at the top of the screen.
+                    .grownBy(pull, from = 1f),
             ) {
+                var clipCover by remember(canvas?.url) { mutableFloatStateOf(0f) }
                 val dissolve = Modifier
                     .matchParentSize()
                     // The mask below erases part of what this layer drew,
                     // which it can only do in a buffer of its own.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        alpha = stillUnderClip(clipCover)
+                    }
                     .drawWithContent {
                         drawContent()
                         // The player banner's dissolve, along smootherstep so
@@ -1169,6 +1189,7 @@ private fun ReleaseHeader(
                         canvas = clip,
                         isPlaying = true,
                         onRenderedChanged = { arrival.rendered = it },
+                        onCoverChanged = { clipCover = it.coerceIn(0f, 1f) },
                         bottomFade = FULL_BLEED_FADE_FRACTION,
                         presentationAlpha = { motion.videoAlpha() * arrival.amount.value },
                         modifier = Modifier.matchParentSize().clipRise(arrival),
@@ -1342,14 +1363,13 @@ private fun ReleaseHeader(
             Row(
                 modifier = Modifier
                     .entrance("actions", 3)
-                    .widthIn(
-                        max = when {
+                    .asWideAs(
+                        when {
                             twoButtons -> PLAYLIST_PLAY_WIDTH * 2 + RELEASE_ACTION_GAP + HEADER_GUTTER * 2
                             listPage || page.browseId.startsWith("local:") -> PLAYLIST_ACTIONS_MAX_WIDTH
                             else -> RELEASE_ACTIONS_MAX_WIDTH
                         },
                     )
-                    .fillMaxWidth()
                     .padding(horizontal = HEADER_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1857,6 +1877,15 @@ private fun ArtistHeader(
     }
 }
 
+/**
+ * How much there is of a still under a clip that covers [cover] of it. Both dissolve at their foot, and the still would show
+ * through the clip's: it is whole until the clip is well in, and gone once that is all there.
+ */
+internal fun stillUnderClip(cover: Float): Float {
+    val t = ((cover - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    return 1f - t * t * (3f - 2f * t)
+}
+
 /** A moving cover's entrance over the still one. */
 private class ClipArrival(start: Float) {
     val amount = Animatable(start)
@@ -1910,6 +1939,7 @@ private fun PageBackground(
     canvas: CanvasArtwork?,
     artHeight: Dp,
     listState: LazyListState,
+    pull: () -> Float,
     heroUrl: String? = null,
     onCanvasRenderedChanged: (Boolean) -> Unit = {},
     onCanvasFrameCaptured: (ImageBitmap) -> Unit = {},
@@ -1943,7 +1973,9 @@ private fun PageBackground(
             Modifier
                 .fillMaxWidth()
                 .height(artHeight)
-                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) },
+                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) }
+                // From its top: this is not in the list, and stays where it is.
+                .grownBy(pull, from = 0f),
         ) {
             // The photograph dissolves into the continuation below it rather than into a flat tint: the
             // mask erases its foot, which it can only do in a buffer of its own. A clip's TextureView takes
@@ -1952,7 +1984,10 @@ private fun PageBackground(
                 Modifier
                     .matchParentSize()
                     .pageCover(page.browseId, another = true)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        alpha = stillUnderClip(clipCover)
+                    }
                     .drawWithContent {
                         drawContent()
                         val foot = motion.foot()
@@ -2144,6 +2179,8 @@ private fun CoverContinuation(
     ink: Color,
     framed: Boolean,
     listState: LazyListState,
+    /** How far down it goes with a cover that is growing. */
+    pull: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val folderStyle = if (imageUrl == null) folderCoverStyle(folderId) else null
@@ -2192,7 +2229,7 @@ private fun CoverContinuation(
             Modifier
                 .fillMaxWidth()
                 .height(total)
-                .offset { IntOffset(0, listState.headerTop(total.toPx()).roundToInt()) },
+                .offset { IntOffset(0, (listState.headerTop(total.toPx()) + pull()).roundToInt()) },
         ) {
             ArtworkMeshBackdrop(
                 mesh = mesh,
@@ -2280,6 +2317,14 @@ private const val CONTINUATION_TOP_VEIL = 0.55f
 private fun LazyListState.headerTop(artHeightPx: Float): Float =
     if (firstVisibleItemIndex == 0) -firstVisibleItemScrollOffset.toFloat() else -artHeightPx * 2f
 
+/** As much taller as [pull], and as much wider in proportion, about the middle of its top (0) or its foot (1). */
+private fun Modifier.grownBy(pull: () -> Float, from: Float): Modifier = graphicsLayer {
+    val scale = if (size.height > 0f) 1f + pull() / size.height else 1f
+    transformOrigin = TransformOrigin(0.5f, from)
+    scaleX = scale
+    scaleY = scale
+}
+
 /** Where the blurred copy starts to show and where it has fully taken over. */
 private val SOFT_FOOT_MASK = Brush.verticalGradient(
     0.55f to Color.Transparent,
@@ -2357,6 +2402,34 @@ private fun ActionRow(
 }
 
 /**
+ * [usual] wide where there is the room, and as much wider as what is in it needs, up to all of the page: the words on its
+ * buttons are as long as the language and the phone's text size make them.
+ */
+private fun Modifier.asWideAs(usual: Dp): Modifier = layout { measurable, constraints ->
+    val needed = measurable.maxIntrinsicWidth(Constraints.Infinity)
+    val width = maxOf(usual.roundToPx(), needed).coerceIn(constraints.minWidth, constraints.maxWidth)
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** As large as it is, or drawn as much smaller as it takes to be there whole. */
+private fun Modifier.shrunkToFit(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val scale = minOf(
+        1f,
+        constraints.maxWidth / placeable.width.coerceAtLeast(1).toFloat(),
+        constraints.maxHeight / placeable.height.coerceAtLeast(1).toFloat(),
+    )
+    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            transformOrigin = TransformOrigin(0f, 0f)
+            scaleX = scale
+            scaleY = scale
+        }
+    }
+}
+
+/**
  * A labelled pill in the release page's action row. [filled] is Play: white
  * with black content, so the primary action survives every palette, filling
  * whatever width the row leaves it. Otherwise it is of the glass the circles
@@ -2383,7 +2456,7 @@ private fun ActionPill(
     val content = @Composable {
         Row(
             // 24dp left "Reproducir" clipped to "Reproduci" beside a second pill on a phone.
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).shrunkToFit(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

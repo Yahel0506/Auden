@@ -11,6 +11,13 @@ Send feedback from inside the app, and join the Auden Discord.
 - **The cover picks its size.** In the player editor the cover can be automatic, always a card, with a brighter background, or always full screen. If you are updating it stays as you had it; new installs start with the card. On automatic, songs with an animated cover go from card to full screen in one transition that blends the still picture, the animated one and the background.
 - **Animated covers no longer get lost.** Coming back to the app or opening the player again, the cover stays on its last frame until the animation goes on, and a failed one is tried again. It also no longer shrinks when moving to another song of the same album.
 - **Back gestures carry the page.** The page follows your finger from either edge, with rounded corners, and leaves the way you push it.
+- **The cover grows as you pull the page.** On playlists, albums and artists with a full-screen cover, pulling down from the top makes it larger instead of leaving a blurred gap above it.
+- **Animated covers are solid.** On albums and artists the still cover no longer shows through the animated one.
+- **Glass buttons no longer double.** Tapping a button right after closing its menu answers on the button itself, not on the drop on its way back.
+
+## Playlists and albums
+
+- **The Play button fits your text.** It widens with the phone's text and display size, and shrinks when there is no more room, instead of being cut off.
 
 ## Settings
 

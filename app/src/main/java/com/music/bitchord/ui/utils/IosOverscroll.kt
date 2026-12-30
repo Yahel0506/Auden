@@ -52,13 +52,19 @@ private fun rubberBand(rawDistance: Float, containerPx: Float): Float {
     return banded * sign(rawDistance)
 }
 
+/** An overscroll that tells how far it has what scrolls drawn from its place, for something else to answer the pull. */
+interface PulledOverscroll {
+    /** In pixels, down from its top or, below zero, up from its end. Read in a draw or a layer, it follows the pull. */
+    val pullY: Float
+}
+
 /**
  * An iOS-style overscroll effect for Compose scroll containers.
  *
  * It replaces Android's stretch/glow with a UIScrollView-like rubber band during a
  * drag, then critically damps the content back to its resting position on release.
  */
-private class IosOverscrollEffect : OverscrollEffect {
+private class IosOverscrollEffect : OverscrollEffect, PulledOverscroll {
     private val rawPullX = mutableFloatStateOf(0f)
     private val rawPullY = mutableFloatStateOf(0f)
     private var containerWidthPx = 0f
@@ -67,6 +73,9 @@ private class IosOverscrollEffect : OverscrollEffect {
     // The release bounce runs outside the scrollable's scroll mutex, so a new drag
     // doesn't cancel it on its own. Tracked here so a touch can catch the content.
     private var settleJobs: List<Job> = emptyList()
+
+    override val pullY: Float
+        get() = rubberBand(rawPullY.floatValue, containerHeightPx)
 
     override val isInProgress: Boolean
         get() = rawPullX.floatValue != 0f || rawPullY.floatValue != 0f
@@ -164,7 +173,7 @@ private class IosOverscrollEffect : OverscrollEffect {
 
     override val node: DelegatableNode = IosOverscrollNode(
         offsetX = { rubberBand(rawPullX.floatValue, containerWidthPx) },
-        offsetY = { rubberBand(rawPullY.floatValue, containerHeightPx) },
+        offsetY = { pullY },
         onMeasured = { width, height ->
             containerWidthPx = width
             containerHeightPx = height
