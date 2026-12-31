@@ -217,6 +217,9 @@ internal object GlassTint {
         else -> lerp(accent.color, Color.White, 0.65f)
     }
 
+    /** How much of it a solid surface takes: its colour, not a film over it. */
+    const val SOLID = 0.42f
+
     /** How much of it, by how tinted the glass is set (see [GlassMaterial.tintOf]). */
     fun amount(tint: Float): Float = 0.3f + 0.3f * tint
 }
@@ -262,6 +265,13 @@ internal fun BackdropEffectScope.glassMaterial(
     /** What two drops open into, and the line round it: the prism is made for each, where this goes by its size. */
     role: GlassRole = GlassRole.CARD, hairline: Color = Color.Transparent,
 ) {
+    if (GlassChoice.isLean && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (!(size.minDimension >= 1f)) return
+        padding = 0f
+        // The solid material keeps its hairline, which goes round all that has run together.
+        atlas = leanGlass(dark, opacity, gain, drops, role, if (GlassChoice.isFrost) glassEdgeColor(dark) else hairline)
+        return
+    }
     if (drops != null && GlassChoice.isPrism) return prismDrops(dark, opacity, drops, role, hairline, coarse)
     // Of no size at all yet when it is attached, which is no number either.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !(size.minDimension >= 1f)) return
@@ -305,6 +315,9 @@ internal fun android.graphics.RuntimeShader.setPool(pool: GlassPool, margin: Flo
     setFloatUniform("blend", pool.blend)
 }
 
+/** The blur, a sigma in pixels, from which a page at half its size cannot be told from one at all of it. */
+private const val PANE_BLUR = 5f
+
 /** The whole material in one shader, over the page and its blurs side by side. [reach] is how far it reads round a piece. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun BackdropEffectScope.refracted(
@@ -317,7 +330,10 @@ private fun BackdropEffectScope.refracted(
     // While a drop grows its blur goes up in steps too small to see, rather than being another on every frame.
     val growing = drops is GlassDrops && drops.side < drops.fullSide - 0.5f
     fun stepped(sigma: Float, step: Float) = if (growing) round(sigma / step) * step else sigma
-    val by = if (coarse && drops is GlassDrops) 2 else 1
+    // A pane blurs what is behind it more than half its size loses, and is made of a quarter as many pixels so. Not a bar,
+    // whose page is seen sharp.
+    val pane = drops == null && material.blur * gain * density >= PANE_BLUR
+    val by = if (coarse && drops is GlassDrops || pane) 2 else 1
     val soft = keptBlur(stepped(material.blur * gain * density, 1f) / by)
     // What it will need open it has from the start: a picture that comes in on the way is a stumble on the way.
     val full = if (drops is GlassDrops) GlassMaterial.resolve(drops.fullSide / density, material.dark, 0.5f) else material
@@ -392,7 +408,7 @@ internal fun glassShader(@Language("AGSL") code: String): android.graphics.Runti
 private val warmed: Unit by lazy(LazyThreadSafetyMode.NONE) {
     kotlin.concurrent.thread(name = "glass-shaders", priority = Thread.MIN_PRIORITY) {
         val pools = MATERIAL_POOL.values + POOL_EDGE.values + POOL_WASH.values + POOL_SPOT.values
-        for (code in listOf(MATERIAL_ALONE, SIDE_LINE_ALONE, MATERIAL_DROPS, SIDE_LINE_DROPS) + pools + PRISM_SHADERS) {
+        for (code in listOf(MATERIAL_ALONE, SIDE_LINE_ALONE, MATERIAL_DROPS, SIDE_LINE_DROPS) + pools + PRISM_SHADERS + LEAN_SHADERS) {
             SharedRuntimeShaders.obtain(code)
         }
     }
@@ -522,7 +538,7 @@ internal fun Modifier.solidDrops(fill: () -> Color, rim: Color, drops: () -> Gla
             val colour = fill()
             shader.setFloatUniform("fill", colour.red, colour.green, colour.blue, colour.alpha)
             shader.setFloatUniform("rim", rim.red, rim.green, rim.blue, rim.alpha)
-            shader.setFloatUniform("line", 0.5f * density)
+            shader.setFloatUniform("line", maxOf(0.5.dp, GLASS_EDGE_WIDTH).toPx())
             drawRect(brush)
         }
     }
@@ -578,7 +594,7 @@ internal fun Modifier.solidPool(fill: Color, rim: Color, pool: () -> GlassPool):
             shader.setPool(now)
             shader.setFloatUniform("fill", fill.red, fill.green, fill.blue, fill.alpha)
             shader.setFloatUniform("rim", rim.red, rim.green, rim.blue, rim.alpha)
-            shader.setFloatUniform("line", 0.5f * density)
+            shader.setFloatUniform("line", GLASS_EDGE_WIDTH.toPx())
             drawRect(ShaderBrush(shader))
         }
     }
@@ -620,7 +636,7 @@ float bevel(float depth, float amount, float height) {
  * carries what is seen at a depth: all of it at the edge, nothing past its height, along a quarter circle.
  */
 @Language("AGSL")
-private const val FIELD = """
+internal const val FIELD = """
 uniform float2 size;
 uniform float margin;
 uniform float4 radii;

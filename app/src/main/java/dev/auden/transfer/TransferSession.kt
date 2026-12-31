@@ -9,7 +9,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 
 /**
@@ -26,11 +28,14 @@ object TransferSession {
         val artists: List<RemoteArtist>,
         val podcasts: List<RemoteArtist>,
         val unreadable: Set<ImportStep>,
+        /** What is still being read. */
+        val pending: Set<Kind> = emptySet(),
     )
 
     sealed interface State {
         data object Idle : State
-        data class Loading(val service: Service) : State
+        /** [offer] is what has come in so far. */
+        data class Loading(val service: Service, val offer: Offer) : State
         data class Choosing(val offer: Offer) : State
         /**
          * [fraction] is the whole transfer's, 0 to 1, across everything ticked; [unit] of [units] is which of the
@@ -42,6 +47,10 @@ object TransferSession {
             val fraction: Float = 0f,
             val unit: Int = 1,
             val units: Int = 1,
+            /** The cover of the playlist or album in hand. */
+            val cover: String? = null,
+            /** What was ticked, in the order it is brought over, with how many of each. */
+            val plan: List<Pair<ImportStep, Int>> = emptyList(),
         ) : State
         data class Done(val service: Service, val report: ImportReport) : State
         data class Failed(val service: Service, val reason: String?) : State
@@ -109,20 +118,32 @@ object TransferSession {
         if (_state.value is State.Running) return
         job?.cancel()
         _selection.value = Selection()
-        _state.value = State.Loading(service)
+        val nothing = Offer(service, emptyList(), emptyList(), emptyList(), emptyList(), emptySet(), Kind.entries.toSet())
+        _state.value = State.Loading(service, nothing)
         job = scope.launch {
             val src = source(service)
-            val unreadable = mutableSetOf<ImportStep>()
+            val unreadable = java.util.concurrent.ConcurrentHashMap.newKeySet<ImportStep>()
             suspend fun <T> read(step: ImportStep, load: suspend () -> List<T>): List<T> =
                 runCatching { load() }.getOrElse { unreadable += step; emptyList() }
+            // Each kind goes up as it comes in.
+            fun show(kind: Kind, change: Offer.() -> Offer) {
+                ensureActive()
+                _state.update { now ->
+                    if (now is State.Loading && now.service == service) {
+                        now.copy(offer = now.offer.change().let { it.copy(unreadable = unreadable.toSet(), pending = it.pending - kind) })
+                    } else now
+                }
+            }
+            // The playlists first: they tell whether the sign-in still holds, and the rest then go together.
             val playlists = read(ImportStep.PLAYLIST) { src.playlists() }
-            coroutineContext.ensureActive()
-            val albums = read(ImportStep.ALBUM) { src.albums() }
-            coroutineContext.ensureActive()
-            val artists = read(ImportStep.ARTISTS) { src.artists() }
-            coroutineContext.ensureActive()
+            show(Kind.PLAYLISTS) { copy(playlists = playlists) }
+            val readAlbums = async { read(ImportStep.ALBUM) { src.albums() }.also { got -> show(Kind.ALBUMS) { copy(albums = got) } } }
+            val readArtists = async { read(ImportStep.ARTISTS) { src.artists() }.also { got -> show(Kind.ARTISTS) { copy(artists = got) } } }
             // Podcast shows are followed like artists: a failure to read them is not worth failing the page for.
-            val podcasts = runCatching { src.podcasts() }.getOrDefault(emptyList())
+            val readPodcasts = async { runCatching { src.podcasts() }.getOrDefault(emptyList()).also { got -> show(Kind.PODCASTS) { copy(podcasts = got) } } }
+            val albums = readAlbums.await()
+            val artists = readArtists.await()
+            val podcasts = readPodcasts.await()
             coroutineContext.ensureActive()
             _state.value = if (unreadable.size == 3) {
                 State.Failed(service, null)
@@ -164,7 +185,14 @@ object TransferSession {
         // them done, with the one in hand counted by how far along its own matching is.
         val units = ((if (selection.likes) 1 else 0) + selection.collections.size +
             (if (selection.artists.isNotEmpty()) 1 else 0)).coerceAtLeast(1)
-        _state.value = State.Running(service, null, 0f, 1, units)
+        val plan = listOf(
+            ImportStep.LIKES to if (selection.likes) 1 else 0,
+            ImportStep.PLAYLIST to selection.collections.count { it.kind != dev.auden.library.OriginKind.ALBUM },
+            ImportStep.ALBUM to selection.collections.count { it.kind == dev.auden.library.OriginKind.ALBUM },
+            ImportStep.ARTISTS to selection.artists.size,
+        ).filter { it.second > 0 }
+        val covers = selection.collections.associate { it.title to it.thumbnailUrl }
+        _state.value = State.Running(service, null, 0f, 1, units, plan = plan)
         job = scope.launch {
             var lastKey: String? = null
             var finished = 0
@@ -183,7 +211,7 @@ object TransferSession {
                     }
                     // Never backwards, and never full until it is: the last unit's tail is the report's.
                     best = maxOf(best, ((finished + within) / units).coerceIn(0f, 0.99f))
-                    _state.value = State.Running(service, progress, best, finished + 1, units)
+                    _state.value = State.Running(service, progress, best, finished + 1, units, covers[progress.title], plan)
                 })
             }
             // Likes brought over by hand from YouTube Music are the likes the launch-time move was after: once the whole

@@ -373,4 +373,5 @@
     <string name="mix_crossfade_detail">Una canción baja mientras la otra sube</string>
     <string name="mix_none_detail">La siguiente empieza cuando esta termina</string>
     <string name="quality_details">Detalles de la calidad de audio</string>
+    <string name="search_top_result">Mejor resultado</string>
 </resources>

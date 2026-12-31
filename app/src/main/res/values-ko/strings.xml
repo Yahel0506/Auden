@@ -2290,7 +2290,6 @@
     <string name="welcome_body_4">강조 색상을 선택하면 스위치, 배너, 플레이어에 적용됩니다. 새 시작 애니메이션도 추가되었습니다.</string>
     <string name="welcome_next">계속</string>
     <string name="welcome_start">음악 듣기</string>
-    <string name="glass_opacity">유리 불투명도</string>
     <string name="glass_material">재질</string>
     <string name="glass_material_glass">유리</string>
     <string name="glass_material_solid">단색</string>
@@ -2725,6 +2724,19 @@
     <string name="glass_style_liquid_about">크기에 따라 달라집니다. 막대에서는 맑고 흐림이 거의 없으며 패널에서는 깊습니다.</string>
     <string name="glass_style_prism">유니폼</string>
     <string name="glass_style_prism_about">모든 크기에서 같은 우윳빛 막이며 막대 가장자리에 색이 살짝 비칩니다.</string>
+    <string name="light_glass">가벼운 유리</string>
+    <string name="light_glass_about">같은 유리지만 휴대폰 부담은 훨씬 적습니다.</string>
+    <string name="solid_transparency">투명도</string>
+    <string name="solid_transparency_about">뒤에 있는 내용이 흐릿하게 비칩니다.</string>
+    <string name="device_preset_level">레벨 %1$d</string>
+    <string name="preset_animations">애니메이션</string>
+    <string name="preset_lyrics_blur">가사 흐림</string>
+    <string name="device_preset">기기별 프리셋</string>
+    <string name="device_preset_high">고급형</string>
+    <string name="device_preset_mid">중급형</string>
+    <string name="device_preset_low">보급형</string>
+    <string name="device_preset_recommended">이 휴대폰에 권장됩니다.</string>
+    <string name="device_preset_custom">직접 조합한 설정을 사용 중입니다.</string>
     <string name="lyrics_own">내 가사</string>
     <string name="lyrics_own_add">내 가사 추가</string>
     <string name="lyrics_own_formats">텍스트, LRC, TTML, SRT 등</string>

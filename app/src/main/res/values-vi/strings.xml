@@ -2399,7 +2399,6 @@
     <string name="welcome_body_4">Chọn màu nhấn để áp dụng cho công tắc, biểu ngữ và trình phát. Kèm hoạt ảnh khởi chạy mới.</string>
     <string name="welcome_next">Tiếp tục</string>
     <string name="welcome_start">Bắt đầu nghe</string>
-    <string name="glass_opacity">Độ trong suốt của kính</string>
     <string name="glass_material">Chất liệu</string>
     <string name="glass_material_glass">Kính</string>
     <string name="glass_material_solid">Đặc</string>
@@ -2825,6 +2824,19 @@
     <string name="glass_style_liquid_about">Thay đổi theo kích thước: trong và gần như không mờ ở các thanh, sâu ở các bảng.</string>
     <string name="glass_style_prism">Đồng nhất</string>
     <string name="glass_style_prism_about">Cùng một lớp màng trắng sữa ở mọi kích thước, với chút màu sắc ở viền các thanh.</string>
+    <string name="light_glass">Kính nhẹ</string>
+    <string name="light_glass_about">Vẫn là kính đó, nhưng nhẹ hơn nhiều cho điện thoại.</string>
+    <string name="solid_transparency">Độ trong suốt</string>
+    <string name="solid_transparency_about">Nhìn thấy phần phía sau, được làm mờ.</string>
+    <string name="device_preset_level">Mức %1$d</string>
+    <string name="preset_animations">Hiệu ứng động</string>
+    <string name="preset_lyrics_blur">Làm mờ lời bài hát</string>
+    <string name="device_preset">Cấu hình theo thiết bị</string>
+    <string name="device_preset_high">Cao cấp</string>
+    <string name="device_preset_mid">Tầm trung</string>
+    <string name="device_preset_low">Phổ thông</string>
+    <string name="device_preset_recommended">Đề xuất cho điện thoại này.</string>
+    <string name="device_preset_custom">Bạn đang dùng cài đặt riêng của mình.</string>
     <string name="lyrics_own">Lời của bạn</string>
     <string name="lyrics_own_add">Thêm lời của riêng bạn</string>
     <string name="lyrics_own_formats">Văn bản, LRC, TTML, SRT và khác</string>

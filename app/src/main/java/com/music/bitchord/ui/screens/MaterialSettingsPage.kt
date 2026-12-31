@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -61,10 +62,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.GlassNavBar
 import com.music.bitchord.ui.components.IosMenuPopover
@@ -79,6 +82,7 @@ import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarInlineBehav
 import com.music.bitchord.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.bitchord.ui.components.glassContentColor
 import com.music.bitchord.ui.components.glassPress
+import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.navGlass
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -128,10 +132,25 @@ internal fun MaterialSettingsPage(song: Song?, contentPadding: PaddingValues, mo
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = contentPadding.calculateBottomPadding()),
             ) {
+                val solid by AppSettings.solidMaterial.collectAsStateWithLifecycle()
+                val seeThrough by AppSettings.solidTransparency.collectAsStateWithLifecycle()
+                val glass = isGlassSupported()
                 SettingsGroup(topSpacing = 14.dp) {
-                    GlassStyleRow()
-                    RowDivider(start = ROW_INSET)
-                    GlassOpacityRow()
+                    MaterialRow()
+                    if (glass) {
+                        RowDivider(start = ROW_INSET)
+                        if (solid) {
+                            SolidTransparencyRow()
+                        } else {
+                            GlassStyleRow()
+                            RowDivider(start = ROW_INSET)
+                            LightGlassRow()
+                        }
+                        if (!solid || seeThrough) {
+                            RowDivider(start = ROW_INSET)
+                            GlassOpacityRow()
+                        }
+                    }
                     RowDivider(start = ROW_INSET)
                     GlassAccentRow()
                 }
@@ -253,7 +272,7 @@ private fun GlassPreview(
                             .padding(start = 16.dp, end = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(sort, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+                        Text(sort, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(4.dp))
                         Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
                     }

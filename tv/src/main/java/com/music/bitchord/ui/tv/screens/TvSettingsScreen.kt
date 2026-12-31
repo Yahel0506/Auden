@@ -319,7 +319,7 @@ fun TvSettingsScreen(
                     title = stringResource(R.string.tv_reduce_transparency),
                     value = stringResource(onOff(reduceTransparency)),
                     onFocused = { blurb = R.string.tv_solid_backgrounds_help_slower_tvs },
-                    onClick = { AppSettings.setReduceDynamicBlur(!reduceTransparency) },
+                    onClick = { AppSettings.setSolidMaterial(!reduceTransparency) },
                 )
             }
 

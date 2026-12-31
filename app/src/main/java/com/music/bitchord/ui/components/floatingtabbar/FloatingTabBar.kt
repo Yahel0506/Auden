@@ -39,6 +39,7 @@
 
 package com.music.bitchord.ui.components.floatingtabbar
 
+import com.music.bitchord.ui.components.GlassChoice
 import com.music.bitchord.ui.components.SquirclePillShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -840,7 +841,7 @@ private fun SharedTransitionScope.ExpandedTabs(
     pill.reduceMotion = reduceAnimation
     // The lens samples the recorded page, and "reduce dynamic blur" stops that
     // recording. There the flat pill carries the whole motion on its own.
-    val glassPill = isGlassSupported() && !reduceDynamicBlur
+    val glassPill = isGlassSupported() && !reduceDynamicBlur && !GlassChoice.isLean
     val barGlass = rememberLayerBackdrop()
     val tabRow = rememberLayerBackdrop()
 

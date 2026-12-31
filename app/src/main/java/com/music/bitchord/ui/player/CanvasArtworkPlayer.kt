@@ -68,6 +68,8 @@ import com.music.bitchord.data.Http
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasCache
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -313,7 +315,11 @@ internal fun AndroidCanvasArtworkPlayer(
                 repeatMode = Player.REPEAT_MODE_ONE
                 trackSelectionParameters = trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                    .apply { CanvasPlaybackLimits.maxFrameRate?.let(::setMaxVideoFrameRate) }
+                    // Left to itself it takes the sharpest rendition the connection carries, which for a square cover is
+                    // twice as many pixels each way as the phone shows, decoded and drawn on every frame.
+                    .setMaxVideoSize(CanvasPlaybackLimits.MAX_WIDTH, CanvasPlaybackLimits.MAX_HEIGHT)
+                    .setMaxVideoBitrate(CanvasPlaybackLimits.MAX_BITRATE)
+                    .setMaxVideoFrameRate(CanvasPlaybackLimits.maxFrameRate)
                     .build()
             }
     }
@@ -568,7 +574,8 @@ internal fun AndroidCanvasArtworkPlayer(
         if (frameCapturePx <= 0) return@LaunchedEffect
         withFrameMillis { }
         val view = textureView ?: return@LaunchedEffect
-        val bitmap = view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
+        val bitmap = view.copyFrame(frameCapturePx, player.videoSize, clipAspect, contentMode)
+            ?: view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
         if (bitmap != null) {
             Log.d(TAG, "frame captured after rendered=true, size=${bitmap.width}x${bitmap.height}")
             onFrameCaptured(bitmap.asImageBitmap())
@@ -594,9 +601,10 @@ internal fun AndroidCanvasArtworkPlayer(
         while (isActive) {
             delay(interval)
             val view = textureView ?: continue
-            val bitmap = view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
+            // Never read back off the view here: that holds the main thread until the render thread is done with it, a
+            // stumble each time. Missing one only leaves the colours where they are until the next.
+            val bitmap = view.copyFrame(frameCapturePx, player.videoSize, clipAspect, contentMode)
             if (bitmap != null) {
-                Log.d(TAG, "periodic frame captured, size=${bitmap.width}x${bitmap.height}")
                 onFrameCaptured(bitmap.asImageBitmap())
             } else {
                 Log.w(TAG, "periodic frame capture returned null")
@@ -850,6 +858,54 @@ private fun TextureView.captureAt(
 }
 
 /**
+ * What [captureAt] gives, copied straight off the decoder's last buffer and away from the main thread. Null where there is
+ * nothing to copy, or it can't be.
+ */
+private suspend fun TextureView.copyFrame(
+    maxPx: Int,
+    video: VideoSize,
+    clipAspect: Float,
+    contentMode: CanvasContentMode,
+): Bitmap? {
+    val texture = surfaceTexture?.takeUnless { it.isReleased } ?: return null
+    if (width <= 0 || height <= 0 || clipAspect <= 0f || video.width <= 0) return null
+    val viewAspect = width.toFloat() / height
+    return withContext(Dispatchers.Default) {
+        val whole = Bitmap.createBitmap(
+            (if (clipAspect >= 1f) maxPx.toFloat() else maxPx * clipAspect).roundToInt().coerceAtLeast(1),
+            (if (clipAspect >= 1f) maxPx / clipAspect else maxPx.toFloat()).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        if (texture.copyInto(whole) != PixelCopy.SUCCESS) return@withContext null
+        // Contained, all of it shows. Covering, only the middle does.
+        if (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect < 1f) return@withContext whole
+        val shownWidth = (if (clipAspect > viewAspect) whole.height * viewAspect else whole.width.toFloat())
+            .roundToInt().coerceIn(1, whole.width)
+        val shownHeight = (if (clipAspect > viewAspect) whole.height.toFloat() else whole.width / viewAspect)
+            .roundToInt().coerceIn(1, whole.height)
+        Bitmap.createBitmap(whole, (whole.width - shownWidth) / 2, (whole.height - shownHeight) / 2, shownWidth, shownHeight)
+    }
+}
+
+/** The decoder's last buffer into [bitmap], scaled to it; one of [PixelCopy]'s results. */
+private suspend fun SurfaceTexture.copyInto(bitmap: Bitmap): Int = runCatching {
+    suspendCancellableCoroutine { continuation ->
+        val surface = Surface(this)
+        PixelCopy.request(
+            surface,
+            bitmap,
+            { result ->
+                // Let go here rather than on cancellation: the copy may
+                // still be reading from it.
+                surface.release()
+                if (continuation.isActive) continuation.resume(result)
+            },
+            mainHandler,
+        )
+    }
+}.getOrDefault(PixelCopy.ERROR_UNKNOWN)
+
+/**
  * The clip's current frame at the size it is shown, for a caller to draw in
  * its place — see [AndroidCanvasArtworkPlayer]'s `captureStill`.
  *
@@ -885,22 +941,7 @@ private suspend fun TextureView.copyStill(
         (videoHeight * scale).roundToInt().coerceAtLeast(1),
         Bitmap.Config.ARGB_8888,
     )
-    val result = runCatching {
-        suspendCancellableCoroutine { continuation ->
-            val surface = Surface(texture)
-            PixelCopy.request(
-                surface,
-                bitmap,
-                { result ->
-                    // Let go here rather than on cancellation: the copy may
-                    // still be reading from it.
-                    surface.release()
-                    if (continuation.isActive) continuation.resume(result)
-                },
-                mainHandler,
-            )
-        }
-    }.getOrDefault(PixelCopy.ERROR_UNKNOWN)
+    val result = texture.copyInto(bitmap)
     if (result == PixelCopy.SUCCESS) return bitmap
     Log.w(TAG, "still copy failed ($result), reading the view instead")
     bitmap.recycle()
@@ -1165,11 +1206,16 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) = key
 }
 
 /**
- * A ceiling on the frame rate canvas videos are decoded at, or null for none.
- * Left unset on the phone; the Android TV app sets it, where a looping 60 fps
- * clip behind the player costs GPU the television does not have to spare.
+ * What a canvas video is asked for at the most. A clip that only comes larger is played as it is.
+ *
+ * Every frame of one is a frame of the whole player drawn again, with the glass that is over it: the Android TV app asks
+ * for fewer still.
  */
 object CanvasPlaybackLimits {
     @Volatile
-    var maxFrameRate: Int? = null
+    var maxFrameRate: Int = 30
+
+    internal const val MAX_WIDTH = 1080
+    internal const val MAX_HEIGHT = 1920
+    internal const val MAX_BITRATE = 8_000_000
 }

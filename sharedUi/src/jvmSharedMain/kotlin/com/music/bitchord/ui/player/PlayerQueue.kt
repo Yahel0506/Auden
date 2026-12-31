@@ -1037,7 +1037,7 @@ private fun AutoplayChips(
                 text = chip.label,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (on) Color.Black.copy(alpha = 0.85f) else Color.White,
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .clip(SquirclePillShape())
                     .background(if (on) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.12f))

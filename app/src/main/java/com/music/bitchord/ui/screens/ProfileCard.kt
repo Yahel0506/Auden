@@ -258,7 +258,7 @@ private fun EditorButton(label: String, fill: Color, ink: Color, enabled: Boolea
         .padding(horizontal = 12.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center,
 ) {
-    Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1)
+    Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** The photo in its round, or the [name]'s initial, or no one in particular. */

@@ -118,12 +118,12 @@ private fun Modifier.dropsSurface(
     if (backdrop == null) {
         // From the fill of the bar's bubbles to the panel's.
         val from = if (fromBubble) MaterialTheme.colorScheme.surface else fill
-        return shown.solidDrops({ lerp(from, fill, morph.share()) }, rim, drops)
+        return shown.solidDrops({ lerp(from.tinted(), fill.tinted(), morph.share()) }, solidRim(rim, fill), drops)
     }
     val dark = navGlassTint().luminance() <= 0.5f
     val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
     return shown
-        .glassDropsSideLine(dark, drops)
+        .then(if (GlassChoice.isLean) Modifier else Modifier.glassDropsSideLine(dark, drops))
         // Android 12 has no shaders to draw the drops with, so what they draw is cut to them.
         .then(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Modifier.clipToDrops(drops) else Modifier)
         .drawBackdrop(

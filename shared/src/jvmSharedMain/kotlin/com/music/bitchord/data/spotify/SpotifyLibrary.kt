@@ -2,6 +2,9 @@ package com.music.bitchord.data.spotify
 
 import com.music.bitchord.data.Http
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -118,14 +121,7 @@ object SpotifyLibrary {
 
     /** Every playlist in the library, however many pages it takes. */
     suspend fun playlists(): List<SpotifyPlaylist> = withContext(Dispatchers.IO) { withRetry { headers ->
-        val collected = mutableListOf<SpotifyPlaylist>()
-        var offset = 0
-        while (true) {
-            val (items, total, raw) = playlistPage(headers, offset)
-            collected += items
-            offset += raw
-            if (raw == 0 || offset >= total) break
-        }
+        val collected = readPages { offset -> playlistPage(headers, offset) }
         // Liked Songs is not a playlist to Spotify's library query, so it is
         // always offered first rather than depending on it turning up there.
         listOf(SpotifyPlaylist(id = LIKED_ID, name = "Liked Songs", owner = null, imageUrl = LIKED_COVER)) + collected
@@ -140,20 +136,9 @@ object SpotifyLibrary {
         playlistId: String,
         onPage: (List<SpotifyTrack>) -> Unit = {},
     ): List<SpotifyTrack> = withContext(Dispatchers.IO) { withRetry { headers ->
-        val collected = mutableListOf<SpotifyTrack>()
-        var offset = 0
-        while (true) {
-            val (items, total, raw) = if (playlistId == LIKED_ID) {
-                likedPage(headers, offset)
-            } else {
-                trackPage(headers, playlistId, offset)
-            }
-            collected += items
-            offset += raw
-            onPage(collected.toList())
-            if (raw == 0 || offset >= total) break
+        readPages(onPage) { offset ->
+            if (playlistId == LIKED_ID) likedPage(headers, offset) else trackPage(headers, playlistId, offset)
         }
-        collected
     } }
 
     /** Every album saved to the library. */
@@ -166,21 +151,46 @@ object SpotifyLibrary {
         collectLibrary(headers, "Artists", ::parseArtistPage)
     } }
 
-    private fun <T> collectLibrary(
+    private suspend fun <T> collectLibrary(
         headers: Map<String, String>,
         filter: String,
         parse: (JsonObject) -> Triple<List<T>, Int, Int>,
-    ): List<T> {
-        val collected = mutableListOf<T>()
-        var offset = 0
-        while (true) {
-            val (items, total, raw) = parse(libraryRoot(headers, filter, offset))
-            collected += items
-            offset += raw
-            if (raw == 0 || offset >= total) break
+    ): List<T> = readPages { offset -> parse(libraryRoot(headers, filter, offset)) }
+
+    /**
+     * A whole list, whose [page] at an offset is its items, how many there are in all and how many it moved on by. The first
+     * says how long the list is and how much a page holds; the rest are then read a few at a time, and kept in order.
+     * [onPage] gets the running list as it grows.
+     */
+    internal suspend fun <T> readPages(
+        onPage: (List<T>) -> Unit = {},
+        page: (offset: Int) -> Triple<List<T>, Int, Int>,
+    ): List<T> = coroutineScope {
+        val (first, total, step) = page(0)
+        val collected = first.toMutableList()
+        onPage(collected.toList())
+        if (step == 0) return@coroutineScope collected
+        var offset = step
+        while (offset < total) {
+            val pages = (offset until total step step).take(PAGES_AT_ONCE)
+                .map { at -> async(Dispatchers.IO) { at to page(at) } }.awaitAll()
+            // The first that is not as long as asked for puts the ones after it out of place: they are read again from there.
+            for ((at, read) in pages) {
+                val (items, _, raw) = read
+                collected += items
+                if (raw == 0) {
+                    onPage(collected.toList())
+                    return@coroutineScope collected
+                }
+                offset = at + raw
+                if (raw != step) break
+            }
+            onPage(collected.toList())
         }
-        return collected
+        collected
     }
+
+    private const val PAGES_AT_ONCE = 5
 
     private fun playlistPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyPlaylist>, Int, Int> =
         parsePlaylistPage(libraryRoot(headers, "Playlists", offset))

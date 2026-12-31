@@ -2077,7 +2077,7 @@ private fun PageBackground(
                     },
                     onCoverChanged = { clipCover = it.coerceIn(0f, 1f) },
                     onFrameCaptured = onCanvasFrameCaptured,
-                    refreshFrameEveryMs = 250L.takeIf { foreground && headerVisible && !reduceDynamicBlur },
+                    refreshFrameEveryMs = 1_000L.takeIf { foreground && headerVisible && !reduceDynamicBlur },
                     frameCapturePx = 64.takeIf { foreground && headerVisible } ?: 0,
                     bottomFade = FULL_BLEED_FADE_FRACTION,
                     presentationAlpha = { motion.videoAlpha() * arrival.amount.value },
@@ -3181,7 +3181,7 @@ private fun TopReleaseCard(
                 text = stringResource(item.recentLabel()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (onToggleSaved != null && saved != null) {

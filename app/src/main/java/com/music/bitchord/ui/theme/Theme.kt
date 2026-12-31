@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import com.music.bitchord.ui.components.GlassChoice
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -111,8 +113,10 @@ fun BitChordTheme(
     val typography = remember(font, boldFont) {
         appTypography(appFontFamily(context, font, boldFont), font, boldFont)
     }
+    val colours = if (darkTheme) DarkColors else LightColors
+    SideEffect { GlassChoice.surface = colours.surface }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colours,
         typography = typography,
         content = content,
     )

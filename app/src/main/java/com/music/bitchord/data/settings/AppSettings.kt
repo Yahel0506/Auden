@@ -24,7 +24,9 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
 import dev.auden.library.lyrics.LyricsFavorites
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 
@@ -597,6 +599,12 @@ object AppSettings {
     /** Drops haze blur (status bar, mini player, bottom fade, lyrics focus) for a solid-fill look. */
     val reduceDynamicBlur = MutableStateFlow(false)
 
+    /** Whether the material is Solid rather than glass. Without its blur that is [reduceDynamicBlur]; with it, it is not. */
+    val solidMaterial = MutableStateFlow(false)
+
+    /** Whether what is behind the solid material shows through it, blurred. */
+    val solidTransparency = MutableStateFlow(false)
+
     /**
      * Draws the player's glyphs and text, and the dark menus' rows, in plain white
      * over what is behind them instead of blending the artwork's colour into them.
@@ -615,7 +623,10 @@ object AppSettings {
     /** Which of the two glasses the app is made of. */
     val glassStyle = MutableStateFlow(GlassStyle.LIQUID)
 
-    /** Whether the glass takes the accent's colour. */
+    /** Whether that glass is worked out the short way: see `leanGlass`. */
+    val lightGlass = MutableStateFlow(false)
+
+    /** Whether the material, glass or solid, takes the accent's colour. */
     val glassAccentTint = MutableStateFlow(false)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
@@ -1124,7 +1135,7 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
-        seedNewInstall()
+        seedNewInstall(context)
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.YtPlaylistSync.init(context)
@@ -1143,9 +1154,11 @@ object AppSettings {
      * left its version and more in it, and so does a backup restored by the system. Written rather than read as a default,
      * so that nobody updating is moved to them, and so that a backup imported later brings its own look back.
      */
-    private fun seedNewInstall() {
+    private fun seedNewInstall(context: Context) {
         if (prefs.all.isNotEmpty()) return
-        prefs.edit().putString(KEY_COVER_MODE, CoverMode.FOR_NEW_INSTALLS.name).apply()
+        val editor = prefs.edit().putString(KEY_COVER_MODE, CoverMode.FOR_NEW_INSTALLS.name)
+        if (DevicePreset.isFor(context)) editor.putLook(DevicePreset.recommended(context).applied(DeviceLook()))
+        editor.apply()
     }
 
     /**
@@ -1340,11 +1353,13 @@ object AppSettings {
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        solidMaterial.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        solidTransparency.value = prefs.getBoolean(KEY_SOLID_TRANSPARENCY, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         glassOpacity.value = prefs.getFloat(KEY_GLASS_OPACITY, 0.9f).coerceIn(0f, 1.5f)
         glassStyle.value = prefs.getString(KEY_GLASS_STYLE, null)
             ?.let { name -> GlassStyle.entries.firstOrNull { it.name == name } } ?: GlassStyle.LIQUID
+        lightGlass.value = prefs.getBoolean(KEY_LIGHT_GLASS, false)
         com.music.bitchord.ui.components.GlassChoice.style = glassStyle.value
         glassAccentTint.value = prefs.getBoolean(KEY_GLASS_ACCENT_TINT, false)
         betaUpdates.value = prefs.getBoolean(KEY_BETA_UPDATES, '-' in com.music.bitchord.BuildConfig.VERSION_NAME)
@@ -1376,8 +1391,9 @@ object AppSettings {
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
-            reduceDynamicBlur.value = false
+            solidMaterial.value = false
         }
+        applyMaterial()
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
         backgroundVideo.value = prefs.getBoolean(KEY_BACKGROUND_VIDEO, animatedCanvas.value)
         anyCanvas.value = animatedCanvas.value || backgroundVideo.value
@@ -1955,8 +1971,69 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DISABLE_BLEND_EFFECTS, value).apply()
     }
 
-    fun setReduceDynamicBlur(value: Boolean) {
-        reduceDynamicBlur.value = value
+    /** The material, as everything that draws or records for it reads it. */
+    private fun applyMaterial() {
+        com.music.bitchord.ui.components.GlassChoice.solid = solidMaterial.value
+        com.music.bitchord.ui.components.GlassChoice.seeThrough = solidTransparency.value
+        com.music.bitchord.ui.components.GlassChoice.light = lightGlass.value
+        reduceDynamicBlur.value = solidMaterial.value && !solidTransparency.value
+    }
+
+    /** The settings a [DevicePreset] is made of, as they are. */
+    val deviceLook: Flow<DeviceLook> = combine(
+        combine(solidMaterial, solidTransparency, lightGlass, ::Triple),
+        combine(reduceAnimation, disableBlendEffects, ::Pair),
+        combine(animatedCanvas, backgroundVideo, lyricsBlur, ::Triple),
+    ) { (solid, seeThrough, light), (still, plain), (covers, video, blur) ->
+        DeviceLook(solid, seeThrough, light, still, plain, covers, video, blur)
+    }
+
+    fun currentLook() = DeviceLook(
+        solidMaterial.value, solidTransparency.value, lightGlass.value, reduceAnimation.value, disableBlendEffects.value,
+        animatedCanvas.value, backgroundVideo.value, lyricsBlur.value,
+    )
+
+    fun applyPreset(preset: DevicePreset) {
+        val look = preset.applied(currentLook())
+        if (look.solid || look.reduceAnimation) highPerformanceMode.value = false
+        solidMaterial.value = look.solid
+        solidTransparency.value = look.solidTransparency
+        lightGlass.value = look.lightGlass
+        applyMaterial()
+        reduceAnimation.value = look.reduceAnimation
+        disableBlendEffects.value = look.plainInk
+        animatedCanvas.value = look.animatedCovers
+        backgroundVideo.value = look.backgroundVideo
+        anyCanvas.value = look.animatedCovers || look.backgroundVideo
+        lyricsBlur.value = look.lyricsBlur
+        prefs.edit().putLook(look).putBoolean(KEY_HIGH_PERFORMANCE_MODE, highPerformanceMode.value).apply()
+    }
+
+    private fun android.content.SharedPreferences.Editor.putLook(look: DeviceLook) = this
+        .putBoolean(KEY_REDUCE_BLUR, look.solid)
+        .putBoolean(KEY_SOLID_TRANSPARENCY, look.solidTransparency)
+        .putBoolean(KEY_LIGHT_GLASS, look.lightGlass)
+        .putBoolean(KEY_REDUCE_ANIMATION, look.reduceAnimation)
+        .putBoolean(KEY_DISABLE_BLEND_EFFECTS, look.plainInk)
+        .putBoolean(KEY_ANIMATED_CANVAS, look.animatedCovers)
+        .putBoolean(KEY_BACKGROUND_VIDEO, look.backgroundVideo)
+        .putBoolean(KEY_LYRICS_BLUR, look.lyricsBlur)
+
+    fun setSolidTransparency(value: Boolean) {
+        solidTransparency.value = value
+        applyMaterial()
+        prefs.edit().putBoolean(KEY_SOLID_TRANSPARENCY, value).apply()
+    }
+
+    fun setLightGlass(value: Boolean) {
+        lightGlass.value = value
+        applyMaterial()
+        prefs.edit().putBoolean(KEY_LIGHT_GLASS, value).apply()
+    }
+
+    fun setSolidMaterial(value: Boolean) {
+        solidMaterial.value = value
+        applyMaterial()
         if (value) highPerformanceMode.value = false
         val editor = prefs.edit().putBoolean(KEY_REDUCE_BLUR, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -2039,7 +2116,8 @@ object AppSettings {
         highPerformanceMode.value = value
         if (value) {
             reduceAnimation.value = false
-            reduceDynamicBlur.value = false
+            solidMaterial.value = false
+            applyMaterial()
         }
         val editor = prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value)
         if (value) {
@@ -3081,6 +3159,8 @@ object AppSettings {
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_GLASS_ACCENT_TINT = "glass_accent_tint"
     private const val KEY_GLASS_STYLE = "glass_style"
+    private const val KEY_SOLID_TRANSPARENCY = "solid_transparency"
+    private const val KEY_LIGHT_GLASS = "light_glass"
     private const val KEY_BETA_UPDATES = "beta_updates"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
     private const val KEY_LIBRARY_NOTICE_SEEN = "library_notice_seen"

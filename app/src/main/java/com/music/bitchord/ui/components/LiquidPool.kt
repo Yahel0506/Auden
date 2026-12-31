@@ -457,6 +457,8 @@ internal fun BoxScope.LiquidPoolGlass(pool: LiquidPool, hazeState: HazeState? = 
     val surface = MaterialTheme.colorScheme.surface
     val dark = surface.luminance() <= 0.5f
     val shaders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    // Its edge is in its own shader.
+    val lean = shaders && GlassChoice.isLean
     val light = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PoolLight() else null }
     val glass = pool::glass
     val density = LocalDensity.current.density
@@ -469,10 +471,10 @@ internal fun BoxScope.LiquidPoolGlass(pool: LiquidPool, hazeState: HazeState? = 
             .drawWithContent { with(pool) { drawPool(dark, light) } }
             .then(
                 when {
-                    reduceDynamicBlur || !isGlassSupported() && hazeState == null -> Modifier.solidPool(surface, GLASS_EDGE_COLOR, glass)
+                    reduceDynamicBlur || !isGlassSupported() && hazeState == null -> Modifier.solidPool(surface.tinted(), GLASS_EDGE_COLOR, glass)
                     !isGlassSupported() -> cut.optimizedHazeEffect(state = hazeState!!, style = navGlassHazeStyle())
                     else -> Modifier
-                        .glassPoolEdge(dark, glass)
+                        .then(if (lean) Modifier else Modifier.glassPoolEdge(dark, glass))
                         .then(if (shaders) Modifier else cut)
                         .drawBackdrop(
                             backdrop = LocalAppBackdrop.current,
@@ -514,7 +516,7 @@ internal fun Modifier.dropsGlass(
         GlassPool(now, maxOf(reach(), melt), resting.filterNotNull().maxOfOrNull { it.minDimension } ?: 0f)
     }
     return poolRoom()
-        .glassPoolEdge(dark, glass)
+        .then(if (shaders && GlassChoice.isLean) Modifier else Modifier.glassPoolEdge(dark, glass))
         .then(if (shaders) Modifier else Modifier.drawWithContent { clipPath(glass().path()) { this@drawWithContent.drawContent() } })
         .drawBackdrop(
             backdrop = backdrop,

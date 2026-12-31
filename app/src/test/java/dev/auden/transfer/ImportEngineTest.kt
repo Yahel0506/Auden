@@ -50,6 +50,51 @@ class ImportEngineTest {
         assertFalse(report.complete)
     }
 
+    // ---- Several at once -------------------------------------------------------
+
+    @Test
+    fun playlistsReadAtOnceAreCopiedInTheOrderPicked() = runBlocking {
+        val lists = (1..9).map { playlist("sp:$it", Service.SPOTIFY) }
+        val source = FakeSource(
+            Service.SPOTIFY,
+            tracks = lists.associate { l -> l.sourceId to (1..5).map { RemoteTrack("${l.sourceId}-$it", spotify = spotifyTrack("${l.sourceId}-$it")) } },
+        )
+        // The first ones are the slowest.
+        val slow = object : ImportResolver by FakeResolver() {
+            override suspend fun song(track: com.music.bitchord.data.spotify.SpotifyTrack): com.music.bitchord.data.model.Song {
+                kotlinx.coroutines.delay(40L - 4 * track.id.substringAfter(':').substringBefore('-').toInt())
+                return song("yt-${track.id}", spotify = track.id)
+            }
+        }
+        val told = mutableListOf<String?>()
+
+        val report = engine(slow).import(source, ImportSelection(collections = lists), onProgress = { told += it.title })
+
+        assertEquals(lists.map { it.sourceId }, library.copies.values.map { it.sourceId })
+        assertEquals(library.copies.keys.toList(), report.created)
+        assertEquals((1..5).map { "yt-sp:3-$it" }, library.copies.values.elementAt(2).songs.map { it.videoId })
+        // The progress goes from one to the next and never back.
+        assertEquals(lists.map { it.title }, told.distinct())
+        assertEquals(told, told.sortedBy { t -> lists.indexOfFirst { it.title == t } })
+    }
+
+    @Test
+    fun aSongWhoseSearchWasRefusedIsTriedOnceMore() = runBlocking {
+        val refused = mutableSetOf("b")
+        val flaky = object : ImportResolver by FakeResolver() {
+            override suspend fun song(track: com.music.bitchord.data.spotify.SpotifyTrack): com.music.bitchord.data.model.Song {
+                if (refused.remove(track.id)) throw java.io.IOException("429")
+                return song("yt-${track.id}", spotify = track.id)
+            }
+        }
+        val source = FakeSource(Service.SPOTIFY, likePages = listOf(listOf("a", "b", "c").map { RemoteTrack(it, spotify = spotifyTrack(it)) }))
+
+        val report = ImportEngine(library, flaky, catalog, now = { 1_000L }, retryAfterMs = 0).importLikes(source)
+
+        assertEquals(listOf("yt-a", "yt-b", "yt-c"), library.likes.map { it.videoId })
+        assertTrue(report.complete)
+    }
+
     // ---- Likes ---------------------------------------------------------------
 
     @Test

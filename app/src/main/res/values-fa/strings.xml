@@ -2033,7 +2033,6 @@
     <string name="welcome_body_4">یک رنگ تأکیدی انتخاب کنید تا Auden آن را در همه جا به کار ببرد: کلیدها، بنرها و پخش‌کننده. به‌علاوه یک انیمیشن راه‌اندازی تازه.</string>
     <string name="welcome_next">ادامه</string>
     <string name="welcome_start">شروع به گوش دادن</string>
-    <string name="glass_opacity">کدورت شیشه</string>
     <string name="glass_material">جنس</string>
     <string name="glass_material_glass">شیشه</string>
     <string name="glass_material_solid">یکدست</string>
@@ -2661,6 +2660,19 @@
     <string name="glass_style_liquid_about">با اندازه‌اش تغییر می‌کند: شفاف و تقریباً بدون تاری در نوارها، عمیق در پنل‌ها.</string>
     <string name="glass_style_prism">یکنواخت</string>
     <string name="glass_style_prism_about">همان لایهٔ شیری در همهٔ اندازه‌ها، با ته‌رنگی در لبهٔ نوارها.</string>
+    <string name="light_glass">شیشهٔ سبک</string>
+    <string name="light_glass_about">همان شیشه، با فشار بسیار کمتر روی گوشی.</string>
+    <string name="solid_transparency">شفافیت</string>
+    <string name="solid_transparency_about">آنچه در پشت است، به‌صورت محو دیده می‌شود.</string>
+    <string name="device_preset_level">سطح %1$d</string>
+    <string name="preset_animations">پویانمایی‌ها</string>
+    <string name="preset_lyrics_blur">محوی متن ترانه</string>
+    <string name="device_preset">پیش‌تنظیم دستگاه</string>
+    <string name="device_preset_high">بالارده</string>
+    <string name="device_preset_mid">میان‌رده</string>
+    <string name="device_preset_low">پایین‌رده</string>
+    <string name="device_preset_recommended">پیشنهادی برای این گوشی.</string>
+    <string name="device_preset_custom">ترکیب تنظیمات خودتان را دارید.</string>
     <string name="lyrics_own">متن شما</string>
     <string name="lyrics_own_add">افزودن متن خودتان</string>
     <string name="lyrics_own_formats">متن ساده، LRC، TTML، SRT و بیشتر</string>

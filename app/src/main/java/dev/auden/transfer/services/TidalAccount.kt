@@ -1,5 +1,8 @@
 package dev.auden.transfer.services
 
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import android.util.Base64
 import kotlinx.serialization.json.JsonObject
 
@@ -130,20 +133,32 @@ private class TidalLibrary(
         return out
     }
 
-    /** Offset paging until the reported total, or an empty page. */
-    private suspend fun forEachPage(baseUrl: String, pageSize: Int, onItem: (JsonObject) -> Unit) {
+    /** Offset paging until the reported total, or an empty page. Once the total is known the next few are asked for ahead. */
+    private suspend fun forEachPage(baseUrl: String, pageSize: Int, onItem: (JsonObject) -> Unit) = coroutineScope {
+        suspend fun read(offset: Int): JsonObject? {
+            val sep = if ('?' in baseUrl) "&" else "?"
+            return AccountHttp.getJson("$baseUrl${sep}limit=$pageSize&offset=$offset", headers, SERVICE, notFoundAsNull = true)
+        }
+        val ahead = HashMap<Int, Deferred<JsonObject?>>()
         var offset = 0
         var pages = 0
         while (pages++ < MAX_PAGES) {
-            val sep = if ('?' in baseUrl) "&" else "?"
-            val page = AccountHttp.getJson("$baseUrl${sep}limit=$pageSize&offset=$offset", headers, SERVICE, notFoundAsNull = true) ?: return
+            val page = (ahead.remove(offset)?.await() ?: read(offset)) ?: break
             val items = page["items"].array()
             items.forEach { it.obj()?.let(onItem) }
             offset += items.size
             val total = page.long("totalNumberOfItems")
-            if (items.isEmpty() || (total != null && offset >= total)) return
+            if (items.isEmpty() || (total != null && offset >= total)) break
+            if (total != null) {
+                repeat(PAGES_AHEAD) { n ->
+                    val at = offset + n * items.size
+                    if (at < total) ahead.getOrPut(at) { async { read(at) } }
+                }
+            }
         }
+        // A page that came short leaves some asked for and not wanted.
+        ahead.values.forEach { it.cancel() }
     }
 
-    private companion object { const val MAX_PAGES = 400 }
+    private companion object { const val MAX_PAGES = 400; const val PAGES_AHEAD = 4 }
 }

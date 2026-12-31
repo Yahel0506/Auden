@@ -2118,7 +2118,6 @@
     <string name="welcome_body_4">เลือกสีเน้น แล้ว Auden จะใช้สีนั้นกับสวิตช์ แบนเนอร์ และโปรแกรมเล่น พร้อมแอนิเมชันเริ่มต้นใหม่</string>
     <string name="welcome_next">ต่อไป</string>
     <string name="welcome_start">เริ่มฟังเพลง</string>
-    <string name="glass_opacity">ความทึบของกระจก</string>
     <string name="glass_material">วัสดุ</string>
     <string name="glass_material_glass">กระจก</string>
     <string name="glass_material_solid">ทึบ</string>
@@ -2891,6 +2890,19 @@
     <string name="glass_style_liquid_about">เปลี่ยนไปตามขนาด: ใสและแทบไม่เบลอในแถบ ลึกในแผง</string>
     <string name="glass_style_prism">สม่ำเสมอ</string>
     <string name="glass_style_prism_about">ฟิล์มสีน้ำนมแบบเดียวกันทุกขนาด พร้อมสีสันเล็กน้อยที่ขอบของแถบ</string>
+    <string name="light_glass">กระจกแบบเบา</string>
+    <string name="light_glass_about">กระจกแบบเดิม แต่ใช้กำลังเครื่องน้อยลงมาก</string>
+    <string name="solid_transparency">ความโปร่งใส</string>
+    <string name="solid_transparency_about">มองเห็นสิ่งที่อยู่ด้านหลังแบบเบลอ</string>
+    <string name="device_preset_level">ระดับ %1$d</string>
+    <string name="preset_animations">แอนิเมชัน</string>
+    <string name="preset_lyrics_blur">เบลอเนื้อเพลง</string>
+    <string name="device_preset">พรีเซ็ตตามอุปกรณ์</string>
+    <string name="device_preset_high">ระดับสูง</string>
+    <string name="device_preset_mid">ระดับกลาง</string>
+    <string name="device_preset_low">ระดับเริ่มต้น</string>
+    <string name="device_preset_recommended">แนะนำสำหรับโทรศัพท์เครื่องนี้</string>
+    <string name="device_preset_custom">คุณใช้การตั้งค่าแบบผสมของคุณเอง</string>
     <string name="lyrics_own">เนื้อเพลงของคุณ</string>
     <string name="lyrics_own_add">เพิ่มเนื้อเพลงของคุณเอง</string>
     <string name="lyrics_own_formats">ข้อความ, LRC, TTML, SRT และอื่น ๆ</string>

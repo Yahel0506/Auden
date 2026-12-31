@@ -2077,7 +2077,6 @@
     <string name="welcome_body_4">Bir vurgu rengi seç, Auden bunu anahtarlarında, başlıklarında ve oynatıcıda kullansın. Üstelik yeni açılış animasyonu.</string>
     <string name="welcome_next">Devam et</string>
     <string name="welcome_start">Dinlemeye başla</string>
-    <string name="glass_opacity">Cam opaklığı</string>
     <string name="glass_material">Malzeme</string>
     <string name="glass_material_glass">Cam</string>
     <string name="glass_material_solid">Düz</string>
@@ -2848,6 +2847,19 @@
     <string name="glass_style_liquid_about">Boyutuyla değişir: çubuklarda berrak ve neredeyse bulanıksız, panellerde derin.</string>
     <string name="glass_style_prism">Tekdüze</string>
     <string name="glass_style_prism_about">Her boyutta aynı sütlü tabaka, çubukların kenarlarında renk dokunuşlarıyla.</string>
+    <string name="light_glass">Hafif cam</string>
+    <string name="light_glass_about">Aynı cam, telefonunuzu çok daha az yorar.</string>
+    <string name="solid_transparency">Saydamlık</string>
+    <string name="solid_transparency_about">Arkadakiler bulanık olarak görünür.</string>
+    <string name="device_preset_level">Seviye %1$d</string>
+    <string name="preset_animations">Animasyonlar</string>
+    <string name="preset_lyrics_blur">Söz bulanıklığı</string>
+    <string name="device_preset">Cihaz ön ayarı</string>
+    <string name="device_preset_high">Üst seviye</string>
+    <string name="device_preset_mid">Orta seviye</string>
+    <string name="device_preset_low">Giriş seviyesi</string>
+    <string name="device_preset_recommended">Bu telefon için önerilir.</string>
+    <string name="device_preset_custom">Kendi ayar kombinasyonunu kullanıyorsun.</string>
     <string name="lyrics_own">Senin sözlerin</string>
     <string name="lyrics_own_add">Kendi sözlerini ekle</string>
     <string name="lyrics_own_formats">Metin, LRC, TTML, SRT ve daha fazlası</string>

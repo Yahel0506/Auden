@@ -190,7 +190,7 @@ fun LibraryBackupBanner(onOpen: (ShelfItem) -> Unit, onPlay: () -> Unit) {
             Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 if (count == 0) subtitle else if (count == 1) stringResource(R.string.library_songs_count_one) else stringResource(R.string.library_songs_count, count),
-                color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1,
+                color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(10.dp))
             Row(

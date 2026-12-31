@@ -269,7 +269,7 @@ private fun FontTile(
             overflow = TextOverflow.Ellipsis,
         )
         if (note != null) {
-            Text(note, fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1)
+            Text(note, fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

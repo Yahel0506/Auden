@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.cover
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -457,7 +458,7 @@ private fun CreatorTabBar(state: CoverEditorState) {
             ) {
                 val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                Text(stringResource(tab.nameRes()), fontSize = 11.sp, color = tint, maxLines = 1)
+                Text(stringResource(tab.nameRes()), fontSize = 11.sp, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -527,7 +528,7 @@ private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPoin
     // would go on editing that effect after another was chosen: it is always handed on to the latest.
     val latest by rememberUpdatedState(onChange)
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, color = foreground, modifier = Modifier.width(92.dp), maxLines = 1)
+        Text(label, fontSize = 14.sp, color = foreground, modifier = Modifier.width(92.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         LiquidSlider(
             value = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
             onValueChange = { latest(range.start + it * (range.endInclusive - range.start)) },
@@ -731,7 +732,7 @@ private fun <T> PreviewGrid(
                             fontSize = 12.sp,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -875,7 +876,7 @@ private fun <T> ChipRow(items: List<T>, selected: (T) -> Boolean, icon: (T) -> I
             ) {
                 val tint = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                 icon(item)?.let { Icon(it, null, tint = tint, modifier = Modifier.size(24.dp)) }
-                Text(label(item), fontSize = 13.sp, color = tint, maxLines = 1)
+                Text(label(item), fontSize = 13.sp, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

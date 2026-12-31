@@ -98,7 +98,7 @@ class PlaylistRefresher(
     private val now: () -> Long = System::currentTimeMillis,
     private val pauseMs: Long = 1_500,
     private val readFreshMs: Long = READ_FRESH_MS,
-    private val matchParallelism: Int = 4,
+    private val matchParallelism: Int = 8,
 ) {
     /**
      * What a refresh would do, per mode. [firstRefresh]: no snapshot was kept, so [merge] only adds (and records

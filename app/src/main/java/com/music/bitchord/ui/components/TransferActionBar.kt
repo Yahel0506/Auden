@@ -48,7 +48,7 @@ fun TransferActionBar() {
     val ticked by TransferSession.selection.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val showing = open && (
-        state is TransferSession.State.Choosing || state is TransferSession.State.Running ||
+        state is TransferSession.State.Loading || state is TransferSession.State.Choosing || state is TransferSession.State.Running ||
             state is TransferSession.State.Done || state is TransferSession.State.Failed
         )
     if (!showing) return
@@ -64,6 +64,7 @@ fun TransferActionBar() {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (val s = state) {
+                is TransferSession.State.Loading -> GlassPill(stringResource(R.string.transfer_start), onClick = {}, enabled = false)
                 is TransferSession.State.Choosing -> GlassPill(
                     text = if (ticked.count > 0) stringResource(R.string.transfer_start_count, ticked.count) else stringResource(R.string.transfer_start),
                     onClick = { TransferSession.startSelected(context) },
@@ -84,7 +85,6 @@ fun TransferActionBar() {
                             modifier = Modifier.clickable { TransferSession.cancel() },
                         )
                     }
-                    GlassPill(stringResource(R.string.transfer_start), onClick = {}, enabled = false)
                 }
                 is TransferSession.State.Done -> {
                     TransferProgressBar(1f)

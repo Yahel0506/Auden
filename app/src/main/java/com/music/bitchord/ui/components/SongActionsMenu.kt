@@ -1048,7 +1048,7 @@ internal fun ActionRow(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,
                 color = accent.copy(alpha = alpha),
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }

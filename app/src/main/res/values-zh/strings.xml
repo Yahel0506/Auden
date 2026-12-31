@@ -1993,7 +1993,6 @@
     <string name="welcome_body_4">选择强调色，让 Auden 将其应用到开关、横幅和播放器。另有全新的启动动画。</string>
     <string name="welcome_next">继续</string>
     <string name="welcome_start">开始聆听</string>
-    <string name="glass_opacity">玻璃透明度</string>
     <string name="glass_material">材质</string>
     <string name="glass_material_glass">玻璃</string>
     <string name="glass_material_solid">纯色</string>
@@ -2885,6 +2884,19 @@
     <string name="glass_style_liquid_about">随大小变化：在栏中清透、几乎不模糊，在面板中深邃。</string>
     <string name="glass_style_prism">均匀</string>
     <string name="glass_style_prism_about">任何大小都是同一层乳白薄膜，栏的边缘带有一点色彩。</string>
+    <string name="light_glass">轻量玻璃</string>
+    <string name="light_glass_about">同样的玻璃，但手机负担小得多。</string>
+    <string name="solid_transparency">透明</string>
+    <string name="solid_transparency_about">背后的内容会以模糊的方式透出。</string>
+    <string name="device_preset_level">等级 %1$d</string>
+    <string name="preset_animations">动画</string>
+    <string name="preset_lyrics_blur">歌词模糊</string>
+    <string name="device_preset">设备预设</string>
+    <string name="device_preset_high">高端</string>
+    <string name="device_preset_mid">中端</string>
+    <string name="device_preset_low">入门</string>
+    <string name="device_preset_recommended">推荐用于此手机。</string>
+    <string name="device_preset_custom">你正在使用自己的设置组合。</string>
     <string name="lyrics_own">你的歌词</string>
     <string name="lyrics_own_add">添加自己的歌词</string>
     <string name="lyrics_own_formats">文本、LRC、TTML、SRT 等</string>

@@ -2089,7 +2089,6 @@
     <string name="welcome_body_4">בחרו צבע הדגשה ו-Auden תאמץ אותו: במתגים, בבאנרים ובנגן. וגם הנפשת פתיחה חדשה.</string>
     <string name="welcome_next">המשך</string>
     <string name="welcome_start">מתחילים להאזין</string>
-    <string name="glass_opacity">אטימות הזכוכית</string>
     <string name="glass_material">חומר</string>
     <string name="glass_material_glass">זכוכית</string>
     <string name="glass_material_solid">אחיד</string>
@@ -2901,6 +2900,19 @@
     <string name="glass_style_liquid_about">משתנה לפי הגודל: שקוף וכמעט ללא טשטוש בסרגלים, עמוק בחלוניות.</string>
     <string name="glass_style_prism">אחיד</string>
     <string name="glass_style_prism_about">אותה שכבה חלבית בכל גודל, עם נגיעות צבע בקצוות הסרגלים.</string>
+    <string name="light_glass">זכוכית קלה</string>
+    <string name="light_glass_about">אותה זכוכית, הרבה פחות תובענית לטלפון.</string>
+    <string name="solid_transparency">שקיפות</string>
+    <string name="solid_transparency_about">מה שמאחור נראה מבעד, מטושטש.</string>
+    <string name="device_preset_level">רמה %1$d</string>
+    <string name="preset_animations">אנימציות</string>
+    <string name="preset_lyrics_blur">טשטוש מילים</string>
+    <string name="device_preset">הגדרה לפי מכשיר</string>
+    <string name="device_preset_high">מתקדם</string>
+    <string name="device_preset_mid">בינוני</string>
+    <string name="device_preset_low">בסיסי</string>
+    <string name="device_preset_recommended">מומלץ לטלפון הזה.</string>
+    <string name="device_preset_custom">יש לך שילוב הגדרות משלך.</string>
     <string name="lyrics_own">המילים שלך</string>
     <string name="lyrics_own_add">הוספת מילים משלך</string>
     <string name="lyrics_own_formats">טקסט, LRC, TTML, SRT ועוד</string>

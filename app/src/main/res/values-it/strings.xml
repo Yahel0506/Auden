@@ -2021,7 +2021,6 @@
     <string name="welcome_body_4">Scegli un colore e Auden lo applica a interruttori, banner e player. In più, una nuova animazione di avvio.</string>
     <string name="welcome_next">Continua</string>
     <string name="welcome_start">Inizia ad ascoltare</string>
-    <string name="glass_opacity">Opacità del vetro</string>
     <string name="glass_material">Materiale</string>
     <string name="glass_material_glass">Vetro</string>
     <string name="glass_material_solid">Pieno</string>
@@ -2835,6 +2834,19 @@
     <string name="glass_style_liquid_about">Cambia con le dimensioni: limpido e quasi senza sfocatura nelle barre, profondo nei pannelli.</string>
     <string name="glass_style_prism">Uniforme</string>
     <string name="glass_style_prism_about">La stessa pellicola lattiginosa a ogni dimensione, con tocchi di colore sui bordi delle barre.</string>
+    <string name="light_glass">Vetro leggero</string>
+    <string name="light_glass_about">Lo stesso vetro, molto meno impegnativo per il telefono.</string>
+    <string name="solid_transparency">Trasparenza</string>
+    <string name="solid_transparency_about">Lascia vedere ciò che sta dietro, sfocato.</string>
+    <string name="device_preset_level">Livello %1$d</string>
+    <string name="preset_animations">Animazioni</string>
+    <string name="preset_lyrics_blur">Sfocatura testi</string>
+    <string name="device_preset">Preset per dispositivo</string>
+    <string name="device_preset_high">Fascia alta</string>
+    <string name="device_preset_mid">Fascia media</string>
+    <string name="device_preset_low">Fascia bassa</string>
+    <string name="device_preset_recommended">Consigliato per questo telefono.</string>
+    <string name="device_preset_custom">Hai una tua combinazione di impostazioni.</string>
     <string name="lyrics_own">Il tuo testo</string>
     <string name="lyrics_own_add">Aggiungi il tuo testo</string>
     <string name="lyrics_own_formats">Testo, LRC, TTML, SRT e altro</string>

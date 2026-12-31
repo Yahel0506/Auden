@@ -2085,7 +2085,6 @@
     <string name="welcome_body_4">Choisissez une couleur d’accentuation et Auden l’adopte : interrupteurs, bannières, lecteur, et une nouvelle animation de démarrage.</string>
     <string name="welcome_next">Continuer</string>
     <string name="welcome_start">Commencer à écouter</string>
-    <string name="glass_opacity">Opacité du verre</string>
     <string name="glass_material">Matériau</string>
     <string name="glass_material_glass">Verre</string>
     <string name="glass_material_solid">Uni</string>
@@ -2897,6 +2896,19 @@
     <string name="glass_style_liquid_about">Il change avec sa taille : clair et presque sans flou dans les barres, profond dans les panneaux.</string>
     <string name="glass_style_prism">Uniforme</string>
     <string name="glass_style_prism_about">Le même film laiteux à toutes les tailles, avec des touches de couleur au bord des barres.</string>
+    <string name="light_glass">Verre léger</string>
+    <string name="light_glass_about">Le même verre, bien moins exigeant pour votre téléphone.</string>
+    <string name="solid_transparency">Transparence</string>
+    <string name="solid_transparency_about">Laisse voir ce qui est derrière, en flou.</string>
+    <string name="device_preset_level">Niveau %1$d</string>
+    <string name="preset_animations">Animations</string>
+    <string name="preset_lyrics_blur">Flou des paroles</string>
+    <string name="device_preset">Préréglage par appareil</string>
+    <string name="device_preset_high">Haut de gamme</string>
+    <string name="device_preset_mid">Milieu de gamme</string>
+    <string name="device_preset_low">Entrée de gamme</string>
+    <string name="device_preset_recommended">Recommandé pour ce téléphone.</string>
+    <string name="device_preset_custom">Vous avez votre propre combinaison de réglages.</string>
     <string name="lyrics_own">Vos paroles</string>
     <string name="lyrics_own_add">Ajouter vos propres paroles</string>
     <string name="lyrics_own_formats">Texte, LRC, TTML, SRT et plus</string>

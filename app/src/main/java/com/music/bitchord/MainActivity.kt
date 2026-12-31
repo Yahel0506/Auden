@@ -906,6 +906,9 @@ private fun BitChordApp(
         )
     }
     playerSheetMotion.windowInfo = LocalWindowInfo.current
+    com.music.bitchord.ui.components.FramePace(com.music.bitchord.ui.components.Rest.SYSTEM) {
+        playerSheetMotion.holding || playerSheetMotion.leaving
+    }
     // Whether a portrait player fully up has the page covered. Derived, so the
     // page's draw below hears when that flips rather than on every frame of the
     // sheet's travel: read straight off the fraction, each of those frames
@@ -6251,6 +6254,9 @@ private fun BitChordApp(
                     playerView.keepScreenOn = keepScreenOn
                     onDispose { playerView.keepScreenOn = false }
                 }
+                com.music.bitchord.ui.components.FramePace(com.music.bitchord.ui.components.Rest.SMOOTH) {
+                    playerSheetMotion.holding || playerSheetMotion.leaving
+                }
                 // With M3's own back off, the dialog's dispatcher ends here.
                 // Composed ahead of the player, so the player's own handlers —
                 // the lyrics and the queue putting themselves away first — are
@@ -6284,7 +6290,7 @@ private fun BitChordApp(
                                 val card = morphCard(bar.translate(-origin.x, -origin.y), size.width, size.height - origin.y, playerDock.artFraction(), morphFloor(t, playerDock.artFraction(), playerDock.morphBase() > 0f))
                                 val dim = pageDim(origin.y, bar.top)
                                 val path = com.music.bitchord.ui.components.morphPath(
-                                    card, morphCorner(bar.height, PLAYER_SHEET_CORNER.toPx(), t), this, layoutDirection,
+                                    card, morphCorner(bar.height, PLAYER_SHEET_CORNER.toPx(), t),
                                 )
                                 // The page, darker the further up the card is over it.
                                 clipPath(path, androidx.compose.ui.graphics.ClipOp.Difference) {
@@ -7585,7 +7591,7 @@ private fun BitChordApp(
         )
         val spotifyToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
         val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-        val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+        val solidMaterial by AppSettings.solidMaterial.collectAsStateWithLifecycle()
         val profile by dev.auden.profile.ProfileStore.profile.collectAsStateWithLifecycle()
         AnimatedVisibility(
             visibleState = onboardingShown,
@@ -7601,7 +7607,7 @@ private fun BitChordApp(
                 youtubeConnected = signedIn,
                 authInProgress = (onboardingAuthOrigin && webSession == WebSessionMode.SIGN_IN) || (onboardingSpotifyOrigin && showSpotifyLogin),
                 smartFade = smartFade,
-                reduceBlur = reduceBlur,
+                solid = solidMaterial,
                 reduceMotion = reducePlayerMotion,
                 importBusy = onboardingImportBusy,
                 onConnectSpotify = { onboardingSpotifyOrigin = true; showSpotifyLogin = true },
@@ -7612,7 +7618,7 @@ private fun BitChordApp(
                 onChoosePhoto = onboardingPhotoPicker,
                 onSaveName = dev.auden.profile.ProfileStore::setName,
                 onSaveSmartFade = AppSettings::setSmartFadeEnabled,
-                onSaveReduceBlur = AppSettings::setReduceDynamicBlur,
+                onSaveSolid = AppSettings::setSolidMaterial,
                 onFinish = { selectedTab = TAB_HOME; AppSettings.setOnboardingComplete() },
             )
         }

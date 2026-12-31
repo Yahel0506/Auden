@@ -109,7 +109,7 @@ fun DjNowPlayingScreen(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W700,
                     color = Color.White.copy(alpha = 0.8f),
-                    maxLines = 1,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.height(18.dp))

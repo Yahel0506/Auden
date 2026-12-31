@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.festive
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -173,7 +174,7 @@ private fun WhitePill(label: String, onClick: () -> Unit) {
             fontWeight = FontWeight.W700,
             color = Color.White,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

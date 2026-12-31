@@ -2338,7 +2338,6 @@
     <string name="playlist_description">Opis</string>
     <string name="playlist_description_hint">Do czego służy, dla kogo jest…</string>
     <string name="voice_search">Wyszukiwanie głosowe</string>
-    <string name="glass_opacity">Krycie szkła</string>
     <string name="glass_material">Materiał</string>
     <string name="glass_material_glass">Szkło</string>
     <string name="glass_material_solid">Pełne wypełnienie</string>
@@ -2965,6 +2964,19 @@
     <string name="glass_style_liquid_about">Zmienia się wraz z rozmiarem: przejrzyste i prawie bez rozmycia w paskach, głębokie w panelach.</string>
     <string name="glass_style_prism">Jednolite</string>
     <string name="glass_style_prism_about">Ta sama mleczna powłoka w każdym rozmiarze, z odrobiną koloru na krawędziach pasków.</string>
+    <string name="light_glass">Lekkie szkło</string>
+    <string name="light_glass_about">To samo szkło, znacznie lżejsze dla telefonu.</string>
+    <string name="solid_transparency">Przezroczystość</string>
+    <string name="solid_transparency_about">To, co z tyłu, prześwituje w rozmyciu.</string>
+    <string name="device_preset_level">Poziom %1$d</string>
+    <string name="preset_animations">Animacje</string>
+    <string name="preset_lyrics_blur">Rozmycie tekstu</string>
+    <string name="device_preset">Ustawienia dla urządzenia</string>
+    <string name="device_preset_high">Wyższa półka</string>
+    <string name="device_preset_mid">Średnia półka</string>
+    <string name="device_preset_low">Niższa półka</string>
+    <string name="device_preset_recommended">Zalecane dla tego telefonu.</string>
+    <string name="device_preset_custom">Masz własną kombinację ustawień.</string>
     <string name="lyrics_own">Twój tekst</string>
     <string name="lyrics_own_add">Dodaj własny tekst</string>
     <string name="lyrics_own_formats">Tekst, LRC, TTML, SRT i inne</string>

@@ -2011,7 +2011,6 @@
     <string name="welcome_body_4">Choose an accent and Auden wears it: switches, banners, the player. Plus a new launch animation.</string>
     <string name="welcome_next">Continue</string>
     <string name="welcome_start">Start listening</string>
-    <string name="glass_opacity">Glass opacity</string>
     <string name="glass_material">Material</string>
     <string name="material_settings">Material settings</string>
     <string name="glass_accent_tint">Tint with accent color</string>
@@ -2020,6 +2019,19 @@
     <string name="glass_style_liquid_about">It changes with its size: clear and barely blurred in bars, deep in panels.</string>
     <string name="glass_style_prism">Uniform</string>
     <string name="glass_style_prism_about">The same milky film at every size, with touches of color at the edges of bars.</string>
+    <string name="light_glass">Light glass</string>
+    <string name="light_glass_about">The same glass, much easier on your phone.</string>
+    <string name="solid_transparency">Transparency</string>
+    <string name="solid_transparency_about">What is behind shows through, blurred.</string>
+    <string name="device_preset_level">Level %1$d</string>
+    <string name="preset_animations">Animations</string>
+    <string name="preset_lyrics_blur">Lyrics blur</string>
+    <string name="device_preset">Device preset</string>
+    <string name="device_preset_high">High-end</string>
+    <string name="device_preset_mid">Mid-range</string>
+    <string name="device_preset_low">Entry-level</string>
+    <string name="device_preset_recommended">Recommended for this phone.</string>
+    <string name="device_preset_custom">You have your own mix of settings.</string>
     <string name="glass_material_glass">Glass</string>
     <string name="glass_material_solid">Solid</string>
     <string name="update_screen_version">v%1$s</string>

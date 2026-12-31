@@ -18,7 +18,7 @@ class GlassAtlasTest {
             assertTrue(place.size.width >= place.strip + maxOf(place.fill.width, place.bleed.width))
             assertTrue(place.size.height >= maxOf(side + 3, place.bleedTop + place.bleed.height))
             // Nothing of the page is left out of the small ones.
-            assertTrue(place.half.width * 2 >= side && place.fill.width * 4 >= side && place.bleed.width * 8 >= side)
+            assertTrue(place.fill.width * 4 >= side && place.bleed.width * 8 >= side)
         }
     }
 
@@ -26,13 +26,20 @@ class GlassAtlasTest {
     fun `half a page leaves room for its blurs and for all of the glass`() {
         for (side in listOf(1, 7, 101, 1080)) {
             val place = AtlasPlace(IntRect(0, 0, side, side + 3), isSoft = true, hasBleed = true, by = 2)
-            assertEquals(place.half, place.page)
+            assertEquals(IntSize((side + 1) / 2, (side + 4) / 2), place.page)
             assertTrue(place.strip > place.page.width)
             assertTrue(place.size.width >= maxOf(side, place.strip + place.fill.width))
             assertTrue(place.size.height >= maxOf(side + 3, place.bleedTop + place.bleed.height))
         }
         // Of a panel, no more than the glass over it is.
         assertEquals(IntSize(1000, 2000), AtlasPlace(IntRect(0, 0, 1000, 2000), isSoft = true, hasBleed = true, by = 2).size)
+    }
+
+    @Test
+    fun `the light glass's picture is no larger than the glass`() {
+        val place = AtlasPlace(IntRect(0, 0, 1000, 201), isSoft = false, hasBleed = false, by = 4, isLean = true)
+        assertEquals(IntSize(250, 51), place.page)
+        assertEquals(IntSize(1000, 201), place.size)
     }
 
     @Test

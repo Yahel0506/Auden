@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -641,6 +643,13 @@ internal fun rememberBackdropFlow(playing: () -> Boolean, reactive: Boolean, ena
         var last = -1L
         var level = 0f
         while (true) {
+            // Still, once what the last beat left has died down, there is nothing to draw until the music plays again.
+            if (!currentPlaying() && level < 0.01f) {
+                snapshotFlow { currentPlaying() }.first { it }
+                last = -1L
+            }
+            // Slept through rather than counted out: a frame asked for is a frame of the whole screen, drawn or not.
+            if (last >= 0) delay(FLOW_REST_MS)
             val now = withFrameNanos { it }
             if (last < 0) { last = now; continue }
             val dt = (now - last) / 1e9f
@@ -677,7 +686,8 @@ private const val FLOW_MAX_ROWS = 96
 private const val FLOW_WAVELENGTH_PX = 1500f
 private const val FLOW_VERTICAL = 0.55f
 private const val FLOW_TWO_PI = 6.2831855f
-private const val FLOW_STEP_S = 0.032f
+private const val FLOW_STEP_S = 0.030f
+private const val FLOW_REST_MS = 26L
 private const val FLOW_BASE_SPEED = 0.75f
 private const val FLOW_REACT_SPEED = 2.4f
 private const val FLOW_BASE_STRENGTH = 0.8f

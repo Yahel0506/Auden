@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -53,7 +54,35 @@ enum class GlassStyle {
  */
 internal object GlassChoice {
     var style by mutableStateOf(GlassStyle.LIQUID)
-    val isPrism: Boolean get() = style == GlassStyle.PRISM
+
+    /** Either of them worked out the short way: see [leanGlass]. */
+    var light by mutableStateOf(false)
+
+    /** Whether the material is Solid, and then whether what is behind it shows through, blurred. */
+    var solid by mutableStateOf(false)
+    var seeThrough by mutableStateOf(false)
+
+    /** The theme's own surface, for a film that is worked out where there is no theme to ask. Set by the app as it changes. */
+    var surface by mutableStateOf(Color.Black)
+
+    /** The solid material over a blur, which is drawn as glass is. */
+    val isFrost: Boolean get() = solid && seeThrough
+
+    /** Drawn by [PrismRecipe], as all but liquid glass is. */
+    val isPrism: Boolean get() = isFrost || style != GlassStyle.LIQUID
+
+    /** Whether the glass comes with a line of its own along its edge, and needs none laid over it. */
+    val hasEdge: Boolean get() = isLean || !isPrism
+
+    /** Drawn by [leanGlass]: one small picture and one shader, and no glass laid over other glass. */
+    val isLean: Boolean get() = isFrost || light
+
+    /** [surface] for a piece that is [dark] whatever the theme. */
+    fun surfaceFor(dark: Boolean): Color = when {
+        surface.luminance() <= 0.5f == dark -> surface
+        dark -> Color(0xFF1C1C1E)
+        else -> Color.White
+    }
 }
 
 /** What a piece of glass is there for. Liquid glass goes by its size alone; the prism had a recipe for each. */
@@ -91,7 +120,21 @@ internal class PrismRecipe(
     fun sigma(density: Float): Float = (0.57735f * blur * density * scale + 0.5f) / scale
 
     companion object {
-        fun of(role: GlassRole, dark: Boolean, opacity: Float, gain: Float = 1f, fill: Color? = null): PrismRecipe = when (role) {
+        fun of(role: GlassRole, dark: Boolean, opacity: Float, gain: Float = 1f, fill: Color? = null): PrismRecipe = when {
+            GlassChoice.isFrost -> frost(role, dark, opacity)
+            else -> prism(role, dark, opacity, gain, fill)
+        }
+
+        /** The solid material's: the surface itself, thinned just enough for the page's colours to come through. */
+        private fun frost(role: GlassRole, dark: Boolean, opacity: Float): PrismRecipe {
+            val p = (opacity / 1.5f).coerceIn(0f, 1f)
+            val alpha = if (p <= GLASS_DESIGN_POINT) FROST_LEAST + (FROST_ALPHA - FROST_LEAST) * p / GLASS_DESIGN_POINT
+            else FROST_ALPHA + (MOST_FILM - FROST_ALPHA) * (p - GLASS_DESIGN_POINT) / (1f - GLASS_DESIGN_POINT)
+            val dense = if (role == GlassRole.BAR) alpha else (alpha + FROST_PANEL_GAIN).coerceAtMost(MOST_FILM)
+            return even(FROST_SATURATION, FROST_BLUR, FROST_SCALE, GlassChoice.surfaceFor(dark).tinted().copy(alpha = dense))
+        }
+
+        private fun prism(role: GlassRole, dark: Boolean, opacity: Float, gain: Float, fill: Color?): PrismRecipe = when (role) {
             GlassRole.BAR -> {
                 val film = fill ?: film(dark, opacity)
                 val edge = film.copy(alpha = (film.alpha + (1f - film.alpha) * BAR_EDGE_GAIN * opacity).coerceIn(0f, MOST_FILM))
@@ -150,6 +193,12 @@ internal class PrismRecipe(
         private const val MENU_SCALE = 0.25f
         private const val MENU_FILM_SHARE = 0.86f
         private const val MOST_FILM = 0.97f
+        private const val FROST_BLUR = 10f
+        private const val FROST_SCALE = 0.25f
+        private const val FROST_SATURATION = 1.3f
+        private const val FROST_LEAST = 0.5f
+        private const val FROST_ALPHA = 0.8f
+        private const val FROST_PANEL_GAIN = 0.08f
     }
 }
 

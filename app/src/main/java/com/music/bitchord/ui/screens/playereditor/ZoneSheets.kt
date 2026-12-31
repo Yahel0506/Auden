@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens.playereditor
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -223,7 +224,7 @@ internal fun <T> WordChoice(items: List<T>, selected: T, label: @Composable (T) 
                     color = if (on) Color.White else Color.White.copy(alpha = 0.75f),
                     fontSize = 13.sp,
                     fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
-                    maxLines = 1,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }

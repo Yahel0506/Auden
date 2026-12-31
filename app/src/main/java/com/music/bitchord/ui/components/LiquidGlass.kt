@@ -22,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
@@ -76,8 +77,22 @@ internal fun glassRefractionScale(opacity: Float): Float {
  * against a dark page — it is the same near-black the page is. The glass gets
  * its edge from [Highlight], and this is that edge for everything that does not.
  */
-internal val GLASS_EDGE_WIDTH = 0.4.dp
-internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.055f)
+internal val GLASS_EDGE_WIDTH get() = if (GlassChoice.solid) SOLID_EDGE_WIDTH else 0.4.dp
+
+/** A solid surface has nothing but its line to part it from the page, and a wider one for it. */
+private val SOLID_EDGE_WIDTH = 1.0.dp
+/** Over glass a breath of white; round a solid surface, what shows against it: light in the [dark], dark in the light. */
+internal fun glassEdgeColor(dark: Boolean): Color = when {
+    !GlassChoice.solid -> Color.White.copy(alpha = 0.055f)
+    dark -> Color.White.copy(alpha = 0.14f)
+    else -> Color.Black.copy(alpha = 0.12f)
+}
+
+/** [rim], or the solid material's own over a surface of [fill]. */
+internal fun solidRim(rim: Color, fill: Color): Color = if (GlassChoice.solid) glassEdgeColor(fill.luminance() <= 0.5f) else rim
+
+internal val GLASS_EDGE_COLOR: Color
+    @Composable get() = glassEdgeColor(dark = MaterialTheme.colorScheme.surface.luminance() <= 0.5f)
 
 /**
  * Icon and label colour for content sitting on a glass surface.
@@ -92,23 +107,16 @@ fun glassContentColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
 
 /**
- * Selected-tab indicator colour for a glass surface: white in both themes.
- *
- * In light theme that is the inverse of [glassContentColor], a bright lift
- * behind a dark glyph. In dark theme it is a faint white lift over the bar's
- * dark glass rather than a black scrim pressed into it — the selected tab is
- * raised out of the bar, as on iOS, not sunk.
+ * Selected-tab indicator colour: a shade of the ink, dark in the light theme and light in the dark one, so that it shows
+ * as much in either and over a solid bar as over glass.
  */
 @Composable
 fun glassIndicatorColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color.Black.copy(alpha = 0.08f)
     } else {
-        Color(0xFF0E0E10).copy(alpha = DARK_INDICATOR_OPACITY)
+        Color.White.copy(alpha = 0.12f)
     }
-
-/** The selected tab's pill, as Apple Music's: a darker well pressed into the milky glass. */
-private const val DARK_INDICATOR_OPACITY = 0.42f
 
 /**
  * The nav bar's glass, as Apple Music's: milkier and a touch more opaque than the app's other glass — a
@@ -120,6 +128,7 @@ fun navGlassTint(
     dark: Boolean = MaterialTheme.colorScheme.surface.luminance() <= 0.5f,
 ): Color {
     val opacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    if (GlassChoice.isFrost) return PrismRecipe.of(GlassRole.BAR, dark, opacity).film
     val base = if (dark) DARK_FILM else LIGHT_FILM
     return (GlassTint.colour(dark) ?: base).copy(alpha = (base.alpha * opacity).coerceIn(0f, 0.97f))
 }
@@ -247,11 +256,17 @@ fun Modifier.liquidGlass(
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {
-        return background(MaterialTheme.colorScheme.surface, shape)
+        return background(MaterialTheme.colorScheme.surface.tinted(), shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
     return glassSurface(LocalAppBackdrop.current, shape, dark, glassOpacity, blur, exported = LocalGlassExport.current, role = role)
+}
+
+/** A fill as the solid material wears it: with the accent in it, where that is asked for. */
+internal fun Color.tinted(): Color {
+    val accent = GlassTint.colour(dark = luminance() <= 0.5f) ?: return this
+    return lerp(this, accent, GlassTint.SOLID).copy(alpha = alpha)
 }
 
 /**
@@ -268,7 +283,17 @@ internal fun Modifier.glassSurface(
     exported: LayerBackdrop? = null,
     role: GlassRole = GlassRole.BAR,
     fill: Color? = null,
-): Modifier = if (GlassChoice.isPrism) prismSurface(backdrop, shape, dark, opacity, role, blur, fill, castsShadow, exported) else this
+): Modifier = if (GlassChoice.isLean && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) this
+    .then(if (castsShadow) Modifier.glassDropShadow(shape, dark) else Modifier)
+    .drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { glassMaterial(dark, opacity, blur, role = role) },
+        highlight = null,
+        shadow = null,
+        readsOutside = true,
+    )
+else if (GlassChoice.isPrism) prismSurface(backdrop, shape, dark, opacity, role, blur, fill, castsShadow, exported) else this
     .then(if (castsShadow) Modifier.glassDropShadow(shape, dark) else Modifier)
     .glassSideLine(shape, dark)
     .drawBackdrop(

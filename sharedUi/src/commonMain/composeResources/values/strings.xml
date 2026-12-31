@@ -375,4 +375,5 @@
     <string name="mix_crossfade_detail">One song fades out while the next fades in</string>
     <string name="mix_none_detail">The next song starts when this one ends</string>
     <string name="quality_details">Audio quality details</string>
+    <string name="search_top_result">Top result</string>
 </resources>

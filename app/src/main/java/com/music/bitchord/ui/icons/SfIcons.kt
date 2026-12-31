@@ -49,6 +49,11 @@ import com.composables.sfsymbols.monochrome.SFDocumentOnDocument
 import com.composables.sfsymbols.monochrome.SFDotRadiowavesLeftAndRight
 import com.composables.sfsymbols.monochrome.SFDrop
 import com.composables.sfsymbols.monochrome.SFDropHalffull
+import com.composables.sfsymbols.monochrome.SFVideoFill
+import com.composables.sfsymbols.monochrome.SFQuoteBubbleFill
+import com.composables.sfsymbols.monochrome.SFPlaySquareStackFill
+import com.composables.sfsymbols.monochrome.SFSquareFilledOnSquare
+import com.composables.sfsymbols.monochrome.SFCircleDottedAndCircle
 import com.composables.sfsymbols.monochrome.SFEllipsisCircle
 import com.composables.sfsymbols.monochrome.SFExclamationmarkCircle
 import com.composables.sfsymbols.monochrome.SFExclamationmarkTriangle
@@ -173,6 +178,12 @@ object SfIcons {
     val Appearance: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPaintbrushPointed) }
     val Apps: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSquareGrid2x2) }
     val ArrowBack: ImageVector by lazy { bold(SfSymbols.Monochrome.SFChevronBackward) }
+    val PresetMotion: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCircleDottedAndCircle) }
+    val PresetSeeThrough: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSquareFilledOnSquare) }
+    val PresetCovers: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPlaySquareStackFill) }
+    val PresetGlass: ImageVector by lazy { bold(SfSymbols.Monochrome.SFDropHalffull) }
+    val PresetLyrics: ImageVector by lazy { bold(SfSymbols.Monochrome.SFQuoteBubbleFill) }
+    val PresetVideo: ImageVector by lazy { bold(SfSymbols.Monochrome.SFVideoFill) }
     val AutoAwesome: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSparkles) }
     /** The lit bulb, filled as Apple draws it. */
     val Lightbulb: ImageVector by lazy { SfSymbols.Monochrome.SFLightbulbFill }

@@ -16,6 +16,9 @@ import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -378,29 +381,21 @@ private class DrawBackdropNode(
                     translate(-region.left.toFloat(), -region.top.toFloat()) { recordBackdropBlock() }
                 }
             }
-            val half = if (place.by == 2) page else atlasLayer(ATLAS_HALF)
-            if (half !== page) recordLayer(node, half, size = place.half) { scale(0.5f, pivot = Offset.Zero) { drawLayer(page) } }
-            val fill = atlasLayer(ATLAS_FILL)
-            recordLayer(node, fill, size = place.fill) { scale(0.5f, pivot = Offset.Zero) { drawLayer(half) } }
-            val bleed = if (place.hasBleed) atlasLayer(ATLAS_BLEED) else null
-            if (bleed != null) {
-                recordLayer(node, bleed, size = place.bleed) { scale(0.5f, pivot = Offset.Zero) { drawLayer(fill) } }
-            }
-            val seen = if (place.isSoft) atlasLayer(ATLAS_SOFT) else page
-            if (seen !== page) recordLayer(node, seen, size = whole) { drawLayer(page) }
-
-            val atlas = atlasLayer(ATLAS_WHOLE)
-            recordLayer(node, atlas, size = place.size) {
-                // A blur reaches past its own picture, which here is into the next one.
-                clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) { drawLayer(seen) }
-                translate(place.strip.toFloat(), 0f) {
-                    clipRect(0f, 0f, place.fill.width.toFloat(), place.fill.height.toFloat()) { drawLayer(fill) }
-                    if (bleed != null) {
-                        translate(0f, place.bleedTop.toFloat()) {
-                            clipRect(0f, 0f, place.bleed.width.toFloat(), place.bleed.height.toFloat()) { drawLayer(bleed) }
+            if (place.isLean) {
+                val wide = if (place.milk != null) atlasLayer(ATLAS_FILL) else null
+                if (wide != null) recordLayer(node, wide, size = place.wide) { scale(0.25f, pivot = Offset.Zero) { drawLayer(page) } }
+                recordLayer(node, atlasLayer(ATLAS_WHOLE), size = place.size) {
+                    clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) {
+                        drawLayer(page)
+                        val milk = place.milk
+                        if (wide != null && milk != null) {
+                            lay(wide, whole, milk.blend, if (milk.darken) BlendMode.Darken else BlendMode.Lighten)
+                            lay(wide, whole, milk.cover, BlendMode.SrcOver)
                         }
                     }
                 }
+            } else {
+                recordPictures(page, place)
             }
         }
         recorded = now
@@ -413,6 +408,48 @@ private class DrawBackdropNode(
         recordLayer(node, drawn, size = place.size) { drawLayer(atlas) }
         drawn.topLeft = IntOffset(region.left - padding.toInt(), region.top - padding.toInt())
         drawRecordedBackdrop()
+    }
+
+    /** [wide] over all of a page of [size], [amount] of it. */
+    private fun DrawScope.lay(wide: GraphicsLayer, size: IntSize, amount: Float, blend: BlendMode) {
+        if (amount <= 0f) return
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(
+                Rect(0f, 0f, size.width.toFloat(), size.height.toFloat()),
+                Paint().apply { alpha = amount.coerceAtMost(1f); blendMode = blend },
+            )
+            scale(4f, pivot = Offset.Zero) { drawLayer(wide) }
+            canvas.restore()
+        }
+    }
+
+    /** The blurs of [page], and all of them beside it. */
+    private fun DrawScope.recordPictures(page: GraphicsLayer, place: AtlasPlace) {
+        val node = this@DrawBackdropNode
+        val whole = place.page
+        val fill = atlasLayer(ATLAS_FILL)
+        // Straight from the page, whatever its size: what a quarter of it misses is under the blur it is for.
+        recordLayer(node, fill, size = place.fill) { scale(place.by / 4f, pivot = Offset.Zero) { drawLayer(page) } }
+        val bleed = if (place.hasBleed) atlasLayer(ATLAS_BLEED) else null
+        if (bleed != null) {
+            recordLayer(node, bleed, size = place.bleed) { scale(0.5f, pivot = Offset.Zero) { drawLayer(fill) } }
+        }
+        val seen = if (place.isSoft) atlasLayer(ATLAS_SOFT) else page
+        if (seen !== page) recordLayer(node, seen, size = whole) { drawLayer(page) }
+
+        val atlas = atlasLayer(ATLAS_WHOLE)
+        recordLayer(node, atlas, size = place.size) {
+            // A blur reaches past its own picture, which here is into the next one.
+            clipRect(0f, 0f, whole.width.toFloat(), whole.height.toFloat()) { drawLayer(seen) }
+            translate(place.strip.toFloat(), 0f) {
+                clipRect(0f, 0f, place.fill.width.toFloat(), place.fill.height.toFloat()) { drawLayer(fill) }
+                if (bleed != null) {
+                    translate(0f, place.bleedTop.toFloat()) {
+                        clipRect(0f, 0f, place.bleed.width.toFloat(), place.bleed.height.toFloat()) { drawLayer(bleed) }
+                    }
+                }
+            }
+        }
     }
 
     private val drawBackdropLayer: DrawScope.() -> Unit = {
@@ -610,15 +647,15 @@ private class DrawBackdropNode(
         effectScope.apply(effects)
         val atlas = effectScope.atlas
         graphicsLayer?.let { layer ->
-            layer.renderEffect = if (atlas == null) effectScope.renderEffect else null
+            layer.renderEffect = if (atlas == null) effectScope.renderEffect else if (atlas.place.isLean) atlas.soft else null
             // Read by more than one picture, so drawn once into one of its own.
             layer.compositingStrategy =
                 if (atlas == null) androidx.compose.ui.graphics.layer.CompositingStrategy.Auto
                 else androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
         }
         if (atlas != null) {
-            if (atlas.place.isSoft) atlasLayer(ATLAS_SOFT).renderEffect = atlas.soft
-            atlasLayer(ATLAS_FILL).renderEffect = atlas.fill
+            if (atlas.place.isSoft && !atlas.place.isLean) atlasLayer(ATLAS_SOFT).renderEffect = atlas.soft
+            if (!atlas.place.isLean || atlas.place.milk != null) atlasLayer(ATLAS_FILL).renderEffect = atlas.fill
             if (atlas.place.hasBleed) atlasLayer(ATLAS_BLEED).renderEffect = atlas.bleed
             atlasLayer(ATLAS_WHOLE).renderEffect = atlas.finish
         }
@@ -660,9 +697,8 @@ private data class AtlasPicture(
     val of: Any, val place: AtlasPlace, val padding: Float, val scale: Float, val density: Float,
 )
 
-private const val ATLAS_HALF = 0
-private const val ATLAS_FILL = 1
-private const val ATLAS_BLEED = 2
-private const val ATLAS_SOFT = 3
-private const val ATLAS_WHOLE = 4
-private const val ATLAS_LAYERS = 5
+private const val ATLAS_FILL = 0
+private const val ATLAS_BLEED = 1
+private const val ATLAS_SOFT = 2
+private const val ATLAS_WHOLE = 3
+private const val ATLAS_LAYERS = 4

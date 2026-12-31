@@ -212,7 +212,7 @@ fun FrostedTopBar(
             .fillMaxWidth()
             .then(
                 if (reduceDynamicBlur && !transparentBackdrop) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                    Modifier.background(MaterialTheme.colorScheme.surface.tinted())
                 } else Modifier,
             ),
     ) {
@@ -549,7 +549,7 @@ private fun artworkPageSurface(
             },
         )
         // Liquid glass has its own edge; the frost is given one, and the prism has always had this over its rim.
-        .then(if (useLiquidGlass && !GlassChoice.isPrism) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
+        .then(if (useLiquidGlass && (GlassChoice.solid || GlassChoice.hasEdge)) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /**

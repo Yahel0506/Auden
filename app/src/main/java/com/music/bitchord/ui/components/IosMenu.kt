@@ -188,12 +188,12 @@ fun Modifier.iosMenuPanel(
     } else if (backdropFrost) {
         shadowed.menuBackdropFrost(backdrop, IosMenuShape, fill, blurGain)
     } else {
-        shadowed.clip(IosMenuShape).background(fill)
+        shadowed.clip(IosMenuShape).background(if (reduceDynamicBlur) fill.tinted() else fill)
     }
     return surface
         .clip(IosMenuShape)
         // Liquid glass has its own edge.
-        .then(if (backdropFrost && !GlassChoice.isPrism) Modifier else Modifier.border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape))
+        .then(if (backdropFrost && GlassChoice.hasEdge) Modifier else Modifier.border(maxOf(0.5.dp, GLASS_EDGE_WIDTH), solidRim(rimOverride ?: colors.rim, fill), IosMenuShape))
 }
 
 /** The shadow the menu panel casts. */
@@ -394,7 +394,7 @@ fun IosMenuRow(
                 text = value,
                 color = (valueColor ?: colors.secondaryLabel).let { it.copy(alpha = it.alpha * alpha) },
                 fontSize = 15.sp,
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         trailing?.invoke()

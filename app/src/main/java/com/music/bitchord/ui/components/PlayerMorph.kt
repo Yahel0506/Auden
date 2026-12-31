@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -56,9 +58,9 @@ import kotlin.math.roundToInt
  * large, the card is a blurred picture of the page instead, and turns into the glass as it comes down to the bar. The
  * glass is there from before the still begins to go, as it takes a couple of frames to be.
  */
-private const val GLASS_SPAN = 0.45f
-private const val PANE_WHOLE = 0.34f
-private const val PANE_GONE = 0.14f
+private const val GLASS_SPAN = 0.26f
+private const val PANE_WHOLE = 0.19f
+private const val PANE_GONE = 0.06f
 
 /** How soon a pressed bar's swell and light are gone from the card. */
 private const val PRESS_SPAN = 0.12f
@@ -163,12 +165,12 @@ internal fun Modifier.morphStillSource(floor: Color): Modifier {
 internal fun Modifier.morphPane(dock: PlayerDock?): Modifier {
     if (dock == null) return this
     val film = navGlassTint()
-    val solid = MaterialTheme.colorScheme.surface
+    val solid = MaterialTheme.colorScheme.surface.tinted()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     return drawBehind {
         val card = dock.localCard(size.width) ?: return@drawBehind
         val t = dock.openFraction()
-        val path = morphPath(card, dock.morphCorner(), this, layoutDirection)
+        val path = morphPath(card, dock.morphCorner())
         val still = MorphStill.image
         // With no still in yet there is only the bar's own glass to see, which has its film already: the film again by
         // itself was a dark blink as the player set off. It waits for the still, or for the glass to be gone.
@@ -219,17 +221,19 @@ internal class MorphPress(private val dock: PlayerDock) {
     /** 1 while the bar is a bar, 0 once it is on its way. */
     fun share(): Float = if (dock.morphCard() == null) 1f else 1f - gone(dock.openFraction(), PRESS_SPAN)
 
-    fun path(size: Size, density: Density, direction: LayoutDirection): Path? =
-        dock.localCard(size.width)?.let { morphPath(it, dock.morphCorner(), density, direction) }
+    fun path(size: Size): Path? = dock.localCard(size.width)?.let { morphPath(it, dock.morphCorner()) }
 }
 
 @Composable
 internal fun rememberMorphPress(dock: PlayerDock?): MorphPress? = remember(dock) { dock?.let(::MorphPress) }
 
-/** The outline of [card] with corners of [corner] px: the one both the material and the player are cut to. */
-fun morphPath(card: Rect, corner: Float, density: Density, direction: LayoutDirection): Path =
-    MorphingSquirclePillShape(CornerSize(corner)).createOutline(card.size, direction, density).asPath()
-        .apply { translate(card.topLeft) }
+/**
+ * The outline of [card] with corners of [corner] px: the one both the material and the player are cut to. Plainly round:
+ * that the GPU cuts by itself, where a continuous corner is a mask as large as the screen, drawn on the CPU for every
+ * frame of the way. They are half a dp apart at the most.
+ */
+fun morphPath(card: Rect, corner: Float): Path =
+    Path().apply { addRoundRect(RoundRect(card, CornerRadius(corner.coerceIn(0f, card.minDimension / 2f)))) }
 
 /** A path of its own, whatever kind of outline this is. */
 internal fun Outline.asPath(): Path = Path().also { path ->

@@ -432,7 +432,7 @@ internal fun Modifier.glassFlexLight(
     if (!lit()) return@drawWithContent
     with(flex) {
         drawLight(dark, morph?.share() ?: 1f) {
-            morph?.path(size, this@drawWithContent, layoutDirection)
+            morph?.path(size)
                 ?: shape.createOutline(size, layoutDirection, this@drawWithContent).asPath()
         }
     }

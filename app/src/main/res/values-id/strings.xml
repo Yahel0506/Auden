@@ -2084,7 +2084,6 @@
     <string name="welcome_body_4">Pilih warna aksen dan Auden akan menggunakannya pada tombol, banner, dan pemutar. Ditambah animasi pembuka baru.</string>
     <string name="welcome_next">Lanjutkan</string>
     <string name="welcome_start">Mulai mendengarkan</string>
-    <string name="glass_opacity">Opasitas kaca</string>
     <string name="glass_material">Material</string>
     <string name="glass_material_glass">Kaca</string>
     <string name="glass_material_solid">Solid</string>
@@ -2885,6 +2884,19 @@
     <string name="glass_style_liquid_about">Berubah sesuai ukurannya: jernih dan nyaris tanpa blur di bilah, dalam di panel.</string>
     <string name="glass_style_prism">Seragam</string>
     <string name="glass_style_prism_about">Lapisan seperti susu yang sama di setiap ukuran, dengan sentuhan warna di tepi bilah.</string>
+    <string name="light_glass">Kaca ringan</string>
+    <string name="light_glass_about">Kaca yang sama, jauh lebih ringan untuk ponselmu.</string>
+    <string name="solid_transparency">Transparansi</string>
+    <string name="solid_transparency_about">Yang di belakang tetap terlihat, tetapi buram.</string>
+    <string name="device_preset_level">Level %1$d</string>
+    <string name="preset_animations">Animasi</string>
+    <string name="preset_lyrics_blur">Buram lirik</string>
+    <string name="device_preset">Preset perangkat</string>
+    <string name="device_preset_high">Kelas atas</string>
+    <string name="device_preset_mid">Kelas menengah</string>
+    <string name="device_preset_low">Kelas pemula</string>
+    <string name="device_preset_recommended">Disarankan untuk ponsel ini.</string>
+    <string name="device_preset_custom">Kamu memakai kombinasi pengaturan sendiri.</string>
     <string name="lyrics_own">Lirikmu</string>
     <string name="lyrics_own_add">Tambahkan lirikmu sendiri</string>
     <string name="lyrics_own_formats">Teks, LRC, TTML, SRT, dan lainnya</string>

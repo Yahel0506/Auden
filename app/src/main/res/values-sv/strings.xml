@@ -2033,7 +2033,6 @@
     <string name="welcome_body_4">Välj en accentfärg så bär Auden den: reglage, banderoller, spelaren. Dessutom en ny startanimation.</string>
     <string name="welcome_next">Fortsätt</string>
     <string name="welcome_start">Börja lyssna</string>
-    <string name="glass_opacity">Glasets opacitet</string>
     <string name="glass_material">Material</string>
     <string name="glass_material_glass">Glas</string>
     <string name="glass_material_solid">Solid</string>
@@ -2661,6 +2660,19 @@
     <string name="glass_style_liquid_about">Det ändras med storleken: klart och knappt suddigt i fält, djupt i paneler.</string>
     <string name="glass_style_prism">Enhetligt</string>
     <string name="glass_style_prism_about">Samma mjölkiga film i alla storlekar, med inslag av färg vid fältens kanter.</string>
+    <string name="light_glass">Lätt glas</string>
+    <string name="light_glass_about">Samma glas, mycket snällare mot telefonen.</string>
+    <string name="solid_transparency">Genomskinlighet</string>
+    <string name="solid_transparency_about">Det som ligger bakom syns igenom, suddigt.</string>
+    <string name="device_preset_level">Nivå %1$d</string>
+    <string name="preset_animations">Animationer</string>
+    <string name="preset_lyrics_blur">Oskarp låttext</string>
+    <string name="device_preset">Enhetsförval</string>
+    <string name="device_preset_high">Toppmodell</string>
+    <string name="device_preset_mid">Mellanklass</string>
+    <string name="device_preset_low">Instegsmodell</string>
+    <string name="device_preset_recommended">Rekommenderas för den här telefonen.</string>
+    <string name="device_preset_custom">Du har en egen kombination av inställningar.</string>
     <string name="lyrics_own">Din låttext</string>
     <string name="lyrics_own_add">Lägg till en egen låttext</string>
     <string name="lyrics_own_formats">Text, LRC, TTML, SRT med mera</string>

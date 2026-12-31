@@ -2191,7 +2191,6 @@
     <string name="welcome_body_4">मनपसंद मुख्य रंग चुनें और Auden के स्विच, बैनर व प्लेयर उसी रंग में ढल जाएँगे। साथ में एक नया लॉन्च ऐनिमेशन भी है।</string>
     <string name="welcome_next">जारी रखें</string>
     <string name="welcome_start">सुनना शुरू करें</string>
-    <string name="glass_opacity">ग्लास की अपारदर्शिता</string>
     <string name="glass_material">मटेरियल</string>
     <string name="glass_material_glass">ग्लास</string>
     <string name="glass_material_solid">सॉलिड</string>
@@ -2891,6 +2890,19 @@
     <string name="glass_style_liquid_about">यह आकार के साथ बदलता है: पट्टियों में साफ़ और लगभग बिना धुंधलेपन के, पैनलों में गहरा।</string>
     <string name="glass_style_prism">एकसमान</string>
     <string name="glass_style_prism_about">हर आकार में वही दूधिया परत, पट्टियों के किनारों पर रंग की झलक के साथ।</string>
+    <string name="light_glass">हल्का ग्लास</string>
+    <string name="light_glass_about">वही ग्लास, पर फ़ोन पर बहुत कम भार।</string>
+    <string name="solid_transparency">पारदर्शिता</string>
+    <string name="solid_transparency_about">पीछे की चीज़ें धुंधली होकर दिखती हैं।</string>
+    <string name="device_preset_level">स्तर %1$d</string>
+    <string name="preset_animations">ऐनिमेशन</string>
+    <string name="preset_lyrics_blur">लिरिक्स ब्लर</string>
+    <string name="device_preset">डिवाइस प्रीसेट</string>
+    <string name="device_preset_high">हाई-एंड</string>
+    <string name="device_preset_mid">मिड-रेंज</string>
+    <string name="device_preset_low">एंट्री-लेवल</string>
+    <string name="device_preset_recommended">इस फ़ोन के लिए सुझाया गया।</string>
+    <string name="device_preset_custom">आपकी अपनी मिली-जुली सेटिंग चालू हैं।</string>
     <string name="lyrics_own">आपके बोल</string>
     <string name="lyrics_own_add">अपने बोल जोड़ें</string>
     <string name="lyrics_own_formats">टेक्स्ट, LRC, TTML, SRT और अन्य</string>

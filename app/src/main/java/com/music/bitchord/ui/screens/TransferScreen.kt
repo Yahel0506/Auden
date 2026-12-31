@@ -1,15 +1,10 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -76,7 +72,6 @@ import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.icons.SfIcons
 import dev.auden.library.Service
 import dev.auden.transfer.ImportSelection
-import dev.auden.transfer.ImportStage
 import dev.auden.transfer.ImportStep
 import dev.auden.transfer.RemoteArtist
 import dev.auden.transfer.RemoteCollection
@@ -128,28 +123,50 @@ fun TransferScreen(
             TransferSession.reset()
         }
     }
-    (state as? TransferSession.State.Choosing)?.let { choosing ->
+    AnimatedContent(
+        state,
+        // The page reads into the grid it is chosen from, so the two are one.
+        contentKey = { if (it is TransferSession.State.Loading) TransferSession.State.Choosing::class else it::class },
+        transitionSpec = { fadeIn(transferSpring()) togetherWith fadeOut(transferSpring()) },
+        label = "transfer",
+        modifier = modifier.fillMaxSize(),
+    ) { shown ->
+        val offer = shown.offer
         // The grid scrolls on its own and the button stays under it, so this page is not the scrolling column below.
-        TransferChooser(choosing.offer, contentPadding, modifier)
-        return
-    }
-    Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(contentPadding),
-    ) {
-        SettingsPageTitle(stringResource(R.string.transfer_title))
-        when (val s = state) {
-            TransferSession.State.Idle -> Sources(ytConnected, spotifyConnected, onConnectYt, onConnectSpotify, onOpenImportFlow, ytChannelName, onSwitchYtAccount, onSignOutYt, com.music.bitchord.ui.components.rememberOffline())
-            is TransferSession.State.Loading -> Message(stringResource(R.string.transfer_loading), busy = true)
-            // Its message is here; the button to try again is the one pinned at the foot (see TransferActionBar).
-            is TransferSession.State.Failed -> Message(stringResource(R.string.transfer_failed))
-            is TransferSession.State.Choosing -> Unit
-            is TransferSession.State.Running -> Running(s)
-            is TransferSession.State.Done -> TransferDone(s)
+        if (offer != null) {
+            TransferChooser(state.offer ?: offer, contentPadding)
+            return@AnimatedContent
         }
-        // Room for the bar pinned at the foot.
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 140.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+            SettingsPageTitle(stringResource(R.string.transfer_title))
+            when (shown) {
+                TransferSession.State.Idle -> Sources(ytConnected, spotifyConnected, onConnectYt, onConnectSpotify, onOpenImportFlow, ytChannelName, onSwitchYtAccount, onSignOutYt, com.music.bitchord.ui.components.rememberOffline())
+                // Its message is here; the button to try again is the one pinned at the foot (see TransferActionBar).
+                is TransferSession.State.Failed -> {
+                    TransferSource(shown.service, "", busy = false, Modifier.padding(horizontal = 20.dp))
+                    Message(stringResource(R.string.transfer_failed))
+                }
+                // Live rather than as it was when the page came in.
+                is TransferSession.State.Running -> TransferRunning(state as? TransferSession.State.Running ?: shown)
+                is TransferSession.State.Done -> {
+                    TransferSource(shown.service, stringResource(R.string.transfer_done_title), busy = false, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp))
+                    TransferDone(shown, header = false)
+                }
+                is TransferSession.State.Loading, is TransferSession.State.Choosing -> Unit
+            }
+            // Room for the bar pinned at the foot.
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 140.dp))
+        }
     }
 }
+
+/** What there is to choose from, whole or still coming in. */
+internal val TransferSession.State.offer: TransferSession.Offer?
+    get() = when (this) {
+        is TransferSession.State.Loading -> offer
+        is TransferSession.State.Choosing -> offer
+        else -> null
+    }
 
 /** Opens the chooser for a connected service, or asks for its sign-in first. */
 private fun openWebService(service: Service) {
@@ -273,7 +290,6 @@ private fun Sources(
 @Composable
 internal fun TransferChooser(offer: TransferSession.Offer, contentPadding: PaddingValues = PaddingValues(), modifier: Modifier = Modifier) {
     val ticked by TransferSession.selection.collectAsStateWithLifecycle()
-    val serviceName = stringResource(com.music.bitchord.ui.components.serviceLabelRes(offer.service))
     val title = com.music.bitchord.ui.components.rememberPageTitle(stringResource(R.string.transfer_title))
     LazyVerticalGrid(
         columns = GridCells.Adaptive(104.dp),
@@ -291,11 +307,11 @@ internal fun TransferChooser(offer: TransferSession.Offer, contentPadding: Paddi
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 com.music.bitchord.ui.components.LargePageTitle(title)
-                Text(
-                    stringResource(R.string.transfer_choose_header, serviceName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                TransferSource(
+                    offer.service,
+                    stringResource(if (offer.pending.isEmpty()) R.string.setup_transfer_ready else R.string.transfer_loading),
+                    busy = offer.pending.isNotEmpty(),
+                    Modifier.padding(start = 4.dp, bottom = 6.dp),
                 )
             }
         }
@@ -310,11 +326,11 @@ internal fun TransferChooser(offer: TransferSession.Offer, contentPadding: Paddi
                 onClick = { TransferSession.toggleLikes() },
             )
         }
-        collectionSection("playlists", R.string.transfer_playlists, TransferSession.Kind.PLAYLISTS, offer.playlists, ImportStep.PLAYLIST in offer.unreadable, ticked.playlists)
-        collectionSection("albums", R.string.transfer_albums, TransferSession.Kind.ALBUMS, offer.albums, ImportStep.ALBUM in offer.unreadable, ticked.albums)
-        artistSection("artists", R.string.transfer_artists, TransferSession.Kind.ARTISTS, offer.artists, ImportStep.ARTISTS in offer.unreadable, ticked.artists)
+        collectionSection("playlists", R.string.transfer_playlists, TransferSession.Kind.PLAYLISTS, offer.playlists, ImportStep.PLAYLIST in offer.unreadable, ticked.playlists, TransferSession.Kind.PLAYLISTS in offer.pending)
+        collectionSection("albums", R.string.transfer_albums, TransferSession.Kind.ALBUMS, offer.albums, ImportStep.ALBUM in offer.unreadable, ticked.albums, TransferSession.Kind.ALBUMS in offer.pending)
+        artistSection("artists", R.string.transfer_artists, TransferSession.Kind.ARTISTS, offer.artists, ImportStep.ARTISTS in offer.unreadable, ticked.artists, TransferSession.Kind.ARTISTS in offer.pending)
         if (offer.podcasts.isNotEmpty()) {
-            artistSection("podcasts", R.string.transfer_podcasts, TransferSession.Kind.PODCASTS, offer.podcasts, false, ticked.podcasts)
+            artistSection("podcasts", R.string.transfer_podcasts, TransferSession.Kind.PODCASTS, offer.podcasts, false, ticked.podcasts, false)
         }
     }
 }
@@ -344,10 +360,12 @@ private fun LazyGridScope.collectionSection(
     items: List<RemoteCollection>,
     unreadable: Boolean,
     ticked: Set<String>,
+    reading: Boolean,
 ) {
     item(key = "$key:header", span = { GridItemSpan(maxLineSpan) }) {
         SectionHeader(title, items.size, ticked.size) { TransferSession.toggleAll(kind, items.map { it.sourceId }) }
     }
+    if (reading) return skeletons(key, round = false)
     if (items.isEmpty()) {
         item(key = "$key:empty", span = { GridItemSpan(maxLineSpan) }) { EmptyNote(unreadable) }
         return
@@ -360,6 +378,7 @@ private fun LazyGridScope.collectionSection(
             icon = SfIcons.MusicNote,
             selected = item.sourceId in ticked,
             round = false,
+            modifier = arriving(),
             onClick = { TransferSession.toggle(kind, item.sourceId) },
         )
     }
@@ -372,10 +391,12 @@ private fun LazyGridScope.artistSection(
     items: List<RemoteArtist>,
     unreadable: Boolean,
     ticked: Set<String>,
+    reading: Boolean,
 ) {
     item(key = "$key:header", span = { GridItemSpan(maxLineSpan) }) {
         SectionHeader(title, items.size, ticked.size) { TransferSession.toggleAll(kind, items.map { it.id }) }
     }
+    if (reading) return skeletons(key, round = true)
     if (items.isEmpty()) {
         item(key = "$key:empty", span = { GridItemSpan(maxLineSpan) }) { EmptyNote(unreadable) }
         return
@@ -388,10 +409,20 @@ private fun LazyGridScope.artistSection(
             icon = SfIcons.Person,
             selected = item.id in ticked,
             round = kind == TransferSession.Kind.ARTISTS,
+            modifier = arriving(),
             onClick = { TransferSession.toggle(kind, item.id) },
         )
     }
 }
+
+/** Tiles in the place of what a section will hold, while it is read. */
+private fun LazyGridScope.skeletons(key: String, round: Boolean) =
+    items(SKELETONS, key = { "$key:waiting:$it" }) { TransferTileSkeleton(round, arriving()) }
+
+private fun LazyGridItemScope.arriving(): Modifier =
+    Modifier.animateItem(fadeInSpec = transferSpring(), placementSpec = transferSpring(), fadeOutSpec = transferSpring())
+
+private const val SKELETONS = 6
 
 @Composable
 private fun EmptyNote(unreadable: Boolean) {
@@ -412,13 +443,14 @@ private fun SelectTile(
     icon: ImageVector,
     selected: Boolean,
     round: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val accent = accentColor()
     val shape = if (round) CircleShape else RoundedCornerShape(10.dp)
     val mark by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 1f, stiffness = 300f), label = "tile-check")
     Column(
-        Modifier.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
+        modifier.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             Box(
@@ -471,96 +503,10 @@ private fun SelectTile(
     }
 }
 
-/**
- * The transfer under way: a ring that fills with the real share done, the thing being brought over and what is
- * happening to it (reading, finding songs, saving), and which of the things ticked this is. The bar pinned at the
- * foot (see TransferActionBar) moves with the same number.
- */
 @Composable
-private fun Running(state: TransferSession.State.Running) {
-    val accent = accentColor()
-    val p = state.progress
-    val fraction by animateFloatAsState(state.fraction, spring(dampingRatio = 1f, stiffness = 300f), label = "transfer-fraction")
-    // A slow breath behind the ring, so a long read of a big library still looks alive.
-    val breath = rememberInfiniteTransition(label = "transfer-breath")
-    val glow by breath.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "transfer-glow",
-    )
-    val step = when (p?.step) {
-        ImportStep.LIKES -> stringResource(R.string.transfer_step_likes)
-        ImportStep.PLAYLIST -> stringResource(R.string.transfer_playlists)
-        ImportStep.ALBUM -> stringResource(R.string.transfer_albums)
-        ImportStep.ARTISTS -> stringResource(R.string.transfer_artists)
-        null -> stringResource(R.string.transfer_running)
-    }
-    val stages = listOf(
-        ImportStage.READING to R.string.transfer_stage_reading,
-        ImportStage.MATCHING to R.string.transfer_stage_matching,
-        ImportStage.STORING to R.string.transfer_stage_storing,
-    )
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(224.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(224.dp)
-                    .graphicsLayer { alpha = glow }
-                    .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.5f), Color.Transparent)), CircleShape),
-            )
-            CircularProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier.size(172.dp),
-                strokeWidth = 10.dp,
-                color = accent,
-                trackColor = accent.copy(alpha = 0.16f),
-                strokeCap = StrokeCap.Round,
-            )
-            Text(
-                "${(fraction * 100).toInt()}%",
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Text(step, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            p?.title.orEmpty(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.transfer_unit_of, state.unit, state.units),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            stages.forEachIndexed { index, (stage, label) ->
-                if (index > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                val on = p?.stage == stage
-                Text(
-                    stringResource(label),
-                    fontSize = 13.sp,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferDone(state: TransferSession.State.Done) {
+internal fun TransferDone(state: TransferSession.State.Done, header: Boolean = true) {
     val r = state.report
-    SettingsGroup(header = stringResource(R.string.transfer_done_title), topSpacing = 0.dp) {
+    SettingsGroup(header = if (header) stringResource(R.string.transfer_done_title) else null, topSpacing = 0.dp) {
         val rows = listOf(
             R.string.transfer_likes to r.likes,
             R.string.transfer_playlists to r.playlists,

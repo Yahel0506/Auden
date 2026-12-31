@@ -1,5 +1,8 @@
 package dev.auden.transfer.services
 
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -112,17 +115,37 @@ private class AppleMusicLibrary(private val headers: Map<String, String>) : Acco
     }
 
     /** Apple pages with a relative "next"; an empty list answers 404 instead of an empty page. */
-    private suspend fun forEachPage(firstUrl: String, onItem: (JsonObject) -> Unit) {
+    private suspend fun forEachPage(firstUrl: String, onItem: (JsonObject) -> Unit) = coroutineScope {
+        suspend fun read(url: String) = AccountHttp.getJson(url, headers, SERVICE, notFoundAsNull = true)
+        val ahead = HashMap<String, Deferred<JsonObject?>>()
         var next: String? = firstUrl
         var pages = 0
         while (next != null && pages++ < MAX_PAGES) {
-            val page = AccountHttp.getJson(next, headers, SERVICE, notFoundAsNull = true) ?: return
+            val page = (ahead.remove(next)?.await() ?: read(next)) ?: break
             page["data"].array().forEach { it.obj()?.let(onItem) }
             next = (page["next"] as? JsonPrimitive)?.content
                 ?.takeIf { it.startsWith("/v1/") }
                 ?.let { path -> HOST + path + if ("limit=" in path) "" else (if ('?' in path) "&" else "?") + "limit=100" }
+            // The next pages are this address with a later offset: asked for ahead while the total says they are there,
+            // and used only if the page before does lead to them.
+            val total = page["meta"].obj()?.long("total") ?: continue
+            val url = next ?: continue
+            val offset = OFFSET.find(url)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+            repeat(PAGES_AHEAD) { n ->
+                val at = offset + n * PAGE
+                if (at < total) {
+                    val later = OFFSET.replace(url, "offset=$at")
+                    ahead.getOrPut(later) { async { read(later) } }
+                }
+            }
         }
+        ahead.values.forEach { it.cancel() }
     }
 
-    private companion object { const val MAX_PAGES = 400 }
+    private companion object {
+        const val MAX_PAGES = 400
+        const val PAGES_AHEAD = 4
+        const val PAGE = 100
+        val OFFSET = Regex("offset=(\\d+)")
+    }
 }

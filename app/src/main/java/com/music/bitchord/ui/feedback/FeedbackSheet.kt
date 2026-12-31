@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.feedback
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -288,7 +289,7 @@ private fun TagChip(label: String, color: Color, selected: Boolean, onClick: () 
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, fontSize = 15.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

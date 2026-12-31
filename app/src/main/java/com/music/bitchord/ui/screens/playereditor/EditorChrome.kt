@@ -156,7 +156,7 @@ internal fun ScreenSelector(labels: List<String>, selected: Int, onSelect: (Int)
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.3.sp,
-                    maxLines = 1,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) }
                         .padding(vertical = 6.dp)
@@ -194,14 +194,14 @@ internal fun CloseButton(onClick: () -> Unit, description: String) {
 internal fun DonePill(text: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .height(32.dp)
+            .heightIn(min = 32.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.14f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -533,7 +533,7 @@ private fun OptionCardView(card: OptionCard, reduce: Boolean, plain: Boolean = f
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EditorIcon(card.icon)
                 Spacer(Modifier.width(14.dp))
-                Text(card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(card.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (card.slider != null) Text("${card.slider.value}%", color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
             }
             Spacer(Modifier.height(if (card.choice != null) 10.dp else 4.dp))

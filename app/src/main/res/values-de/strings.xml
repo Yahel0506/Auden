@@ -2084,7 +2084,6 @@
     <string name="welcome_body_4">Wähle eine Akzentfarbe und Auden übernimmt sie für Schalter, Banner und den Player. Dazu kommt eine neue Startanimation.</string>
     <string name="welcome_next">Weiter</string>
     <string name="welcome_start">Wiedergabe starten</string>
-    <string name="glass_opacity">Glasdeckkraft</string>
     <string name="glass_material">Material</string>
     <string name="glass_material_glass">Glas</string>
     <string name="glass_material_solid">Deckend</string>
@@ -2891,6 +2890,19 @@
     <string name="glass_style_liquid_about">Verändert sich mit seiner Größe: klar und kaum unscharf in Leisten, tief in Flächen.</string>
     <string name="glass_style_prism">Einheitlich</string>
     <string name="glass_style_prism_about">Derselbe milchige Film in jeder Größe, mit Farbtupfern an den Rändern der Leisten.</string>
+    <string name="light_glass">Leichtes Glas</string>
+    <string name="light_glass_about">Dasselbe Glas, viel schonender für dein Telefon.</string>
+    <string name="solid_transparency">Transparenz</string>
+    <string name="solid_transparency_about">Was dahinter liegt, scheint unscharf durch.</string>
+    <string name="device_preset_level">Stufe %1$d</string>
+    <string name="preset_animations">Animationen</string>
+    <string name="preset_lyrics_blur">Songtext-Unschärfe</string>
+    <string name="device_preset">Gerätevoreinstellung</string>
+    <string name="device_preset_high">Oberklasse</string>
+    <string name="device_preset_mid">Mittelklasse</string>
+    <string name="device_preset_low">Einstieg</string>
+    <string name="device_preset_recommended">Für dieses Handy empfohlen.</string>
+    <string name="device_preset_custom">Du nutzt deine eigene Kombination.</string>
     <string name="lyrics_own">Dein Songtext</string>
     <string name="lyrics_own_add">Eigenen Songtext hinzufügen</string>
     <string name="lyrics_own_formats">Text, LRC, TTML, SRT und mehr</string>

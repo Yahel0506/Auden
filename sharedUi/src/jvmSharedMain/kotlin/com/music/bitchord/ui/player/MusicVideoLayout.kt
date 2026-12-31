@@ -350,7 +350,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             ),
             color = sheetInk.copy(alpha = if (active) 1f else 0.85f),
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (detail != null) {

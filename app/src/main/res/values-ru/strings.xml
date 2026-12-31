@@ -2401,7 +2401,6 @@
     <string name="app_icon_red">Красный</string>
     <string name="app_icon_violet">Фиолетовый</string>
     <string name="app_icon_yellow">Жёлтый</string>
-    <string name="glass_opacity">Непрозрачность стекла</string>
     <string name="glass_material">Материал</string>
     <string name="glass_material_glass">Стекло</string>
     <string name="glass_material_solid">Сплошная заливка</string>
@@ -2959,6 +2958,19 @@
     <string name="glass_style_liquid_about">Меняется с размером: прозрачное и почти без размытия в панелях управления, глубокое в окнах.</string>
     <string name="glass_style_prism">Однородное</string>
     <string name="glass_style_prism_about">Одна и та же молочная плёнка при любом размере, с оттенками цвета по краям панелей.</string>
+    <string name="light_glass">Лёгкое стекло</string>
+    <string name="light_glass_about">То же стекло, но гораздо легче для телефона.</string>
+    <string name="solid_transparency">Прозрачность</string>
+    <string name="solid_transparency_about">То, что позади, просвечивает размытым.</string>
+    <string name="device_preset_level">Уровень %1$d</string>
+    <string name="preset_animations">Анимации</string>
+    <string name="preset_lyrics_blur">Размытие текста</string>
+    <string name="device_preset">Пресет для устройства</string>
+    <string name="device_preset_high">Флагман</string>
+    <string name="device_preset_mid">Средний</string>
+    <string name="device_preset_low">Начальный</string>
+    <string name="device_preset_recommended">Рекомендуется для этого телефона.</string>
+    <string name="device_preset_custom">У вас своя комбинация настроек.</string>
     <string name="lyrics_own">Ваш текст</string>
     <string name="lyrics_own_add">Добавить свой текст</string>
     <string name="lyrics_own_formats">Текст, LRC, TTML, SRT и другие</string>

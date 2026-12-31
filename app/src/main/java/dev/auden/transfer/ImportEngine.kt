@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.atomic.AtomicInteger
@@ -120,8 +121,13 @@ class ImportEngine(
     /** Reads the YouTube Music album a Spotify album was matched to. */
     private val ytCatalog: MusicSource,
     private val now: () -> Long = System::currentTimeMillis,
-    private val matchParallelism: Int = 4,
+    /** Searches under way at once, over everything being brought: under the sixteen connections the app opens to one host. */
+    matchParallelism: Int = 12,
+    /** How long the searches that failed wait before their one more try, once the rest are done. */
+    private val retryAfterMs: Long = 2_500L,
 ) {
+    private val searches = Semaphore(matchParallelism.coerceAtLeast(1))
+
     /** Everything in [selection], likes first; a part that fails is reported and the rest still runs. */
     suspend fun import(
         source: MusicSource,
@@ -131,7 +137,7 @@ class ImportEngine(
     ): ImportReport {
         var report = ImportReport()
         if (selection.likes) report += importLikes(source, onProgress, honorHidden)
-        selection.collections.forEach { report += importCollection(source, it, onProgress, honorHidden) }
+        report += importCollections(source, selection.collections, onProgress, honorHidden)
         if (selection.artists.isNotEmpty()) report += importArtists(source, selection.artists, onProgress)
         return report
     }
@@ -177,28 +183,75 @@ class ImportEngine(
         )
     }
 
+    /**
+     * Each of [collections] copied, in their order. The next few are read and matched while one is: a run of short
+     * playlists would otherwise spend most of its time waiting on one answer at a time. What is told of the progress is
+     * always the one whose turn it is.
+     */
+    private suspend fun importCollections(
+        source: MusicSource,
+        collections: List<RemoteCollection>,
+        onProgress: (ImportProgress) -> Unit,
+        honorHidden: Boolean,
+    ): ImportReport = coroutineScope {
+        val turn = AtomicInteger(0)
+        val latest = java.util.concurrent.ConcurrentHashMap<Int, ImportProgress>()
+        val ahead = Semaphore(COLLECTIONS_AT_ONCE)
+        val prepared = collections.mapIndexed { index, collection ->
+            async {
+                ahead.withPermit {
+                    prepare(source, collection) { progress ->
+                        latest[index] = progress
+                        if (turn.get() == index) onProgress(progress)
+                    }
+                }
+            }
+        }
+        var report = ImportReport()
+        prepared.forEachIndexed { index, next ->
+            turn.set(index)
+            latest[index]?.let(onProgress)
+            report += store(source, next.await(), onProgress, honorHidden)
+        }
+        report
+    }
+
     /** A copy of one playlist or album. Already copied: skipped, and the copy left alone. */
     suspend fun importCollection(
         source: MusicSource,
         collection: RemoteCollection,
         onProgress: (ImportProgress) -> Unit = {},
         honorHidden: Boolean = true,
-    ): ImportReport {
-        if (PlaylistOrigin.of(collection.sourceId)?.isLikesList == true || collection.kind == OriginKind.LIKES) {
-            return importLikes(source, onProgress, honorHidden)
-        }
-        val step = if (collection.kind == OriginKind.ALBUM) ImportStep.ALBUM else ImportStep.PLAYLIST
-        fun tally(t: Tally) = if (step == ImportStep.ALBUM) ImportReport(albums = t) else ImportReport(playlists = t)
+    ): ImportReport = store(source, prepare(source, collection, onProgress), onProgress, honorHidden)
 
-        var unmatched = emptyList<UnmatchedTrack>()
-        var result: ImportReport? = null
+    /** A collection read and matched, with nothing written yet. */
+    private sealed interface Prepared {
+        data object Likes : Prepared
+        data class Settled(val report: ImportReport) : Prepared
+        data class Copy(val collection: RemoteCollection, val target: RemoteCollection, val songs: Playable) : Prepared
+    }
+
+    private fun stepOf(collection: RemoteCollection) =
+        if (collection.kind == OriginKind.ALBUM) ImportStep.ALBUM else ImportStep.PLAYLIST
+
+    private fun tally(step: ImportStep, t: Tally) =
+        if (step == ImportStep.ALBUM) ImportReport(albums = t) else ImportReport(playlists = t)
+
+    private suspend fun prepare(
+        source: MusicSource,
+        collection: RemoteCollection,
+        onProgress: (ImportProgress) -> Unit,
+    ): Prepared {
+        if (PlaylistOrigin.of(collection.sourceId)?.isLikesList == true || collection.kind == OriginKind.LIKES) return Prepared.Likes
+        val step = stepOf(collection)
+        var result: Prepared? = null
         val failure = attempt {
             onProgress(ImportProgress(step, ImportStage.READING, collection.title, 0, 0))
             // Spotify lists no album's songs: the album is copied as the YouTube Music one it matches.
             val (target, reader) = if (collection.service == Service.SPOTIFY && collection.kind == OriginKind.ALBUM) {
-                val match = resolver.ytAlbum(collection)
+                val match = searches.withPermit { resolver.ytAlbum(collection) }
                 if (match == null) {
-                    result = tally(Tally(unmatched = 1))
+                    result = Prepared.Settled(tally(step, Tally(unmatched = 1)))
                     return@attempt
                 }
                 match to ytCatalog
@@ -206,20 +259,46 @@ class ImportEngine(
                 collection to source
             }
             if (library.copyOf(target.sourceId) != null) {
-                result = tally(Tally(skipped = 1))
+                result = Prepared.Settled(tally(step, Tally(skipped = 1)))
                 return@attempt
             }
             val tracks = reader.playlistTracks(target.sourceId)
-            val (songs, missed, taken, errors, why) = playable(tracks, collection.title) { done ->
+            val songs = playable(tracks, collection.title) { done ->
                 onProgress(ImportProgress(step, ImportStage.MATCHING, collection.title, done, tracks.size))
             }
-            unmatched = missed
             // Nothing could be looked for: no copy is made of an empty list that a later transfer would then skip.
-            if (errors > 0 && songs.isEmpty()) throw IllegalStateException("$errors songs could not be searched: $why")
+            if (songs.errors > 0 && songs.songs.isEmpty()) {
+                throw IllegalStateException("${songs.errors} songs could not be searched: ${songs.error}")
+            }
+            result = Prepared.Copy(collection, target, songs)
+        }
+        if (failure != null) return Prepared.Settled(ImportReport(failed = listOf(FailedItem(step, collection.title, failure))))
+        return result ?: Prepared.Settled(ImportReport())
+    }
+
+    private suspend fun store(
+        source: MusicSource,
+        prepared: Prepared,
+        onProgress: (ImportProgress) -> Unit,
+        honorHidden: Boolean,
+    ): ImportReport {
+        val (collection, target, found) = when (prepared) {
+            Prepared.Likes -> return importLikes(source, onProgress, honorHidden)
+            is Prepared.Settled -> return prepared.report
+            is Prepared.Copy -> prepared
+        }
+        val step = stepOf(collection)
+        var result = ImportReport()
+        val failure = attempt {
+            // Asked again: two of the source's may have turned out to be the same one, and the other went in meanwhile.
+            if (library.copyOf(target.sourceId) != null) {
+                result = tally(step, Tally(skipped = 1))
+                return@attempt
+            }
             val filled = if (target.kind == OriginKind.ALBUM) {
-                songs.map { it.copy(albumName = it.albumName ?: target.title, thumbnailUrl = it.thumbnailUrl ?: target.thumbnailUrl) }
+                found.songs.map { it.copy(albumName = it.albumName ?: target.title, thumbnailUrl = it.thumbnailUrl ?: target.thumbnailUrl) }
             } else {
-                songs
+                found.songs
             }
             onProgress(ImportProgress(step, ImportStage.STORING, collection.title, filled.size, filled.size))
             val id = library.createCopy(
@@ -229,12 +308,11 @@ class ImportEngine(
                 target.thumbnailUrl,
                 // What the copy took in, not every id listed: a track that found no match is not "removed by the
                 // listener" to a later refresh (see PlaylistMerge), so it is added once a match is found.
-                ImportedOrigin(snapshot = taken, syncedAt = now(), originTitle = target.title),
+                ImportedOrigin(snapshot = found.taken, syncedAt = now(), originTitle = target.title),
             )
-            result = tally(Tally(added = 1)).copy(created = listOf(id))
+            result = tally(step, Tally(added = 1)).copy(created = listOf(id), unmatched = found.missed)
         }
-        if (failure != null) return ImportReport(failed = listOf(FailedItem(step, collection.title, failure)))
-        return (result ?: ImportReport()).copy(unmatched = unmatched)
+        return if (failure != null) ImportReport(failed = listOf(FailedItem(step, collection.title, failure))) else result
     }
 
     /** [artists] (all the source follows, when null) into Auden's followed artists. */
@@ -245,15 +323,24 @@ class ImportEngine(
             val wanted = artists ?: source.artists()
             val followed = library.followedArtistIds().toHashSet()
             val rows = mutableListOf<FollowedArtistEntity>()
+            val looked = AtomicInteger()
+            val ids = coroutineScope {
+                wanted.map { artist ->
+                    async {
+                        // Kept under its own service's id when no YouTube Music page was found: still followed, by name.
+                        val id = when (artist.service) {
+                            Service.YT_MUSIC -> artist.id
+                            Service.SPOTIFY -> pageOf(artist) ?: "spotify:artist:${artist.id}"
+                            Service.APPLE_MUSIC -> pageOf(artist) ?: "apple:artist:${artist.id}"
+                            Service.TIDAL -> pageOf(artist) ?: "tidal:artist:${artist.id}"
+                        }
+                        onProgress(ImportProgress(ImportStep.ARTISTS, ImportStage.MATCHING, null, looked.incrementAndGet(), wanted.size))
+                        id
+                    }
+                }.awaitAll()
+            }
             wanted.forEachIndexed { index, artist ->
-                onProgress(ImportProgress(ImportStep.ARTISTS, ImportStage.MATCHING, null, index, wanted.size))
-                val id = when (artist.service) {
-                    Service.YT_MUSIC -> artist.id
-                    // Kept under its Spotify id when no YouTube Music page was found: still followed, by name.
-                    Service.SPOTIFY -> resolver.ytArtistId(artist) ?: "spotify:artist:${artist.id}"
-                    Service.APPLE_MUSIC -> resolver.ytArtistId(artist) ?: "apple:artist:${artist.id}"
-                    Service.TIDAL -> resolver.ytArtistId(artist) ?: "tidal:artist:${artist.id}"
-                }
+                val id = ids[index]
                 if (!followed.add(id)) return@forEachIndexed
                 rows += FollowedArtistEntity(
                     id = id,
@@ -271,6 +358,8 @@ class ImportEngine(
         }
         return ImportReport(artists = tally, failed = listOfNotNull(failure?.let { FailedItem(ImportStep.ARTISTS, null, it) }))
     }
+
+    private suspend fun pageOf(artist: RemoteArtist): String? = searches.withPermit { resolver.ytArtistId(artist) }
 
     /**
      * The songs of a library copy of a service's liked list (see `LocalPlaylists.likesListCopies`) into the likes.
@@ -294,8 +383,7 @@ class ImportEngine(
     )
 
     /**
-     * [tracks] as songs, in their order: YouTube Music's as they are, Spotify's matched (a few at a time, which is
-     * what the search tolerates).
+     * [tracks] as songs, in their order: YouTube Music's as they are, the other services' matched.
      */
     private suspend fun playable(
         tracks: List<RemoteTrack>,
@@ -303,27 +391,32 @@ class ImportEngine(
         onMatched: (Int) -> Unit,
     ): Playable {
         if (tracks.none { it.song == null }) return Playable(tracks.mapNotNull { it.song }, emptyList(), tracks.map { it.remoteId })
-        val gate = Semaphore(matchParallelism.coerceAtLeast(1))
         val done = AtomicInteger()
         val errored = java.util.concurrent.ConcurrentHashMap<Int, String>()
+        suspend fun search(index: Int): Song? = try {
+            tracks[index].spotify?.let { resolver.song(it) }.also { errored.remove(index) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errored[index] = e.message ?: e.javaClass.simpleName
+            null
+        }
         val found = coroutineScope {
             tracks.mapIndexed { index, track ->
                 async {
-                    track.song ?: gate.withPermit {
-                        val spotify = track.spotify
-                        val song = try {
-                            spotify?.let { resolver.song(it) }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            errored[index] = e.message ?: e.javaClass.simpleName
-                            null
-                        }
-                        onMatched(done.incrementAndGet())
-                        song
-                    }
+                    track.song ?: searches.withPermit { search(index).also { onMatched(done.incrementAndGet()) } }
                 }
             }.awaitAll()
+        }.toMutableList()
+        // A few refused among many answered is being asked too fast, not an outage: those once more, one by one.
+        if (errored.isNotEmpty() && found.any { it != null }) {
+            delay(retryAfterMs)
+            var refused = 0
+            for (index in errored.keys.sorted()) {
+                found[index] = searches.withPermit { search(index) }
+                refused = if (errored.containsKey(index)) refused + 1 else 0
+                if (refused == 3) break
+            }
         }
         val songs = mutableListOf<Song>()
         val missed = mutableListOf<UnmatchedTrack>()
@@ -340,6 +433,11 @@ class ImportEngine(
             }
         }
         return Playable(songs, missed, taken, errored.size, errored.values.firstOrNull())
+    }
+
+    private companion object {
+        /** Playlists and albums read and matched at once. */
+        const val COLLECTIONS_AT_ONCE = 4
     }
 
     /** Runs [block]; a failure comes back as its message (never null), cancellation goes on up. */

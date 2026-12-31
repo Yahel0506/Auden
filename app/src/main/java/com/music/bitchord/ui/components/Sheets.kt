@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
@@ -678,14 +679,14 @@ private fun SheetButton(action: SheetAction, glass: Boolean, prominent: Boolean)
                 },
             )
             .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick)
-            .then(if (action.icon != null) Modifier.size(44.dp) else Modifier.height(44.dp).padding(horizontal = 16.dp)),
+            .then(if (action.icon != null) Modifier.size(44.dp) else Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp)),
         contentAlignment = Alignment.Center,
     ) {
         val dimmed = Modifier.alpha(if (action.enabled) 1f else 0.35f)
         if (action.icon != null) {
             Icon(action.icon, action.label, tint = ink, modifier = dimmed.size(18.dp))
         } else {
-            Text(action.label, modifier = dimmed, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            Text(action.label, modifier = dimmed, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

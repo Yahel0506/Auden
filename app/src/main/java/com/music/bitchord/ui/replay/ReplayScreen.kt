@@ -533,7 +533,7 @@ private fun KindPill(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.W600,
             color = textColor,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Icon(Icons.Rounded.KeyboardArrowDown, null, tint = textColor, modifier = Modifier.size(22.dp))
     }
@@ -567,7 +567,7 @@ private fun PeriodRow(state: ReplayState, onPeriodChange: (ReplayPeriod, Int) ->
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.W600,
                 color = if (active) textColor else textColor.copy(alpha = 0.38f),
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { onPeriodChange(state.period, offset) },
             )
         }
@@ -861,11 +861,11 @@ private fun Milestones(summary: ReplaySummary, dark: Boolean) {
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(m.title, color = textColor, fontWeight = FontWeight.W600, textAlign = TextAlign.Center, maxLines = 1)
+                    Text(m.title, color = textColor, fontWeight = FontWeight.W600, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         stringResource(R.string.replay_milestone_next, grouped(m.next)),
                         color = textColor.copy(alpha = 0.55f), style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center, maxLines = 1,
+                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

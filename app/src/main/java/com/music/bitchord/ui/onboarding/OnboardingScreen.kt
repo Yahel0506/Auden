@@ -1,9 +1,11 @@
 package com.music.bitchord.ui.onboarding
 
+import androidx.compose.foundation.layout.heightIn
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animate
@@ -134,6 +136,9 @@ import com.music.bitchord.ui.components.rememberPageBackdrop
 import com.music.bitchord.ui.components.shown
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.screens.IllustrationCard
+import com.music.bitchord.ui.screens.DevicePresetSlider
+import com.music.bitchord.ui.screens.TransferRunning
+import com.music.bitchord.ui.screens.offer
 import com.music.bitchord.ui.screens.PreviewTiles
 import com.music.bitchord.ui.screens.ROW_INSET
 import com.music.bitchord.ui.screens.RowDivider
@@ -194,7 +199,7 @@ fun OnboardingScreen(
     youtubeConnected: Boolean,
     authInProgress: Boolean,
     smartFade: Boolean,
-    reduceBlur: Boolean,
+    solid: Boolean,
     reduceMotion: Boolean,
     importBusy: Boolean,
     onConnectSpotify: () -> Unit,
@@ -205,7 +210,7 @@ fun OnboardingScreen(
     onChoosePhoto: () -> Unit,
     onSaveName: (String) -> Unit,
     onSaveSmartFade: (Boolean) -> Unit,
-    onSaveReduceBlur: (Boolean) -> Unit,
+    onSaveSolid: (Boolean) -> Unit,
     onFinish: () -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(MUSIC) }
@@ -248,7 +253,11 @@ fun OnboardingScreen(
         }
     }
     val locked = importBusy || transfer is TransferSession.State.Running
-    val choosing = page == IMPORT && transfer is TransferSession.State.Choosing
+    // It is chosen from the grid it is read into.
+    val offer = transfer.offer.takeIf { page == IMPORT }
+    val choosing = offer != null
+    var lastOffer by remember { mutableStateOf<TransferSession.Offer?>(null) }
+    LaunchedEffect(offer) { if (offer != null) lastOffer = offer }
     var forward by remember { mutableStateOf(true) }
     fun go(to: Int) { forward = to > page; page = to }
     fun goBack() {
@@ -306,9 +315,11 @@ fun OnboardingScreen(
                 )
             }
             CompositionLocalProvider(LocalSetupStage provides stage) {
-                if (choosing) {
-                    Chooser((transfer as TransferSession.State.Choosing).offer, selection.count, p) { TransferSession.startSelected(context) }
-                } else {
+                Crossfade(choosing, Modifier.fillMaxSize(), settle(), "choosing") { choose ->
+                    if (choose) {
+                        (offer ?: lastOffer)?.let { Chooser(it, selection.count, p) { TransferSession.startSelected(context) } }
+                        return@Crossfade
+                    }
                     AnimatedContent(
                         targetState = page,
                         transitionSpec = {
@@ -410,8 +421,8 @@ fun OnboardingScreen(
             SetupBar(
                 shown = page > MUSIC,
                 canGoBack = !locked,
-                solid = reduceBlur,
-                onSolid = onSaveReduceBlur,
+                solid = solid,
+                onSolid = onSaveSolid,
                 onBack = ::goBack,
                 modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PageWidth),
             )
@@ -497,7 +508,7 @@ private fun OnboardingButton(text: String, onClick: () -> Unit, enabled: Boolean
     Box(
         Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .heightIn(min = 54.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .then(if (enabled) Modifier.glassPress(shape) else Modifier)
             .background(fill, shape)
@@ -515,7 +526,7 @@ private fun GlassButton(text: String, onClick: () -> Unit) {
         Box(
             drop(0)
                 .fillMaxWidth()
-                .height(54.dp)
+                .heightIn(min = 54.dp)
                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { ButtonLabel(text, MaterialTheme.colorScheme.onBackground) }
@@ -524,7 +535,7 @@ private fun GlassButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun ButtonLabel(text: String, ink: Color) =
-    Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600), color = ink)
+    Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600, textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = ink)
 
 @Composable
 private fun Footer(content: @Composable ColumnScope.() -> Unit) {
@@ -712,7 +723,7 @@ private fun Chooser(offer: TransferSession.Offer, count: Int, p: WelcomePalette,
                 .padding(top = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Footer { OnboardingButton(stringResource(R.string.transfer_start_count, count), onStart, enabled = count > 0) }
+            Footer { OnboardingButton(stringResource(R.string.transfer_start_count, count), onStart, enabled = count > 0 && offer.pending.isEmpty()) }
         }
     }
 }
@@ -733,12 +744,6 @@ private fun ImportPage(
 ) {
     AnimatedContent(transfer, contentKey = { it::class }, transitionSpec = { fadeIn(settle()) togetherWith fadeOut(settle()) }, label = "music") { state ->
         when (state) {
-            is TransferSession.State.Loading -> FormPage(
-                p = p,
-                title = stringResource(R.string.setup_transfer_reading_title),
-                body = null,
-                footer = { Spacer(Modifier.height(54.dp)) },
-            ) { ProgressCard(null, null) }
             is TransferSession.State.Running -> FormPage(
                 p = p,
                 title = stringResource(R.string.setup_transfer_running_title),
@@ -747,7 +752,8 @@ private fun ImportPage(
             ) {
                 // Read live rather than from the state that opened the page, so the bar follows the transfer.
                 val live = transfer as? TransferSession.State.Running
-                ProgressCard(live?.fraction ?: 1f, live?.progress?.title)
+                TransferRunning(live ?: state)
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) { Bar(live?.fraction ?: 1f) }
             }
             is TransferSession.State.Done -> FormPage(
                 p = p,
@@ -850,34 +856,6 @@ private fun ServiceDrop(logo: Painter, name: String, connected: Boolean, modifie
 /** Opens the chooser for a connected service, or asks for its sign-in first. */
 private fun webService(service: Service) {
     if (ServiceConnect.isConnected(service)) TransferSession.open(service) else ServiceConnect.request(service)
-}
-
-/** How far a transfer has got and what it is on, or that it is being read when [fraction] is null. */
-@Composable
-private fun ProgressCard(fraction: Float?, item: String?) {
-    SettingsGroup(topSpacing = 0.dp) {
-        Column(Modifier.padding(horizontal = ROW_INSET, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    item ?: stringResource(R.string.transfer_loading).takeIf { fraction == null }.orEmpty(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (fraction != null) {
-                    Text(
-                        "${(fraction.coerceIn(0f, 1f) * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 12.dp),
-                    )
-                }
-            }
-            Bar(fraction)
-        }
-    }
 }
 
 @Composable
@@ -985,6 +963,10 @@ private fun PreferenceCards(smartFade: Boolean, onSmartFade: (Boolean) -> Unit) 
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
     val ink = MaterialTheme.colorScheme.onSurface
     SettingsGroup(topSpacing = 14.dp) {
+        SettingsRow(title = stringResource(R.string.device_preset))
+        DevicePresetSlider()
+    }
+    SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.theme))
         PreviewTiles(
             items = ThemeMode.entries.toList(),

@@ -2403,7 +2403,6 @@
     <string name="app_icon_pink">ピンク</string>
     <string name="app_icon_red">赤</string>
     <string name="app_icon_yellow">黄</string>
-    <string name="glass_opacity">ガラスの不透明度</string>
     <string name="glass_material">マテリアル</string>
     <string name="glass_material_glass">ガラス</string>
     <string name="glass_material_solid">単色</string>
@@ -2886,6 +2885,19 @@
     <string name="glass_style_liquid_about">大きさで変わります。バーでは透明でぼかしはほとんどなく、パネルでは深くなります。</string>
     <string name="glass_style_prism">ユニフォーム</string>
     <string name="glass_style_prism_about">どの大きさでも同じ乳白色の膜で、バーの縁にほのかな色が入ります。</string>
+    <string name="light_glass">軽量ガラス</string>
+    <string name="light_glass_about">同じガラスのまま、スマホへの負荷を大幅に減らします。</string>
+    <string name="solid_transparency">透過</string>
+    <string name="solid_transparency_about">背後がぼかされて透けて見えます。</string>
+    <string name="device_preset_level">レベル %1$d</string>
+    <string name="preset_animations">アニメーション</string>
+    <string name="preset_lyrics_blur">歌詞のぼかし</string>
+    <string name="device_preset">デバイス別プリセット</string>
+    <string name="device_preset_high">ハイエンド</string>
+    <string name="device_preset_mid">ミドルレンジ</string>
+    <string name="device_preset_low">エントリー</string>
+    <string name="device_preset_recommended">この端末におすすめです。</string>
+    <string name="device_preset_custom">独自の組み合わせで設定されています。</string>
     <string name="lyrics_own">自分の歌詞</string>
     <string name="lyrics_own_add">自分の歌詞を追加</string>
     <string name="lyrics_own_formats">テキスト、LRC、TTML、SRT など</string>

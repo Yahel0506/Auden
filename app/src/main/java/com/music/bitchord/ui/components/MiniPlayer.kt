@@ -362,7 +362,7 @@ fun MiniPlayer(
                 .clip(morphShape)
                 .then(
                     if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
+                        Modifier.background(MaterialTheme.colorScheme.surface.tinted())
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
@@ -370,7 +370,7 @@ fun MiniPlayer(
                         )
                     },
                 )
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), morphShape),
+                .border(maxOf(0.5.dp, GLASS_EDGE_WIDTH), solidRim(Color.White.copy(alpha = 0.10f), MaterialTheme.colorScheme.surface), morphShape),
         )
         Box(Modifier.matchParentSize().morphPane(dock))
         Row(
