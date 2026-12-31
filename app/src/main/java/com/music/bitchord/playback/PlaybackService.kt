@@ -8226,6 +8226,9 @@ class PlaybackService : MediaLibraryService() {
                 autoplayLoadJob?.cancel()
                 autoplayLoadJob = null
                 runCatching { dev.auden.autoplay.MoodEngine.refreshChips(applicationContext, force = true, learn = false) }
+                // A track change may have started one while the chips were being read: only one tops the queue up.
+                autoplayLoadJob?.cancel()
+                autoplayLoadJob = null
                 autoplaySeed = null
                 loadAutoplayForCurrentTrack()
             }
