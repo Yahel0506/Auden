@@ -7593,7 +7593,7 @@ private fun BitChordApp(
             onStatusSeen = { onboardingBackupStatus = null },
         )
         val spotifyToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-        val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+        val smartFade by com.music.bitchord.playback.SharedMix.shownOn.collectAsStateWithLifecycle()
         val solidMaterial by AppSettings.solidMaterial.collectAsStateWithLifecycle()
         val profile by dev.auden.profile.ProfileStore.profile.collectAsStateWithLifecycle()
         AnimatedVisibility(

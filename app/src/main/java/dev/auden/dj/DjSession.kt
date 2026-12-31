@@ -11,6 +11,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.R
+import com.music.bitchord.data.connect.ConnectManager
 import com.music.bitchord.data.model.DJ_CLIP_PREFIX
 import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.Song
@@ -131,6 +132,9 @@ object DjSession {
     /** The session the DJ is running or starting; null when it is off. */
     private var live: Run? = null
 
+    /** A session is running or starting. Main thread. */
+    val on: Boolean get() = live != null
+
     /**
      * The hand-back of the session that ended last, while it runs: a new start, and [leave], wait
      * for it, so nothing reads shuffle or AutoPlay before they are back.
@@ -183,7 +187,7 @@ object DjSession {
         val app = context.applicationContext
         if (appContext == null) appContext = app
         val request = savedResume() ?: return
-        if (live != null) return
+        if (live != null || ConnectManager.shared.isMirroring) return
         val session = Run(app, request, null, resuming = true)
         live = session
         queuedRequest = null
@@ -227,6 +231,9 @@ object DjSession {
         val text = request?.trim().orEmpty()
         live?.let { if (!it.started) return askOnceStarted(text) }
         stop()
+        // A DJ asked for on this phone plays here: it stops mirroring first, so that switching shuffle and AutoPlay off
+        // for the session is not sent to the other device.
+        ConnectManager.shared.leaveMirror()
         val app = context.applicationContext
         val session = Run(app, text, structured)
         live = session
@@ -1388,9 +1395,12 @@ object DjSession {
             }
             // Back to how the listener had it: only what this session changed, and only if the
             // listener has not set it themselves since.
-            if (turnedShuffleOff && !QueueShuffle.enabled.value) runCatching { c.toggleShuffleAndWait() }
-            if (turnedAutoplayOff && !AppSettings.autoplay.value) runCatching { c.toggleAutoplayAndWait() }
-            if (turnedRepeatOff && c.repeatMode == Player.REPEAT_MODE_OFF) runCatching { c.repeatMode = wasRepeat }
+            // Not while mirroring: these three are the other device's then, and putting them back would change them there.
+            if (!ConnectManager.shared.isMirroring) {
+                if (turnedShuffleOff && !QueueShuffle.enabled.value) runCatching { c.toggleShuffleAndWait() }
+                if (turnedAutoplayOff && !AppSettings.autoplay.value) runCatching { c.toggleAutoplayAndWait() }
+                if (turnedRepeatOff && c.repeatMode == Player.REPEAT_MODE_OFF) runCatching { c.repeatMode = wasRepeat }
+            }
             c.release()
             if (this@Run::renderer.isInitialized) renderer.release()
             deleteLater(files, keep = playing)

@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.R
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.music.bitchord.data.connect.ConnectSource
 import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberCombinedBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
@@ -141,7 +144,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showNerdStats get() = AppSettings.showNerdStats
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val automixDetail get() = AppSettings.automixDetail
-        override val smartFadeEnabled get() = AppSettings.smartFadeEnabled
+        override val smartFadeEnabled get() = com.music.bitchord.playback.SharedMix.shownOn
         override val smartMixInProgress get() = AppSettings.smartMixInProgress
         override val smartMixBlend get() = AppSettings.smartMixBlend
         override val smartMixView get() = AppSettings.smartMixView
@@ -248,7 +251,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val manager = ConnectManager.shared
         LinkManager.init(app)
         val phone = BuildConfig.CONNECT_PLATFORM == "android"
-        combine(
+        val others = combine(
             manager.status,
             manager.devices,
             manager.activeDeviceId,
@@ -260,7 +263,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             val names = others.associate { it.id to it.name } + listOfNotNull(ownName?.let { manager.myId to it })
             toConnectUi(manager.myId, enabled && status != ConnectStatus.OFF, devices, active, names)
                 .withNetwork(phone, enabled, others)
-        }.stateIn(scope, SharingStarted.Eagerly, ConnectUi())
+        }
+        val dj = manager.remote.map { it?.now?.source?.type == ConnectSource.Types.DJ }.distinctUntilChanged()
+        combine(others, dj) { ui, playing -> if (playing) ui.withDj(app.getString(R.string.dj_title)) else ui }
+            .stateIn(scope, SharingStarted.Eagerly, ConnectUi())
     }
 
     override fun openLinkDevice() {
@@ -618,6 +624,10 @@ private class BackdropPlayerDrops(private val both: Backdrop, private val flexes
 }
 
 /** Auden Connect as the output drawer draws it: the account's devices, with this one and the playing one marked. */
+/** [this] with the playing device, when it is another one, marked as playing a DJ session called [title]. */
+internal fun ConnectUi.withDj(title: String): ConnectUi =
+    copy(devices = devices.map { if (it.isActive && !it.isThisDevice) it.copy(dj = title) else it })
+
 internal fun toConnectUi(
     myId: String,
     visible: Boolean,

@@ -171,6 +171,9 @@ data class Song(
      */
     val isDjClip: Boolean get() = videoId.startsWith(DJ_CLIP_PREFIX)
 
+    /** A song another device is playing out of its Auden DJ session (see [DJ_SOURCE_ID]). */
+    val isDjSource: Boolean get() = playbackSourceId == DJ_SOURCE_ID && playbackSourceType == PlaybackSourceType.QUEUE
+
     /** Backward-compatibility constructor for callers passing legacy [fromAutoplay]. */
     constructor(
         videoId: String,
@@ -842,3 +845,6 @@ sealed interface UiState<out T> {
 
 /** The media id prefix of a DJ clip. See [Song.isDjClip]. */
 const val DJ_CLIP_PREFIX = "dj:"
+
+/** The playback source id of a song that comes from an Auden DJ session on another device. */
+const val DJ_SOURCE_ID = "dj"

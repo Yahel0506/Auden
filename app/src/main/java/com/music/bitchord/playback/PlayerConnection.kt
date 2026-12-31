@@ -25,6 +25,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
+import com.music.bitchord.data.model.DJ_SOURCE_ID
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.NOTIFICATION_ART_PX
 import com.music.bitchord.data.model.PlaybackSourceType
@@ -574,7 +575,11 @@ fun MediaItem.toSong() = Song(
     artistId = mediaMetadata.extras?.getString(EXTRA_ARTIST_ID),
     artists = mediaMetadata.extras?.artistsFromBundle() ?: emptyList(),
     albumId = mediaMetadata.extras?.getString(EXTRA_ALBUM_ID),
-    albumName = mediaMetadata.albumTitle?.toString(),
+    albumName = if (mediaMetadata.extras?.getString(EXTRA_PLAYBACK_SOURCE_ID) == DJ_SOURCE_ID) {
+        mediaMetadata.extras?.getString(EXTRA_DJ_ALBUM)
+    } else {
+        mediaMetadata.albumTitle?.toString()
+    },
     isExplicit = mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_EXPLICIT) }
         ?.getBoolean(EXTRA_EXPLICIT),
     isVideo = mediaMetadata.extras?.getBoolean(EXTRA_IS_VIDEO) == true,
@@ -659,6 +664,7 @@ private const val EXTRA_RADIO_NAME = "bitchord.radioName"
 private const val EXTRA_PLAYBACK_SOURCE = "bitchord.playbackSource"
 private const val EXTRA_PLAYBACK_SOURCE_TYPE = "bitchord.playbackSourceType"
 private const val EXTRA_PLAYBACK_SOURCE_ID = "bitchord.playbackSourceId"
+private const val EXTRA_DJ_ALBUM = "com.music.bitchord.extra.DJ_ALBUM"
 
 /**
  * The artist and album pages this track hangs under, when they are known.
@@ -870,7 +876,9 @@ fun Song.toMediaItem(): MediaItem {
             // without it. It is also what the Replay's album chart is counted
             // on: read back off the player, a track with no album here is a
             // track that cannot be filed under one.
-            .setAlbumTitle(albumName)
+            // For a DJ session played elsewhere the lock screen's album line names it; the album itself rides in the
+            // extras, and [toSong] reads it back from there.
+            .setAlbumTitle(if (isDjSource) playbackSource else albumName)
             // Sized here rather than left as stored: this is what the lock
             // screen, the notification and Android Auto draw, all of them
             // large, and none of them go back for a better copy later.
@@ -916,6 +924,7 @@ fun Song.toMediaItem(): MediaItem {
                             EXTRA_PLAYBACK_SOURCE to playbackSource,
                             EXTRA_PLAYBACK_SOURCE_TYPE to playbackSourceType?.name,
                             EXTRA_PLAYBACK_SOURCE_ID to playbackSourceId,
+                            EXTRA_DJ_ALBUM to albumName.takeIf { isDjSource },
                             EXTRA_LOCAL_URI to offlineUri,
                             EXTRA_LOCAL_PATH to localPath,
                             EXTRA_LOCAL_LYRICS_URI to lyricsUri,

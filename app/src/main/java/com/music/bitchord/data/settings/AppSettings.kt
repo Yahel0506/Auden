@@ -1,5 +1,8 @@
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.data.connect.ConnectMix
+import com.music.bitchord.playback.SharedMix
+import com.music.bitchord.playback.adoptedMix
 import com.music.bitchord.ui.theme.BuiltInFont
 import com.music.bitchord.data.webdav.update
 import com.music.bitchord.ui.components.GlassStyle
@@ -1655,6 +1658,11 @@ object AppSettings {
     }
 
     fun setCrossfadeSeconds(value: Int) {
+        if (value != crossfadeSeconds.value) SharedMix.tell(ConnectMix(crossfade = value))
+        writeCrossfade(value)
+    }
+
+    private fun writeCrossfade(value: Int) {
         crossfadeSeconds.value = value
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
     }
@@ -1665,7 +1673,17 @@ object AppSettings {
      * when it arrives. [force] is for the engine's own calls.
      */
     fun setSmartFadeEnabled(value: Boolean, force: Boolean = false) {
+        // While mirroring, the switch is the playing device's: it is told, and a phone without the engine neither raises
+        // the offer nor changes its own setting.
+        if (!force && SharedMix.tell(ConnectMix(on = value))) {
+            if (com.music.bitchord.playback.smart.AutomixEngine.isReady) writeSmartFade(value)
+            return
+        }
         if (value && !force && !com.music.bitchord.playback.smart.AutomixEngine.requestOn()) return
+        writeSmartFade(value)
+    }
+
+    private fun writeSmartFade(value: Boolean) {
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
     }
@@ -1682,6 +1700,20 @@ object AppSettings {
     }
 
     fun setAutomixTransition(value: MixChoice) {
+        SharedMix.tell(ConnectMix(transition = value.name))
+        writeAutomixTransition(value)
+    }
+
+    /** Another device's AutoMix settings, written here and never sent back. */
+    fun adoptMix(change: ConnectMix) {
+        val own = ConnectMix(smartFadeEnabled.value, automixTransition.value.name, crossfadeSeconds.value)
+        val write = adoptedMix(change, own, com.music.bitchord.playback.smart.AutomixEngine.isReady)
+        write.on?.let(::writeSmartFade)
+        write.transition?.let { writeAutomixTransition(MixChoice.valueOf(it)) }
+        write.crossfade?.let(::writeCrossfade)
+    }
+
+    private fun writeAutomixTransition(value: MixChoice) {
         automixTransition.value = value
         // The last word: one chosen before for the pair coming up no longer stands.
         pairMix.value = null

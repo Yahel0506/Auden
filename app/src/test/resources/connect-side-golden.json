@@ -1,0 +1,212 @@
+[
+ {
+  "name": "now of a DJ song with the AutoMix settings",
+  "wire": "{\"k\":\"now\",\"v\":1,\"song\":\"dQw4w9WgXcQ\",\"pos\":1200,\"at\":1700000000000,\"moving\":true,\"len\":212000,\"source\":{\"title\":\"Auden DJ\",\"type\":\"dj\",\"id\":\"dj\"},\"auto\":{\"on\":false,\"chips\":[\"chill\"],\"chip\":null,\"loading\":false},\"tiers\":\"cca\",\"dj\":{\"on\":true,\"talking\":false},\"mix\":{\"on\":true,\"transition\":\"BLEND\",\"crossfade\":5}}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "dQw4w9WgXcQ",
+   "pos": 1200,
+   "at": 1700000000000,
+   "moving": true,
+   "len": 212000,
+   "source": {
+    "title": "Auden DJ",
+    "type": "dj",
+    "id": "dj"
+   },
+   "auto": {
+    "on": false,
+    "chips": [
+     "chill"
+    ],
+    "chip": null,
+    "loading": false
+   },
+   "tiers": "cca",
+   "dj": {
+    "on": true,
+    "talking": false
+   },
+   "mix": {
+    "on": true,
+    "transition": "BLEND",
+    "crossfade": 5
+   }
+  }
+ },
+ {
+  "name": "now while the DJ talks",
+  "wire": "{\"k\":\"now\",\"v\":1,\"song\":\"dQw4w9WgXcQ\",\"pos\":0,\"at\":1700000000000,\"moving\":false,\"source\":{\"title\":\"Auden DJ\",\"type\":\"dj\",\"id\":\"dj\"},\"auto\":{\"on\":false,\"chips\":[\"chill\"],\"chip\":null,\"loading\":false},\"tiers\":\"cca\",\"dj\":{\"on\":true,\"talking\":true,\"line\":\"Ahora, algo suave.\"},\"mix\":{\"on\":true,\"transition\":\"BLEND\",\"crossfade\":5}}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "dQw4w9WgXcQ",
+   "pos": 0,
+   "at": 1700000000000,
+   "moving": false,
+   "source": {
+    "title": "Auden DJ",
+    "type": "dj",
+    "id": "dj"
+   },
+   "auto": {
+    "on": false,
+    "chips": [
+     "chill"
+    ],
+    "chip": null,
+    "loading": false
+   },
+   "tiers": "cca",
+   "dj": {
+    "on": true,
+    "talking": true,
+    "line": "Ahora, algo suave."
+   },
+   "mix": {
+    "on": true,
+    "transition": "BLEND",
+    "crossfade": 5
+   }
+  }
+ },
+ {
+  "name": "now of an older version, without dj or mix",
+  "wire": "{\"k\":\"now\",\"v\":1,\"song\":\"b\",\"pos\":1000,\"at\":5000,\"moving\":true,\"len\":60000,\"tiers\":\"cc\"}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "b",
+   "pos": 1000,
+   "at": 5000,
+   "moving": true,
+   "len": 60000,
+   "tiers": "cc"
+  }
+ },
+ {
+  "name": "dj and mix of the wrong kind are not there",
+  "wire": "{\"k\":\"now\",\"song\":\"b\",\"pos\":1,\"at\":2,\"moving\":false,\"dj\":\"yes\",\"mix\":[1]}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "b",
+   "pos": 1,
+   "at": 2,
+   "moving": false,
+   "tiers": ""
+  }
+ },
+ {
+  "name": "dj and mix without a switch are not there",
+  "wire": "{\"k\":\"now\",\"song\":\"b\",\"pos\":1,\"at\":2,\"moving\":false,\"dj\":{\"talking\":true},\"mix\":{\"transition\":\"BASS\",\"crossfade\":3}}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "b",
+   "pos": 1,
+   "at": 2,
+   "moving": false,
+   "tiers": ""
+  }
+ },
+ {
+  "name": "garbage inside dj and mix",
+  "wire": "{\"k\":\"now\",\"song\":\"b\",\"pos\":1,\"at\":2,\"moving\":false,\"dj\":{\"on\":true,\"talking\":\"no\",\"line\":7},\"mix\":{\"on\":false,\"transition\":\"WARP\",\"crossfade\":99}}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "b",
+   "pos": 1,
+   "at": 2,
+   "moving": false,
+   "tiers": "",
+   "dj": {
+    "on": true,
+    "talking": false
+   },
+   "mix": {
+    "on": false,
+    "transition": "AUTO",
+    "crossfade": 12
+   }
+  }
+ },
+ {
+  "name": "a mix with only its switch",
+  "wire": "{\"k\":\"now\",\"song\":\"b\",\"pos\":1,\"at\":2,\"moving\":false,\"mix\":{\"on\":true,\"transition\":4,\"crossfade\":\"5\"}}",
+  "expect": {
+   "k": "now",
+   "v": 1,
+   "song": "b",
+   "pos": 1,
+   "at": 2,
+   "moving": false,
+   "tiers": "",
+   "mix": {
+    "on": true
+   }
+  }
+ },
+ {
+  "name": "a remote changes all of AutoMix",
+  "wire": "{\"k\":\"mix\",\"on\":true,\"transition\":\"ECHO\",\"crossfade\":0}",
+  "expect": {
+   "k": "mix",
+   "on": true,
+   "transition": "ECHO",
+   "crossfade": 0
+  }
+ },
+ {
+  "name": "a remote changes the crossfade only",
+  "wire": "{\"k\":\"mix\",\"crossfade\":7}",
+  "expect": {
+   "k": "mix",
+   "crossfade": 7
+  }
+ },
+ {
+  "name": "a remote changes the transition only",
+  "wire": "{\"k\":\"mix\",\"transition\":\"LOOP\"}",
+  "expect": {
+   "k": "mix",
+   "transition": "LOOP"
+  }
+ },
+ {
+  "name": "an unknown transition is AUTO",
+  "wire": "{\"k\":\"mix\",\"transition\":\"SPIRAL\"}",
+  "expect": {
+   "k": "mix",
+   "transition": "AUTO"
+  }
+ },
+ {
+  "name": "a crossfade out of range is brought in",
+  "wire": "{\"k\":\"mix\",\"crossfade\":-4}",
+  "expect": {
+   "k": "mix",
+   "crossfade": 0
+  }
+ },
+ {
+  "name": "a fractional crossfade is cut",
+  "wire": "{\"k\":\"mix\",\"crossfade\":4.7}",
+  "expect": {
+   "k": "mix",
+   "crossfade": 4
+  }
+ },
+ {
+  "name": "a mix with nothing usable",
+  "wire": "{\"k\":\"mix\",\"on\":\"true\",\"transition\":3,\"crossfade\":\"5\"}",
+  "expect": null
+ },
+ {
+  "name": "an empty mix",
+  "wire": "{\"k\":\"mix\"}",
+  "expect": null
+ }
+]

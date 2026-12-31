@@ -73,7 +73,7 @@ fun TvSettingsScreen(
     val signedIn by viewModel.signedIn.collectAsState()
     val account by viewModel.account.collectAsState()
 
-    val automix by AppSettings.smartFadeEnabled.collectAsState()
+    val automix by com.music.bitchord.playback.SharedMix.shownOn.collectAsState()
     val crossfade by AppSettings.crossfadeSeconds.collectAsState()
     val autoplay by AppSettings.autoplay.collectAsState()
     val skipSilence by AppSettings.skipSilence.collectAsState()
