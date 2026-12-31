@@ -116,6 +116,7 @@ class ScrobbleManager(
     }
 
     private fun scrobbleSong(song: Song, durationSeconds: Int) {
+        if (!dev.auden.profile.Profiles.reportsListens) return
         val scrobbleArtist = song.artist.forScrobble()
         scope.launch {
             // The listen is written to a durable queue before anything is sent:
@@ -138,6 +139,7 @@ class ScrobbleManager(
     }
 
     private fun updateNowPlaying(song: Song) {
+        if (!dev.auden.profile.Profiles.reportsListens) return
         val scrobbleArtist = song.artist.forScrobble()
         scope.launch {
             LastFM

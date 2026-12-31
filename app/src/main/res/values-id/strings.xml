@@ -2708,16 +2708,8 @@
     <string name="library_view_grid">Kisi</string>
     <string name="downloads_empty">Belum ada apa-apa di sini: lagu yang diunduh, musik di perangkat, dan lagu di cache muncul di daftar ini.</string>
     <string name="show_technical_data">Tampilkan data teknis</string>
-    <string name="offline_streaming">Musik streaming</string>
-    <string name="offline_streaming_subtitle">Tampilkan dan putar musik streaming yang tidak tersedia secara offline.</string>
-    <string name="offline_lyrics">Cari lirik</string>
-    <string name="offline_lyrics_subtitle">Jika dimatikan, lirik tidak dicari otomatis: minta dari halaman lirik di pemutar.</string>
-    <string name="offline_top">Rekomendasi offline</string>
-    <string name="offline_top_subtitle">Top Picks hanya dibuat dari lagu yang tersedia secara offline.</string>
-    <string name="offline_dj">Hanya DJ offline</string>
     <string name="offline_dj_section">DJ offline</string>
     <string name="offline_dj_section_footer">Tanpa internet, DJ selalu bekerja offline, dengan musik di perangkat dan ucapan yang diunduh ini.</string>
-    <string name="offline_dj_subtitle">Hanya bekerja dengan perangkat dan ucapan yang diunduh, meski ada koneksi. Bisa kurang akurat dan beragam.</string>
     <string name="offline_dj_delete">Hapus DJ offline</string>
     <string name="offline_dj_download">Unduh DJ offline</string>
     <string name="offline_dj_download_subtitle">Menyimpan ucapan DJ tanpa koneksi. Perlu internet satu kali.</string>
@@ -2904,4 +2896,34 @@
     <string name="lyrics_own_change">Dipakai · Ketuk untuk mengganti file</string>
     <string name="lyrics_own_remove">Hapus lirikmu</string>
     <string name="lyrics_own_unreadable">Tidak ada lirik yang bisa dibaca di file itu</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Lokal</string>
+    <string name="profile_setup">Atur mode ini</string>
+    <string name="profile_content">Konten</string>
+    <string name="profile_internet">Penggunaan internet</string>
+    <string name="profile_sources_home">Sumber musik di Beranda</string>
+    <string name="profile_sources_search">Sumber musik di Pencarian</string>
+    <string name="profile_sources_library">Sumber musik di Koleksi</string>
+    <string name="profile_unavailable_songs">Lagu tidak tersedia</string>
+    <string name="profile_hide">Sembunyikan</string>
+    <string name="profile_dim">Redupkan</string>
+    <string name="profile_recommend_here">Hanya rekomendasikan yang bisa diputar offline</string>
+    <string name="profile_artwork">Sampul dan detail online</string>
+    <string name="profile_lyrics">Cari lirik</string>
+    <string name="profile_lyrics_auto">Otomatis</string>
+    <string name="profile_lyrics_ask">Saat diminta</string>
+    <string name="profile_lyrics_never">Tidak pernah</string>
+    <string name="profile_dj">Ucapan DJ</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">Unduhan</string>
+    <string name="profile_stats">Scrobbling dan statistik online</string>
+    <string name="profile_reset">Atur ulang nilai mode ini</string>
+    <string name="profile_no_source_title">Tidak ada sumber musik</string>
+    <string name="profile_no_source_body">Streaming memerlukan sumber musik. Tambahkan dan atur satu untuk beralih.</string>
+    <string name="profile_no_source_button">Sumber</string>
+    <string name="profile_ask_title">Beralih ke Streaming?</string>
+    <string name="profile_ask_body">Sumber musik sudah siap. Anda bisa kembali ke Lokal di Setelan kapan saja.</string>
+    <string name="profile_ask_confirm">Beralih</string>
 </resources>

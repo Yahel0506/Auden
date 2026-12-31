@@ -2480,7 +2480,7 @@ class PlaybackService : MediaLibraryService() {
             // Only timed lines say when a loop is sung; the file's plain words can't.
             song.localUri?.let { dev.auden.library.folder.LocalLyrics.of(this@PlaybackService, it, song.title, song.artist) }
                 ?.takeIf(EmbeddedLyrics::isSynced)
-                ?: LyricsRepository.lyrics(
+                ?: if (!dev.auden.profile.Profiles.lyricsAuto) null else LyricsRepository.lyrics(
                     videoId = song.videoId,
                     title = song.title,
                     artist = song.artist,
@@ -8731,7 +8731,7 @@ class PlaybackService : MediaLibraryService() {
      * stays a no-op whenever ListenBrainz is switched off.
      */
     private fun submitListenBrainzFinished(song: Song, startMs: Long, durationMs: Long?) {
-        if (song.isDjClip) return
+        if (song.isDjClip || !dev.auden.profile.Profiles.reportsListens) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
@@ -8750,7 +8750,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Sends a ListenBrainz "now playing" update for the current track. */
     private fun submitListenBrainzPlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
-        if (song.isDjClip) return
+        if (song.isDjClip || !dev.auden.profile.Profiles.reportsListens) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
@@ -8768,7 +8768,7 @@ class PlaybackService : MediaLibraryService() {
             )
 
     private fun submitResonanceFinished(song: Song, startMs: Long, durationMs: Long?) {
-        if (song.isDjClip || !isResonanceScrobbling()) return
+        if (song.isDjClip || !isResonanceScrobbling() || !dev.auden.profile.Profiles.reportsListens) return
         resonanceEnqueuingStartMs = startMs
         scope.launch {
             // Counted only once it is in the durable queue: a failed enqueue leaves the end-of-track fallback able
@@ -8786,7 +8786,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun submitResonancePlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
-        if (song.isDjClip || !isResonanceScrobbling()) return
+        if (song.isDjClip || !isResonanceScrobbling() || !dev.auden.profile.Profiles.reportsListens) return
         val server = AppSettings.resonanceServer.value
         val username = AppSettings.resonanceUsername.value
         val apiKey = AppSettings.resonanceApiKey.value
@@ -9030,6 +9030,7 @@ class PlaybackService : MediaLibraryService() {
                 // The file's plain words don't end the lookup: a source may have
                 // them synced, which is all a lock-screen line can follow.
                 lines = embedded?.takeIf(EmbeddedLyrics::isSynced)
+                if (lines == null && !dev.auden.profile.Profiles.lyricsAuto) lines = embedded
                 if (lines == null) {
                     val found = LyricsRepository.lyrics(
                         videoId = currentSong.videoId,

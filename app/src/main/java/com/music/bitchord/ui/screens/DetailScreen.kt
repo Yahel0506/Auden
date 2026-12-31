@@ -496,7 +496,7 @@ fun DetailScreen(
         }
         // The one kept on the phone stands until a fresh one arrives; with no connection it is the only one there is.
         if (signature == null) signature = dev.auden.offline.ArtistInfoStore.signature(page.title)
-        if (dev.auden.offline.OfflineMode.disconnected.value) return@LaunchedEffect
+        if (dev.auden.offline.OfflineMode.isOffline) return@LaunchedEffect
         // Bounded retries with backoff: a sleeping self-hosted API needs
         // ~30-60s to wake (Render free tier), and a single miss here would
         // otherwise stand until the page is reopened. Genuine misses aren't

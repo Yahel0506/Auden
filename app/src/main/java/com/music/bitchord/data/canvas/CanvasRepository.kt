@@ -79,7 +79,7 @@ object CanvasRepository {
         if (song.videoId.isBlank() && (song.localUri != null || song.localPath != null)) return null
 
         // Kept on the phone with the song: nothing to ask. Without a connection there is nobody to.
-        val offline = OfflineMode.remoteBlocked
+        val offline = OfflineMode.isOffline
         CanvasDownloads.saved(song, settledOnly = !offline)?.let { return it }
         if (offline) return onlineCached(song)
 
@@ -173,7 +173,7 @@ object CanvasRepository {
      * through the settling delay again to arrive back at the same clip.
      */
     fun cached(song: Song): CanvasArtwork? =
-        CanvasDownloads.saved(song, settledOnly = !OfflineMode.remoteBlocked) ?: onlineCached(song)
+        CanvasDownloads.saved(song, settledOnly = !OfflineMode.isOffline) ?: onlineCached(song)
 
     /** The same, of what was found on the network. */
     fun onlineCached(song: Song): CanvasArtwork? {
@@ -196,7 +196,7 @@ object CanvasRepository {
         val name = album.cleaned()
         val credit = artist.cleaned()
         if (name.isBlank() || credit.isBlank()) return null
-        if (OfflineMode.remoteBlocked) return CanvasDownloads.savedForAlbum(name, credit)
+        if (OfflineMode.isOffline) return CanvasDownloads.savedForAlbum(name, credit)
 
         val spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value
         return resolve(cacheKey("album|$name|$credit", spotifyFirst), withAlbum = true) {

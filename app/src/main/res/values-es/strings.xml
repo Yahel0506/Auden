@@ -2794,16 +2794,8 @@
     <string name="library_view_grid">Cuadrícula</string>
     <string name="downloads_empty">Aún no hay nada: aquí aparecen las canciones descargadas, la música del dispositivo y las canciones en caché.</string>
     <string name="show_technical_data">Mostrar datos técnicos</string>
-    <string name="offline_streaming">Música en streaming</string>
-    <string name="offline_streaming_subtitle">Mostrar y reproducir música en streaming no disponible sin conexión.</string>
-    <string name="offline_lyrics">Buscar letras</string>
-    <string name="offline_lyrics_subtitle">Si lo desactivas, las letras no se buscan solas: se piden desde la pantalla de letras del reproductor.</string>
-    <string name="offline_top">Recomendadas sin conexión</string>
-    <string name="offline_top_subtitle">Las selecciones recomendadas se hacen solo con canciones disponibles sin conexión.</string>
-    <string name="offline_dj">Solo DJ sin conexión</string>
     <string name="offline_dj_section">DJ sin conexión</string>
     <string name="offline_dj_section_footer">Sin internet, el DJ siempre funciona sin conexión, con la música del dispositivo y estas frases descargadas.</string>
-    <string name="offline_dj_subtitle">Funciona solo con el dispositivo y las frases descargadas, aunque haya conexión. Puede ser menos preciso y variado.</string>
     <string name="offline_dj_delete">Eliminar DJ sin conexión</string>
     <string name="offline_dj_download">Descargar DJ sin conexión</string>
     <string name="offline_dj_download_subtitle">Guarda las frases que el DJ dice sin conexión. Necesita internet una vez.</string>
@@ -3018,4 +3010,34 @@
     <string name="discord_beta_later">Ahora no</string>
     <string name="feedback_error_video">No se pudo procesar el video.</string>
     <string name="feedback_video_too_long">Los videos pueden durar hasta 30 segundos.</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Local</string>
+    <string name="profile_setup">Configurar este modo</string>
+    <string name="profile_content">Contenido</string>
+    <string name="profile_internet">Uso de internet</string>
+    <string name="profile_sources_home">Fuentes de música en Inicio</string>
+    <string name="profile_sources_search">Fuentes de música en Buscar</string>
+    <string name="profile_sources_library">Fuentes de música en Biblioteca</string>
+    <string name="profile_unavailable_songs">Canciones no disponibles</string>
+    <string name="profile_hide">Ocultar</string>
+    <string name="profile_dim">Atenuar</string>
+    <string name="profile_recommend_here">Recomendar solo lo que suena sin conexión</string>
+    <string name="profile_artwork">Carátulas y datos en línea</string>
+    <string name="profile_lyrics">Buscar letras</string>
+    <string name="profile_lyrics_auto">Automáticamente</string>
+    <string name="profile_lyrics_ask">Si las pides</string>
+    <string name="profile_lyrics_never">Nunca</string>
+    <string name="profile_dj">Frases del DJ</string>
+    <string name="profile_dj_ai">IA</string>
+    <string name="profile_dj_downloaded">Descargadas</string>
+    <string name="profile_stats">Scrobbling y estadísticas en línea</string>
+    <string name="profile_reset">Restablecer los valores de este modo</string>
+    <string name="profile_no_source_title">Sin fuente de música</string>
+    <string name="profile_no_source_body">Streaming necesita una fuente de música. Agrega una y configúrala para cambiar.</string>
+    <string name="profile_no_source_button">Fuentes</string>
+    <string name="profile_ask_title">¿Cambiar a Streaming?</string>
+    <string name="profile_ask_body">Ya hay una fuente de música lista. Puedes volver a Local en Ajustes cuando quieras.</string>
+    <string name="profile_ask_confirm">Cambiar</string>
 </resources>

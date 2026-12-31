@@ -2708,16 +2708,8 @@
     <string name="library_view_grid">网格</string>
     <string name="downloads_empty">这里还没有内容：已下载的歌曲、设备上的音乐和缓存的歌曲会显示在此列表中。</string>
     <string name="show_technical_data">显示技术数据</string>
-    <string name="offline_streaming">流媒体音乐</string>
-    <string name="offline_streaming_subtitle">显示并播放离线时不可用的流媒体音乐。</string>
-    <string name="offline_lyrics">搜索歌词</string>
-    <string name="offline_lyrics_subtitle">关闭后不会自动搜索歌词：可在播放器的歌词页面手动请求。</string>
-    <string name="offline_top">离线推荐</string>
-    <string name="offline_top_subtitle">Top Picks 仅使用离线可用的歌曲生成。</string>
-    <string name="offline_dj">仅离线 DJ</string>
     <string name="offline_dj_section">离线 DJ</string>
     <string name="offline_dj_section_footer">没有网络时，DJ 始终离线工作，使用设备上的音乐和这些已下载的语音。</string>
-    <string name="offline_dj_subtitle">即使有网络，也只使用设备和已下载的语音。准确度和多样性可能较低。</string>
     <string name="offline_dj_delete">删除离线 DJ</string>
     <string name="offline_dj_download">下载离线 DJ</string>
     <string name="offline_dj_download_subtitle">保存 DJ 在无网络时说的台词。需要联网一次。</string>
@@ -2904,4 +2896,34 @@
     <string name="lyrics_own_change">使用中 · 点按以更换文件</string>
     <string name="lyrics_own_remove">移除你的歌词</string>
     <string name="lyrics_own_unreadable">无法从该文件读取歌词</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">在线播放</string>
+    <string name="profile_local">本地</string>
+    <string name="profile_setup">设置此模式</string>
+    <string name="profile_content">内容</string>
+    <string name="profile_internet">网络使用</string>
+    <string name="profile_sources_home">首页显示音乐来源</string>
+    <string name="profile_sources_search">搜索中使用音乐来源</string>
+    <string name="profile_sources_library">资料库显示音乐来源</string>
+    <string name="profile_unavailable_songs">无法播放的歌曲</string>
+    <string name="profile_hide">隐藏</string>
+    <string name="profile_dim">变暗</string>
+    <string name="profile_recommend_here">仅推荐可离线播放的内容</string>
+    <string name="profile_artwork">在线获取封面和信息</string>
+    <string name="profile_lyrics">搜索歌词</string>
+    <string name="profile_lyrics_auto">自动</string>
+    <string name="profile_lyrics_ask">按需</string>
+    <string name="profile_lyrics_never">从不</string>
+    <string name="profile_dj">DJ 台词</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">已下载</string>
+    <string name="profile_stats">Scrobble 与在线统计</string>
+    <string name="profile_reset">重置此模式的设置</string>
+    <string name="profile_no_source_title">没有音乐来源</string>
+    <string name="profile_no_source_body">在线播放需要音乐来源。添加并设置一个即可切换。</string>
+    <string name="profile_no_source_button">来源</string>
+    <string name="profile_ask_title">切换到在线播放？</string>
+    <string name="profile_ask_body">音乐来源已就绪。你可以随时在设置中切回本地。</string>
+    <string name="profile_ask_confirm">切换</string>
 </resources>

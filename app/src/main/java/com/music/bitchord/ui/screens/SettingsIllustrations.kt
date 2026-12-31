@@ -41,6 +41,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.ThemeMode
+import dev.auden.profile.MusicProfile
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -153,6 +154,35 @@ private fun DrawScope.screenContent(screen: Rect, strong: Color, mid: Color, ble
     val textTop = screen.top + (if (bleed) w * 1.0f else w * 0.14f + w * 0.66f) + w * 0.22f
     bar(strong, Offset(screen.left + w * 0.2f, textTop), Offset(screen.left + w * 0.72f, textTop), line)
     bar(mid, Offset(screen.left + w * 0.2f, textTop + w * 0.26f), Offset(screen.left + w * 0.52f, textTop + w * 0.26f), line)
+}
+
+// ---- Profiles ----
+
+/** A phone with a cloud over it for the sources' music, or with its own note on it for the device's. */
+internal fun DrawScope.profilePreview(profile: MusicProfile, ink: Color) {
+    val height = size.height * 0.92f
+    val width = height * 0.52f
+    val cy = size.height / 2f
+    val soft = ink.copy(alpha = 0.18f)
+    if (profile == MusicProfile.STREAMING) {
+        val cx = size.width * 0.38f
+        phone(cx, cy, height, soft) { rect -> screenContent(rect, ink, ink.copy(alpha = 0.45f)) }
+        val r = width * 0.3f
+        val cloud = Offset(cx + width * 0.95f, cy - height * 0.14f)
+        drawCircle(ink, r, cloud)
+        drawCircle(ink, r * 0.7f, cloud + Offset(-r * 0.95f, r * 0.3f))
+        drawCircle(ink, r * 0.75f, cloud + Offset(r * 0.95f, r * 0.25f))
+        fillRound(ink, cloud + Offset(-r * 1.65f, r * 0.3f), Size(r * 3.35f, r * 0.7f), r * 0.35f)
+    } else {
+        phone(size.width / 2f, cy, height, soft) { rect ->
+            val w = rect.width
+            val head = Offset(rect.left + w * 0.4f, rect.center.y + w * 0.3f)
+            drawCircle(ink, w * 0.19f, head)
+            val top = Offset(head.x + w * 0.15f, rect.center.y - w * 0.52f)
+            bar(ink, Offset(top.x, head.y), top, w * 0.11f)
+            bar(ink, top, top + Offset(w * 0.22f, w * 0.17f), w * 0.13f)
+        }
+    }
 }
 
 // ---- Theme ----

@@ -66,7 +66,8 @@ object LyricsBatch {
                             gate.withPermit {
                                 val result = withTimeoutOrNull(PER_SONG_MS) {
                                     runCatching {
-                                        LyricsRepository.lyrics(
+                                        // Lyrics set to never (or offline): nothing is asked, even for a whole list.
+                                        if (!dev.auden.profile.Profiles.lyricsAllowed) null else LyricsRepository.lyrics(
                                             videoId = song.videoId, title = song.title, artist = song.artist,
                                             durationMs = (SongIdentity.seconds(song.durationText) ?: 0) * 1000L,
                                             album = song.albumName, sources = sources, order = order,

@@ -239,6 +239,7 @@ class ConnectClient(
                         connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
                     }
                 }
+                .addInterceptor(com.music.bitchord.data.Http.offlineGuard)
                 .addInterceptor(com.music.bitchord.data.Http.cleartextGuard)
                 .build()
         }

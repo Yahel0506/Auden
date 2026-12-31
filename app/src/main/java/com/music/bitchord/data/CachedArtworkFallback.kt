@@ -26,7 +26,7 @@ class CachedArtworkFallback : Interceptor {
         val url = request.data as? String
         val http = url != null && url.startsWith("http", ignoreCase = true)
         // No connection: nothing to ask the network, and no timeout to wait out. The picture is read from disk, stale or not.
-        if (http && OfflineMode.disconnected.value) {
+        if (http && OfflineMode.isOffline) {
             fromDisk(chain, url!!, withSelf = true)?.let { return it }
         }
         val result = chain.proceed()

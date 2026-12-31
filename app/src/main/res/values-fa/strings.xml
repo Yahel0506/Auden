@@ -2504,16 +2504,8 @@
     <string name="library_view_grid">شبکه</string>
     <string name="downloads_empty">اینجا هنوز چیزی نیست: آهنگ‌های دانلودشده، موسیقی روی دستگاه و آهنگ‌های ذخیره‌شده در این فهرست ظاهر می‌شوند.</string>
     <string name="show_technical_data">نمایش داده‌های فنی</string>
-    <string name="offline_streaming">موسیقی پخش آنلاین</string>
-    <string name="offline_streaming_subtitle">موسیقی پخش آنلاینی را که آفلاین در دسترس نیست نشان می‌دهد و پخش می‌کند.</string>
-    <string name="offline_lyrics">جستجوی متن ترانه</string>
-    <string name="offline_lyrics_subtitle">وقتی خاموش است، متن ترانه خودبه‌خود جستجو نمی‌شود؛ از صفحه متن ترانه در پخش‌کننده درخواست کنید.</string>
-    <string name="offline_top">پیشنهادهای آفلاین</string>
-    <string name="offline_top_subtitle">انتخاب‌های برتر فقط با آهنگ‌هایی ساخته می‌شوند که آفلاین در دسترس‌اند.</string>
-    <string name="offline_dj">فقط DJ آفلاین</string>
     <string name="offline_dj_section">DJ آفلاین</string>
     <string name="offline_dj_section_footer">بدون اینترنت، DJ همیشه به‌صورت آفلاین کار می‌کند، از موسیقی دستگاه و این جمله‌های دانلودشده.</string>
-    <string name="offline_dj_subtitle">حتی وقتی اتصال هست، فقط از دستگاه و جمله‌های دانلودشده کار می‌کند. ممکن است دقت و تنوع کمتری داشته باشد.</string>
     <string name="offline_dj_delete">حذف DJ آفلاین</string>
     <string name="offline_dj_download">دانلود DJ آفلاین</string>
     <string name="offline_dj_download_subtitle">جمله‌هایی را که DJ بدون اتصال می‌گوید ذخیره می‌کند. یک بار به اینترنت نیاز دارد.</string>
@@ -2680,4 +2672,34 @@
     <string name="lyrics_own_change">در حال استفاده · برای تغییر فایل ضربه بزنید</string>
     <string name="lyrics_own_remove">حذف متن شما</string>
     <string name="lyrics_own_unreadable">در آن فایل متنی خوانده نشد</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">پخش آنلاین</string>
+    <string name="profile_local">محلی</string>
+    <string name="profile_setup">تنظیم این حالت</string>
+    <string name="profile_content">محتوا</string>
+    <string name="profile_internet">استفاده از اینترنت</string>
+    <string name="profile_sources_home">منابع موسیقی در خانه</string>
+    <string name="profile_sources_search">منابع موسیقی در جستجو</string>
+    <string name="profile_sources_library">منابع موسیقی در کتابخانه</string>
+    <string name="profile_unavailable_songs">آهنگ‌های در دسترس نبوده</string>
+    <string name="profile_hide">پنهان</string>
+    <string name="profile_dim">کم‌رنگ</string>
+    <string name="profile_recommend_here">فقط آنچه آفلاین پخش می‌شود پیشنهاد شود</string>
+    <string name="profile_artwork">جلد و اطلاعات آنلاین</string>
+    <string name="profile_lyrics">جستجوی متن ترانه</string>
+    <string name="profile_lyrics_auto">خودکار</string>
+    <string name="profile_lyrics_ask">با درخواست</string>
+    <string name="profile_lyrics_never">هرگز</string>
+    <string name="profile_dj">گفته‌های دی‌جی</string>
+    <string name="profile_dj_ai">هوش مصنوعی</string>
+    <string name="profile_dj_downloaded">دانلودشده</string>
+    <string name="profile_stats">اسکراب و آمار آنلاین</string>
+    <string name="profile_reset">بازنشانی مقادیر این حالت</string>
+    <string name="profile_no_source_title">منبع موسیقی نیست</string>
+    <string name="profile_no_source_body">پخش آنلاین به یک منبع موسیقی نیاز دارد. برای تغییر، یکی اضافه و تنظیم کن.</string>
+    <string name="profile_no_source_button">منابع</string>
+    <string name="profile_ask_title">به پخش آنلاین تغییر کند؟</string>
+    <string name="profile_ask_body">یک منبع موسیقی آماده است. هر وقت خواستی می‌توانی در تنظیمات به حالت محلی برگردی.</string>
+    <string name="profile_ask_confirm">تغییر</string>
 </resources>

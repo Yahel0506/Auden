@@ -7,7 +7,6 @@ import com.music.bitchord.data.model.HEADER_ART_PX
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.download.MediaTagger
-import dev.auden.offline.OfflineMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -67,7 +66,7 @@ object LibraryCoverStore {
                 LocalPlaylists.playlists,
                 artists,
                 AppSettings.recentSources,
-                OfflineMode.disconnected,
+                dev.auden.profile.Profiles.flowOf { it.artworkOnline },
             ) { playlists, followed, recents, _ -> wanted(playlists, followed.mapNotNull { it.thumbnailUrl }, recents.mapNotNull { it.thumbnailUrl }) }
                 .debounce(1_500)
                 .collect { sync(app, it) }
@@ -106,7 +105,7 @@ object LibraryCoverStore {
             save()
         }
         PlaylistCovers.prune(context, LocalPlaylists.playlists.value)
-        if (OfflineMode.disconnected.value) return
+        if (!dev.auden.profile.Profiles.artworkOnline) return
         val missing = wanted.filter { (key, _) -> files[key]?.let { File(dir, it).isFile } != true }
         if (missing.isEmpty()) return
         val gate = Semaphore(PARALLEL)

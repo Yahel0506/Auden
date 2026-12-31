@@ -2720,16 +2720,8 @@
     <string name="library_view_grid">Grille</string>
     <string name="downloads_empty">Rien ici pour le moment : les titres téléchargés, la musique de l\'appareil et les titres en cache apparaissent dans cette liste.</string>
     <string name="show_technical_data">Afficher les données techniques</string>
-    <string name="offline_streaming">Musique en streaming</string>
-    <string name="offline_streaming_subtitle">Afficher et lire la musique en streaming non disponible hors connexion.</string>
-    <string name="offline_lyrics">Rechercher les paroles</string>
-    <string name="offline_lyrics_subtitle">Si désactivé, les paroles ne sont pas recherchées automatiquement : demandez-les depuis la page des paroles du lecteur.</string>
-    <string name="offline_top">Recommandations hors connexion</string>
-    <string name="offline_top_subtitle">Les Top Picks sont créées uniquement avec des titres disponibles hors connexion.</string>
-    <string name="offline_dj">DJ hors connexion uniquement</string>
     <string name="offline_dj_section">DJ hors connexion</string>
     <string name="offline_dj_section_footer">Sans internet, le DJ fonctionne toujours hors connexion, avec la musique de l\'appareil et ces phrases téléchargées.</string>
-    <string name="offline_dj_subtitle">Fonctionne uniquement avec l\'appareil et les phrases téléchargées, même avec une connexion. Peut être moins précis et varié.</string>
     <string name="offline_dj_delete">Supprimer le DJ hors connexion</string>
     <string name="offline_dj_download">Télécharger le DJ hors connexion</string>
     <string name="offline_dj_download_subtitle">Enregistre les phrases que le DJ dit sans connexion. Nécessite internet une seule fois.</string>
@@ -2916,4 +2908,34 @@
     <string name="lyrics_own_change">Utilisées · Touchez pour changer de fichier</string>
     <string name="lyrics_own_remove">Retirer vos paroles</string>
     <string name="lyrics_own_unreadable">Aucune parole n\'a pu être lue dans ce fichier</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Local</string>
+    <string name="profile_setup">Configurer ce mode</string>
+    <string name="profile_content">Contenu</string>
+    <string name="profile_internet">Utilisation d’Internet</string>
+    <string name="profile_sources_home">Sources de musique dans Accueil</string>
+    <string name="profile_sources_search">Sources de musique dans Recherche</string>
+    <string name="profile_sources_library">Sources de musique dans Bibliothèque</string>
+    <string name="profile_unavailable_songs">Titres indisponibles</string>
+    <string name="profile_hide">Masquer</string>
+    <string name="profile_dim">Estomper</string>
+    <string name="profile_recommend_here">Ne recommander que ce qui est disponible hors ligne</string>
+    <string name="profile_artwork">Pochettes et infos en ligne</string>
+    <string name="profile_lyrics">Chercher les paroles</string>
+    <string name="profile_lyrics_auto">Automatiquement</string>
+    <string name="profile_lyrics_ask">À la demande</string>
+    <string name="profile_lyrics_never">Jamais</string>
+    <string name="profile_dj">Interventions du DJ</string>
+    <string name="profile_dj_ai">IA</string>
+    <string name="profile_dj_downloaded">Téléchargées</string>
+    <string name="profile_stats">Scrobbling et statistiques en ligne</string>
+    <string name="profile_reset">Réinitialiser les réglages de ce mode</string>
+    <string name="profile_no_source_title">Aucune source de musique</string>
+    <string name="profile_no_source_body">Le streaming a besoin d’une source de musique. Ajoutez-en une et configurez-la pour changer.</string>
+    <string name="profile_no_source_button">Sources</string>
+    <string name="profile_ask_title">Passer en Streaming ?</string>
+    <string name="profile_ask_body">Une source de musique est prête. Vous pouvez revenir en Local dans les réglages à tout moment.</string>
+    <string name="profile_ask_confirm">Changer</string>
 </resources>

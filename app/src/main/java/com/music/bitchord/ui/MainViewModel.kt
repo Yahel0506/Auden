@@ -169,6 +169,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun loadTasteShelves() {
         tasteJob?.cancel()
+        // These are the catalogue's songs: none without source music on Home.
+        if (!dev.auden.profile.Profiles.answers.homeUsesSources) {
+            _tasteShelves.value = emptyList()
+            return
+        }
         tasteJob = viewModelScope.launch {
             // How much has been heard decides how much of Home is the generic feed: read before the shelves are built.
             runCatching { _listeningDepth.value = ListeningStats.heardTracks().size }
@@ -203,14 +208,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         combine(_home, _tasteShelves, _localHomeLoaded, _homeRecents, _listeningDepth) { feed, taste, loaded, recents, depth -> HomeInputs(feed, taste, loaded, recents, depth) },
         _localHomeShelves,
         AppSettings.homeLocalShelves,
-        AppSettings.homeLocalWeight,
+        dev.auden.profile.Profiles.answersFlow,
         AppSettings.meteredConnection,
-    ) { inputs, local, kinds, weight, metered ->
+    ) { inputs, local, kinds, profile, metered ->
         val remote = inputs.feed
         if (!inputs.loaded && remote is UiState.Loading) return@combine UiState.Loading
         val settings = dev.auden.home.HomeSettings(
             enabled = kinds.mapNotNull { runCatching { dev.auden.home.LocalShelfKind.valueOf(it) }.getOrNull() }.toSet(),
-            localWeight = weight,
+            localWeight = profile.homeLocalWeight,
         )
         // YouTube Music's feed, with the shelves the listener's own plays seeded after its first shelf.
         // The generic feed gives way as the listener's own listening grows: all of it at first, none once it is theirs.
@@ -222,7 +227,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             local = local,
             settings = settings,
             // No active network reads as null here; see AppSettings.meteredConnection.
-            online = metered != null,
+            online = metered != null && profile.homeUsesSources,
         )
         // What was played lately leads, as it was played; then the feed and the device's own shelves.
         val all = listOfNotNull(inputs.recents) + composed
@@ -626,7 +631,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     showLyricsResult(kept.result)
                     return@launch
                 }
-                if (!dev.auden.offline.OfflineMode.isOffline) {
+                if (dev.auden.profile.Profiles.lyricsAuto) {
                     if (durationMs > 0L) {
                         selectedLyricsSource = favorite
                         val result = LyricsRepository.lyrics(
@@ -715,11 +720,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
-            if (dev.auden.offline.OfflineMode.isOffline &&
-                (!AppSettings.offlineLyrics.value || dev.auden.offline.OfflineMode.reason.value != dev.auden.offline.OfflineReason.MANUAL)
-            ) {
-                // Only what is on the device (sidecar, embedded, downloaded) is lyrics offline; no provider is asked by itself:
-                // with offline mode chosen by hand they can still be asked for from the lyrics page.
+            if (!dev.auden.profile.Profiles.lyricsAuto) {
+                // Only what is on the device (sidecar, embedded, downloaded): offline, or by the profile's choice, no
+                // provider is asked by itself. With a connection one can still be asked for from the lyrics page.
                 _lyrics.value = null
                 _lyricsSource.value = null
                 _lyricsChecked.value = true
@@ -782,7 +785,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         generation: Long,
         source: LyricsSource,
     ) {
-        if (manualLyricsJobs[source]?.isActive == true) return
+        if (manualLyricsJobs[source]?.isActive == true || !dev.auden.profile.Profiles.lyricsAllowed) return
         manualLyricsJobs[source] = viewModelScope.launch {
             LyricsRepository.lyrics(
                 videoId = request.videoId,
@@ -820,6 +823,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val request = currentLyricsRequest ?: return
         val current = dev.auden.library.lyrics.CurrentLyrics
         if (source in current.downloading.value) return
+        if (lyricsProviderResults[source]?.artifact == null && !dev.auden.profile.Profiles.lyricsAllowed) return
         current.setDownloading(source, true)
         viewModelScope.launch {
             try {
@@ -2046,6 +2050,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             dev.auden.library.LocalPlaylists.playlists.drop(1).collect { refreshLocalHome() }
         }
+        // A change of profile, of its sources or of the connection that changes what is listed: make it again. What is
+        // already queued or playing is left alone.
+        viewModelScope.launch {
+            dev.auden.profile.Profiles.flowOf { listOf(it.homeUsesSources, it.searchUsesSources, it.libraryUsesSources, it.recommendOnlyHere) }
+                .drop(1)
+                .collect {
+                    loadHome()
+                    loadLibrary()
+                    if (searchSubmitted) runSearch()
+                }
+        }
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
@@ -2264,7 +2279,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadHome() {
-        if (!remoteFeedEnabled || dev.auden.offline.OfflineMode.isOffline) {
+        if (!remoteFeedEnabled || !dev.auden.profile.Profiles.answers.homeUsesSources) {
             // The phone's Home is the device's own: no feed is read from YouTube Music or any account.
             homeContinuation = null
             _homePendingShelves.value = 0
@@ -2399,7 +2414,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
-        if (!remoteFeedEnabled || dev.auden.offline.OfflineMode.isOffline) {
+        if (!remoteFeedEnabled || !dev.auden.profile.Profiles.answers.homeUsesSources) {
             refreshLocalHome()
             if (topPicksJob?.isActive != true) loadTopPicks(identity, rebuild = false)
             loadTasteShelves()
@@ -2448,7 +2463,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadLibrary() {
         // Offline the Library is what is on the device; the account's own is read again on reconnecting.
-        if (!_signedIn.value || dev.auden.offline.OfflineMode.isOffline) return
+        if (!_signedIn.value || !dev.auden.profile.Profiles.answers.libraryUsesSources) return
         val identity = listenerKey()
         _library.value = UiState.Loading
         viewModelScope.launch { fetchLibrary(identity) }
@@ -2542,10 +2557,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Recent searches, kept on device as rich entity records. */
-    // Offline, only what can be played with no connection stays in the list.
+    // Where search has no source music and the profile hides what cannot be played, only what can stays in the list.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val searchHistory: StateFlow<List<SearchHistoryEntity>> =
-        combine(SearchHistory.recent, dev.auden.offline.OfflineMode.remoteBlockedFlow) { recent, offline -> recent to offline }
+        combine(SearchHistory.recent, dev.auden.profile.Profiles.flowOf { !it.searchUsesSources && it.hideUnavailable }) { recent, hide -> recent to hide }
             .mapLatest { (recent, offline) ->
                 if (offline) {
                     runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)
@@ -2690,7 +2705,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
-        if (_searchSource.value == SearchSource.ADDONS) {
+        if (_searchSource.value == SearchSource.ADDONS && dev.auden.profile.Profiles.answers.searchUsesSources) {
             runAddonSearch(q)
             return
         }
@@ -2854,9 +2869,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun startSearchPipeline() = viewModelScope.launch {
         searchRequests
             .collectLatest { request ->
-                // With no connection the same search is answered from what is on the phone: downloads, the device's
-                // own music and the songs in the cache. See [dev.auden.offline.OfflineSearch].
-                if (dev.auden.offline.OfflineMode.isOffline) {
+                // With no source music (offline, Local, or search set to the device) the same search is answered from what
+                // is on the phone: downloads, the device's own music and the songs in the cache. See
+                // [dev.auden.offline.OfflineSearch].
+                if (!dev.auden.profile.Profiles.answers.searchUsesSources) {
                     searchSession = null
                     _searchLoadingMore.value = false
                     val rows = runCatching {
@@ -3029,12 +3045,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fun stillWanted(input: String) = _query.value == input && !searchSubmitted
 
         suggestRequests
-            .debounce { if (dev.auden.offline.OfflineMode.isOffline) OFFLINE_PREVIEW_DEBOUNCE_MS else SUGGEST_DEBOUNCE_MS }
+            .debounce { if (!dev.auden.profile.Profiles.answers.searchUsesSources) OFFLINE_PREVIEW_DEBOUNCE_MS else SUGGEST_DEBOUNCE_MS }
             .collectLatest { input ->
                 if (!stillWanted(input)) return@collectLatest
-                // Completions come from YouTube Music: with no connection the typed text stands alone, as the one row
+                // Completions come from YouTube Music: without it the typed text stands alone, as the one row
                 // the live results of the phone's own music (see the pipeline below) hang under.
-                if (dev.auden.offline.OfflineMode.isOffline) {
+                if (!dev.auden.profile.Profiles.answers.searchUsesSources) {
                     _suggestions.value = listOf(input)
                     return@collectLatest
                 }
@@ -3055,7 +3071,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @OptIn(FlowPreview::class)
     private fun startTypeaheadMediaPipeline() = viewModelScope.launch {
         suggestRequests
-            .debounce { if (dev.auden.offline.OfflineMode.isOffline) OFFLINE_PREVIEW_DEBOUNCE_MS else TYPEAHEAD_MEDIA_DEBOUNCE_MS }
+            .debounce { if (!dev.auden.profile.Profiles.answers.searchUsesSources) OFFLINE_PREVIEW_DEBOUNCE_MS else TYPEAHEAD_MEDIA_DEBOUNCE_MS }
             .collectLatest { input ->
                 if (input.isBlank()) {
                     _typeaheadResults.value = emptyList()
@@ -3070,7 +3086,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _typeaheadResults.value = emptyList()
                     return@collectLatest
                 }
-                if (dev.auden.offline.OfflineMode.isOffline) {
+                if (!dev.auden.profile.Profiles.answers.searchUsesSources) {
                     // What is on the phone, live as it is typed.
                     val local = runCatching {
                         dev.auden.offline.OfflineSearch.search(getApplication(), input, SearchFilter.ALL)
@@ -3388,10 +3404,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val resolved = browseTypeOf(browseId, type)
-        // With no connection an artist or an album of YouTube Music cannot be read: the page that stands for it on this
+        // With no source music an artist or an album of YouTube Music cannot be read: the page that stands for it on this
         // device (the album saved or downloaded, the artist or album the music here groups) opens in its place, and only
         // when there is none does the real one open, with its error.
-        if (resolveOffline && dev.auden.offline.OfflineMode.offline.value && !browseId.startsWith("local:") &&
+        if (resolveOffline && dev.auden.profile.Profiles.sourcesBlocked && !browseId.startsWith("local:") &&
             (resolved == BrowseType.ARTIST || resolved == BrowseType.ALBUM)
         ) {
             viewModelScope.launch {

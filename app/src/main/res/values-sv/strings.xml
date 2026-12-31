@@ -2504,16 +2504,8 @@
     <string name="library_view_grid">Rutnät</string>
     <string name="downloads_empty">Inget här ännu: nedladdade låtar, musik på enheten och cachade låtar visas i den här listan.</string>
     <string name="show_technical_data">Visa tekniska data</string>
-    <string name="offline_streaming">Strömmad musik</string>
-    <string name="offline_streaming_subtitle">Visa och spela strömmad musik som inte finns offline.</string>
-    <string name="offline_lyrics">Sök efter sångtext</string>
-    <string name="offline_lyrics_subtitle">När det är av söks sångtext inte fram av sig självt: be om den från sångtextsidan i spelaren.</string>
-    <string name="offline_top">Rekommenderas offline</string>
-    <string name="offline_top_subtitle">Toppval görs bara av låtar som finns offline.</string>
-    <string name="offline_dj">Endast DJ offline</string>
     <string name="offline_dj_section">DJ offline</string>
     <string name="offline_dj_section_footer">Utan internet fungerar DJ:n alltid offline, med musiken på enheten och de nedladdade replikerna.</string>
-    <string name="offline_dj_subtitle">Fungerar bara från enheten och de nedladdade replikerna, även när det finns en anslutning. Det kan vara mindre träffsäkert och varierat.</string>
     <string name="offline_dj_delete">Ta bort DJ offline</string>
     <string name="offline_dj_download">Ladda ner DJ offline</string>
     <string name="offline_dj_download_subtitle">Sparar replikerna som DJ:n säger utan anslutning. Det behövs internet en gång.</string>
@@ -2680,4 +2672,34 @@
     <string name="lyrics_own_change">Används · Tryck för att byta fil</string>
     <string name="lyrics_own_remove">Ta bort din låttext</string>
     <string name="lyrics_own_unreadable">Ingen låttext kunde läsas i den filen</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Lokalt</string>
+    <string name="profile_setup">Ställ in det här läget</string>
+    <string name="profile_content">Innehåll</string>
+    <string name="profile_internet">Internetanvändning</string>
+    <string name="profile_sources_home">Musikkällor på Hem</string>
+    <string name="profile_sources_search">Musikkällor i Sök</string>
+    <string name="profile_sources_library">Musikkällor i Biblioteket</string>
+    <string name="profile_unavailable_songs">Otillgängliga låtar</string>
+    <string name="profile_hide">Dölj</string>
+    <string name="profile_dim">Tona ned</string>
+    <string name="profile_recommend_here">Rekommendera bara det som går att spela offline</string>
+    <string name="profile_artwork">Omslag och information från nätet</string>
+    <string name="profile_lyrics">Sök låttexter</string>
+    <string name="profile_lyrics_auto">Automatiskt</string>
+    <string name="profile_lyrics_ask">På begäran</string>
+    <string name="profile_lyrics_never">Aldrig</string>
+    <string name="profile_dj">DJ:ns repliker</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">Nedladdade</string>
+    <string name="profile_stats">Scrobbling och onlinestatistik</string>
+    <string name="profile_reset">Återställ lägets värden</string>
+    <string name="profile_no_source_title">Ingen musikkälla</string>
+    <string name="profile_no_source_body">Streaming behöver en musikkälla. Lägg till och ställ in en för att byta.</string>
+    <string name="profile_no_source_button">Källor</string>
+    <string name="profile_ask_title">Byta till Streaming?</string>
+    <string name="profile_ask_body">En musikkälla är klar. Du kan när som helst gå tillbaka till Lokalt i inställningarna.</string>
+    <string name="profile_ask_confirm">Byt</string>
 </resources>

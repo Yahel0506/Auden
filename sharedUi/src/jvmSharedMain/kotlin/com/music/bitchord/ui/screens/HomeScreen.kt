@@ -341,6 +341,13 @@ fun HomeScreen(
     }
 }
 
+/** The cards of a shelf that are drawn: all of them, unless what cannot be played here is hidden. */
+@Composable
+private fun List<ShelfItem>.shownHere(): List<ShelfItem> {
+    val unavailable = com.music.bitchord.ui.components.LocalOfflineBlocked.current
+    return if (unavailable?.hide == true) filterNot(unavailable.item) else this
+}
+
 /** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     shelves: List<HomeShelf>,
@@ -392,6 +399,8 @@ private fun RecentShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
+    val items = shelf.items.shownHere()
+    if (items.isEmpty() && shelf.items.isNotEmpty()) return
     Column(Modifier.padding(bottom = 26.dp)) {
         RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
@@ -401,7 +410,7 @@ private fun RecentShelf(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(shelf.items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                items(items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { item ->
                             RecentTrackRow(
@@ -861,6 +870,8 @@ internal fun Shelf(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
 ) {
+    val items = shelf.items.shownHere()
+    if (items.isEmpty() && shelf.items.isNotEmpty() && leadingCard == null) return
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
@@ -869,7 +880,7 @@ internal fun Shelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(shelf.items) { item ->
+            items(items) { item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,

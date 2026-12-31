@@ -122,7 +122,7 @@ object BestParts {
                 song.localUri
                     ?.let { EmbeddedLyrics.forUri(context, it) }
                     ?.takeIf(EmbeddedLyrics::isSynced)
-                    ?: if (durationMs > 0) {
+                    ?: if (durationMs > 0 && dev.auden.profile.Profiles.lyricsAuto) {
                         LyricsRepository.lyrics(
                             videoId = song.videoId,
                             title = song.title,

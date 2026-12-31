@@ -250,7 +250,7 @@ object CanvasDownloads {
         val passed = HashSet<Pair<String, ClipKind>>()
         while (true) {
             currentCoroutineContext().ensureActive()
-            if (!::root.isInitialized || OfflineMode.remoteBlocked) return@withLock pending() == 0
+            if (!::root.isInitialized || OfflineMode.isOffline) return@withLock pending() == 0
             val (id, kind) = next(passed) ?: break
             passed += id to kind
             fetch(id, kind)
@@ -270,7 +270,7 @@ object CanvasDownloads {
         val found = CanvasRepository.find(song.title, song.artist, song.album, kind)
         if (found == null) {
             // Nobody answering because there is no way out is not the song having none.
-            if (OfflineMode.remoteBlocked) return
+            if (OfflineMode.isOffline) return
             // Nor is a Spotify session that did not open.
             if (kind == ClipKind.VIDEO && SpotifyToken.accessToken() == null) return
             settle(id, kind) { ClipSlot(none = true) }
@@ -282,7 +282,7 @@ object CanvasDownloads {
             save(address)
         } catch (e: IOException) {
             Log.d(TAG, "$kind of '${song.title}' not saved: ${e.message}")
-            if (!OfflineMode.remoteBlocked) {
+            if (!OfflineMode.isOffline) {
                 settle(id, kind) { slot ->
                     if (slot.failures + 1 >= MAX_FAILURES) ClipSlot(none = true) else slot.copy(failures = slot.failures + 1)
                 }

@@ -2788,16 +2788,8 @@
     <string name="library_view_grid">Siatka</string>
     <string name="downloads_empty">Na razie nic tu nie ma: pobrane utwory, muzyka z urządzenia i utwory z pamięci podręcznej pojawią się na tej liście.</string>
     <string name="show_technical_data">Pokaż dane techniczne</string>
-    <string name="offline_streaming">Muzyka ze streamingu</string>
-    <string name="offline_streaming_subtitle">Pokazuj i odtwarzaj muzykę ze streamingu niedostępną offline.</string>
-    <string name="offline_lyrics">Szukaj tekstów</string>
-    <string name="offline_lyrics_subtitle">Po wyłączeniu teksty nie są wyszukiwane automatycznie: poproś o nie na stronie tekstów w odtwarzaczu.</string>
-    <string name="offline_top">Polecane offline</string>
-    <string name="offline_top_subtitle">Top Picks są tworzone tylko z utworów dostępnych offline.</string>
-    <string name="offline_dj">Tylko DJ offline</string>
     <string name="offline_dj_section">DJ offline</string>
     <string name="offline_dj_section_footer">Bez internetu DJ zawsze działa offline, z muzyką z urządzenia i tymi pobranymi wypowiedziami.</string>
-    <string name="offline_dj_subtitle">Działa tylko z urządzeniem i pobranymi wypowiedziami, nawet gdy jest połączenie. Może być mniej trafny i różnorodny.</string>
     <string name="offline_dj_delete">Usuń DJ-a offline</string>
     <string name="offline_dj_download">Pobierz DJ-a offline</string>
     <string name="offline_dj_download_subtitle">Zapisuje wypowiedzi DJ-a bez połączenia. Wymaga internetu jednorazowo.</string>
@@ -2984,4 +2976,34 @@
     <string name="lyrics_own_change">W użyciu · Dotknij, aby zmienić plik</string>
     <string name="lyrics_own_remove">Usuń swój tekst</string>
     <string name="lyrics_own_unreadable">Nie udało się odczytać tekstu z tego pliku</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Lokalnie</string>
+    <string name="profile_setup">Skonfiguruj ten tryb</string>
+    <string name="profile_content">Zawartość</string>
+    <string name="profile_internet">Korzystanie z internetu</string>
+    <string name="profile_sources_home">Źródła muzyki na stronie głównej</string>
+    <string name="profile_sources_search">Źródła muzyki w wyszukiwaniu</string>
+    <string name="profile_sources_library">Źródła muzyki w bibliotece</string>
+    <string name="profile_unavailable_songs">Niedostępne utwory</string>
+    <string name="profile_hide">Ukryj</string>
+    <string name="profile_dim">Przyciemnij</string>
+    <string name="profile_recommend_here">Polecaj tylko to, co działa offline</string>
+    <string name="profile_artwork">Okładki i informacje z sieci</string>
+    <string name="profile_lyrics">Wyszukiwanie tekstów</string>
+    <string name="profile_lyrics_auto">Automatycznie</string>
+    <string name="profile_lyrics_ask">Na żądanie</string>
+    <string name="profile_lyrics_never">Nigdy</string>
+    <string name="profile_dj">Kwestie DJ-a</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">Pobrane</string>
+    <string name="profile_stats">Scrobbling i statystyki online</string>
+    <string name="profile_reset">Przywróć wartości tego trybu</string>
+    <string name="profile_no_source_title">Brak źródła muzyki</string>
+    <string name="profile_no_source_body">Streaming wymaga źródła muzyki. Dodaj je i skonfiguruj, aby przełączyć.</string>
+    <string name="profile_no_source_button">Źródła</string>
+    <string name="profile_ask_title">Przełączyć na Streaming?</string>
+    <string name="profile_ask_body">Źródło muzyki jest gotowe. W każdej chwili możesz wrócić do trybu lokalnego w ustawieniach.</string>
+    <string name="profile_ask_confirm">Przełącz</string>
 </resources>

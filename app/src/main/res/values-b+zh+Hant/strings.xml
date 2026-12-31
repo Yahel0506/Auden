@@ -2710,16 +2710,8 @@
     <string name="library_view_grid">網格</string>
     <string name="downloads_empty">這裡還沒有內容：已下載的歌曲、裝置上的音樂和快取的歌曲會顯示在此清單中。</string>
     <string name="show_technical_data">顯示技術資料</string>
-    <string name="offline_streaming">串流音樂</string>
-    <string name="offline_streaming_subtitle">顯示並播放離線時無法使用的串流音樂。</string>
-    <string name="offline_lyrics">搜尋歌詞</string>
-    <string name="offline_lyrics_subtitle">關閉後不會自動搜尋歌詞：可在播放器的歌詞頁面手動要求。</string>
-    <string name="offline_top">離線推薦</string>
-    <string name="offline_top_subtitle">Top Picks 僅使用離線可用的歌曲產生。</string>
-    <string name="offline_dj">僅離線 DJ</string>
     <string name="offline_dj_section">離線 DJ</string>
     <string name="offline_dj_section_footer">沒有網路時，DJ 一律離線運作，使用裝置上的音樂和這些已下載的語音。</string>
-    <string name="offline_dj_subtitle">即使有連線，也只使用裝置和已下載的語音。準確度和多樣性可能較低。</string>
     <string name="offline_dj_delete">刪除離線 DJ</string>
     <string name="offline_dj_download">下載離線 DJ</string>
     <string name="offline_dj_download_subtitle">儲存 DJ 在無連線時說的台詞。需要連網一次。</string>
@@ -2906,4 +2898,34 @@
     <string name="lyrics_own_change">使用中 · 點一下以更換檔案</string>
     <string name="lyrics_own_remove">移除你的歌詞</string>
     <string name="lyrics_own_unreadable">無法從該檔案讀取歌詞</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">串流</string>
+    <string name="profile_local">本機</string>
+    <string name="profile_setup">設定此模式</string>
+    <string name="profile_content">內容</string>
+    <string name="profile_internet">網路使用</string>
+    <string name="profile_sources_home">首頁顯示音樂來源</string>
+    <string name="profile_sources_search">搜尋中使用音樂來源</string>
+    <string name="profile_sources_library">資料庫顯示音樂來源</string>
+    <string name="profile_unavailable_songs">無法播放的歌曲</string>
+    <string name="profile_hide">隱藏</string>
+    <string name="profile_dim">變暗</string>
+    <string name="profile_recommend_here">只推薦可離線播放的內容</string>
+    <string name="profile_artwork">線上封面與資訊</string>
+    <string name="profile_lyrics">搜尋歌詞</string>
+    <string name="profile_lyrics_auto">自動</string>
+    <string name="profile_lyrics_ask">手動要求時</string>
+    <string name="profile_lyrics_never">永不</string>
+    <string name="profile_dj">DJ 台詞</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">已下載</string>
+    <string name="profile_stats">Scrobble 與線上統計</string>
+    <string name="profile_reset">重設此模式的設定</string>
+    <string name="profile_no_source_title">沒有音樂來源</string>
+    <string name="profile_no_source_body">串流需要音樂來源。新增並設定一個即可切換。</string>
+    <string name="profile_no_source_button">來源</string>
+    <string name="profile_ask_title">切換到串流？</string>
+    <string name="profile_ask_body">音樂來源已就緒。你隨時可以在設定中切回本機。</string>
+    <string name="profile_ask_confirm">切換</string>
 </resources>
