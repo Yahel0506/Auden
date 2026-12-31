@@ -129,8 +129,10 @@ object GeneratedMixes {
     suspend fun ensureToday(context: Context, forced: Boolean = false) = mutex.withLock {
         val app = context.applicationContext
         // The setting for what the lists are made of changed since they were: they are made again.
-        val force = forced || (madeOfflineOnly != null && madeOfflineOnly != offlineOnly())
+        val changed = madeOfflineOnly != null && madeOfflineOnly != offlineOnly()
+        val force = forced || changed
         madeOfflineOnly = offlineOnly()
+        if (changed) synchronized(stagedLock) { staged.clear() }
         val file = File(app.filesDir, FILE)
         val now = LocalDateTime.now()
         val today = now.toLocalDate().toString()
@@ -163,7 +165,8 @@ object GeneratedMixes {
             .onFailure { Log.w("GeneratedMixes", "could not build: ${it.message}") }
             .getOrDefault(emptyList())
             .associateBy { it.id }
-        val merged = slots.mapNotNull { promoted[it] ?: built[it] ?: current[it] }
+        // A list that could not be made again of what is here does not stay as it was, with songs that are not.
+        val merged = slots.mapNotNull { promoted[it] ?: built[it] ?: current[it].takeUnless { changed && offlineOnly() } }
         if (promoted.isNotEmpty()) withContext(Dispatchers.IO) { saveStaged(app) }
         if (merged != _mixes.value) {
             _mixes.value = merged
@@ -253,8 +256,8 @@ object GeneratedMixes {
     /** Whether the lists on screen were made of what is on the device alone, so a change of the setting makes them again. */
     @Volatile private var madeOfflineOnly: Boolean? = null
 
-    /** Offline mode's own setting: the lists are made of songs that can be played with no connection, and of nothing else. */
-    private fun offlineOnly(): Boolean = dev.auden.offline.OfflineMode.isOffline && com.music.bitchord.data.settings.AppSettings.offlineTopPicks.value
+    /** In Local, or offline by the profile's choice: the lists are made of songs that play from the device and of nothing else. */
+    private fun offlineOnly(): Boolean = dev.auden.profile.Profiles.answers.recommendOnlyHere
 
     private suspend fun build(app: Context, today: String, slot: String, wantedSlots: List<String>): List<Mix> = withContext(Dispatchers.IO) {
         val wanted = wantedSlots.map(::kindOf).toSet()
@@ -357,7 +360,10 @@ object GeneratedMixes {
             val files = tags[artist.lowercase(Locale.ROOT)].orEmpty()
             // Apple's catalogue files every artist under one main genre, with no key: what groups them when neither
             // Last.fm (a key this build may not have) nor the files' own tags say anything.
-            val apple = if (lastFm.isEmpty() && files.isEmpty()) listOfNotNull(AppleArtistGenres.genreOf(artist)) else emptyList()
+            val apple = if (lastFm.isEmpty() && files.isEmpty()) listOfNotNull(
+                if (dev.auden.profile.Profiles.artworkOnline) AppleArtistGenres.genreOf(artist)
+                else AppleArtistGenres.snapshot()[com.music.bitchord.data.AppleCatalogue.matchKey(artist)]?.takeIf { it.isNotEmpty() },
+            ) else emptyList()
             artist to (lastFm + files + apple)
                 .map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() && it !in IGNORED_TAGS }.distinct().take(3)
         }

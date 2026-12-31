@@ -2775,16 +2775,8 @@
     <string name="library_view_grid">Сетка</string>
     <string name="downloads_empty">Пока здесь пусто: загруженные песни, музыка на устройстве и песни в кэше появятся в этом списке.</string>
     <string name="show_technical_data">Показывать технические данные</string>
-    <string name="offline_streaming">Музыка из стриминга</string>
-    <string name="offline_streaming_subtitle">Показывать и воспроизводить музыку из стриминга, недоступную офлайн.</string>
-    <string name="offline_lyrics">Искать тексты</string>
-    <string name="offline_lyrics_subtitle">Если выключено, тексты не ищутся автоматически: запросите их на странице текстов в плеере.</string>
-    <string name="offline_top">Рекомендации офлайн</string>
-    <string name="offline_top_subtitle">Top Picks составляются только из песен, доступных офлайн.</string>
-    <string name="offline_dj">Только офлайн-диджей</string>
     <string name="offline_dj_section">Офлайн-диджей</string>
     <string name="offline_dj_section_footer">Без интернета диджей всегда работает офлайн, с музыкой устройства и этими загруженными репликами.</string>
-    <string name="offline_dj_subtitle">Работает только с устройством и загруженными репликами, даже при наличии соединения. Может быть менее точным и разнообразным.</string>
     <string name="offline_dj_delete">Удалить офлайн-диджея</string>
     <string name="offline_dj_download">Загрузить офлайн-диджея</string>
     <string name="offline_dj_download_subtitle">Сохраняет реплики диджея без соединения. Нужен интернет один раз.</string>
@@ -2971,6 +2963,37 @@
     <string name="lyrics_own_change">Используется · Нажмите, чтобы сменить файл</string>
     <string name="lyrics_own_remove">Удалить свой текст</string>
     <string name="lyrics_own_unreadable">В этом файле не удалось прочитать текст песни</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Стриминг</string>
+    <string name="profile_local">Локально</string>
+    <string name="profile_setup">Настроить этот режим</string>
+    <string name="profile_content">Содержимое</string>
+    <string name="profile_internet">Использование интернета</string>
+    <string name="profile_sources_home">Источники музыки на главной</string>
+    <string name="profile_sources_search">Источники музыки в поиске</string>
+    <string name="profile_sources_library">Источники музыки в медиатеке</string>
+    <string name="profile_unavailable_songs">Недоступные песни</string>
+    <string name="profile_hide">Скрывать</string>
+    <string name="profile_dim">Затенять</string>
+    <string name="profile_recommend_here">Без сети рекомендовать только доступное</string>
+    <string name="profile_artwork">Обложки и сведения из сети</string>
+    <string name="profile_lyrics">Поиск текстов</string>
+    <string name="profile_lyrics_auto">Автоматически</string>
+    <string name="profile_lyrics_ask">По запросу</string>
+    <string name="profile_lyrics_never">Никогда</string>
+    <string name="profile_dj">Реплики диджея</string>
+    <string name="profile_dj_ai">ИИ</string>
+    <string name="profile_dj_downloaded">Загруженные</string>
+    <string name="profile_dj_missing">Скачанного голоса ещё нет на этом устройстве.</string>
+    <string name="profile_stats">Скробблинг и онлайн-статистика</string>
+    <string name="profile_reset">Сбросить настройки этого режима</string>
+    <string name="profile_no_source_title">Нет источника музыки</string>
+    <string name="profile_no_source_body">Для стриминга нужен источник музыки. Добавьте и настройте его, чтобы переключиться.</string>
+    <string name="profile_no_source_button">Источники</string>
+    <string name="profile_ask_title">Переключиться на стриминг?</string>
+    <string name="profile_ask_body">Источник музыки готов. Вернуться в локальный режим можно в настройках в любой момент.</string>
+    <string name="profile_ask_confirm">Переключить</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Музыка на этом устройстве</string>
     <string name="local_music_device_about">Папки, длительность, форматы и исключения</string>

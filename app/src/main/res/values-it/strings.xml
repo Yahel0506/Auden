@@ -2651,16 +2651,8 @@
     <string name="library_view_grid">Griglia</string>
     <string name="downloads_empty">Ancora niente qui: i brani scaricati, la musica del dispositivo e i brani in cache compaiono in questo elenco.</string>
     <string name="show_technical_data">Mostra dati tecnici</string>
-    <string name="offline_streaming">Musica in streaming</string>
-    <string name="offline_streaming_subtitle">Mostra e riproduci la musica in streaming non disponibile offline.</string>
-    <string name="offline_lyrics">Cerca i testi</string>
-    <string name="offline_lyrics_subtitle">Se disattivato, i testi non vengono cercati automaticamente: richiedili dalla pagina dei testi nel player.</string>
-    <string name="offline_top">Consigliati offline</string>
-    <string name="offline_top_subtitle">I Top Picks sono creati solo con brani disponibili offline.</string>
-    <string name="offline_dj">Solo DJ offline</string>
     <string name="offline_dj_section">DJ offline</string>
     <string name="offline_dj_section_footer">Senza internet il DJ funziona sempre offline, con la musica del dispositivo e queste frasi scaricate.</string>
-    <string name="offline_dj_subtitle">Funziona solo con il dispositivo e le frasi scaricate, anche con la connessione. Può essere meno preciso e vario.</string>
     <string name="offline_dj_delete">Elimina DJ offline</string>
     <string name="offline_dj_download">Scarica DJ offline</string>
     <string name="offline_dj_download_subtitle">Salva le frasi che il DJ dice senza connessione. Serve internet una volta.</string>
@@ -2847,6 +2839,37 @@
     <string name="lyrics_own_change">In uso · Tocca per cambiare il file</string>
     <string name="lyrics_own_remove">Rimuovi il tuo testo</string>
     <string name="lyrics_own_unreadable">Nessun testo leggibile in quel file</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Locale</string>
+    <string name="profile_setup">Configura questa modalità</string>
+    <string name="profile_content">Contenuti</string>
+    <string name="profile_internet">Uso di internet</string>
+    <string name="profile_sources_home">Fonti musicali in Home</string>
+    <string name="profile_sources_search">Fonti musicali in Cerca</string>
+    <string name="profile_sources_library">Fonti musicali in Libreria</string>
+    <string name="profile_unavailable_songs">Brani non disponibili</string>
+    <string name="profile_hide">Nascondi</string>
+    <string name="profile_dim">Attenua</string>
+    <string name="profile_recommend_here">Quando sei offline, consiglia solo ciò che è disponibile</string>
+    <string name="profile_artwork">Copertine e dettagli online</string>
+    <string name="profile_lyrics">Cerca i testi</string>
+    <string name="profile_lyrics_auto">Automaticamente</string>
+    <string name="profile_lyrics_ask">Su richiesta</string>
+    <string name="profile_lyrics_never">Mai</string>
+    <string name="profile_dj">Frasi del DJ</string>
+    <string name="profile_dj_ai">IA</string>
+    <string name="profile_dj_downloaded">Scaricate</string>
+    <string name="profile_dj_missing">La voce scaricata non è ancora su questo dispositivo.</string>
+    <string name="profile_stats">Scrobbling e statistiche online</string>
+    <string name="profile_reset">Ripristina i valori di questa modalità</string>
+    <string name="profile_no_source_title">Nessuna fonte musicale</string>
+    <string name="profile_no_source_body">Lo streaming richiede una fonte musicale. Aggiungine una e configurala per passare.</string>
+    <string name="profile_no_source_button">Fonti</string>
+    <string name="profile_ask_title">Passare a Streaming?</string>
+    <string name="profile_ask_body">Una fonte musicale è pronta. Puoi tornare a Locale dalle impostazioni quando vuoi.</string>
+    <string name="profile_ask_confirm">Passa</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musica su questo dispositivo</string>
     <string name="local_music_device_about">Cartelle, durata, formati e file esclusi</string>

@@ -103,6 +103,8 @@ fun SpotifyLoginScreen(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
                 settings.javaScriptEnabled = true
+                // A WebView has a network stack of its own; offline it loads nothing.
+                settings.blockNetworkLoads = com.music.bitchord.data.NetworkGate.offline()
                 settings.domStorageEnabled = true
                 // The device's own mobile Chrome, minus the WebView markers. A
                 // desktop user agent served the desktop layout scaled into a

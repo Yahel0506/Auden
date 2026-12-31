@@ -80,7 +80,7 @@ internal object LyricsTag {
             withTimeoutOrNull(LOOKUP_MS) {
                 // [songKey] is the song as it was asked for, which is what a favourite is filed under.
                 LyricsFavorites.lyrics(
-                    context, songKey, track.title, track.artist, durationMs, track.albumName,
+                    context, songKey, track.title, track.artist, durationMs, track.albumName, asked = true,
                 ) ?: LyricsRepository.lyrics(
                     videoId = track.videoId,
                     title = track.title,

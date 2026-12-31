@@ -114,6 +114,8 @@ object SpotifyToken {
                 return@withLock null
             }
 
+            // A WebView goes round the app's HTTP client, so offline mode is asked here.
+            if (com.music.bitchord.data.NetworkGate.offline()) return@withLock null
             val harvested = withContext(Dispatchers.Main) { harvestViaWebView(context, cookie) }
             if (harvested == null) {
                 Log.w(TAG, "token harvest failed or timed out")

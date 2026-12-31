@@ -198,7 +198,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
         // Offline mode: detected on its own, and what the YouTube client reads before it opens a connection.
         dev.auden.offline.OfflineMode.start(this)
-        com.music.bitchord.data.NetworkGate.offline = { dev.auden.offline.OfflineMode.remoteBlocked }
+        // The choice is read as well as the watched state, which hears of it a moment later.
+        com.music.bitchord.data.NetworkGate.offline = {
+            dev.auden.offline.OfflineMode.isOffline || com.music.bitchord.data.settings.AppSettings.offlineForced.value
+        }
         dev.auden.library.lyrics.SongLyricsOffset.init(this)
         // Library copies of cloud playlists are not refreshed by themselves: only when the listener asks
         // (dev.auden.transfer.PlaylistRefresher).
@@ -232,6 +235,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)
+        // What waited through offline mode goes as soon as there is a connection again.
+        CoroutineScope(Dispatchers.IO).launch {
+            dev.auden.offline.OfflineMode.offline.collect { offline -> if (!offline) ScrobbleRetry.flushAsync() }
+        }
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.bitchord.data.sources.addon.AddonAuth.init(this)
@@ -327,6 +334,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
         traced("onCreate.joinBackground") { backgroundInit.join() }
+        // With no music source the app is in Local. After the sources and the settings, both of which it reads.
+        dev.auden.profile.Profiles.watchSources(SourceRegistry.hasMusicSource)
         // A phone with a linked computer notes each change to the library when it is made, whether or not anything
         // plays. After the stores above, and the other encrypted stores; it opens its own off this thread.
         if (BuildConfig.CONNECT_PLATFORM == "android") dev.auden.connect.link.LinkManager.init(this)

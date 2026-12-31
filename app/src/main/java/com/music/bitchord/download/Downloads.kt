@@ -1795,7 +1795,7 @@ object Downloads {
             LyricsStore.save(context, key, artifact, makeActive = chosen == null)
         }
         val extras = AppSettings.lyricsDownloadExtras.value - artifact.source
-        if (extras.isEmpty()) return
+        if (extras.isEmpty() || !dev.auden.profile.Profiles.lyricsAllowed) return
         // After the download, not during it: a slow provider must never hold a track back.
         lyricsScope.launch {
             extras.forEach { provider ->
@@ -1810,7 +1810,7 @@ object Downloads {
         } else {
             emptySet()
         }
-        if (sources.isEmpty()) return null
+        if (sources.isEmpty() || !dev.auden.profile.Profiles.lyricsAllowed) return null
 
         val durationMs = track.durationMillis().takeIf { it > 0L }
             ?: TrackMatcher.secondsOf(track.durationText ?: asked.durationText)?.times(1000L)
@@ -1822,7 +1822,7 @@ object Downloads {
 
         // The song's favourite provider first, on time of its own, so a slow one leaves the usual lookup all of its.
         val result = LyricsFavorites.lyrics(
-            context, asked.videoId, track.title, track.artist, durationMs, track.albumName,
+            context, asked.videoId, track.title, track.artist, durationMs, track.albumName, asked = true,
         ) ?: withTimeoutOrNull(LYRICS_LOOKUP_MS) {
             try {
                 LyricsRepository.lyrics(

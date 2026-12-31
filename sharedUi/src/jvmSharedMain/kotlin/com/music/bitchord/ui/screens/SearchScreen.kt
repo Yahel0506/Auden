@@ -74,6 +74,7 @@ import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.playingRowMatcher
 import com.music.bitchord.data.model.UiState
@@ -947,13 +948,25 @@ private fun RecentSearchEntityRow(
     onRemove: () -> Unit,
     onSwipeToQueue: (() -> Unit)? = null,
 ) {
+    val song = entity.entityType == EntityType.TRACK
+    // A search typed before ("q:") is text to run again, not something to play.
+    val unavailable = !entity.id.startsWith("q:") && com.music.bitchord.ui.components.LocalOfflineBlocked.current?.item?.invoke(
+        ShelfItem(
+            title = entity.title,
+            subtitle = "",
+            thumbnailUrl = entity.artworkUrl,
+            videoId = entity.id.takeIf { song },
+            browseId = entity.id.takeIf { !song },
+        ),
+    ) == true
     SwipeToQueueBox(
-        onSwipeToQueue = onSwipeToQueue,
+        onSwipeToQueue = onSwipeToQueue.takeUnless { unavailable },
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .alpha(if (unavailable) 0.38f else 1f)
                 .background(MaterialTheme.colorScheme.background)
                 .longPressMenuClickable(
                     onClick = onClick,

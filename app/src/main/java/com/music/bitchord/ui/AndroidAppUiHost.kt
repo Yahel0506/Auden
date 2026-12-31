@@ -46,7 +46,7 @@ object AndroidAppUiHost : AppUiHost {
 
     override suspend fun releaseMotion(album: String, artist: String): CanvasArtwork? {
         if (!AppSettings.anyCanvas.value || album.isBlank() || artist.isBlank()) return null
-        return CanvasRepository.canvasForAlbum(album, artist)
+        return CanvasRepository.canvasForAlbum(album, artist, deviceMusic = !dev.auden.profile.Profiles.usesSources)
     }
 
     /**
@@ -57,6 +57,8 @@ object AndroidAppUiHost : AppUiHost {
      */
     override suspend fun artistMotion(browseId: String, artistName: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value) return null
+        // A card in Local is about the device's music.
+        if (!dev.auden.profile.Profiles.detailsOnline(deviceMusic = !dev.auden.profile.Profiles.usesSources)) return null
         val art = AppleArtistArtRepository.artFor(browseId, artistName) {
             YtMusicRepository.artistLanding(browseId).getOrNull()?.let(AppleCatalogue::titlesOf).orEmpty()
         }

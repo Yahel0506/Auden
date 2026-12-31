@@ -510,8 +510,9 @@ private fun StartBlock(cards: List<DjSetCard>, actions: SetActions, onTyped: (St
             itemsIndexed(moods, key = { _, c -> c.id }) { index, card -> MoodChip(card, actions.title(card), index) { actions.onStart(card) } }
         }
         // The offline DJ takes no requests: there is nobody to understand them, and no line to answer with.
-        val djOffline by dev.auden.offline.OfflineMode.djOffline.collectAsStateWithLifecycle()
-        if (!djOffline) AskField(onSend = onTyped)
+        // The downloaded DJ reads nothing that is typed.
+        val downloaded by dev.auden.profile.Profiles.djDownloadedFlow.collectAsStateWithLifecycle()
+        if (!downloaded) AskField(onSend = onTyped)
     }
 }
 

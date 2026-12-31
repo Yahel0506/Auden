@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.shownWith
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.mutableIntStateOf
@@ -392,6 +393,8 @@ private fun RecentShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
+    val items = shelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
+    if (items.isEmpty() && shelf.items.isNotEmpty()) return
     Column(Modifier.padding(bottom = 26.dp)) {
         RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
@@ -401,7 +404,7 @@ private fun RecentShelf(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(shelf.items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                items(items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { item ->
                             RecentTrackRow(
@@ -861,6 +864,8 @@ internal fun Shelf(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
 ) {
+    val items = shelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
+    if (items.isEmpty() && shelf.items.isNotEmpty() && leadingCard == null) return
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
@@ -869,7 +874,7 @@ internal fun Shelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(shelf.items) { item ->
+            items(items) { item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,

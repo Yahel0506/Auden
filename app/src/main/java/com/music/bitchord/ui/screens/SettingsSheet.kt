@@ -354,7 +354,6 @@ fun SettingsScreen(
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val homeShelfKinds by AppSettings.homeLocalShelves.collectAsStateWithLifecycle()
-    val homeWeight by AppSettings.homeLocalWeight.collectAsStateWithLifecycle()
     val djVoice by AppSettings.djVoice.collectAsStateWithLifecycle()
     val djChatty by AppSettings.djChatty.collectAsStateWithLifecycle()
     val djBlockSize by AppSettings.djBlockSize.collectAsStateWithLifecycle()
@@ -608,15 +607,15 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
+            // Which music the app uses, above everything else.
+            ProfileSelector(search, onSetUp = { onOpenSection(SettingsCategory.PROFILE) })
+
             if (!searching && linksDevices) {
                 ConnectSettingsCard(
                     linkedDevices,
                     onOpenOptions = { onOpenSection(SettingsCategory.CONNECT) },
                     onOpenDevices = { onOpenSection(SettingsCategory.CONNECT_DEVICES) },
                 )
-            }
-
-            SearchableSettingsGroup(search) {
             }
 
             // The categories, each a page of its own — until there is a query,
@@ -1286,29 +1285,7 @@ fun SettingsScreen(
             }
             // Once the voice is on the device there is nothing to ask; until then, the way to get it.
             if (!voiceReady) row(stringResource(R.string.offline_dj_download), "offline", "dj", "voice") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
-                    androidx.compose.material3.Button(
-                        onClick = { dev.auden.dj.voice.OfflineVoice.download(voiceContext, djLanguage) },
-                        enabled = !voiceProgress.running && dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            if (voiceProgress.running) stringResource(R.string.offline_dj_downloading, voiceProgress.done, voiceProgress.total)
-                            else stringResource(R.string.offline_dj_download),
-                        )
-                    }
-                    val note = when {
-                        !dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage) -> stringResource(R.string.offline_dj_unavailable)
-                        voiceProgress.error != null -> stringResource(R.string.offline_dj_error, voiceProgress.error.orEmpty())
-                        else -> stringResource(R.string.offline_dj_download_subtitle)
-                    }
-                    Text(
-                        note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+                OfflineVoiceDownload(djLanguage)
             } else row(stringResource(R.string.offline_dj_delete), "offline", "dj", "voice") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
                     androidx.compose.material3.Button(
@@ -1398,6 +1375,23 @@ fun SettingsScreen(
                     value = stringResource(if (djLanguage == "es") R.string.dj_language_es else R.string.dj_language_en),
                     onClick = { AppSettings.setDjLanguage(if (djLanguage == "es") "en" else "es") },
                 )
+            }
+        }
+
+        if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.profile_internet),
+            dividerStart = ROW_INSET,
+        ) {
+            val phrasesTitle = stringResource(R.string.profile_dj)
+            val page = stringResource(SettingsCategory.DJ.title)
+            row(phrasesTitle, "dj", "internet", "offline", "ai") {
+                if (searching) {
+                    SettingsRow(title = phrasesTitle, subtitle = page, trailing = { Chevron() }, onClick = { onOpenSection(SettingsCategory.DJ) })
+                } else {
+                    // The group above has the button that gets the voice.
+                    DjPhrasesChoice(phrasesTitle, offerDownload = false)
+                }
             }
         }
 
@@ -1634,17 +1628,6 @@ fun SettingsScreen(
             header = stringResource(R.string.settings_block_home_mix),
             dividerStart = ROW_INSET,
         ) {
-            val homeMixTitle = stringResource(R.string.home_mix_title)
-            row(homeMixTitle, "home", "local", "library", "algorithm", "shelves") {
-                SliderRow(
-                    title = homeMixTitle,
-                    value = stringResource(R.string.home_mix_value, homeWeight),
-                    sliderValue = homeWeight.toFloat(),
-                    onSliderValue = { AppSettings.setHomeLocalWeight((it / 5f).roundToInt() * 5) },
-                    valueRange = 0f..100f,
-                    steps = 19,
-                )
-            }
             val homeShelvesTitle = stringResource(R.string.home_shelves_title)
             row(homeShelvesTitle, "home", "shelves", "mix", "playlists", "rediscover", "repeat") {
                 SettingsRow(
@@ -1966,6 +1949,22 @@ fun SettingsScreen(
             editorRow(stringResource(R.string.lyrics_blur_amount), null, PlayerEditorOption.BLUR_AMOUNT, "lyrics", "blur", "amount", "strength")
             editorRow(stringResource(R.string.lyrics_sources), null, PlayerEditorOption.LYRICS_SOURCES, "lyrics", "lrclib")
             editorRow(stringResource(R.string.translation_language), null, PlayerEditorOption.TRANSLATION, "lyrics", "translate")
+        }
+
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.settings_block_lyrics),
+            dividerStart = ROW_INSET,
+        ) {
+            val lyricsTitle = stringResource(R.string.profile_lyrics)
+            val page = stringResource(SettingsCategory.APPEARANCE.title)
+            row(lyricsTitle, "lyrics", "internet", "offline") {
+                if (searching) {
+                    SettingsRow(title = lyricsTitle, subtitle = page, trailing = { Chevron() }, onClick = { onOpenSection(SettingsCategory.APPEARANCE) })
+                } else {
+                    LyricsLookupChoice(lyricsTitle)
+                }
+            }
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
@@ -2358,93 +2357,7 @@ fun SettingsScreen(
         }
 
 
-        val offlineDisconnected by dev.auden.offline.OfflineMode.disconnected.collectAsStateWithLifecycle()
-        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
-            search,
-            dividerStart = ROW_INSET,
-        ) {
-            val offlineTitle = stringResource(R.string.offline_mode)
-            val offlineForced by dev.auden.offline.OfflineMode.manual.collectAsStateWithLifecycle()
-            row(offlineTitle, "offline", "airplane", "connection") {
-                SettingsRow(
-                    title = offlineTitle,
-                    enabled = !offlineDisconnected,
-                    trailing = {
-                        // With no internet the mode is on and cannot be turned off.
-                        IosSwitch(
-                            checked = offlineForced || offlineDisconnected,
-                            onCheckedChange = dev.auden.offline.OfflineMode::setManual,
-                            enabled = !offlineDisconnected,
-                        )
-                    },
-                    onClick = { dev.auden.offline.OfflineMode.setManual(!offlineForced) },
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
-            search,
-            // Well apart from the switch above: that one turns the mode on, these shape it.
-            topSpacing = 56.dp,
-            dividerStart = ROW_INSET,
-        ) {
-            val streamingTitle = stringResource(R.string.offline_streaming)
-            val streamingOn by AppSettings.offlineStreaming.collectAsStateWithLifecycle()
-            row(streamingTitle, "offline", "streaming") {
-                SettingsRow(
-                    title = streamingTitle,
-                    subtitle = stringResource(R.string.offline_streaming_subtitle),
-                    enabled = !offlineDisconnected,
-                    trailing = { IosSwitch(checked = streamingOn, onCheckedChange = AppSettings::setOfflineStreaming, enabled = !offlineDisconnected) },
-                    onClick = { AppSettings.setOfflineStreaming(!streamingOn) },
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
-            search,
-            dividerStart = ROW_INSET,
-        ) {
-            val lyricsTitle = stringResource(R.string.offline_lyrics)
-            val lyricsOn by AppSettings.offlineLyrics.collectAsStateWithLifecycle()
-            row(lyricsTitle, "offline", "lyrics") {
-                SettingsRow(
-                    title = lyricsTitle,
-                    subtitle = stringResource(R.string.offline_lyrics_subtitle),
-                    enabled = !offlineDisconnected,
-                    trailing = { IosSwitch(checked = lyricsOn, onCheckedChange = AppSettings::setOfflineLyrics, enabled = !offlineDisconnected) },
-                    onClick = { AppSettings.setOfflineLyrics(!lyricsOn) },
-                )
-            }
-            val topTitle = stringResource(R.string.offline_top)
-            val topOn by AppSettings.offlineTopPicks.collectAsStateWithLifecycle()
-            row(topTitle, "offline", "recommended", "top picks") {
-                SettingsRow(
-                    title = topTitle,
-                    subtitle = stringResource(R.string.offline_top_subtitle),
-                    enabled = !offlineDisconnected,
-                    trailing = { IosSwitch(checked = topOn, onCheckedChange = AppSettings::setOfflineTopPicks, enabled = !offlineDisconnected) },
-                    onClick = { AppSettings.setOfflineTopPicks(!topOn) },
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.OFFLINE)) SearchableSettingsGroup(
-            search,
-            dividerStart = ROW_INSET,
-        ) {
-            val djTitle = stringResource(R.string.offline_dj)
-            val djOn by AppSettings.offlineDj.collectAsStateWithLifecycle()
-            row(djTitle, "offline", "dj") {
-                SettingsRow(
-                    title = djTitle,
-                    subtitle = stringResource(R.string.offline_dj_subtitle),
-                    enabled = !offlineDisconnected,
-                    trailing = { IosSwitch(checked = djOn, onCheckedChange = AppSettings::setOfflineDj, enabled = !offlineDisconnected) },
-                    onClick = { AppSettings.setOfflineDj(!djOn) },
-                )
-            }
-        }
+        if (shows(SettingsCategory.PROFILE)) ProfileSettingsGroups(search)
 
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
@@ -3101,7 +3014,7 @@ internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
  * every group has had its turn, which is why this is made fresh on each pass
  * rather than remembered.
  */
-private class SettingsSearch(
+internal class SettingsSearch(
     query: String,
     /** Drawing one category's page rather than the main one: its top bar names it. */
     val inPage: Boolean = false,
@@ -3123,7 +3036,7 @@ private class SettingsSearch(
 }
 
 /** Collects the rows of one group that survived the search. */
-private class SettingsGroupScope(
+internal class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
 ) {
@@ -3165,7 +3078,7 @@ private class SettingsGroupScope(
  * only came or went whenever something else recomposed the screen.
  */
 @Composable
-private inline fun SearchableSettingsGroup(
+internal inline fun SearchableSettingsGroup(
     search: SettingsSearch,
     header: String? = null,
     footer: String? = null,
@@ -3628,6 +3541,37 @@ internal fun SegmentedControl(
 
 // ---- Pages ------------------------------------------------------------------
 
+/** The way to get the DJ's voice for [language]: on Auden DJ's page, and wherever its absence is pointed out. */
+@Composable
+internal fun OfflineVoiceDownload(language: String) {
+    val progress by dev.auden.dj.voice.OfflineVoice.progress.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val available = dev.auden.dj.voice.OfflineVoice.canDownload(language)
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+        androidx.compose.material3.Button(
+            onClick = { dev.auden.dj.voice.OfflineVoice.download(context, language) },
+            enabled = !progress.running && available,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                if (progress.running) stringResource(R.string.offline_dj_downloading, progress.done, progress.total)
+                else stringResource(R.string.offline_dj_download),
+            )
+        }
+        val note = when {
+            !available -> stringResource(R.string.offline_dj_unavailable)
+            progress.error != null -> stringResource(R.string.offline_dj_error, progress.error.orEmpty())
+            else -> stringResource(R.string.offline_dj_download_subtitle)
+        }
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
 /**
  * The groups of Settings that are pages of their own, in the order the main
  * page lists them. Account, Listen Together and Audio quality aren't here:
@@ -3658,11 +3602,13 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
 
+    /** The active profile's own page, opened from the selector at the top of the main page, not from the list. */
+    PROFILE(R.string.profile_setup),
+
     /** "Music on this device" and its two lists, opened from Downloads. */
     LOCAL_MUSIC(R.string.local_music_device),
     LOCAL_MUSIC_FOLDERS(R.string.local_music_found),
     LOCAL_MUSIC_LEFT_OUT(R.string.local_music_left_out),
-    OFFLINE(R.string.offline_mode),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.settings_general),
     ;
@@ -3681,8 +3627,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LIBRARY -> androidx.compose.material.icons.Icons.Rounded.LibraryMusic
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
+            PROFILE -> Icons.Rounded.Settings
             LOCAL_MUSIC, LOCAL_MUSIC_FOLDERS, LOCAL_MUSIC_LEFT_OUT -> com.music.bitchord.ui.icons.SfIcons.Folder
-            OFFLINE -> com.music.bitchord.ui.icons.SfIcons.CloudOff
             YOUR_DATA -> Icons.Rounded.Inventory2
             MISCELLANEOUS -> Icons.Rounded.Settings
         }
@@ -3690,7 +3636,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The main page's card: every page, in one block. */
         val mainGroups: List<List<SettingsCategory>> = listOf(
-            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, OFFLINE, YOUR_DATA, MISCELLANEOUS),
+            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, YOUR_DATA, MISCELLANEOUS),
         )
 
     }

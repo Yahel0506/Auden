@@ -7,7 +7,6 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.MetadataRepair
 import com.music.bitchord.playback.AudioCache
-import dev.auden.offline.OfflineMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,7 +68,7 @@ object LocalCovers {
         // On the first pass after launch and every time the connection comes back: what was waiting for one is looked for.
         scope.launch {
             delay(8_000)
-            runCatching { OfflineMode.disconnected.collect { gone -> if (!gone) backfill() } }
+            runCatching { dev.auden.profile.Profiles.flowOf { it.artworkOnline }.collect { on -> if (on) backfill() } }
         }
         scope.launch {
             delay(12_000)
@@ -105,7 +104,7 @@ object LocalCovers {
     /** Looks for the cover of every song that is ready for no connection and has none registered yet. */
     private suspend fun backfill() = work.withLock {
         if (!::dir.isInitialized) return@withLock
-        val online = !OfflineMode.disconnected.value
+        val online = dev.auden.profile.Profiles.artworkOnline
         val ready = HashSet<String>()
 
         // Downloaded by the app: the cover is in the file.

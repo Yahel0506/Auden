@@ -22,4 +22,10 @@ class OfflineAvailabilityTest {
         assertEquals(true, OfflineSearch.isHere(song("b"), setOf("b")) { false })
         assertEquals(false, OfflineSearch.isHere(song("c"), setOf("b")) { false })
     }
+
+    @Test
+    fun `an empty list is not one with nothing to play here`() {
+        assertEquals(true, OfflineSearch.offersHere(emptyList(), emptySet()) { false })
+        assertEquals(false, OfflineSearch.offersHere(listOf(song("yt3", "Streamed")), emptySet()) { false })
+    }
 }

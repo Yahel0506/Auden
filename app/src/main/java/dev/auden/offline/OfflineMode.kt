@@ -9,9 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -22,8 +24,8 @@ import java.net.URL
  * one the internet cannot be reached through (checked for real, with a short timeout, not read off the network's flag)
  * — and is left again by itself on reconnecting. The account sheet's switch only adds to it ([setManual]).
  *
- * Screens read [offline] and show only what works without a connection: the local library, downloads and the cache.
- * Nothing waits on a request while it is on.
+ * One thing with no options: by hand or with no signal, the app uses no internet at all. Which music may be shown is
+ * another question, asked of [dev.auden.profile.Profiles.sourcesBlocked].
  */
 object OfflineMode {
     @Volatile private var state: OfflineState? = null
@@ -41,37 +43,19 @@ object OfflineMode {
 
     val isOffline: Boolean get() = offline.value
 
-    /**
-     * Offline, and with no way to the internet the app may use: false while the listener chose offline mode and let
-     * streaming through ([AppSettings.offlineStreaming]). Everything that asks YouTube Music or any server reads this;
-     * what shows the device's own music reads [isOffline].
-     */
-    val remoteBlocked: Boolean get() = isOffline && !(manual.value && AppSettings.offlineStreaming.value)
+    private val started = kotlinx.coroutines.flow.MutableStateFlow<OfflineState?>(null)
 
-    /** The DJ is the offline one — no internet, or the listener's choice of it: it takes no requests, and its lines are the downloaded ones. */
-    val djOffline: StateFlow<Boolean> by lazy {
-        kotlinx.coroutines.flow.combine(disconnected, AppSettings.offlineDj) { off, only -> off || only }
-            .stateIn(
-                CoroutineScope(SupervisorJob() + Dispatchers.Default),
-                kotlinx.coroutines.flow.SharingStarted.Eagerly,
-                disconnected.value || AppSettings.offlineDj.value,
-            )
-    }
-
-    /** [remoteBlocked] as one flow, made once: a screen collecting a new flow on each draw would never get past its first value. */
-    val remoteBlockedFlow: StateFlow<Boolean> by lazy {
-        kotlinx.coroutines.flow.combine(offline, manual, AppSettings.offlineStreaming) { off, by, streaming -> off && !(by && streaming) }
-            .stateIn(
-                CoroutineScope(SupervisorJob() + Dispatchers.Default),
-                kotlinx.coroutines.flow.SharingStarted.Eagerly,
-                remoteBlocked,
-            )
-    }
+    /** [offline] for who may start collecting before [start] has run: it follows the real state once there is one. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val changes: Flow<Boolean> get() = started.flatMapLatest { it?.offline ?: fallback }
 
     /** Offline by the listener's choice, which stays until they turn it off. */
     val manual: StateFlow<Boolean> get() = AppSettings.offlineForced
 
-    fun setManual(value: Boolean) = AppSettings.setOfflineForced(value)
+    fun setManual(value: Boolean) {
+        AppSettings.setOfflineForced(value)
+        if (!value) state?.recheck()
+    }
 
     /** A request failed on the network: look again now instead of at the next scheduled check. */
     fun reportNetworkFailure() {
@@ -90,6 +74,15 @@ object OfflineMode {
                 forced = AppSettings.offlineForced,
                 probe = ::reachInternet,
             )
+            started.value = state
+            // Chosen offline ends what is already open too: sockets and streams that never pass the gate again.
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                AppSettings.offlineForced.collect { forced ->
+                    if (!forced) return@collect
+                    com.music.bitchord.data.Http.evictConnections()
+                    com.music.bitchord.data.TrackedSockets.cutInternet()
+                }
+            }
         }
     }
 
@@ -112,6 +105,7 @@ object OfflineMode {
             override fun onAvailable(network: Network) { trySend(current()) }
             override fun onLost(network: Network) { trySend(current()) }
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 trySend(current())
                 // The system's own verdict on the connection changed (validated, or no longer): look for real at once.
                 state?.recheck()
@@ -124,6 +118,9 @@ object OfflineMode {
     /** Whether the internet answers: a tiny request that returns 204, with a short timeout. */
     @Volatile private var lastReached = true
 
+    /** The system's own word that the network gets through, which is all that is asked while the app is out of sight. */
+    @Volatile private var validated = false
+
     private suspend fun reachInternet(): Boolean = withContext(Dispatchers.IO) {
         // Nothing is asked of the network while the app is out of sight: it is checked again the moment it is back, and the
         // system's own word on the connection (see [networkUp]) still arrives. A request every few seconds from the
@@ -131,7 +128,9 @@ object OfflineMode {
         val foreground = withContext(Dispatchers.Main) {
             androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
         }
-        if (!foreground) return@withContext lastReached
+        if (!foreground) return@withContext lastReached || validated
+        // Offline by choice sends nothing, this check included: the system's word is enough to know the network is there.
+        if (AppSettings.offlineForced.value) return@withContext validated
         runCatching {
             val connection = URL("https://www.gstatic.com/generate_204").openConnection() as HttpURLConnection
             try {

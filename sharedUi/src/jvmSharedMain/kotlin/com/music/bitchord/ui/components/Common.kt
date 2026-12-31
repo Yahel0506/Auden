@@ -520,15 +520,23 @@ private fun QueueSwipeLabel(playNext: Boolean) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 /**
- * What cannot be played or opened with no connection, while offline: the rows and cards that stay in their lists but stand
- * dark and unavailable, and come back as soon as the connection does. Null where nothing is blocked.
+ * What cannot be played or opened here, without source music (offline, or the profile's choice): the rows and cards that
+ * stay in their lists but stand dark and unavailable, or with [hide] are left out. Null where nothing is blocked.
  */
-class OfflineBlocked(val song: (Song) -> Boolean, val item: (com.music.bitchord.data.model.ShelfItem) -> Boolean)
+class OfflineBlocked(
+    val song: (Song) -> Boolean,
+    val item: (com.music.bitchord.data.model.ShelfItem) -> Boolean,
+    val hide: Boolean = false,
+)
 
 val LocalOfflineBlocked = compositionLocalOf<OfflineBlocked?> { null }
 
+/** The cards to draw: all of them, unless what cannot be played here is hidden. */
+internal fun List<com.music.bitchord.data.model.ShelfItem>.shownWith(blocked: OfflineBlocked?): List<com.music.bitchord.data.model.ShelfItem> =
+    if (blocked?.hide == true) filterNot(blocked.item) else this
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongRowContent(
     song: Song,
@@ -564,7 +572,9 @@ private fun SongRowContent(
     // A Spotify track still being matched to a YouTube Music song, or one that
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
-    val blocked = LocalOfflineBlocked.current?.song?.invoke(song) == true
+    val unavailableHere = LocalOfflineBlocked.current
+    val blocked = unavailableHere?.song?.invoke(song) == true
+    if (blocked && unavailableHere?.hide == true) return
     val unavailable = song.isMatchMissing || blocked
     val dim by animateFloatAsState(if (unavailable) 0.38f else 1f, label = "song row availability")
     Row(

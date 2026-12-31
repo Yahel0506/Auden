@@ -4,7 +4,7 @@ import android.content.Context
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.settings.AppSettings
-import dev.auden.offline.OfflineMode
+import dev.auden.profile.Profiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.MapSerializer
@@ -45,6 +45,8 @@ object LyricsFavorites {
         artist: String,
         durationMs: Long,
         album: String?,
+        /** The listener asked for this lookup (a download), rather than the app making it by itself. */
+        asked: Boolean = false,
     ): LyricsRepository.Result? {
         val favorite = AppSettings.lyricsFavorites.value[songKey] ?: return null
         val kept = try {
@@ -55,7 +57,7 @@ object LyricsFavorites {
             null
         }
         if (kept != null) return kept.result
-        if (OfflineMode.isOffline) return null
+        if (if (asked) !Profiles.lyricsAllowed else !Profiles.lyricsAuto) return null
         return withTimeoutOrNull(TIMEOUT_MS) {
             try {
                 LyricsRepository.lyrics(

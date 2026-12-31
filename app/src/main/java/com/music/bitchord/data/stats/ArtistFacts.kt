@@ -174,6 +174,7 @@ object ArtistFacts {
      */
     suspend fun lookupImage(artist: String): String? {
         known[key(artist)]?.image?.let { return it }
+        if (!dev.auden.profile.Profiles.artworkOnline) return null
         runCatching { fetchCard(artist) }.onFailure { Log.w(TAG, "Artist lookup failed for $artist", it) }
         return known[key(artist)]?.image
     }
@@ -189,7 +190,8 @@ object ArtistFacts {
      * when it opens.
      */
     fun noticed(artist: String) {
-        if (!ready) return
+        // Not asked about offline or with covers and metadata off: a lookup that cannot happen must not be kept as a miss.
+        if (!ready || !dev.auden.profile.Profiles.artworkOnline) return
         val key = key(artist)
         if (key.isEmpty() || key.length > MAX_NAME_LENGTH) return
         val entry = known[key]

@@ -2641,16 +2641,8 @@
     <string name="library_view_grid">Lưới</string>
     <string name="downloads_empty">Chưa có gì ở đây: bài hát đã tải, nhạc trên thiết bị và bài hát trong bộ nhớ đệm sẽ xuất hiện trong danh sách này.</string>
     <string name="show_technical_data">Hiện dữ liệu kỹ thuật</string>
-    <string name="offline_streaming">Nhạc trực tuyến</string>
-    <string name="offline_streaming_subtitle">Hiển thị và phát nhạc trực tuyến không có sẵn ngoại tuyến.</string>
-    <string name="offline_lyrics">Tìm lời bài hát</string>
-    <string name="offline_lyrics_subtitle">Khi tắt, lời bài hát không tự động được tìm: hãy yêu cầu từ trang lời bài hát trong trình phát.</string>
-    <string name="offline_top">Đề xuất ngoại tuyến</string>
-    <string name="offline_top_subtitle">Top Picks chỉ được tạo từ các bài hát có sẵn ngoại tuyến.</string>
-    <string name="offline_dj">Chỉ DJ ngoại tuyến</string>
     <string name="offline_dj_section">DJ ngoại tuyến</string>
     <string name="offline_dj_section_footer">Khi không có internet, DJ luôn hoạt động ngoại tuyến, với nhạc trên thiết bị và các câu nói đã tải này.</string>
-    <string name="offline_dj_subtitle">Chỉ hoạt động với thiết bị và các câu nói đã tải, kể cả khi có kết nối. Có thể kém chính xác và đa dạng hơn.</string>
     <string name="offline_dj_delete">Xóa DJ ngoại tuyến</string>
     <string name="offline_dj_download">Tải DJ ngoại tuyến</string>
     <string name="offline_dj_download_subtitle">Lưu các câu DJ nói khi không có kết nối. Cần internet một lần.</string>
@@ -2837,6 +2829,37 @@
     <string name="lyrics_own_change">Đang dùng · Chạm để đổi tệp</string>
     <string name="lyrics_own_remove">Xóa lời của bạn</string>
     <string name="lyrics_own_unreadable">Không đọc được lời bài hát nào trong tệp đó</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Trực tuyến</string>
+    <string name="profile_local">Cục bộ</string>
+    <string name="profile_setup">Thiết lập chế độ này</string>
+    <string name="profile_content">Nội dung</string>
+    <string name="profile_internet">Sử dụng internet</string>
+    <string name="profile_sources_home">Nguồn nhạc ở Trang chủ</string>
+    <string name="profile_sources_search">Nguồn nhạc khi Tìm kiếm</string>
+    <string name="profile_sources_library">Nguồn nhạc trong Thư viện</string>
+    <string name="profile_unavailable_songs">Bài hát không khả dụng</string>
+    <string name="profile_hide">Ẩn</string>
+    <string name="profile_dim">Làm mờ</string>
+    <string name="profile_recommend_here">Khi ngoại tuyến, chỉ đề xuất nội dung có sẵn</string>
+    <string name="profile_artwork">Ảnh bìa và thông tin trực tuyến</string>
+    <string name="profile_lyrics">Tìm lời bài hát</string>
+    <string name="profile_lyrics_auto">Tự động</string>
+    <string name="profile_lyrics_ask">Khi yêu cầu</string>
+    <string name="profile_lyrics_never">Không bao giờ</string>
+    <string name="profile_dj">Lời thoại DJ</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">Đã tải xuống</string>
+    <string name="profile_dj_missing">Giọng nói tải xuống chưa có trên thiết bị này.</string>
+    <string name="profile_stats">Scrobbling và thống kê trực tuyến</string>
+    <string name="profile_reset">Đặt lại giá trị của chế độ này</string>
+    <string name="profile_no_source_title">Không có nguồn nhạc</string>
+    <string name="profile_no_source_body">Chế độ trực tuyến cần một nguồn nhạc. Thêm và thiết lập một nguồn để chuyển.</string>
+    <string name="profile_no_source_button">Nguồn</string>
+    <string name="profile_ask_title">Chuyển sang Trực tuyến?</string>
+    <string name="profile_ask_body">Đã có nguồn nhạc. Bạn có thể quay lại Cục bộ trong Cài đặt bất cứ lúc nào.</string>
+    <string name="profile_ask_confirm">Chuyển</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Nhạc trên thiết bị này</string>
     <string name="local_music_device_about">Thư mục, độ dài, định dạng và mục bị bỏ qua</string>

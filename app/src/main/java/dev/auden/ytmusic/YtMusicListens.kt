@@ -63,7 +63,9 @@ object YtMusicListens {
     /** [stepMs] more of [videoId] heard. */
     @Synchronized
     fun onHeard(videoId: String, stepMs: Long) {
-        if (!AppSettings.ytMusicListens.value || Innertube.cookie == null || !VIDEO_ID.matches(videoId)) {
+        if (!AppSettings.ytMusicListens.value || !dev.auden.profile.Profiles.reportsListens ||
+            Innertube.cookie == null || !VIDEO_ID.matches(videoId)
+        ) {
             onEnded()
             return
         }

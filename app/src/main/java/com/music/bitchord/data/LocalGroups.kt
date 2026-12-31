@@ -97,7 +97,7 @@ object LocalGroups {
             when (it.kind) {
                 ALBUM -> BrowseType.ALBUM
                 // The page of an artist read with no connection is laid out as the artist's page from YouTube Music is.
-                ARTIST -> if (dev.auden.offline.OfflineMode.offline.value) BrowseType.ARTIST else BrowseType.OTHER
+                ARTIST -> if (dev.auden.profile.Profiles.sourcesBlocked) BrowseType.ARTIST else BrowseType.OTHER
                 // A directory is a list somebody put together by hand, which is
                 // what a playlist is too — and it plays like one.
                 FOLDER -> BrowseType.PLAYLIST

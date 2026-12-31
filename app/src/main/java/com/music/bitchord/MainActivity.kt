@@ -1237,18 +1237,19 @@ private fun BitChordApp(
      */
     val playlistLocalFiles by com.music.bitchord.data.PlaylistLocalFiles.files.collectAsStateWithLifecycle()
     val playlistNotes by dev.auden.library.PlaylistNotes.notes.collectAsStateWithLifecycle()
-    // Offline with streaming left off: what has nothing to play on the device is not shown, and a list shows its songs
-    // that are here. [hereIds] is what can be played with no connection.
-    val hideStreaming by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
+    // Without source music (offline, in Local, or on a Library that lists the device alone) what has nothing to play on
+    // the device is unavailable, hidden or dimmed as the profile says. [hereIds] is what can be played from the device.
+    val profile by dev.auden.profile.Profiles.answersFlow.collectAsStateWithLifecycle()
+    val hideStreaming = profile.sourcesBlocked || (selectedTab == TAB_LIBRARY && !profile.libraryUsesSources)
     val savedForHere by Downloads.saved.collectAsStateWithLifecycle()
     // The files tied to streamed songs by what they are change when the library is indexed again: the rows check again then.
     val linksRevision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
     val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size, linksRevision) {
         value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
     }
-    // Offline, a list keeps every one of its songs: those with nothing to play here stand dark and blocked (see [LocalOfflineBlocked]).
+    // What cannot be played here is dimmed or left out by the rows themselves, as the profile chooses (see [LocalOfflineBlocked]).
     val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { it }
-    val offlineBlocked = remember(hideStreaming, hereIds, savedForHere.size, linksRevision) {
+    val offlineBlocked = remember(hideStreaming, profile.hideUnavailable, hereIds, savedForHere.size, linksRevision) {
         val contentHere = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         if (!hideStreaming) null
         else com.music.bitchord.ui.components.OfflineBlocked(
@@ -1265,6 +1266,7 @@ private fun BitChordApp(
                     contentHere.getOrPut(key) { dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds) }.not()
                 }
             },
+            hide = profile.hideUnavailable,
         )
     }
     // What the listener wrote about a playlist of their own shows as its description. Applied to every page that is
@@ -3465,9 +3467,10 @@ private fun BitChordApp(
                     )
                 } else {
                     scope.launch {
-                        // With no connection the lookup cannot be made: the artist the music on this device has under that
-                        // name is the one to open.
-                        val here = if (dev.auden.offline.OfflineMode.offline.value) {
+                        // Without source music nothing is looked up there: the artist the music on this device has under
+                        // that name is the one to open.
+                        val blocked = dev.auden.profile.Profiles.sourcesBlocked
+                        val here = if (blocked) {
                             runCatching { dev.auden.offline.OfflineSearch.savedArtistByName(context, name) }.getOrNull()
                         } else {
                             null
@@ -3476,7 +3479,7 @@ private fun BitChordApp(
                             viewModel.openDetail(here, name, context.getString(R.string.artist), null, BrowseType.ARTIST)
                             return@launch
                         }
-                        val found = YtMusicRepository.findArtistPageId(name).getOrNull()
+                        val found = if (blocked) null else YtMusicRepository.findArtistPageId(name).getOrNull()
                         if (found != null) {
                             viewModel.openDetail(
                                 found,
@@ -5538,10 +5541,11 @@ private fun BitChordApp(
                 // The DJ stays offline: it works from the library, or from the device alone.
                 val showDjTab = showDjTabSetting
                 val djLabel = stringResource(R.string.dj_nav_tab)
-                // Explore needs the internet and has nothing to show without it: its tab leaves the bar while offline. The
+                // Explore is all source music and has nothing to show without it: its tab leaves the bar. The
                 // rest of the app keeps counting its four tabs; [shownTabs] says which of them the bar draws, in order.
-                val shownTabs = remember(offlineNow) { listOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_SEARCH).filter { !(offlineNow && it == TAB_EXPLORE) } }
-                LaunchedEffect(offlineNow) { if (offlineNow && selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME }
+                val noExplore = profile.sourcesBlocked
+                val shownTabs = remember(noExplore) { listOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_SEARCH).filter { !(noExplore && it == TAB_EXPLORE) } }
+                LaunchedEffect(noExplore) { if (noExplore && selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME }
                 // Always just before Library, as it is with Explore in the bar.
                 val djSlot = shownTabs.indexOf(TAB_LIBRARY).coerceAtLeast(0)
                 val navTabs = remember(tabs, showDjTab, djLabel, shownTabs) {
@@ -6442,7 +6446,7 @@ private fun BitChordApp(
                         backdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop,
                     ) {
                         DjAskMenu(
-                            askable = !dev.auden.offline.OfflineMode.djOffline.value,
+                            askable = !dev.auden.profile.Profiles.answers.djDownloaded,
                             canSteer = djStarted.running && DjSession.isDjSong(playerSong?.videoId),
                             onSend = { text ->
                                 djMenuUp = false
@@ -8209,6 +8213,7 @@ private fun BitChordApp(
             }
 
             if (!playerRaised) SharedAlerts(hazeState, addonLeftOutOfDownload) { addonLeftOutOfDownload = null }
+            com.music.bitchord.ui.screens.ProfilePrompts(hazeState) { navigator.push(AppRoute.Sources) }
 
             // Feedback's sheet and the shake that asks for it, and the first beta's invitation to the Discord.
             com.music.bitchord.ui.feedback.FeedbackHost(inSettings = route.isSettingsRoute(), ready = onboardingComplete)

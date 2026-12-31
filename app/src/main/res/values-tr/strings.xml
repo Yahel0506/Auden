@@ -2664,16 +2664,8 @@
     <string name="library_view_grid">Izgara</string>
     <string name="downloads_empty">Burada henüz bir şey yok: indirilen şarkılar, cihazdaki müzik ve önbellekteki şarkılar bu listede görünür.</string>
     <string name="show_technical_data">Teknik verileri göster</string>
-    <string name="offline_streaming">Akış müziği</string>
-    <string name="offline_streaming_subtitle">Çevrimdışı kullanılamayan akış müziğini göster ve çal.</string>
-    <string name="offline_lyrics">Şarkı sözlerini ara</string>
-    <string name="offline_lyrics_subtitle">Kapalıyken şarkı sözleri kendiliğinden aranmaz: oynatıcıdaki söz sayfasından isteyebilirsin.</string>
-    <string name="offline_top">Çevrimdışı öneriler</string>
-    <string name="offline_top_subtitle">Top Picks yalnızca çevrimdışı kullanılabilen şarkılarla oluşturulur.</string>
-    <string name="offline_dj">Yalnızca çevrimdışı DJ</string>
     <string name="offline_dj_section">Çevrimdışı DJ</string>
     <string name="offline_dj_section_footer">İnternet yokken DJ her zaman çevrimdışı çalışır; cihazdaki müziği ve indirilen bu konuşmaları kullanır.</string>
-    <string name="offline_dj_subtitle">Bağlantı olsa bile yalnızca cihazla ve indirilen konuşmalarla çalışır. Daha az isabetli ve çeşitli olabilir.</string>
     <string name="offline_dj_delete">Çevrimdışı DJ\'i sil</string>
     <string name="offline_dj_download">Çevrimdışı DJ\'i indir</string>
     <string name="offline_dj_download_subtitle">DJ\'in bağlantı olmadan söylediği konuşmaları kaydeder. Bir kez internet gerekir.</string>
@@ -2860,6 +2852,37 @@
     <string name="lyrics_own_change">Kullanımda · Dosyayı değiştirmek için dokun</string>
     <string name="lyrics_own_remove">Sözlerini kaldır</string>
     <string name="lyrics_own_unreadable">Bu dosyada şarkı sözü okunamadı</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Akış</string>
+    <string name="profile_local">Yerel</string>
+    <string name="profile_setup">Bu modu ayarla</string>
+    <string name="profile_content">İçerik</string>
+    <string name="profile_internet">İnternet kullanımı</string>
+    <string name="profile_sources_home">Ana sayfada müzik kaynakları</string>
+    <string name="profile_sources_search">Aramada müzik kaynakları</string>
+    <string name="profile_sources_library">Kitaplıkta müzik kaynakları</string>
+    <string name="profile_unavailable_songs">Kullanılamayan şarkılar</string>
+    <string name="profile_hide">Gizle</string>
+    <string name="profile_dim">Soluklaştır</string>
+    <string name="profile_recommend_here">Çevrimdışıyken yalnızca kullanılabilenleri öner</string>
+    <string name="profile_artwork">Kapaklar ve bilgiler internetten</string>
+    <string name="profile_lyrics">Şarkı sözü ara</string>
+    <string name="profile_lyrics_auto">Otomatik</string>
+    <string name="profile_lyrics_ask">İstendiğinde</string>
+    <string name="profile_lyrics_never">Asla</string>
+    <string name="profile_dj">DJ cümleleri</string>
+    <string name="profile_dj_ai">Yapay zekâ</string>
+    <string name="profile_dj_downloaded">İndirilenler</string>
+    <string name="profile_dj_missing">İndirilen ses henüz bu cihazda yok.</string>
+    <string name="profile_stats">Scrobble ve çevrimiçi istatistikler</string>
+    <string name="profile_reset">Bu modun değerlerini sıfırla</string>
+    <string name="profile_no_source_title">Müzik kaynağı yok</string>
+    <string name="profile_no_source_body">Akış için bir müzik kaynağı gerekir. Geçmek için bir kaynak ekleyip ayarlayın.</string>
+    <string name="profile_no_source_button">Kaynaklar</string>
+    <string name="profile_ask_title">Akış moduna geçilsin mi?</string>
+    <string name="profile_ask_body">Bir müzik kaynağı hazır. İstediğiniz zaman Ayarlar’dan Yerel moda dönebilirsiniz.</string>
+    <string name="profile_ask_confirm">Geç</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Bu cihazdaki müzik</string>
     <string name="local_music_device_about">Klasörler, süre, biçimler ve dışarıda bırakılanlar</string>

@@ -2717,16 +2717,8 @@
     <string name="library_view_grid">רשת</string>
     <string name="downloads_empty">אין כאן עדיין כלום: שירים שהורדו, מוזיקה במכשיר ושירים במטמון יופיעו ברשימה זו.</string>
     <string name="show_technical_data">הצג נתונים טכניים</string>
-    <string name="offline_streaming">מוזיקת סטרימינג</string>
-    <string name="offline_streaming_subtitle">הצג והשמע מוזיקת סטרימינג שאינה זמינה במצב לא מקוון.</string>
-    <string name="offline_lyrics">חיפוש מילות שיר</string>
-    <string name="offline_lyrics_subtitle">כשהאפשרות כבויה, מילות שיר אינן נחפשות אוטומטית: אפשר לבקש אותן מעמוד המילים בנגן.</string>
-    <string name="offline_top">המלצות במצב לא מקוון</string>
-    <string name="offline_top_subtitle">Top Picks נוצרות רק משירים הזמינים במצב לא מקוון.</string>
-    <string name="offline_dj">רק DJ לא מקוון</string>
     <string name="offline_dj_section">DJ לא מקוון</string>
     <string name="offline_dj_section_footer">ללא אינטרנט ה-DJ תמיד פועל במצב לא מקוון, עם המוזיקה שבמכשיר והקטעים המדוברים שהורדו.</string>
-    <string name="offline_dj_subtitle">פועל רק עם המכשיר והקטעים המדוברים שהורדו, גם כשיש חיבור. עשוי להיות פחות מדויק ומגוון.</string>
     <string name="offline_dj_delete">מחק DJ לא מקוון</string>
     <string name="offline_dj_download">הורד DJ לא מקוון</string>
     <string name="offline_dj_download_subtitle">שומר את הקטעים שה-DJ אומר ללא חיבור. נדרש אינטרנט פעם אחת.</string>
@@ -2913,6 +2905,37 @@
     <string name="lyrics_own_change">בשימוש · הקשה כדי להחליף קובץ</string>
     <string name="lyrics_own_remove">הסרת המילים שלך</string>
     <string name="lyrics_own_unreadable">לא ניתן היה לקרוא מילים בקובץ הזה</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">סטרימינג</string>
+    <string name="profile_local">מקומי</string>
+    <string name="profile_setup">הגדרת המצב הזה</string>
+    <string name="profile_content">תוכן</string>
+    <string name="profile_internet">שימוש באינטרנט</string>
+    <string name="profile_sources_home">מקורות מוזיקה בדף הבית</string>
+    <string name="profile_sources_search">מקורות מוזיקה בחיפוש</string>
+    <string name="profile_sources_library">מקורות מוזיקה בספרייה</string>
+    <string name="profile_unavailable_songs">שירים לא זמינים</string>
+    <string name="profile_hide">הסתרה</string>
+    <string name="profile_dim">עמעום</string>
+    <string name="profile_recommend_here">במצב לא מקוון, להמליץ רק על מה שזמין</string>
+    <string name="profile_artwork">עטיפות ופרטים מהרשת</string>
+    <string name="profile_lyrics">חיפוש מילים</string>
+    <string name="profile_lyrics_auto">אוטומטית</string>
+    <string name="profile_lyrics_ask">לפי בקשה</string>
+    <string name="profile_lyrics_never">אף פעם</string>
+    <string name="profile_dj">משפטי ה-DJ</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">שהורדו</string>
+    <string name="profile_dj_missing">הקול להורדה עדיין לא נמצא במכשיר הזה.</string>
+    <string name="profile_stats">Scrobbling וסטטיסטיקה מקוונת</string>
+    <string name="profile_reset">איפוס הערכים של המצב הזה</string>
+    <string name="profile_no_source_title">אין מקור מוזיקה</string>
+    <string name="profile_no_source_body">סטרימינג צריך מקור מוזיקה. כדי לעבור, יש להוסיף מקור ולהגדיר אותו.</string>
+    <string name="profile_no_source_button">מקורות</string>
+    <string name="profile_ask_title">לעבור לסטרימינג?</string>
+    <string name="profile_ask_body">מקור מוזיקה מוכן. אפשר לחזור למצב מקומי בהגדרות בכל עת.</string>
+    <string name="profile_ask_confirm">מעבר</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">מוזיקה במכשיר הזה</string>
     <string name="local_music_device_about">תיקיות, אורך, פורמטים ומה שהושמט</string>

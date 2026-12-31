@@ -62,6 +62,15 @@ object Http {
     }
 
     /**
+     * Refuses a request to the internet while the app is offline, before a connection is tried: see [NetworkGate].
+     * The listener's own network stays reachable.
+     */
+    val offlineGuard = okhttp3.Interceptor { chain ->
+        if (NetworkGate.offline() && !isOwnNetworkHost(chain.request().url.host)) throw OfflineException()
+        chain.proceed(chain.request())
+    }
+
+    /**
      * Hosts that answer a burst of requests with 429. A search, a probe, an audition and a
      * download all landing on one of them at once is enough to be refused, and a refusal there
      * costs a song its upgrade, so each of these is retried after the pause the server names
@@ -223,9 +232,12 @@ object Http {
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .proxySelector(ProxyRouter.selector)
         .proxyAuthenticator(ProxyRouter.proxyAuthenticator)
+        .socketFactory(TrackedSockets)
+        .addInterceptor(offlineGuard)
         .addInterceptor(cleartextGuard)
         .addInterceptor(ProxyRouter.failClosedInterceptor)
         .addNetworkInterceptor(cleartextGuard)
+        .addNetworkInterceptor(offlineGuard)
         .addInterceptor(politeInterceptor)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()

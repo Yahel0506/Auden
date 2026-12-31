@@ -103,8 +103,8 @@ suspend fun loadAutoplayTracks(
     /** What is in the queue now, without the songs only suggested earlier: a chip of known songs repeats those. */
     queued: List<Song> = existing,
 ): Result<List<Song>> {
-    // Offline there is no station to ask for: the queue plays out as it is.
-    if (dev.auden.offline.OfflineMode.isOffline) return Result.success(emptyList())
+    // With no source music (offline, or in Local) there is no station to ask for: the queue plays out as it is.
+    if (dev.auden.profile.Profiles.sourcesBlocked) return Result.success(emptyList())
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.

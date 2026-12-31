@@ -72,23 +72,23 @@ fun libraryLinks(
     // your music", never what an account holds live. Nothing carries a mark of where it came from.
     val followed by dev.auden.library.FollowedArtists.items(androidx.compose.ui.platform.LocalContext.current)
         .collectAsStateWithLifecycle(emptyList())
-    // Offline only: the artists and the albums of the music that can be played with no connection stand in the sections
-    // alongside what the library holds, with the photos kept for them. Online they are not there.
+    // Without source music in the Library (offline, Local, or by the profile's switch): the artists and the albums of
+    // the music on the device stand in the sections alongside what the library holds, with the photos kept for them.
     val context = androidx.compose.ui.platform.LocalContext.current
-    val offline by dev.auden.offline.OfflineMode.offline.collectAsStateWithLifecycle()
-    // Offline with streaming left off: only what has something to play on the device is listed.
-    val onlyHere by dev.auden.offline.OfflineMode.remoteBlockedFlow.collectAsStateWithLifecycle(false)
-    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
-        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
+    val profile by dev.auden.profile.Profiles.answersFlow.collectAsStateWithLifecycle()
+    val deviceOnly = !profile.libraryUsesSources
+    // And what has nothing to play on the device is left out, when the profile hides it rather than dims it.
+    val onlyHere = deviceOnly && profile.hideUnavailable
+    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly) {
+        value = if (deviceOnly) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
-    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), offline) {
-        value = if (offline) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
+    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly) {
+        value = if (deviceOnly) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
     val offlineArtistNames = offlineArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
-    // Offline with streaming left off: an artist is the one the device's own music has (its page opens what is here),
-    // not the YouTube Music page of a followed one, which would need the connection.
+    // A followed artist the device has music of is opened as that: its YouTube Music page would have nothing to play.
     val followedArtists = followed.filterNot { it.browseId?.startsWith(PODCAST_PREFIX) == true }
-        .filter { !onlyHere }
+        .filter { !onlyHere && it.title.trim().lowercase() !in offlineArtistNames }
     val heldArtistNames = followedArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
     val artistItems = followedArtists + offlineArtists.filter { it.title.trim().lowercase() !in heldArtistNames }
     val heldAlbumTitles = albumItems.mapTo(HashSet()) { it.title.trim().lowercase() }

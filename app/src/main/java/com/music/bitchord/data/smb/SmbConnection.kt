@@ -1,5 +1,8 @@
 package com.music.bitchord.data.smb
 
+import com.music.bitchord.data.NetworkGate
+import com.music.bitchord.data.OfflineException
+import com.music.bitchord.data.isOwnNetworkHost
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
@@ -47,6 +50,11 @@ object SmbConnection {
 
     @Synchronized
     private fun open(): DiskShare {
+        // SMB has a client of its own: a server out on the internet is closed to it while offline, like the rest.
+        if (NetworkGate.offline() && !isOwnNetworkHost(SmbAuth.host)) {
+            invalidate()
+            throw OfflineException()
+        }
         val live = share
         if (live != null && connection?.isConnected == true) return live
         invalidate()

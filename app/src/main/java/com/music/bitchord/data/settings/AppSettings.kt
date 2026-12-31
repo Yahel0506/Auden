@@ -432,14 +432,6 @@ object AppSettings {
 
     /** Offline mode turned on by hand from the account sheet, whether or not there is a connection. See `OfflineMode`. */
     val offlineForced = MutableStateFlow(false)
-    /** Offline mode, by choice: streaming music not on the device is still shown and played. */
-    val offlineStreaming = MutableStateFlow(false)
-    /** Offline mode: lyrics are looked up by themselves; off, they are looked up from the lyrics page when asked. */
-    val offlineLyrics = MutableStateFlow(true)
-    /** Offline mode: Top Picks are made of songs that can be played with no connection only. */
-    val offlineTopPicks = MutableStateFlow(false)
-    /** Offline mode: the DJ works from the music on the device alone. */
-    val offlineDj = MutableStateFlow(false)
 
 
     /**
@@ -748,7 +740,6 @@ object AppSettings {
     /** Songs per DJ set, 5 to 12. */
     val djBlockSize = MutableStateFlow(8)
 
-    val homeLocalWeight = MutableStateFlow(dev.auden.home.HomeSettings.DEFAULT_WEIGHT)
     /**
      * The album and playlist page's answer to [coverMode]: the sleeve
      * runs edge to edge off the top of the screen and dissolves into the page
@@ -1284,18 +1275,8 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         offlineForced.value = prefs.getBoolean(KEY_OFFLINE_FORCED, false)
-        // The offline mode's options start from their defaults once, whatever was chosen while they were being tried:
-        // streaming off, lyrics on, offline Top Picks off, offline DJ only off.
-        if (!prefs.getBoolean(KEY_OFFLINE_DEFAULTS_SET, false)) {
-            prefs.edit()
-                .remove(KEY_OFFLINE_STREAMING).remove(KEY_OFFLINE_LYRICS).remove(KEY_OFFLINE_TOP_PICKS).remove(KEY_OFFLINE_DJ)
-                .putBoolean(KEY_OFFLINE_DEFAULTS_SET, true)
-                .apply()
-        }
-        offlineStreaming.value = prefs.getBoolean(KEY_OFFLINE_STREAMING, false)
-        offlineLyrics.value = prefs.getBoolean(KEY_OFFLINE_LYRICS, true)
-        offlineTopPicks.value = prefs.getBoolean(KEY_OFFLINE_TOP_PICKS, false)
-        offlineDj.value = prefs.getBoolean(KEY_OFFLINE_DJ, false)
+        // Which music the app uses, and what each profile has chosen.
+        dev.auden.profile.Profiles.load(prefs)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
@@ -1412,7 +1393,6 @@ object AppSettings {
         djChatty.value = prefs.getBoolean(KEY_DJ_CHATTY, false)
         djLanguage.value = prefs.getString(KEY_DJ_LANGUAGE, null)?.takeIf { it == "es" || it == "en" } ?: djLanguage.value
         djBlockSize.value = prefs.getInt(KEY_DJ_BLOCK_SIZE, 8).coerceIn(5, 12)
-        homeLocalWeight.value = prefs.getInt(KEY_HOME_LOCAL_WEIGHT, dev.auden.home.HomeSettings.DEFAULT_WEIGHT).coerceIn(0, 100)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
@@ -1728,26 +1708,6 @@ object AppSettings {
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
-    }
-
-    fun setOfflineStreaming(value: Boolean) {
-        offlineStreaming.value = value
-        prefs.edit().putBoolean(KEY_OFFLINE_STREAMING, value).apply()
-    }
-
-    fun setOfflineLyrics(value: Boolean) {
-        offlineLyrics.value = value
-        prefs.edit().putBoolean(KEY_OFFLINE_LYRICS, value).apply()
-    }
-
-    fun setOfflineTopPicks(value: Boolean) {
-        offlineTopPicks.value = value
-        prefs.edit().putBoolean(KEY_OFFLINE_TOP_PICKS, value).apply()
-    }
-
-    fun setOfflineDj(value: Boolean) {
-        offlineDj.value = value
-        prefs.edit().putBoolean(KEY_OFFLINE_DJ, value).apply()
     }
 
     fun setOfflineForced(value: Boolean) {
@@ -2411,12 +2371,6 @@ object AppSettings {
         val clean = value.coerceIn(5, 12)
         djBlockSize.value = clean
         prefs.edit().putInt(KEY_DJ_BLOCK_SIZE, clean).apply()
-    }
-
-    fun setHomeLocalWeight(value: Int) {
-        val clean = value.coerceIn(0, 100)
-        homeLocalWeight.value = clean
-        prefs.edit().putInt(KEY_HOME_LOCAL_WEIGHT, clean).apply()
     }
 
     fun setCoverMode(value: CoverMode) {
@@ -3121,11 +3075,6 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_OFFLINE_FORCED = "offline_forced"
-    private const val KEY_OFFLINE_DEFAULTS_SET = "offline_defaults_set"
-    private const val KEY_OFFLINE_STREAMING = "offline_streaming"
-    private const val KEY_OFFLINE_LYRICS = "offline_lyrics"
-    private const val KEY_OFFLINE_TOP_PICKS = "offline_top_picks"
-    private const val KEY_OFFLINE_DJ = "offline_dj"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
@@ -3210,7 +3159,6 @@ object AppSettings {
     private const val KEY_COVER_MODE = "cover_mode"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_HOME_LOCAL_SHELVES = "home_local_shelves"
-    private const val KEY_HOME_LOCAL_WEIGHT = "home_local_weight"
     private const val KEY_DJ_VOICE = "dj_voice"
     private const val KEY_DJ_CHATTY = "dj_chatty"
     private const val KEY_DJ_LANGUAGE = "dj_language"

@@ -23,11 +23,7 @@ object DjPool {
 
     class Loaded(val tracks: List<DjTrack>, val songs: Map<String, Song>)
 
-    /**
-     * [libraryOnly]: only what the listener has in their library, on purpose — saved albums, playlists, likes, downloads
-     * and the files of the device — and not the streamed songs that were merely heard.
-     */
-    suspend fun load(context: Context, libraryOnly: Boolean = false): Loaded = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context): Loaded = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val cutoff = LocalDate.now().minusDays(30).toString()
         val heard = ListeningStats.heardTracks().associateBy { it.id }
@@ -58,7 +54,7 @@ object DjPool {
         }
         // Heard but never added: a streamed favourite. It has no tags, so it can serve an artist,
         // favourites or rediscover block, and nothing that needs a year or a genre.
-        if (!libraryOnly) heard.values.forEach { entry ->
+        heard.values.forEach { entry ->
             if (entry.id in byId || entry.id in leftOut || entry.title.isBlank() || entry.artist.isBlank()) return@forEach
             val isFile = entry.id.startsWith("content://") || entry.id.startsWith("file://")
             if (isFile && entry.plays < LOCAL_MIN_PLAYS) return@forEach
@@ -79,7 +75,7 @@ object DjPool {
         // they are files kept on the phone or have hardly been played. Each song knows which it is in.
         dev.auden.library.LocalPlaylists.playlists.value.forEach { playlist ->
             playlist.songs.forEach { song ->
-                val id = song.videoId.takeIf { it.isNotBlank() } ?: return@forEach
+                val id = song.videoId.takeIf { it.isNotBlank() && it !in leftOut } ?: return@forEach
                 val existing = byId[id]
                 if (existing != null) {
                     byId[id] = existing.copy(playlists = existing.playlists + playlist.title)

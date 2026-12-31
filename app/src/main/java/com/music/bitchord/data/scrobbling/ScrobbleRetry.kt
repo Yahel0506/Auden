@@ -229,6 +229,11 @@ object ScrobbleRetry {
         // cleanup: not deliverable, and not something to keep on disk.
         withContext(Dispatchers.IO) { box.retainAccounts(accounts) }
         if (accounts.isEmpty()) return
+        // Offline nothing is tried: a refused request would use up a listen's attempts, and it would be dropped.
+        if (com.music.bitchord.data.NetworkGate.offline()) {
+            scheduleRetry()
+            return
+        }
 
         val result =
             box.drain(accounts) { event ->

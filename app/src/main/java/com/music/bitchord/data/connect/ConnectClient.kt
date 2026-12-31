@@ -228,6 +228,7 @@ class ConnectClient(
         /** Not the shared media client: a room can sit quiet for minutes, so no read timeout; the keep-alive says if it is dead. */
         val defaultHttp: OkHttpClient by lazy {
             OkHttpClient.Builder()
+                .socketFactory(com.music.bitchord.data.TrackedSockets)
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
@@ -239,6 +240,7 @@ class ConnectClient(
                         connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
                     }
                 }
+                .addInterceptor(com.music.bitchord.data.Http.offlineGuard)
                 .addInterceptor(com.music.bitchord.data.Http.cleartextGuard)
                 .build()
         }

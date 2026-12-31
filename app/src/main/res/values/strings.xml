@@ -2662,16 +2662,8 @@
     <string name="library_view_grid">Grid</string>
     <string name="downloads_empty">Nothing here yet: downloaded songs, music on the device and cached songs appear in this list.</string>
     <string name="show_technical_data">Show technical data</string>
-    <string name="offline_streaming">Streaming music</string>
-    <string name="offline_streaming_subtitle">Show and play streaming music that is not available offline.</string>
-    <string name="offline_lyrics">Search for lyrics</string>
-    <string name="offline_lyrics_subtitle">When off, lyrics are not searched for by themselves: ask for them from the lyrics page in the player.</string>
-    <string name="offline_top">Recommended offline</string>
-    <string name="offline_top_subtitle">Top Picks are made only with songs available offline.</string>
-    <string name="offline_dj">Offline DJ only</string>
     <string name="offline_dj_section">Offline DJ</string>
     <string name="offline_dj_section_footer">With no internet the DJ always works offline, from the music on the device and these downloaded lines.</string>
-    <string name="offline_dj_subtitle">Works only from the device and the downloaded lines, even when there is a connection. It may be less accurate and varied.</string>
     <string name="offline_dj_delete">Delete offline DJ</string>
     <string name="offline_dj_download">Download offline DJ</string>
     <string name="offline_dj_download_subtitle">Saves the lines the DJ says with no connection. It needs internet once.</string>
@@ -2884,6 +2876,37 @@
     <string name="discord_beta_later">Not now</string>
     <string name="feedback_error_video">The video couldn’t be processed.</string>
     <string name="feedback_video_too_long">Videos can be up to 30 seconds long.</string>
+
+    <!-- AUD-29: profiles -->
+    <string name="profile_streaming">Streaming</string>
+    <string name="profile_local">Local</string>
+    <string name="profile_setup">Set up this mode</string>
+    <string name="profile_content">Content</string>
+    <string name="profile_internet">Internet use</string>
+    <string name="profile_sources_home">Music sources in Home</string>
+    <string name="profile_sources_search">Music sources in Search</string>
+    <string name="profile_sources_library">Music sources in Library</string>
+    <string name="profile_unavailable_songs">Unavailable songs</string>
+    <string name="profile_hide">Hide</string>
+    <string name="profile_dim">Dim</string>
+    <string name="profile_recommend_here">When offline, recommend only what\'s available</string>
+    <string name="profile_artwork">Covers and details online</string>
+    <string name="profile_lyrics">Search for lyrics</string>
+    <string name="profile_lyrics_auto">Automatically</string>
+    <string name="profile_lyrics_ask">On request</string>
+    <string name="profile_lyrics_never">Never</string>
+    <string name="profile_dj">DJ lines</string>
+    <string name="profile_dj_ai">AI</string>
+    <string name="profile_dj_downloaded">Downloaded</string>
+    <string name="profile_dj_missing">The downloaded voice isn\'t on this device yet.</string>
+    <string name="profile_stats">Scrobbling and online stats</string>
+    <string name="profile_reset">Reset this mode\'s values</string>
+    <string name="profile_no_source_title">No music source</string>
+    <string name="profile_no_source_body">Streaming needs a music source. Add one and set it up to switch.</string>
+    <string name="profile_no_source_button">Sources</string>
+    <string name="profile_ask_title">Switch to Streaming?</string>
+    <string name="profile_ask_body">A music source is ready. You can go back to Local in Settings at any time.</string>
+    <string name="profile_ask_confirm">Switch</string>
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Music on this device</string>
     <string name="local_music_device_about">Folders, length, formats and what is left out</string>
