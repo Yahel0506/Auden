@@ -8,6 +8,7 @@ import com.music.bitchord.data.model.youTubeThumbnailFallback
 import com.my.kizzy.rpc.KizzyRPC
 import com.my.kizzy.rpc.RpcImage
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * Publishes what's playing to Discord as a Rich Presence activity.
@@ -69,6 +70,9 @@ class DiscordRPC(
         activityName: String = "",
         audioQuality: String? = null,
     ) = runCatching {
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val currentTime = System.currentTimeMillis()
 
         val adjustedPlaybackTime = (currentPlaybackTimeMillis / playbackSpeed).toLong()
@@ -162,6 +166,8 @@ class DiscordRPC(
          * Supported: {song_name}, {artist_name}, {album_name}
          */
         fun resolveVariables(text: String, song: Song): String {
+            @Suppress("NAME_SHADOWING")
+            val song = song.edited()
             return text
                 .replace("{song_name}", song.title)
                 .replace("{artist_name}", song.artist)

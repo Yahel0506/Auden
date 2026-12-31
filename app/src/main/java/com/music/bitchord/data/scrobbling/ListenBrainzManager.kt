@@ -8,6 +8,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import com.music.bitchord.data.Http
+import dev.auden.metadata.edited
 
 /**
  * ListenBrainz's submit endpoint.
@@ -37,6 +38,9 @@ object ListenBrainzManager {
     ): Boolean {
         if (token.isBlank() || song == null) return false
         val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         val metadata = trackMetadata(artist, song.title, song.albumName, durationMs, "\"position_ms\":$positionMs,")
         val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":[{$metadata}]}"
@@ -53,6 +57,9 @@ object ListenBrainzManager {
     ): Boolean {
         if (token.isBlank() || song == null) return false
         val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         return submitListen(
             token = token,

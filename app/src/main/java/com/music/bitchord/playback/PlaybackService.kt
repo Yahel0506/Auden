@@ -212,6 +212,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import java.util.Locale
 import java.util.UUID
+import dev.auden.metadata.edited
 
 
 /** Session command used by both the player UI and the media notification. */
@@ -1461,6 +1462,9 @@ class PlaybackService : MediaLibraryService() {
             // A queue edit can change what follows gaplessly, and the loudness
             // stage switches to that track on its own at the boundary.
             activeLoudness().nextMediaId = nextMediaIdOf(exoPlayer)
+            // Items that reach the queue without having been built here, or that a crossfade's standby copied
+            // before an edit, are brought up to date. Posted: the queue is not changed from inside its own event.
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) scope.launch { showEdits() }
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 if (mirrorGate.blocks(Effect.QUEUE_SNAPSHOT)) {
                     // The mirrored queue is the other device's: it is not saved as this phone's last queue and
@@ -1606,6 +1610,23 @@ class PlaybackService : MediaLibraryService() {
         ?.mediaItem
         ?.mediaId
 
+    /** Whether items in the queue may still be showing an edit that has since been undone. */
+    private var editsShown = false
+
+    /**
+     * Brings the queue's titles and covers up to the listener's edits. The uri of an item stays, so the song
+     * that is playing goes on without a break.
+     */
+    private fun showEdits() {
+        val live = player ?: return
+        val none = dev.auden.metadata.SongEdits.all.value.isEmpty()
+        if (none && !editsShown) return
+        for (index in 0 until live.mediaItemCount) {
+            live.getMediaItemAt(index).reedited()?.let { live.replaceMediaItem(index, it) }
+        }
+        editsShown = !none
+    }
+
     override fun onCreate() {
         super.onCreate()
 
@@ -1627,6 +1648,7 @@ class PlaybackService : MediaLibraryService() {
         // its id was still recorded as answered. Both are documented where the
         // state lives.
         NerdStats.forgetLastSession()
+        scope.launch { dev.auden.metadata.SongEdits.all.collect { showEdits() } }
         localBitrateCache.clear()
         measuredBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
@@ -7165,9 +7187,9 @@ class PlaybackService : MediaLibraryService() {
         val reported: Player = mediaSession?.player ?: exoPlayer
         val snapshot = MediaWidgetSnapshot(
             mediaId = song.videoId,
-            title = song.title,
-            artist = song.artist,
-            artworkUrl = song.thumbnailUrl,
+            title = song.edited().title,
+            artist = song.edited().artist,
+            artworkUrl = song.edited().thumbnailUrl,
             // playWhenReady, not isPlaying — see MediaWidgetSnapshot.isPlaying.
             // Through the session player, which answers for Cast or the watch
             // while one of them is the speaker.
@@ -10965,7 +10987,7 @@ class PlaybackService : MediaLibraryService() {
         val accountIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
         return (Downloads.getDownloadedSongs(this@PlaybackService) + LocalMediaRepository.getLocalMusic(this@PlaybackService))
             .distinctBy { it.videoId }
-            .filter { song -> offlineQueryMatches(query, song.title, song.artist) }
+            .filter { song -> offlineQueryMatches(query, song.edited().title, song.edited().artist) }
             .sortedByDescending { song -> offlineMatchScore(query, song.title, song.artist) }
             .take(MAX_AUTO_PAGE_SIZE)
             .also { songs -> songCache.putAll(accountIdentity, songs) }

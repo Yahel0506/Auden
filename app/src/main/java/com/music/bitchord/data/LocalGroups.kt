@@ -6,6 +6,7 @@ import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.download.DownloadedCollection
 import com.music.bitchord.download.Downloads
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * One album, playlist or artist inside a device folder, opened from the
@@ -114,10 +115,10 @@ object LocalGroups {
     fun songsOf(browseId: String, folderSongs: List<Song>): List<Song> {
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
-            ALBUM -> folderSongs.filter { albumKey(it.albumName) == albumKey(group.name) }.sortedForAlbum()
-            GENRE -> folderSongs.filter { it.localGenre == group.name }.sortedByTitle()
+            ALBUM -> folderSongs.filter { albumKey(it.edited().albumName) == albumKey(group.name) }.sortedForAlbum()
+            GENRE -> folderSongs.filter { it.edited().localGenre == group.name }.sortedByTitle()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
-            else -> folderSongs.filter { group.name in ArtistSplitter.split(it.artist) }.sortedByTitle()
+            else -> folderSongs.filter { group.name in ArtistSplitter.split(it.edited().artist) }.sortedByTitle()
         }
     }
 
@@ -152,7 +153,7 @@ object LocalGroups {
                 // A playlist's tracks are off forty releases, so the first
                 // one's artist is no credit for it.
                 subtitle = collection.subtitle.ifBlank {
-                    if (collection.playlist) "" else collection.songs.firstOrNull()?.artist.orEmpty()
+                    if (collection.playlist) "" else collection.songs.firstOrNull()?.edited()?.artist.orEmpty()
                 },
                 thumbnailUrl = collection.thumbnailUrl,
                 type = if (collection.playlist) BrowseType.PLAYLIST else BrowseType.ALBUM,
@@ -162,7 +163,7 @@ object LocalGroups {
         }
         val claimed = asked.mapTo(HashSet()) { it.title.lowercase(Locale.ROOT) }
         val derived = songs
-            .groupBy { it.albumName }
+            .groupBy { it.edited().albumName }
             .mapNotNull { (name, group) ->
                 // Null is every track that never said what release it was off,
                 // and there is no row to draw for "no album" — those are the
@@ -182,7 +183,10 @@ object LocalGroups {
      */
     fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
         // A collaboration is listed under every artist on it, not as an artist of its own.
-        songs.flatMap { song -> ArtistSplitter.split(song.artist).ifEmpty { listOf(song.artist) }.map { it to song } }
+        songs.flatMap { song ->
+            val artist = song.edited().artist
+            ArtistSplitter.split(artist).ifEmpty { listOf(artist) }.map { it to song }
+        }
             .groupBy({ it.first }, { it.second })
             .map { (name, group) ->
                 LocalGroup(
@@ -200,14 +204,14 @@ object LocalGroups {
 
     /** The Genres tab: tracks grouped by their genre tag; untagged tracks stay out. */
     fun genresOf(folderId: String, songs: List<Song>): List<LocalGroup> =
-        songs.filter { !it.localGenre.isNullOrBlank() }
-            .groupBy { it.localGenre!! }
+        songs.filter { !it.edited().localGenre.isNullOrBlank() }
+            .groupBy { it.edited().localGenre!! }
             .map { (name, group) ->
                 LocalGroup(
                     browseId = genrePageId(folderId, name),
                     title = name,
                     subtitle = "",
-                    thumbnailUrl = group.firstNotNullOfOrNull { it.thumbnailUrl },
+                    thumbnailUrl = group.firstNotNullOfOrNull { it.edited().thumbnailUrl },
                     type = BrowseType.OTHER,
                     songs = group.sortedByTitle(),
                 )
@@ -247,7 +251,7 @@ object LocalGroups {
                 browseId = genrePageId(group.folderId, group.name),
                 title = group.name,
                 subtitle = "",
-                thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                thumbnailUrl = songs.firstNotNullOfOrNull { it.edited().thumbnailUrl },
                 type = BrowseType.OTHER,
                 songs = songs.sortedByTitle(),
             )
@@ -258,8 +262,8 @@ object LocalGroups {
     private fun album(folderId: String, name: String, songs: List<Song>) = LocalGroup(
         browseId = albumPageId(folderId, name),
         title = name,
-        subtitle = songs.firstOrNull()?.artist.orEmpty(),
-        thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
+        subtitle = songs.firstOrNull()?.edited()?.artist.orEmpty(),
+        thumbnailUrl = songs.firstNotNullOfOrNull { it.edited().thumbnailUrl },
         type = BrowseType.ALBUM,
         songs = songs.sortedForAlbum(),
     )
@@ -277,7 +281,7 @@ object LocalGroups {
         browseId = directoryPageId(folderId, path),
         title = directoryName(path),
         subtitle = path.substringBeforeLast('/', "").readablePath(),
-        thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
+        thumbnailUrl = songs.firstNotNullOfOrNull { it.edited().thumbnailUrl },
         type = BrowseType.PLAYLIST,
         songs = songs.sortedByTitle(),
     )
@@ -302,36 +306,37 @@ fun Song.directory(): String? = localPath?.replace('\\', '/')?.substringBeforeLa
  * into the Search tab with its Library source picked, which has to find the
  * same tracks a folder would.
  */
-fun Song.matchesSearch(query: String): Boolean =
+fun Song.matchesSearch(query: String): Boolean = with(edited()) {
     title.contains(query, ignoreCase = true) ||
         artist.contains(query, ignoreCase = true) ||
         albumName?.contains(query, ignoreCase = true) == true
+}
 
 /** A device folder's running order, per the sort its top bar menu picked. */
 fun List<Song>.sortedForLibrary(order: LocalMusicSort): List<Song> = when (order) {
     LocalMusicSort.TITLE_ASC -> sortedByTitle()
-    LocalMusicSort.TITLE_DESC -> sortedWith(compareByDescending<Song> { it.title.lowercase(Locale.ROOT) })
+    LocalMusicSort.TITLE_DESC -> sortedWith(compareByDescending<Song> { it.edited().title.lowercase(Locale.ROOT) })
     LocalMusicSort.DATE_ADDED -> sortedWith(
         compareByDescending<Song> { it.localDateAddedSeconds ?: Long.MIN_VALUE }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title },
     )
     LocalMusicSort.DATE_MODIFIED -> sortedWith(
         compareByDescending<Song> { it.localDateModifiedSeconds ?: Long.MIN_VALUE }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title },
     )
     // Oldest first: a song with no date goes last, as it does in the newest-first order.
     LocalMusicSort.DATE_ADDED_OLDEST -> sortedWith(
         compareBy<Song> { it.localDateAddedSeconds ?: Long.MAX_VALUE }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title },
     )
     LocalMusicSort.DATE_MODIFIED_OLDEST -> sortedWith(
         compareBy<Song> { it.localDateModifiedSeconds ?: Long.MAX_VALUE }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title },
     )
 }
 
 private fun List<Song>.sortedByTitle(): List<Song> =
-    sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title })
 
 /**
  * Release order for one tag-derived album: by the file's own track number,
@@ -339,11 +344,11 @@ private fun List<Song>.sortedByTitle(): List<Song> =
  * sort after tagged ones rather than interleaving at the head.
  */
 fun List<Song>.sortedForAlbum(): List<Song> {
-    if (none { it.trackNumber != null || it.discNumber != null || it.fileTrackNumber() != null }) return this
+    if (none { it.edited().trackNumber != null || it.edited().discNumber != null || it.fileTrackNumber() != null }) return this
     return sortedWith(
-        compareBy<Song> { it.discNumber ?: 1 }
-            .thenBy { it.trackNumber ?: it.fileTrackNumber() ?: Int.MAX_VALUE }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
+        compareBy<Song> { it.edited().discNumber ?: 1 }
+            .thenBy { it.edited().trackNumber ?: it.fileTrackNumber() ?: Int.MAX_VALUE }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title },
     )
 }
 

@@ -85,6 +85,7 @@ import com.music.bitchord.ui.player.BluetoothForm
 import com.music.bitchord.ui.player.PlayerPlatform
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import dev.auden.metadata.edited
 
 /** The width of the audio output menu: more than a column of verbs, still a compact list. */
 val AudioOutputMenuWidth = 300.dp
@@ -278,7 +279,7 @@ private fun SongPreview(song: Song) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = song.title,
+                text = song.edited().title,
                 color = colors.label,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -286,7 +287,7 @@ private fun SongPreview(song: Song) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 color = colors.secondaryLabel,
                 fontSize = 14.sp,
                 maxLines = 1,

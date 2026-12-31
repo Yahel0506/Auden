@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * The Replay's state: which stretch of listening is being shown, and the
@@ -293,12 +294,12 @@ fun ReplaySummary.minutesWhen(context: Context): String {
  */
 fun ReplaySummary.storyArtwork(page: ReplayStoryPage): String? {
     val pool = (
-        songs.map { it.song.thumbnailUrl } +
+        songs.map { it.song.edited().thumbnailUrl } +
             artists.map { it.artworkUrl } +
             albums.map { it.artworkUrl }
         ).filterNotNull().distinct()
     val pinned = when (page) {
-        ReplayStoryPage.SONGS -> songs.firstOrNull()?.song?.thumbnailUrl
+        ReplayStoryPage.SONGS -> songs.firstOrNull()?.song?.edited()?.thumbnailUrl
         ReplayStoryPage.ARTISTS -> artists.firstOrNull()?.artworkUrl
         ReplayStoryPage.ALBUMS -> albums.firstOrNull()?.artworkUrl
         else -> null
@@ -410,9 +411,9 @@ fun ReplaySummary.songRows(limit: Int): List<ReplayRow> =
         ReplayRow(
             key = entry.song.videoId,
             rank = index + 1,
-            title = entry.song.title,
-            subtitle = entry.song.artist.takeIf { it.isNotBlank() },
-            artworkUrl = entry.song.thumbnailUrl,
+            title = entry.song.edited().title,
+            subtitle = entry.song.edited().artist.takeIf { it.isNotBlank() },
+            artworkUrl = entry.song.edited().thumbnailUrl,
             ms = entry.ms,
             plays = entry.plays,
         )
@@ -489,7 +490,7 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
             value = formatMinutes(totalMs),
             detail = "${context.replayCount(totalPlays, R.plurals.replay_play_count)} · " +
                 localizedLabel(context),
-            artworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
+            artworkUrl = songs.firstOrNull()?.song?.edited()?.thumbnailUrl,
             page = ReplayStoryPage.MINUTES,
         ),
     )
@@ -497,9 +498,9 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
         add(
             ReplayHeroCard(
                 label = context.getString(R.string.top_song),
-                value = it.song.title,
-                detail = "${it.song.artist} · ${context.replayCount(it.plays, R.plurals.replay_play_count)}",
-                artworkUrl = it.song.thumbnailUrl,
+                value = it.song.edited().title,
+                detail = "${it.song.edited().artist} · ${context.replayCount(it.plays, R.plurals.replay_play_count)}",
+                artworkUrl = it.song.edited().thumbnailUrl,
                 page = ReplayStoryPage.SONGS,
             ),
         )
@@ -540,7 +541,7 @@ fun openReplayPlaylist(
     viewModel: com.music.bitchord.ui.MainViewModel,
     title: String,
     songs: List<com.music.bitchord.data.model.Song>,
-    banner: ReplayBannerText = ReplayBannerText(title, null, songs.map { it.artist }.filter { it.isNotBlank() }.distinct().take(5).joinToString(", ")),
+    banner: ReplayBannerText = ReplayBannerText(title, null, songs.map { it.edited().artist }.filter { it.isNotBlank() }.distinct().take(5).joinToString(", ")),
     artistPhoto: String? = null,
 ) {
     val library = dev.auden.library.LocalPlaylists

@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.Month
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * The cards of the Replay year story, in the order they are told.
@@ -178,16 +179,16 @@ class ReplayYear(val data: ReplayYearData) {
             YearSlide.ARTIST_REVEAL, YearSlide.TOP_ARTISTS -> summary.artists.firstOrNull()?.artworkUrl
             YearSlide.ARTIST_SECOND -> summary.artists.getOrNull(1)?.artworkUrl
             YearSlide.ARTIST_THIRD -> summary.artists.getOrNull(2)?.artworkUrl
-            YearSlide.SONG_REVEAL, YearSlide.SUMMARY -> summary.songs.firstOrNull()?.song?.thumbnailUrl
-            YearSlide.SONG_SECOND -> summary.songs.getOrNull(1)?.song?.thumbnailUrl
-            YearSlide.SONG_THIRD -> summary.songs.getOrNull(2)?.song?.thumbnailUrl
+            YearSlide.SONG_REVEAL, YearSlide.SUMMARY -> summary.songs.firstOrNull()?.song?.edited()?.thumbnailUrl
+            YearSlide.SONG_SECOND -> summary.songs.getOrNull(1)?.song?.edited()?.thumbnailUrl
+            YearSlide.SONG_THIRD -> summary.songs.getOrNull(2)?.song?.edited()?.thumbnailUrl
             YearSlide.BUSIEST_SONG -> data.busiestDaySong?.thumbnailUrl
             YearSlide.ALBUMS, YearSlide.ALBUM_REVEAL -> summary.albums.firstOrNull()?.artworkUrl
             YearSlide.ALBUM_SECOND -> summary.albums.getOrNull(1)?.artworkUrl
             YearSlide.ALBUM_THIRD -> summary.albums.getOrNull(2)?.artworkUrl
             else -> null
         }
-        return shown ?: clips[slide]?.thumbnailUrl ?: summary.songs.firstOrNull()?.song?.thumbnailUrl
+        return shown ?: clips[slide]?.thumbnailUrl ?: summary.songs.firstOrNull()?.song?.edited()?.thumbnailUrl
     }
 
     companion object {

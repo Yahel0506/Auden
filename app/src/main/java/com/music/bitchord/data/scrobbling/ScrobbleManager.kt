@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.min
 import kotlin.math.roundToLong
+import dev.auden.metadata.edited
 
 class ScrobbleManager(
     private val scope: CoroutineScope,
@@ -116,6 +117,9 @@ class ScrobbleManager(
     }
 
     private fun scrobbleSong(song: Song, durationSeconds: Int) {
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val scrobbleArtist = song.artist.forScrobble()
         scope.launch {
             // The listen is written to a durable queue before anything is sent:
@@ -138,6 +142,9 @@ class ScrobbleManager(
     }
 
     private fun updateNowPlaying(song: Song) {
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val scrobbleArtist = song.artist.forScrobble()
         scope.launch {
             LastFM

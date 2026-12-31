@@ -63,6 +63,7 @@ import coil3.request.ImageRequest
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.theme.HideSystemBars
 import kotlinx.coroutines.delay
+import dev.auden.metadata.edited
 
 /** How long the controls stay over a playing video untouched. */
 private const val VIDEO_CONTROLS_IDLE_MS = 3_500L
@@ -154,7 +155,7 @@ internal fun FullscreenVideoPlayer(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = song.title,
+                            text = song.edited().title,
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -162,7 +163,7 @@ internal fun FullscreenVideoPlayer(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = song.artist,
+                            text = song.edited().artist,
                             color = Color.White.copy(alpha = 0.7f),
                             fontSize = 14.sp,
                             maxLines = 1,

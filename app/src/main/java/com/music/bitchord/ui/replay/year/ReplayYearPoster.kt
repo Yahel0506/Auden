@@ -40,6 +40,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * One card of the year story as a picture to send: over [backdrop], the card's
@@ -66,12 +67,12 @@ private fun yearPictures(year: ReplayYear, slide: YearSlide): List<String> {
     val summary = year.data.summary
     return when (slide) {
         YearSlide.OPENER, YearSlide.MINUTES ->
-            summary.songs.map { it.song.thumbnailUrl }.filterNotNull().distinct().take(3)
+            summary.songs.map { it.song.edited().thumbnailUrl }.filterNotNull().distinct().take(3)
         YearSlide.BUSIEST_SONG -> listOf(year.data.busiestDaySong?.thumbnailUrl)
         YearSlide.TOP_ARTISTS -> summary.artistRows(ROWS).map { it.artworkUrl }
         YearSlide.TOP_SONGS -> summary.songRows(ROWS).map { it.artworkUrl }
         YearSlide.ALBUMS -> summary.albumRows(ROWS).map { it.artworkUrl }
-        YearSlide.MONTHS -> year.data.monthTops.map { it.song.song.thumbnailUrl }
+        YearSlide.MONTHS -> year.data.monthTops.map { it.song.song.edited().thumbnailUrl }
         YearSlide.SUMMARY -> listOf(
             summary.songRows(1).firstOrNull()?.artworkUrl,
             summary.artistRows(1).firstOrNull()?.artworkUrl,
@@ -268,9 +269,9 @@ private class YearPoster(
     private fun busiestSong() {
         val song = year.data.busiestDaySong ?: return
         header(string(product))
-        picture(song.thumbnailUrl?.let(covers::get), circular = false, over = string(R.string.replay_year_busiest_song_start)) {
-            lines(song.title, type.display(84f), 0f, most = 2)
-            lines(song.artist, type.text(46f), 72f, most = 1)
+        picture(song.edited().thumbnailUrl?.let(covers::get), circular = false, over = string(R.string.replay_year_busiest_song_start)) {
+            lines(song.edited().title, type.display(84f), 0f, most = 2)
+            lines(song.edited().artist, type.text(46f), 72f, most = 1)
         }
     }
 
@@ -356,10 +357,10 @@ private class YearPoster(
             row.forEachIndexed { column, month ->
                 val x = SHARE_MARGIN + column * (side + gap)
                 val song = month.song.song
-                canvas.sleeve(context, song.thumbnailUrl?.let(covers::get), RectF(x, top, x + side, top + side), side * 0.09f, lift = true)
+                canvas.sleeve(context, song.edited().thumbnailUrl?.let(covers::get), RectF(x, top, x + side, top + side), side * 0.09f, lift = true)
                 val name = month.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
                 canvas.line(name, type.text(26f, INK_SOFT), x, top + side + 38f, side)
-                canvas.line(song.title, type.title(30f), x, top + side + 74f, side)
+                canvas.line(song.edited().title, type.title(30f), x, top + side + 74f, side)
             }
             top += step
         }

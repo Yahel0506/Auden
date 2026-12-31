@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import dev.auden.metadata.edited
 
 /**
  * The Replay as a picture to send: all of it, or the one story card [page].
@@ -63,7 +64,7 @@ internal fun drawReplayPoster(
     val bitmap = Bitmap.createBitmap(SHARE_W, SHARE_H, Bitmap.Config.ARGB_8888)
     val poster = ReplayPoster(context, Canvas(bitmap), ShareType(context), summary, holder, covers)
     val lit = page?.let { summary.storyArtwork(it) }?.let(covers::get)
-        ?: summary.songs.firstNotNullOfOrNull { covers[it.song.thumbnailUrl] }
+        ?: summary.songs.firstNotNullOfOrNull { covers[it.song.edited().thumbnailUrl] }
     drawLiquidBackdrop(poster.canvas, lit)
     when (page) {
         ReplayStoryPage.INTRO -> poster.intro()
@@ -245,7 +246,7 @@ internal open class ReplayPoster(
 
     /** Three sleeves held like cards. */
     protected fun fan(top: Float) {
-        val held = (summary.songs.map { it.song.thumbnailUrl } + summary.albums.map { it.artworkUrl })
+        val held = (summary.songs.map { it.song.edited().thumbnailUrl } + summary.albums.map { it.artworkUrl })
             .filterNotNull().distinct().mapNotNull(covers::get).take(3)
         val size = 540f
         val y = top + 40f

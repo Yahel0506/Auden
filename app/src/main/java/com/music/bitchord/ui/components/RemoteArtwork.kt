@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.remote.RemoteArtworkStore
+import dev.auden.metadata.SongEdits
 
 /**
  * A drawable art URL for [song]: its own thumbnail when it has one, else the
@@ -43,5 +44,6 @@ fun rememberRemoteArtworkUrl(song: Song?): String? {
             resolved = RemoteArtworkStore.resolveArt(context, song)
         }
     }
-    return own ?: resolved
+    // A cover the listener chose goes over both.
+    return song?.let { SongEdits.of(it.videoId, it.localUri)?.cover } ?: own ?: resolved
 }

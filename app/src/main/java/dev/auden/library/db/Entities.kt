@@ -260,3 +260,27 @@ object SpotifyMatchStatus {
     /** The search found nothing; tried again after a few days. */
     const val MISSING = "MISSING"
 }
+
+/**
+ * What the listener changed about one song's details; see `dev.auden.metadata`. Only the changed fields are set
+ * (null: as the song says; empty or zero: cleared). Keyed by [songKey], the video id or the file's uri, and also
+ * findable by [localUri] for a song that is both. It is its own table, so neither a re-index of the file nor a
+ * sync of a playlist can write over it.
+ */
+@Entity(tableName = "track_edit")
+@Serializable
+data class TrackEditEntity(
+    @PrimaryKey val songKey: String,
+    val localUri: String? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+    val albumArtist: String? = null,
+    val genre: String? = null,
+    val year: Int? = null,
+    val trackNumber: Int? = null,
+    val discNumber: Int? = null,
+    /** `cover:<file name>` for a picture this app keeps, or a web address. */
+    val cover: String? = null,
+    val updatedAt: Long = System.currentTimeMillis(),
+)

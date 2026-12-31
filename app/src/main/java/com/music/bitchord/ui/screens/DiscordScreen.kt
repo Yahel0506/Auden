@@ -74,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /** Which dot Discord draws on the avatar, and what it tells other people. */
 enum class DiscordPresenceStatus(val value: String, val label: String, val detail: String) {
@@ -548,8 +549,8 @@ private fun RichPresencePreview(
     button2Visible: Boolean,
 ) {
     val context = LocalContext.current
-    val title = song?.title ?: stringResource(R.string.widget_preview_title)
-    val artist = song?.artist ?: stringResource(R.string.widget_preview_artist)
+    val title = song?.edited()?.title ?: stringResource(R.string.widget_preview_title)
+    val artist = song?.edited()?.artist ?: stringResource(R.string.widget_preview_artist)
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
@@ -562,7 +563,7 @@ private fun RichPresencePreview(
 
         Row(verticalAlignment = Alignment.Top) {
             val artShape = RoundedCornerShape(6.dp)
-            if (song?.thumbnailUrl != null) {
+            if (song?.edited()?.thumbnailUrl != null) {
                 AsyncImage(
                     model = song.artworkAt(CARD_ART_PX),
                     contentDescription = null,

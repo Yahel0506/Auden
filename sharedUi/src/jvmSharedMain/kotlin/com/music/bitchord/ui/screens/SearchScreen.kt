@@ -89,6 +89,7 @@ import com.music.bitchord.ui.components.SearchPlayingBars
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.components.songListSkeleton
 import java.util.Locale
+import dev.auden.metadata.edited
 
 @Composable
 fun SearchScreen(
@@ -515,6 +516,7 @@ private fun TopResultCard(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shown = song.edited()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -531,7 +533,7 @@ private fun TopResultCard(
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
-                model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                model = shown.thumbnailUrl?.artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(RoundedCornerShape(10.dp)),
@@ -539,7 +541,7 @@ private fun TopResultCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = song.title,
+                    text = shown.title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -547,7 +549,7 @@ private fun TopResultCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = listOf(stringResource(Res.string.search_type_song), song.artist).joinToString(" · "),
+                    text = listOf(stringResource(Res.string.search_type_song), shown.artist).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -754,6 +756,7 @@ private fun TypeaheadSongRow(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    val shown = song.edited()
     SwipeToQueueBox(onSwipeToQueue = onSwipeToQueue, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -770,7 +773,7 @@ private fun TypeaheadSongRow(
         ) {
             Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
                 AsyncImage(
-                    model = song.artworkAt(ROW_ART_PX),
+                    model = shown.artworkAt(ROW_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -784,7 +787,7 @@ private fun TypeaheadSongRow(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = song.title,
+                    text = shown.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -792,7 +795,7 @@ private fun TypeaheadSongRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = listOfNotNull(typeLabel, song.artist).joinToString(" · "),
+                    text = listOfNotNull(typeLabel, shown.artist).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -848,7 +851,7 @@ private fun LazyListScope.recentSearches(
         // saved as raw queries ("q:…") have no track behind them.
         val song = entity.toSong()
         RecentSearchEntityRow(
-            entity = entity,
+            entity = entity.edited(),
             isCurrent = entity.entityType == EntityType.TRACK && entity.id == currentSong?.videoId,
             isPlaying = isPlaying,
             onClick = { onClick(entity) },

@@ -190,6 +190,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import dev.auden.metadata.edited
 
 
 /** Collapsed-header geometry, shared by the layout and its animation. */
@@ -4426,7 +4427,7 @@ fun NowPlayingScreen(
                                         val artistColor = chromeWhite(0.55f)
                                         Column(Modifier.fillMaxWidth().rowText(songRow, slot)) {
                                         MarqueeText(
-                                            text = rowSong.title,
+                                            text = rowSong.edited().title,
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ),
@@ -4445,9 +4446,9 @@ fun NowPlayingScreen(
                                             modifier = Modifier.opensPage(rowSong.albumId, onOpenAlbum),
                                         )
                                         ArtistCreditsMarquee(
-                                            text = rowSong.artist,
-                                            credits = remember(rowSong.artist, rowSong.artists, rowSong.artistId) {
-                                                artistCredits(rowSong.artist, rowSong.artists, rowSong.artistId)
+                                            text = rowSong.edited().artist,
+                                            credits = remember(rowSong.edited().artist, rowSong.edited().artists, rowSong.artistId) {
+                                                artistCredits(rowSong.edited().artist, rowSong.edited().artists, rowSong.artistId)
                                             },
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontWeight = FontWeight.W500,

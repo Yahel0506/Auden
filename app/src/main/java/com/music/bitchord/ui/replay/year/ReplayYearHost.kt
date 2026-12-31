@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import dev.auden.metadata.edited
 
 /**
  * The year story and its share alert, as the app mounts them over everything.
@@ -128,7 +129,7 @@ fun rememberReplayYearEntry(homeShown: Boolean, controller: MediaController?): R
         year?.let { shown ->
             ReplayYearBadge(
                 year = shown.year,
-                artworkUrl = shown.data.summary.songs.firstOrNull()?.song?.thumbnailUrl,
+                artworkUrl = shown.data.summary.songs.firstOrNull()?.song?.edited()?.thumbnailUrl,
                 contentDescription = description.orEmpty(),
                 onOpen = { open = true },
             )

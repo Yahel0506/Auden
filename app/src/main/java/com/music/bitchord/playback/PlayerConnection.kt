@@ -1,5 +1,7 @@
 package com.music.bitchord.playback
 
+import dev.auden.metadata.SongEdits
+import dev.auden.metadata.SongEdit
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
@@ -567,14 +569,16 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
  */
 fun MediaItem.toSong() = Song(
     videoId = mediaId,
-    title = mediaMetadata.title?.toString().orEmpty(),
-    artist = mediaMetadata.artist?.toString().orEmpty(),
-    thumbnailUrl = mediaMetadata.artworkUri?.toString(),
+    // An edited item says what the listener calls the song; what it came as rides in the extras, and that is
+    // what matching, Connect and everything that is kept go on. See [ShownMetadata].
+    title = originalMetadata().title,
+    artist = originalMetadata().artist,
+    thumbnailUrl = originalMetadata().artwork,
     durationText = mediaMetadata.extras?.getString(EXTRA_DURATION),
     artistId = mediaMetadata.extras?.getString(EXTRA_ARTIST_ID),
     artists = mediaMetadata.extras?.artistsFromBundle() ?: emptyList(),
     albumId = mediaMetadata.extras?.getString(EXTRA_ALBUM_ID),
-    albumName = mediaMetadata.albumTitle?.toString(),
+    albumName = originalMetadata().album,
     isExplicit = mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_EXPLICIT) }
         ?.getBoolean(EXTRA_EXPLICIT),
     isVideo = mediaMetadata.extras?.getBoolean(EXTRA_IS_VIDEO) == true,
@@ -596,6 +600,77 @@ fun MediaItem.toSong() = Song(
     localLyricsSource = mediaMetadata.extras?.getString(EXTRA_LOCAL_LYRICS_SOURCE),
     localLyricsFormat = mediaMetadata.extras?.getString(EXTRA_LOCAL_LYRICS_FORMAT),
 )
+
+/** The fields of an item's metadata that an edit of the listener's can change. */
+internal data class ShownMetadata(val title: String, val artist: String, val album: String?, val artwork: String?) {
+    fun edited(edit: SongEdit?): ShownMetadata = if (edit == null) this else ShownMetadata(
+        title = edit.title?.takeIf { it.isNotBlank() } ?: title,
+        artist = edit.artist ?: artist,
+        album = if (edit.album == null) album else edit.album?.takeIf { it.isNotBlank() },
+        artwork = edit.cover ?: artwork,
+    )
+}
+
+private const val EXTRA_EDITED = "bitchord.edited"
+private const val EXTRA_ORIGINAL_TITLE = "bitchord.original.title"
+private const val EXTRA_ORIGINAL_ARTIST = "bitchord.original.artist"
+private const val EXTRA_ORIGINAL_ALBUM = "bitchord.original.album"
+private const val EXTRA_ORIGINAL_ARTWORK = "bitchord.original.artwork"
+
+private fun Bundle.keepOriginal(original: ShownMetadata) {
+    putBoolean(EXTRA_EDITED, true)
+    putString(EXTRA_ORIGINAL_TITLE, original.title)
+    putString(EXTRA_ORIGINAL_ARTIST, original.artist)
+    putString(EXTRA_ORIGINAL_ALBUM, original.album)
+    putString(EXTRA_ORIGINAL_ARTWORK, original.artwork)
+}
+
+private fun MediaItem.shownMetadata() = ShownMetadata(
+    title = mediaMetadata.title?.toString().orEmpty(),
+    artist = mediaMetadata.artist?.toString().orEmpty(),
+    album = mediaMetadata.albumTitle?.toString(),
+    artwork = mediaMetadata.artworkUri?.toString(),
+)
+
+/** What the item's song came as, whether or not it is showing an edit. */
+internal fun MediaItem.originalMetadata(): ShownMetadata {
+    val extras = mediaMetadata.extras
+    if (extras == null || !extras.getBoolean(EXTRA_EDITED)) return shownMetadata()
+    return ShownMetadata(
+        title = extras.getString(EXTRA_ORIGINAL_TITLE).orEmpty(),
+        artist = extras.getString(EXTRA_ORIGINAL_ARTIST).orEmpty(),
+        album = extras.getString(EXTRA_ORIGINAL_ALBUM),
+        artwork = extras.getString(EXTRA_ORIGINAL_ARTWORK),
+    )
+}
+
+/**
+ * This item saying what the edits now say, or null when it already does. Only what is shown changes: the uri,
+ * and so what is playing and how it was matched, stays.
+ */
+internal fun MediaItem.reedited(): MediaItem? {
+    val original = originalMetadata()
+    val shown = original.edited(SongEdits.of(mediaId, mediaMetadata.extras?.getString(EXTRA_LOCAL_URI)))
+    if (shown == shownMetadata()) return null
+    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY)
+    if (shown != original) extras.keepOriginal(original) else extras.remove(EXTRA_EDITED)
+    return buildUpon()
+        .setMediaMetadata(
+            mediaMetadata.buildUpon()
+                .setTitle(shown.title)
+                .setArtist(shown.artist)
+                .setAlbumTitle(shown.album)
+                .setArtworkUri(shown.artwork?.toUri())
+                .setExtras(extras)
+                .build(),
+        )
+        .build()
+        .also { item ->
+            mediaItemEntryIds[this]?.let { mediaItemEntryIds[item] = it }
+            mediaItemTiers[this]?.let { mediaItemTiers[item] = it }
+            mediaItemCanonicalIndices[this]?.let { mediaItemCanonicalIndices[item] = it }
+        }
+}
 
 internal val mediaItemTiers = java.util.Collections.synchronizedMap(java.util.WeakHashMap<MediaItem, QueueTier>())
 internal val mediaItemEntryIds = java.util.Collections.synchronizedMap(java.util.WeakHashMap<MediaItem, String>())
@@ -854,13 +929,17 @@ fun Song.toMediaItem(): MediaItem {
         else -> "bitchord://watch?v=$videoId${matchQuery()}"
     }
     val playbackUri = resolvePlaybackUri(uriString, localPath)
+    val original = ShownMetadata(title, artist, albumName, artworkForPlayback())
+    // What the lock screen, the notification, the watch and the car draw is the listener's own edit.
+    val edit = SongEdits.of(videoId, offlineUri ?: localUri)
+    val shown = original.edited(edit)
     return MediaItem.Builder()
         .setMediaId(videoId)
         .setUri(playbackUri)
     .setMediaMetadata(
         MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(artist)
+            .setTitle(shown.title)
+            .setArtist(shown.artist)
             // The release this track came off, when whoever queued it knew.
             //
             // A native field rather than an extra because Media3 bundles this
@@ -870,11 +949,11 @@ fun Song.toMediaItem(): MediaItem {
             // without it. It is also what the Replay's album chart is counted
             // on: read back off the player, a track with no album here is a
             // track that cannot be filed under one.
-            .setAlbumTitle(albumName)
+            .setAlbumTitle(shown.album)
             // Sized here rather than left as stored: this is what the lock
             // screen, the notification and Android Auto draw, all of them
             // large, and none of them go back for a better copy later.
-            .setArtworkUri(artworkForPlayback()?.toUri())
+            .setArtworkUri(shown.artwork?.toUri())
             // System media surfaces (One UI's Now Bar, Android Auto, Assistant)
             // classify a session by its media type; untyped sessions get treated
             // as generic audio and lose the music-specific card.
@@ -905,10 +984,10 @@ fun Song.toMediaItem(): MediaItem {
                     artistId != null || albumId != null || lyricsUri != null || setVideoId != null ||
                     isExplicit != null || isVideo || isVideoOrigin || radioName != null ||
                     sourceQuality != null ||
-                    playbackSource != null || playbackSourceType != null || playbackSourceId != null
+                    playbackSource != null || playbackSourceType != null || playbackSourceId != null ||
+                    edit != null
                 ) {
-                    setExtras(
-                        bundleOf(
+                    val extras = bundleOf(
                             EXTRA_QUEUE_TIER to queueTier.name,
                             EXTRA_QUEUE_ENTRY_ID to queueEntryId,
                             EXTRA_FROM_AUTOPLAY to fromAutoplay,
@@ -930,8 +1009,9 @@ fun Song.toMediaItem(): MediaItem {
                             EXTRA_VIDEO_ORIGIN to isVideoOrigin,
                             EXTRA_SOURCE_QUALITY to sourceQuality,
                             EXTRA_SOURCE_HI_RES to sourceHiRes,
-                        ),
                     )
+                    if (shown != original) extras.keepOriginal(original)
+                    setExtras(extras)
                 }
             }
             .build(),

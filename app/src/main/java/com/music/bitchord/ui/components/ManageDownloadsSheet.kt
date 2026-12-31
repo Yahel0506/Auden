@@ -62,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import dev.auden.metadata.SongEdits
 
 /** How many of the heaviest downloads are set apart at the top. */
 private const val LARGEST = 5
@@ -88,11 +89,12 @@ fun ManageDownloadsSheet(onDone: () -> Unit) {
             val meta = Downloads.savedMetadata.value
             saved.map { (id, uri) ->
                 val m = meta[id]
+                val edit = SongEdits.of(id)
                 DownloadItem(
                     videoId = id,
-                    title = m?.title?.takeIf { it.isNotBlank() } ?: id,
-                    artist = m?.artist.orEmpty(),
-                    thumbnail = m?.thumbnailUrl,
+                    title = edit?.title ?: m?.title?.takeIf { it.isNotBlank() } ?: id,
+                    artist = edit?.artist ?: m?.artist.orEmpty(),
+                    thumbnail = edit?.cover ?: m?.thumbnailUrl,
                     bytes = runCatching { DownloadStore.sizeOf(context, uri.toUri()) }.getOrDefault(0L),
                 )
             }

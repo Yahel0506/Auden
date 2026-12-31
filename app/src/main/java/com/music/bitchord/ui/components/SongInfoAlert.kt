@@ -36,6 +36,8 @@ import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.compactCount
 import com.music.bitchord.data.model.Song
 import dev.chrisbanes.haze.HazeState
+import dev.auden.metadata.edited
+import dev.auden.metadata.SongEdits
 
 /**
  * What the song-information alert is asked to show. Held outside the menu that asks for it: the song menu lives in a
@@ -90,7 +92,7 @@ fun SongInfoAlert(hazeState: HazeState) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = song.title,
+                text = song.edited().title,
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
                 color = onSurface,
@@ -98,9 +100,9 @@ fun SongInfoAlert(hazeState: HazeState) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (song.artist.isNotBlank()) {
+            if (song.edited().artist.isNotBlank()) {
                 Text(
-                    text = song.artist,
+                    text = song.edited().artist,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
                     color = onSurface.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
@@ -116,7 +118,7 @@ fun SongInfoAlert(hazeState: HazeState) {
                 .verticalScroll(rememberScrollState()),
         ) {
             val rows = listOf(
-                R.string.song_info_album to (info?.album ?: song.albumName),
+                R.string.song_info_album to (SongEdits.of(song.videoId, song.localUri)?.album ?: info?.album ?: song.albumName),
                 R.string.song_info_release_date to (info?.releaseDate ?: info?.releaseYear),
                 R.string.song_info_views to info?.views?.let(::compactCount),
                 R.string.song_info_likes to info?.likes,

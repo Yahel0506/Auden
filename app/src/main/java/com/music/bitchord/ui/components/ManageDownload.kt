@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.theme.ArtworkPalette
 import dev.auden.library.links.LocalCopy
+import dev.auden.metadata.edited
 
 /**
  * "Manage download", as a page of the song's menu: the files on this device that are the song — the app's own
@@ -80,7 +81,7 @@ internal fun ManageDownloadPage(
     androidx.compose.runtime.LaunchedEffect(copies.isEmpty(), saved[song.videoId], undo) {
         if (copies.isEmpty() && saved[song.videoId] == null && undo == null) onBack()
     }
-    MenuPageHeader(stringResource(R.string.manage_download), song.title, onBack)
+    MenuPageHeader(stringResource(R.string.manage_download), song.edited().title, onBack)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -45,6 +45,7 @@ import com.music.bitchord.ui.icons.SfIcons
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import dev.auden.metadata.edited
 
 /**
  * The menu of something *held*: a row, a card or the mini player turns into it, as a ⋮ does into the one it opens
@@ -111,7 +112,7 @@ fun HeldSongHeader(song: Song, onClick: (() -> Unit)?) {
             Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(start = 6.dp, end = 6.dp, top = 6.dp),
         )
     } else {
-        HeldHeader(rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX), song.title, song.artist, round = false, onClick)
+        HeldHeader(rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX), song.edited().title, song.edited().artist, round = false, onClick)
     }
 }
 

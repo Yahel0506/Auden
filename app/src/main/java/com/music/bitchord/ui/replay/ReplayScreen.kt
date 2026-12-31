@@ -125,6 +125,7 @@ import androidx.compose.ui.graphics.lerp
 import java.time.LocalDate
 import kotlin.math.cos
 import kotlin.math.sin
+import dev.auden.metadata.edited
 
 /** Whether the Replay page is being shown in dark mode (vs light). */
 @Composable
@@ -719,15 +720,15 @@ private fun TopSongs(summary: ReplaySummary, dark: Boolean, onPlaySong: (Song) -
                                 .padding(vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (entry.song.thumbnailUrl != null) {
+                            if (entry.song.edited().thumbnailUrl != null) {
                                 AsyncImage(
-                                    model = entry.song.thumbnailUrl.artworkAt(ROW_ART_PX),
+                                    model = entry.song.edited().thumbnailUrl.artworkAt(ROW_ART_PX),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(50.dp).clip(RoundedCornerShape(7.dp)),
                                 )
                             } else {
-                                InitialTile(entry.song.title, 50.dp, RoundedCornerShape(7.dp))
+                                InitialTile(entry.song.edited().title, 50.dp, RoundedCornerShape(7.dp))
                             }
                             Text(
                                 rank.toString(),
@@ -739,12 +740,12 @@ private fun TopSongs(summary: ReplaySummary, dark: Boolean, onPlaySong: (Song) -
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    entry.song.title, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    entry.song.edited().title, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.W600,
                                 )
                                 Text(
                                     listOfNotNull(
-                                        entry.song.artist.takeIf { it.isNotBlank() },
+                                        entry.song.edited().artist.takeIf { it.isNotBlank() },
                                         context.getString(R.string.replay_plays_n, grouped(entry.plays.toLong())),
                                     ).joinToString(" · "),
                                     color = variant, maxLines = 1, overflow = TextOverflow.Ellipsis,

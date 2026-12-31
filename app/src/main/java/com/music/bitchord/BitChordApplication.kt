@@ -249,6 +249,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // by [Song.toMediaItem], so it has to be open before the restart
         // snapshot below is turned back into queue items.
         OriginalVersion.init(this)
+        // Before any queue item is built, so a restored queue shows the listener's own details.
+        dev.auden.metadata.SongEditStore.init(this)
         // The device folders' covers wear the SF Symbols their Library rows use, filled.
         com.music.bitchord.ui.components.FolderCoverGlyphs.of = { id -> com.music.bitchord.ui.screens.deviceFolderCoverGlyph(id) }
         // What's already saved to Downloads, and the playlist sync that reads

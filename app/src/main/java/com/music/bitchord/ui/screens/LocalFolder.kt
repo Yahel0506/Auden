@@ -96,6 +96,7 @@ import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.theme.ArtworkPalette
+import dev.auden.metadata.edited
 
 /**
  * What a device folder — Downloads, Local Music, the song cache, a file
@@ -529,9 +530,9 @@ private fun SongGridCard(
             contentAlignment = Alignment.Center,
         ) {
             CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
-            if (song.thumbnailUrl != null) {
+            if (song.edited().thumbnailUrl != null) {
                 AsyncImage(
-                    model = song.thumbnailUrl.artworkAt(CARD_ART_PX),
+                    model = song.edited().thumbnailUrl.artworkAt(CARD_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -555,7 +556,7 @@ private fun SongGridCard(
             color = if (isCurrent) palette.accent else palette.onBackground,
         )
         Text(
-            text = song.artist.ifBlank { stringResource(R.string.unknown_artist) },
+            text = song.edited().artist.ifBlank { stringResource(R.string.unknown_artist) },
             style = MaterialTheme.typography.bodySmall,
             color = palette.onBackgroundVariant,
             maxLines = 1,

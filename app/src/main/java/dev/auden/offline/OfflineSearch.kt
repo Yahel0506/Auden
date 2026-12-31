@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * Search with no connection: the same Search tab, answered from everything the phone can play without one — the songs
@@ -50,9 +51,9 @@ object OfflineSearch {
     }
 
     private class Entry(val song: Song, val where: Where) {
-        val title = fold(song.title)
-        val artist = fold(song.artist)
-        val album = fold(song.albumName.orEmpty())
+        val title = fold(song.edited().title)
+        val artist = fold(song.edited().artist)
+        val album = fold(song.edited().albumName.orEmpty())
     }
 
     private class Pool(val at: Long, val entries: List<Entry>, val ids: Set<String>)

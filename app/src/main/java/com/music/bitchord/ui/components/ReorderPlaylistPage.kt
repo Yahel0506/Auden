@@ -60,6 +60,7 @@ import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.theme.ArtworkPalette
+import dev.auden.metadata.edited
 
 /**
  * Rearranges one of the account's playlists: every entry with a handle to drag
@@ -335,7 +336,7 @@ private fun ReorderRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
-            model = song.artworkAt(ROW_ART_PX),
+            model = song.edited().artworkAt(ROW_ART_PX),
             contentDescription = null,
             modifier = Modifier
                 .size(44.dp)
@@ -351,7 +352,7 @@ private fun ReorderRow(
                 color = palette.onBackground,
             )
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,

@@ -80,6 +80,7 @@ import com.music.bitchord.ui.replay.grouped
 import com.music.bitchord.ui.replay.songRows
 import java.time.LocalDate
 import java.time.format.TextStyle as DateTextStyle
+import dev.auden.metadata.edited
 
 /**
  * One card of the year story, drawn over the backdrop the shell has already laid down.
@@ -579,7 +580,7 @@ private fun SongRoulette(year: ReplayYear, place: Int, row: ReplayRow, detail: S
     val intro = SONG_INTRO_MS
     val settle = intro + search
     val hold = 450L
-    val art = remember(year) { year.data.summary.songs.mapNotNull { it.song.thumbnailUrl }.distinct() }
+    val art = remember(year) { year.data.summary.songs.mapNotNull { it.song.edited().thumbnailUrl }.distinct() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -1008,12 +1009,12 @@ private fun BusiestSong(year: ReplayYear, accent: Color) {
         Kicker(stringResource(R.string.replay_year_busiest_song_start), 200)
         Spacer(Modifier.height(24.dp))
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Picture(song.thumbnailUrl, song.title, minOf(maxWidth * 0.68f, 280.dp), RoundedCornerShape(16.dp), reveal - 400)
+            Picture(song.edited().thumbnailUrl, song.edited().title, minOf(maxWidth * 0.68f, 280.dp), RoundedCornerShape(16.dp), reveal - 400)
         }
         Spacer(Modifier.height(24.dp))
-        Big(song.title, reveal + 300, 30.sp)
+        Big(song.edited().title, reveal + 300, 30.sp)
         Spacer(Modifier.height(4.dp))
-        Detail(song.artist, reveal + 600, accent)
+        Detail(song.edited().artist, reveal + 600, accent)
     }
 }
 
@@ -1242,10 +1243,10 @@ private fun Months(year: ReplayYear, accent: Color) {
                             color = accent,
                         )
                         Spacer(Modifier.height(8.dp))
-                        Cover(top.song.song.thumbnailUrl, top.song.song.title, card, RoundedCornerShape(12.dp), CARD_ART_PX, elevated = true)
+                        Cover(top.song.song.edited().thumbnailUrl, top.song.song.edited().title, card, RoundedCornerShape(12.dp), CARD_ART_PX, elevated = true)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            top.song.song.title,
+                            top.song.song.edited().title,
                             style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.W700),
                             color = Color.White,
                             maxLines = 1,
@@ -1312,7 +1313,7 @@ private fun CoverWall(year: ReplayYear, start: Long, modifier: Modifier) {
     val clock = LocalSlideClock.current
     val summary = year.data.summary
     val rows = remember(summary) {
-        val art = (summary.songs.mapNotNull { it.song.thumbnailUrl } + summary.albums.mapNotNull { it.artworkUrl })
+        val art = (summary.songs.mapNotNull { it.song.edited().thumbnailUrl } + summary.albums.mapNotNull { it.artworkUrl })
             .distinct()
             .take(WALL_ROWS * 7)
         if (art.isEmpty()) {
@@ -1539,7 +1540,7 @@ private fun ColumnScope.Summary(year: ReplayYear, accent: Color) {
         Spacer(Modifier.width(14.dp))
         SummaryColumn(
             stringResource(R.string.replay_year_summary_songs),
-            summary.songs.take(5).map { it.song.title },
+            summary.songs.take(5).map { it.song.edited().title },
             start = 950,
             accent = accent,
             modifier = Modifier.weight(1f),

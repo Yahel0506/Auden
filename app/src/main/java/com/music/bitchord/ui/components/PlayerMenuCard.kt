@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.icons.SfIcons
+import dev.auden.metadata.edited
 
 /** True inside the menu held on the player bar, which has the song as a card at its top and offers fewer rows. */
 val LocalPlayerBarMenu = androidx.compose.runtime.compositionLocalOf { false }
@@ -35,7 +36,7 @@ val LocalPlayerBarMenu = androidx.compose.runtime.compositionLocalOf { false }
 fun PlayerMenuCard(song: Song, modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
-            model = song.thumbnailUrl,
+            model = song.edited().thumbnailUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(92.dp).clip(RoundedCornerShape(14.dp)),
@@ -43,7 +44,7 @@ fun PlayerMenuCard(song: Song, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                song.title,
+                song.edited().title,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 20.sp,
                 lineHeight = 24.sp,
@@ -51,8 +52,8 @@ fun PlayerMenuCard(song: Song, modifier: Modifier = Modifier) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(song.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            song.albumName?.takeIf { it.isNotBlank() }?.let {
+            Text(song.edited().artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            song.edited().albumName?.takeIf { it.isNotBlank() }?.let {
                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
