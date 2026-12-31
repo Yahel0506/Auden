@@ -16,7 +16,7 @@ enum class LyricsLookup { AUTO, ON_REQUEST, NEVER }
 enum class DjPhrases { AI, DOWNLOADED }
 
 /**
- * The choices one profile keeps. A new profile of either kind starts with the same; see [defaults]. Local shows neither
+ * The choices one profile keeps. The defaults here are Streaming's; see [defaults]. Local shows neither
  * the three source switches nor [homeLocalWeight] or [recommendAvailableOnly]: [profileAnswers] answers those for it.
  */
 data class ProfileSettings(
@@ -25,7 +25,7 @@ data class ProfileSettings(
     val sourcesInLibrary: Boolean = true,
     /** How much of Home is the device's own shelves, 0 to 100 (see [dev.auden.home.HomeSettings.localWeight]). */
     val homeLocalWeight: Int = dev.auden.home.HomeSettings.DEFAULT_WEIGHT,
-    val unavailable: Unavailable = Unavailable.HIDE,
+    val unavailable: Unavailable = Unavailable.DIM,
     /** With no connection, Top Picks are made only of songs that can be played without one. */
     val recommendAvailableOnly: Boolean = false,
     /** Covers and metadata of the device's music are looked up online. */
@@ -36,9 +36,12 @@ data class ProfileSettings(
     val statsOnline: Boolean = true,
 ) {
     companion object {
-        /** The same for both today; asked by profile so that one of them can start differently. */
-        @Suppress("UNUSED_PARAMETER")
-        fun defaults(profile: MusicProfile): ProfileSettings = ProfileSettings()
+        fun defaults(profile: MusicProfile): ProfileSettings = when (profile) {
+            // Dimmed, as offline mode has always shown them.
+            MusicProfile.STREAMING -> ProfileSettings()
+            // Local is the device's music: what is streamed is not there at all.
+            MusicProfile.LOCAL -> ProfileSettings(unavailable = Unavailable.HIDE)
+        }
     }
 }
 
@@ -74,6 +77,12 @@ data class ProfileAnswers(
      * left as it is; in Streaming, what comes from the sources ([deviceMusic] false) still gets its own.
      */
     fun allowsDetails(deviceMusic: Boolean): Boolean = artworkOnline || (!deviceMusic && usesSources && mayUseInternet)
+
+    /**
+     * Whether a place with no source music leaves out what cannot be played there instead of dimming it. Where the
+     * listener turned the sources off themselves, with nothing else blocking them, they are not there at all.
+     */
+    val hidesHere: Boolean get() = hideUnavailable || !sourcesBlocked
 }
 
 /** The decision table of profile, choices and connection. */

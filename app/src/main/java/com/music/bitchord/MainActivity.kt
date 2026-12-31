@@ -1249,7 +1249,7 @@ private fun BitChordApp(
     }
     // What cannot be played here is dimmed or left out by the rows themselves, as the profile chooses (see [LocalOfflineBlocked]).
     val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { it }
-    val offlineBlocked = remember(hideStreaming, profile.hideUnavailable, hereIds, savedForHere.size, linksRevision) {
+    val offlineBlocked = remember(hideStreaming, profile.hidesHere, hereIds, savedForHere.size, linksRevision) {
         val contentHere = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         if (!hideStreaming) null
         else com.music.bitchord.ui.components.OfflineBlocked(
@@ -1266,7 +1266,7 @@ private fun BitChordApp(
                     contentHere.getOrPut(key) { dev.auden.offline.OfflineSearch.hasContentHere(item.browseId, hereIds) }.not()
                 }
             },
-            hide = profile.hideUnavailable,
+            hide = profile.hidesHere,
         )
     }
     // What the listener wrote about a playlist of their own shows as its description. Applied to every page that is

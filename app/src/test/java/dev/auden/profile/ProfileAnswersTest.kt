@@ -83,9 +83,10 @@ class ProfileAnswersTest {
     }
 
     @Test
-    fun `dimming is a choice, hiding the default of both`() {
+    fun `streaming dims by default and local hides, and either can choose`() {
+        assertEquals(Unavailable.DIM, ProfileSettings.defaults(MusicProfile.STREAMING).unavailable)
+        assertEquals(Unavailable.HIDE, ProfileSettings.defaults(MusicProfile.LOCAL).unavailable)
         for (profile in MusicProfile.entries) {
-            assertEquals(Unavailable.HIDE, ProfileSettings.defaults(profile).unavailable)
             assertEquals(DjPhrases.AI, ProfileSettings.defaults(profile).djPhrases)
             assertFalse(answers(profile, settings = ProfileSettings(unavailable = Unavailable.DIM)).hideUnavailable)
         }
@@ -110,6 +111,14 @@ class ProfileAnswersTest {
         val offline = answers(MusicProfile.STREAMING, offline = true)
         assertFalse(offline.allowsDetails(deviceMusic = true) || offline.allowsDetails(deviceMusic = false))
         assertTrue(answers(MusicProfile.LOCAL).allowsDetails(deviceMusic = true))
+    }
+
+    @Test
+    fun `sources turned off in one place are left out there, not dimmed`() {
+        val dim = ProfileSettings(unavailable = Unavailable.DIM, sourcesInLibrary = false)
+        assertTrue(answers(MusicProfile.STREAMING, settings = dim).hidesHere)
+        assertFalse(answers(MusicProfile.STREAMING, settings = dim, offline = true).hidesHere)
+        assertFalse(answers(MusicProfile.LOCAL, settings = dim).hidesHere)
     }
 
     @Test

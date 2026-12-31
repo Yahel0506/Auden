@@ -2561,7 +2561,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Where search has no source music and the profile hides what cannot be played, only what can stays in the list.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val searchHistory: StateFlow<List<SearchHistoryEntity>> =
-        combine(SearchHistory.recent, dev.auden.profile.Profiles.flowOf { !it.searchUsesSources && it.hideUnavailable }) { recent, hide -> recent to hide }
+        combine(SearchHistory.recent, dev.auden.profile.Profiles.flowOf { !it.searchUsesSources && it.hidesHere }) { recent, hide -> recent to hide }
             .mapLatest { (recent, offline) ->
                 if (offline) {
                     runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)

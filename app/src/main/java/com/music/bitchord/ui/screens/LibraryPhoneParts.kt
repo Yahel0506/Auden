@@ -78,7 +78,7 @@ fun libraryLinks(
     val profile by dev.auden.profile.Profiles.answersFlow.collectAsStateWithLifecycle()
     val deviceOnly = !profile.libraryUsesSources
     // And what has nothing to play on the device is left out, when the profile hides it rather than dims it.
-    val onlyHere = deviceOnly && profile.hideUnavailable
+    val onlyHere = deviceOnly && profile.hidesHere
     val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly) {
         value = if (deviceOnly) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
