@@ -2834,8 +2834,6 @@
     <string name="profile_picks_available">재생 가능한 곡으로만 추천</string>
     <string name="profile_picks_on">오프라인에서는 재생할 수 있는 곡만 고릅니다</string>
     <string name="profile_picks_off">오프라인에서 재생할 수 없는 곡이 포함될 수 있습니다</string>
-    <string name="profile_what_music">어떤 음악을 들을지</string>
-    <string name="profile_local_music_about">이 휴대전화의 다운로드와 음악 파일</string>
     <string name="profile_not_on_phone">이 휴대전화에 없는 곡</string>
     <string name="profile_looks_up">Auden이 인터넷에서 찾는 것</string>
     <string name="profile_artwork">앨범 커버와 곡 정보</string>
@@ -2865,4 +2863,6 @@
     <string name="profile_no_source_button">설정하기</string>
     <string name="profile_ask_title">스트리밍 모드로 전환할까요?</string>
     <string name="profile_ask_body">인터넷 음악이 준비되었습니다. 설정에서 언제든 로컬 모드로 돌아갈 수 있습니다.</string>
+    <string name="cover_search">커버 검색</string>
+    <string name="cover_search_hint">노래, 앨범 또는 아티스트</string>
 </resources>

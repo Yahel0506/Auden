@@ -4,6 +4,7 @@ import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.sources.SourceRegistry
 import dev.auden.profile.Profiles
 import kotlin.coroutines.cancellation.CancellationException
@@ -39,7 +40,31 @@ object SuggestionSearch {
             .distinctBy { listOf(it.title.lowercase(), it.artist.lowercase(), it.albumName.orEmpty().lowercase()) }
     }
 
-    private suspend fun answer(ask: suspend () -> List<Song>): List<Song> = withTimeoutOrNull(TIMEOUT_MS) {
+    /**
+     * Covers for what the listener typed, albums' first: the addresses, each picture once. Asked for by hand, so only a
+     * missing connection stops it. The stills of videos are left out: they are not covers.
+     */
+    suspend fun covers(query: String): List<String> = coroutineScope {
+        if (query.isBlank() || !Profiles.mayUseInternet) return@coroutineScope emptyList()
+        val lists = listOf(SearchFilter.ALBUMS, SearchFilter.SONGS).map { filter ->
+            async {
+                answer {
+                    YtMusicRepository.search(query, filter).getOrNull().orEmpty().map {
+                        when (it) {
+                            is SearchResult.Track -> it.song.thumbnailUrl
+                            is SearchResult.TopTrack -> it.song.thumbnailUrl
+                            is SearchResult.Browse -> it.item.thumbnailUrl
+                        }
+                    }
+                }
+            }
+        } + SourceRegistry.activeForPlayback().map { source ->
+            async { answer { source.search(query, limit = PER_SOURCE).map { it.thumbnailUrl } } }
+        }
+        distinctCovers(lists.awaitAll().flatten())
+    }
+
+    private suspend fun <T> answer(ask: suspend () -> List<T>): List<T> = withTimeoutOrNull(TIMEOUT_MS) {
         try {
             ask()
         } catch (e: CancellationException) {
@@ -49,3 +74,6 @@ object SuggestionSearch {
         }
     }.orEmpty()
 }
+
+internal fun distinctCovers(urls: List<String?>): List<String> =
+    urls.filterNotNull().filter { it.isNotBlank() && "ytimg.com/vi" !in it }.distinctBy { it.artworkAt(1000) }

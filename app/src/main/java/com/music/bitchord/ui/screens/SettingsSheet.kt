@@ -2357,7 +2357,7 @@ fun SettingsScreen(
         }
 
 
-        if (shows(SettingsCategory.PROFILE)) ProfileSettingsGroups(search, onLocalMusic = { onOpenSection(SettingsCategory.LOCAL_MUSIC) })
+        if (shows(SettingsCategory.PROFILE)) ProfileSettingsGroups(search)
 
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.

@@ -3068,8 +3068,6 @@
     <string name="profile_picks_available">Подборки только из доступного</string>
     <string name="profile_picks_on">Без сети — только песни, которые можно включить</string>
     <string name="profile_picks_off">Без сети могут быть песни, которые нельзя включить</string>
-    <string name="profile_what_music">Какая музыка будет играть</string>
-    <string name="profile_local_music_about">Загрузки и музыкальные файлы на этом телефоне</string>
     <string name="profile_not_on_phone">Песни, которых нет на этом телефоне</string>
     <string name="profile_looks_up">Что Auden ищет в интернете</string>
     <string name="profile_artwork">Обложки и сведения о песнях</string>
@@ -3099,4 +3097,6 @@
     <string name="profile_no_source_button">Настроить</string>
     <string name="profile_ask_title">Перейти в режим «Стриминг»?</string>
     <string name="profile_ask_body">Музыка из интернета готова. Вернуться в локальный режим можно в настройках в любое время.</string>
+    <string name="cover_search">Найти обложку</string>
+    <string name="cover_search_hint">Песня, альбом или исполнитель</string>
 </resources>

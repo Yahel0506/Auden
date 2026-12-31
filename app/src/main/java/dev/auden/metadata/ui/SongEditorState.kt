@@ -69,6 +69,11 @@ class SongEditorSession(val song: Song) {
     /** What the installed sources say the song might be; null until they have answered once. */
     var matches by mutableStateOf<List<Song>?>(null)
 
+    /** The cover search: what is asked for (null until it is first opened), and what came of [coversFor]. */
+    var coverQuery by mutableStateOf<String?>(null)
+    var covers by mutableStateOf<List<String>?>(null)
+    var coversFor: String? = null
+
     var busy by mutableStateOf(false)
     var failure by mutableStateOf<Int?>(null)
 

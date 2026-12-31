@@ -2957,8 +2957,6 @@
     <string name="profile_picks_available">Yalnızca erişilebilenlerle seçkiler</string>
     <string name="profile_picks_on">Çevrimdışıyken yalnızca çalabildiğin şarkıları seçer</string>
     <string name="profile_picks_off">Çevrimdışıyken çalamadığın şarkılar da olabilir</string>
-    <string name="profile_what_music">Hangi müziği duyacaksın</string>
-    <string name="profile_local_music_about">Bu telefondaki indirmeler ve müzik dosyaları</string>
     <string name="profile_not_on_phone">Bu telefonda olmayan şarkılar</string>
     <string name="profile_looks_up">Auden internette neye bakar</string>
     <string name="profile_artwork">Kapaklar ve şarkı bilgileri</string>
@@ -2988,4 +2986,6 @@
     <string name="profile_no_source_button">Ayarla</string>
     <string name="profile_ask_title">Streaming moduna geçilsin mi?</string>
     <string name="profile_ask_body">İnternet müziği hazır. Ayarlar\'dan istediğin zaman Yerel moda dönebilirsin.</string>
+    <string name="cover_search">Kapak ara</string>
+    <string name="cover_search_hint">Şarkı, albüm veya sanatçı</string>
 </resources>

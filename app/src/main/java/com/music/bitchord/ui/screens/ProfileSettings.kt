@@ -2,8 +2,6 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,20 +22,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,12 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.AlertTextButton
 import com.music.bitchord.ui.components.ConfirmationAlert
+import com.music.bitchord.ui.components.GlassAlertDialog
 import com.music.bitchord.ui.components.IosSwitch
-import com.music.bitchord.ui.components.ModeTransition
-import com.music.bitchord.ui.components.glyph
-import com.music.bitchord.ui.components.glyphScale
-import com.music.bitchord.ui.components.modeName
+import com.music.bitchord.ui.icons.SfIcons
 import dev.auden.dj.voice.OfflineVoice
 import dev.auden.profile.DjPhrases
 import dev.auden.profile.LyricsLookup
@@ -59,7 +57,6 @@ import dev.auden.profile.MusicProfile
 import dev.auden.profile.Profiles
 import dev.auden.profile.Unavailable
 import dev.chrisbanes.haze.HazeState
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
@@ -67,6 +64,16 @@ import kotlin.math.roundToInt
  * one, the two choices that are also reached from Lyrics and Auden DJ, and what is asked about online music.
  * Everything here reads and writes the active mode, and none of it says "profile" or "source" to the listener.
  */
+
+/** The glyph a mode is known by, and how large it is drawn for the two to look the same size. */
+private val MusicProfile.glyph: ImageVector
+    get() = if (this == MusicProfile.STREAMING) SfIcons.CloudFill else SfIcons.FolderFill
+
+private val MusicProfile.glyphScale: Float
+    get() = if (this == MusicProfile.STREAMING) 1f else 0.92f
+
+private val MusicProfile.modeName: Int
+    get() = if (this == MusicProfile.STREAMING) R.string.profile_streaming_mode else R.string.profile_local_mode
 
 /** A page's title: the mode's own is named by the mode that is on. */
 @Composable
@@ -76,58 +83,51 @@ internal fun settingsPageTitle(category: SettingsCategory): String {
     return stringResource(active.modeName)
 }
 
-/** Streaming or Local, what the chosen one is, and the door to its settings. */
+/** Streaming or Local, each with what it is a tap away, and the door to the chosen one's settings. */
 @Composable
 internal fun ProfileSelector(search: SettingsSearch, onSetUp: () -> Unit) {
     val active by Profiles.active.collectAsStateWithLifecycle()
-    // The highlight leaves for the other tile as soon as it is touched, before the mode has changed under the cover.
-    val shown = ModeTransition.current?.target ?: active
     SearchableSettingsGroup(search, dividerStart = ROW_INSET, topSpacing = 14.dp) {
         val names = MusicProfile.entries.map {
             stringResource(if (it == MusicProfile.STREAMING) R.string.profile_streaming else R.string.profile_local)
         }
-        val abouts = MusicProfile.entries.map {
-            stringResource(if (it == MusicProfile.STREAMING) R.string.profile_streaming_about else R.string.profile_local_about)
-        }
-        row(names[0], names[1], abouts[0], abouts[1], "mode", "offline") { ModeTiles(shown, names, abouts) }
-        val setUp = stringResource(if (shown == MusicProfile.STREAMING) R.string.profile_streaming_settings else R.string.profile_local_settings)
+        val abouts = MusicProfile.entries.map { stringResource(it.about) }
+        row(names[0], names[1], abouts[0], abouts[1], "mode", "offline") { ModeTiles(active, names) }
+        val setUp = stringResource(if (active == MusicProfile.STREAMING) R.string.profile_streaming_settings else R.string.profile_local_settings)
         row(setUp, names[0], names[1], "mode") {
             SettingsRow(title = setUp, titleMaxLines = 2, trailing = { Chevron() }, onClick = onSetUp)
         }
     }
 }
 
-/** The two tiles, one highlight that slides between them, and the line that says what the chosen one is. */
+private val MusicProfile.about: Int
+    get() = if (this == MusicProfile.STREAMING) R.string.profile_streaming_about else R.string.profile_local_about
+
+/** The mode whose question mark was touched; answered by [ProfilePrompts]. */
+private var explained by mutableStateOf<MusicProfile?>(null)
+
+/** The two tiles, and one highlight that slides between them. */
 @Composable
-private fun ModeTiles(selected: MusicProfile, names: List<String>, abouts: List<String>) {
+private fun ModeTiles(selected: MusicProfile, names: List<String>) {
     val at = animateFloatAsState(selected.ordinal.toFloat(), spring(dampingRatio = 1f, stiffness = 300f), label = "mode")
     val plate = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
     val accent = MaterialTheme.colorScheme.primary
-    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET - 6.dp, vertical = 12.dp)) {
-        Row(
-            Modifier.fillMaxWidth().drawBehind {
-                val gap = TILE_GAP.toPx()
-                val width = (size.width - gap) / 2f
-                val place = if (layoutDirection == LayoutDirection.Rtl) 1f - at.value else at.value
-                drawRoundRect(plate, Offset(place * (width + gap), 0f), Size(width, size.height), CornerRadius(22.dp.toPx()))
-            },
-            horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
-        ) {
-            MusicProfile.entries.forEach { mode ->
-                // Where the finger came down, in the window: the change grows from there.
-                val touch = remember { arrayOf(Offset.Zero, Offset.Unspecified) }
-                val on = mode == selected
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = ROW_INSET - 6.dp, vertical = 12.dp).drawBehind {
+            val gap = TILE_GAP.toPx()
+            val width = (size.width - gap) / 2f
+            val place = if (layoutDirection == LayoutDirection.Rtl) 1f - at.value else at.value
+            drawRoundRect(plate, Offset(place * (width + gap), 0f), Size(width, size.height), CornerRadius(22.dp.toPx()))
+        },
+        horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
+    ) {
+        MusicProfile.entries.forEach { mode ->
+            val on = mode == selected
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp))) {
                 Column(
                     Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .onGloballyPositioned { touch[0] = it.positionInWindow() }
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                touch[1] = touch[0] + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
-                            }
-                        }
-                        .selectable(selected = on, role = Role.Tab) { ModeTransition.request(mode, touch[1]) }
+                        .fillMaxWidth()
+                        .selectable(selected = on, role = Role.Tab) { if (!on) Profiles.choose(mode) }
                         .padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -144,22 +144,28 @@ private fun ModeTiles(selected: MusicProfile, names: List<String>, abouts: List<
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                QuestionMark(stringResource(mode.modeName), Modifier.align(Alignment.TopEnd)) { explained = mode }
             }
         }
-        // Both lines are laid out, one over the other, so the block keeps its height as they cross.
-        Box(Modifier.fillMaxWidth().padding(top = 10.dp, start = 6.dp, end = 6.dp)) {
-            MusicProfile.entries.forEach { mode ->
-                Text(
-                    abouts[mode.ordinal],
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer { alpha = (1f - abs(at.value - mode.ordinal)).coerceIn(0f, 1f) }
-                        .then(if (mode == selected) Modifier else Modifier.clearAndSetSemantics {}),
-                )
-            }
+    }
+}
+
+/** A small "?" in the corner of what it explains, with more room to touch than it shows. */
+@Composable
+private fun QuestionMark(about: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "$about?" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("?", fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -171,7 +177,7 @@ private var resetAsked by mutableStateOf<MusicProfile?>(null)
 
 /** The page of the active mode: blocks headed by the question each answers, every row saying what it does as set. */
 @Composable
-internal fun ProfileSettingsGroups(search: SettingsSearch, onLocalMusic: () -> Unit) {
+internal fun ProfileSettingsGroups(search: SettingsSearch) {
     val active by Profiles.active.collectAsStateWithLifecycle()
     val settings by Profiles.settings.collectAsStateWithLifecycle()
     val streaming = active == MusicProfile.STREAMING
@@ -227,20 +233,6 @@ internal fun ProfileSettingsGroups(search: SettingsSearch, onLocalMusic: () -> U
             }
         }
     } else {
-        // The main page's search finds Local music by its own row.
-        if (search.inPage) {
-            SearchableSettingsGroup(search, header = stringResource(R.string.profile_what_music), dividerStart = ROW_INSET) {
-                val title = stringResource(R.string.local_music_device)
-                row(title, name) {
-                    SettingsRow(
-                        title = title,
-                        subtitle = stringResource(R.string.profile_local_music_about),
-                        trailing = { Chevron() },
-                        onClick = onLocalMusic,
-                    )
-                }
-            }
-        }
         SearchableSettingsGroup(search, header = stringResource(R.string.profile_not_on_phone), dividerStart = ROW_INSET) {
             row(name, "offline", stringResource(R.string.profile_dimmed), stringResource(R.string.profile_hidden)) {
                 UnavailableChoice(null, settings.unavailable, local = true)
@@ -477,9 +469,17 @@ internal fun ProfilePrompts(hazeState: HazeState, onSources: () -> Unit) {
             confirmLabel = stringResource(R.string.profile_ask_confirm),
             onConfirm = {
                 Profiles.dismissAskStreaming()
-                ModeTransition.request(MusicProfile.STREAMING)
+                Profiles.select(MusicProfile.STREAMING)
             },
             onDismiss = Profiles::dismissAskStreaming,
+        )
+    }
+    explained?.let { mode ->
+        GlassAlertDialog(
+            onDismissRequest = { explained = null },
+            title = { Text(stringResource(mode.modeName)) },
+            text = { Text(stringResource(mode.about)) },
+            confirmButton = { AlertTextButton(onClick = { explained = null }) { Text(stringResource(android.R.string.ok)) } },
         )
     }
     resetAsked?.let { mode ->

@@ -2995,8 +2995,6 @@
     <string name="profile_picks_available">おすすめは再生できる曲だけ</string>
     <string name="profile_picks_on">オフラインでは再生できる曲だけを選びます</string>
     <string name="profile_picks_off">オフラインでは再生できない曲が入ることがあります</string>
-    <string name="profile_what_music">どの音楽を聴くか</string>
-    <string name="profile_local_music_about">この電話のダウンロードと音楽ファイル</string>
     <string name="profile_not_on_phone">この電話にない曲</string>
     <string name="profile_looks_up">Audenがネットで調べるもの</string>
     <string name="profile_artwork">ジャケットと曲の情報</string>
@@ -3026,4 +3024,6 @@
     <string name="profile_no_source_button">設定する</string>
     <string name="profile_ask_title">ストリーミングモードに切り替えますか？</string>
     <string name="profile_ask_body">ネットの音楽の準備ができました。設定からいつでもローカルモードに戻せます。</string>
+    <string name="cover_search">カバーを検索</string>
+    <string name="cover_search_hint">曲、アルバム、アーティスト</string>
 </resources>

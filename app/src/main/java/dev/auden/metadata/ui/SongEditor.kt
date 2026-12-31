@@ -7,21 +7,19 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,8 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -103,7 +99,6 @@ import dev.auden.metadata.bestMatch
 import dev.auden.metadata.fieldSuggestions
 import dev.auden.metadata.filledFrom
 import dev.auden.metadata.suggestionQuery
-import dev.auden.profile.Profiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -112,13 +107,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SUGGEST_DEBOUNCE_MS = 400L
-private const val COVER_OFFERS = 8
 
 /** About as long as the sheet takes to come up: what is read for it lands after that. */
 private const val SHEET_UP_MS = 350L
 
 private val COVER_SIDE = 180.dp
-private val OFFER_SIDE = 64.dp
 
 /**
  * The "Edit info" sheet, over whatever it was opened from, the player included.
@@ -194,13 +187,18 @@ private fun SongEditorSheet(session: SongEditorSession, onRewritten: (String, Bo
         }
     }
 
+    // A step further into the sheet: its page is the search, with Back in Close's place.
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+
     val choices by remember(session) { derivedStateOf { session.choices() } }
     val unsaved by remember(session) { derivedStateOf { session.unsaved } }
 
     FullSheet(
         onDismiss = SongEditorRequest::close,
-        title = stringResource(R.string.edit_info),
-        done = SheetAction(
+        title = stringResource(if (searching) R.string.cover_search else R.string.edit_info),
+        onBack = if (searching) ({ searching = false }) else null,
+        done = if (searching) null else SheetAction(
             label = stringResource(R.string.save),
             icon = null,
             enabled = !session.busy && choices.any,
@@ -254,13 +252,23 @@ private fun SongEditorSheet(session: SongEditorSession, onRewritten: (String, Bo
         LaunchedEffect(session.done) {
             if (session.done) exit?.invoke(SongEditorRequest::close) ?: SongEditorRequest.close()
         }
+        if (searching) {
+            CoverSearch(session) { searching = false }
+            return@FullSheet
+        }
         val focused = remember { mutableStateOf<SongField?>(null) }
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-                Cover(session) {
-                    pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-                CoverOffers(session)
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(bottom = 24.dp)) {
+                Cover(
+                    session,
+                    onChoosePhoto = {
+                        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onSearch = {
+                        focus.clearFocus()
+                        searching = true
+                    },
+                )
                 Spacer(Modifier.height(20.dp))
                 Fields(session, focused, listOf(SongField.TITLE, SongField.ARTIST, SongField.ALBUM, SongField.ALBUM_ARTIST))
                 Spacer(Modifier.height(16.dp))
@@ -330,8 +338,9 @@ private fun SaveMenu(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Cover(session: SongEditorSession, onChoosePhoto: () -> Unit) {
+private fun Cover(session: SongEditorSession, onChoosePhoto: () -> Unit, onSearch: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(COVER_SIDE).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -350,54 +359,30 @@ private fun Cover(session: SongEditorSession, onChoosePhoto: () -> Unit) {
                 )
             }
         }
-        Text(
-            stringResource(R.string.cover_choose_photo),
-            fontSize = 15.sp,
-            color = accentColor(),
-            modifier = Modifier
-                .padding(top = 12.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(role = Role.Button, onClick = onChoosePhoto)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        FlowRow(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CoverButton(stringResource(R.string.cover_choose_photo), onChoosePhoto)
+            CoverButton(stringResource(R.string.cover_search), onSearch)
+        }
     }
 }
 
-/** The covers the sources have, a strip running off both edges. Its room is kept while they are on their way. */
 @Composable
-private fun CoverOffers(session: SongEditorSession) {
-    val matches = session.matches
-    val offers = remember(matches) {
-        matches.orEmpty().mapNotNull { it.thumbnailUrl }.distinctBy { it.artworkAt(1000) }.take(COVER_OFFERS)
-    }
-    val online = remember { Profiles.answers.artworkOnline }
-    Box(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 1f, stiffness = 300f))) {
-        if (online && (matches == null || offers.isNotEmpty())) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(OFFER_SIDE),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(offers, key = { it }) { url ->
-                    val full = url.artworkAt(1000) ?: url
-                    val chosen = (session.picked as? PickedCover.Address)?.url == full
-                    val shape = RoundedCornerShape(12.dp)
-                    AsyncImage(
-                        model = url.artworkAt(200),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(OFFER_SIDE)
-                            .clip(shape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(2.dp, if (chosen) accentColor() else Color.Transparent, shape)
-                            .clickable { session.picked = PickedCover.Address(full) },
-                    )
-                }
-            }
-        }
-    }
+private fun CoverButton(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        fontSize = 15.sp,
+        color = accentColor(),
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    )
 }
 
 @StringRes

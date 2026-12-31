@@ -2944,8 +2944,6 @@
     <string name="profile_picks_available">Selezioni solo con ciò che è disponibile</string>
     <string name="profile_picks_on">Offline, sceglie solo brani che puoi ascoltare</string>
     <string name="profile_picks_off">Offline, può includere brani che non puoi ascoltare</string>
-    <string name="profile_what_music">Quale musica sentirai</string>
-    <string name="profile_local_music_about">Download e file musicali su questo telefono</string>
     <string name="profile_not_on_phone">Brani che non sono su questo telefono</string>
     <string name="profile_looks_up">Cosa cerca Auden su internet</string>
     <string name="profile_artwork">Copertine e dettagli dei brani</string>
@@ -2975,4 +2973,6 @@
     <string name="profile_no_source_button">Configura</string>
     <string name="profile_ask_title">Passare alla modalità Streaming?</string>
     <string name="profile_ask_body">La musica da internet è pronta. Puoi tornare alla modalità Locale dalle Impostazioni quando vuoi.</string>
+    <string name="cover_search">Cerca copertina</string>
+    <string name="cover_search_hint">Brano, album o artista</string>
 </resources>

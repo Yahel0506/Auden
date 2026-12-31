@@ -2994,8 +2994,6 @@
     <string name="profile_picks_available">精选只含可播放歌曲</string>
     <string name="profile_picks_on">离线时只挑选能播放的歌曲</string>
     <string name="profile_picks_off">离线时可能包含无法播放的歌曲</string>
-    <string name="profile_what_music">你会听到哪些音乐</string>
-    <string name="profile_local_music_about">这部手机上的下载和音乐文件</string>
     <string name="profile_not_on_phone">不在这部手机上的歌曲</string>
     <string name="profile_looks_up">Auden 会上网查找什么</string>
     <string name="profile_artwork">封面和歌曲信息</string>
@@ -3025,4 +3023,6 @@
     <string name="profile_no_source_button">去设置</string>
     <string name="profile_ask_title">切换到在线模式？</string>
     <string name="profile_ask_body">在线音乐已就绪。你可以随时在设置中返回本地模式。</string>
+    <string name="cover_search">搜索封面</string>
+    <string name="cover_search_hint">歌曲、专辑或艺人</string>
 </resources>

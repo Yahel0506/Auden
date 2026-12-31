@@ -2934,8 +2934,6 @@
     <string name="profile_picks_available">Tuyển chọn chỉ gồm bài có sẵn</string>
     <string name="profile_picks_on">Khi ngoại tuyến, chỉ chọn bài bạn phát được</string>
     <string name="profile_picks_off">Khi ngoại tuyến, có thể có bài bạn không phát được</string>
-    <string name="profile_what_music">Bạn sẽ nghe nhạc nào</string>
-    <string name="profile_local_music_about">Bản tải xuống và tệp nhạc trên điện thoại này</string>
     <string name="profile_not_on_phone">Bài hát không có trên điện thoại này</string>
     <string name="profile_looks_up">Auden tra cứu gì trên internet</string>
     <string name="profile_artwork">Ảnh bìa và thông tin bài hát</string>
@@ -2965,4 +2963,6 @@
     <string name="profile_no_source_button">Thiết lập</string>
     <string name="profile_ask_title">Chuyển sang chế độ Streaming?</string>
     <string name="profile_ask_body">Nhạc từ internet đã sẵn sàng. Bạn có thể quay lại chế độ Trên máy trong Cài đặt bất cứ lúc nào.</string>
+    <string name="cover_search">Tìm ảnh bìa</string>
+    <string name="cover_search_hint">Bài hát, album hoặc nghệ sĩ</string>
 </resources>

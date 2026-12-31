@@ -2981,8 +2981,6 @@
     <string name="profile_picks_available">Top picks with only what\'s available</string>
     <string name="profile_picks_on">Offline, picks only songs you can play</string>
     <string name="profile_picks_off">Offline, picks can include songs you can\'t play</string>
-    <string name="profile_what_music">What music you\'ll hear</string>
-    <string name="profile_local_music_about">Downloads and music files on this phone</string>
     <string name="profile_not_on_phone">Songs that aren\'t on this phone</string>
     <string name="profile_looks_up">What Auden looks up on the internet</string>
     <string name="profile_artwork">Covers and song details</string>
@@ -3012,4 +3010,6 @@
     <string name="profile_no_source_button">Set it up</string>
     <string name="profile_ask_title">Switch to Streaming mode?</string>
     <string name="profile_ask_body">Online music is ready. You can go back to Local mode in Settings at any time.</string>
+    <string name="cover_search">Search covers</string>
+    <string name="cover_search_hint">Song, album or artist</string>
 </resources>

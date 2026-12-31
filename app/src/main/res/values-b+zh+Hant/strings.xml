@@ -2996,8 +2996,6 @@
     <string name="profile_picks_available">精選只含可播放歌曲</string>
     <string name="profile_picks_on">離線時只挑選能播放的歌曲</string>
     <string name="profile_picks_off">離線時可能包含無法播放的歌曲</string>
-    <string name="profile_what_music">你會聽到哪些音樂</string>
-    <string name="profile_local_music_about">這支手機上的下載和音樂檔案</string>
     <string name="profile_not_on_phone">不在這支手機上的歌曲</string>
     <string name="profile_looks_up">Auden 會上網查找什麼</string>
     <string name="profile_artwork">封面和歌曲資訊</string>
@@ -3027,4 +3025,6 @@
     <string name="profile_no_source_button">去設定</string>
     <string name="profile_ask_title">切換到串流模式？</string>
     <string name="profile_ask_body">線上音樂已就緒。你可以隨時在設定中回到本機模式。</string>
+    <string name="cover_search">搜尋封面</string>
+    <string name="cover_search_hint">歌曲、專輯或藝人</string>
 </resources>

@@ -3010,8 +3010,6 @@
     <string name="profile_picks_available">Seleções só com o que está disponível</string>
     <string name="profile_picks_on">Sem conexão, escolhe só músicas que você pode tocar</string>
     <string name="profile_picks_off">Sem conexão, pode incluir músicas que você não pode tocar</string>
-    <string name="profile_what_music">Que música você vai ouvir</string>
-    <string name="profile_local_music_about">Downloads e arquivos de música deste telefone</string>
     <string name="profile_not_on_phone">Músicas que não estão neste telefone</string>
     <string name="profile_looks_up">O que o Auden procura na internet</string>
     <string name="profile_artwork">Capas e dados das músicas</string>
@@ -3041,4 +3039,6 @@
     <string name="profile_no_source_button">Configurar</string>
     <string name="profile_ask_title">Mudar para o modo Streaming?</string>
     <string name="profile_ask_body">A música da internet está pronta. Você pode voltar ao modo Local nos Ajustes quando quiser.</string>
+    <string name="cover_search">Buscar capa</string>
+    <string name="cover_search_hint">Música, álbum ou artista</string>
 </resources>

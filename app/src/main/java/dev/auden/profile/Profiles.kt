@@ -135,11 +135,9 @@ object Profiles {
     /** Streaming was chosen with no music source to stream from. */
     val needsSource: StateFlow<Boolean> = _needsSource.asStateFlow()
 
-    /** Whether the listener may go to [profile]: Streaming with no source says so instead (see [needsSource]). */
-    fun mayChoose(profile: MusicProfile): Boolean {
-        if (profile != MusicProfile.STREAMING || hasSource) return true
-        _needsSource.value = true
-        return false
+    /** [select], as asked for by the listener: Streaming with no source says so instead (see [needsSource]). */
+    fun choose(profile: MusicProfile) {
+        if (profile == MusicProfile.STREAMING && !hasSource) _needsSource.value = true else select(profile)
     }
 
     fun dismissNeedsSource() {

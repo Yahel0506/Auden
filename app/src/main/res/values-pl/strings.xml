@@ -3074,8 +3074,6 @@
     <string name="profile_picks_available">Polecane tylko z dostępnych utworów</string>
     <string name="profile_picks_on">Offline tylko utwory, które można odtworzyć</string>
     <string name="profile_picks_off">Offline mogą się pojawić niedostępne utwory</string>
-    <string name="profile_what_music">Jakiej muzyki posłuchasz</string>
-    <string name="profile_local_music_about">Pobrane i pliki muzyczne na tym telefonie</string>
     <string name="profile_not_on_phone">Utwory spoza tego telefonu</string>
     <string name="profile_looks_up">Czego Auden szuka w internecie</string>
     <string name="profile_artwork">Okładki i informacje o utworach</string>
@@ -3105,4 +3103,6 @@
     <string name="profile_no_source_button">Skonfiguruj</string>
     <string name="profile_ask_title">Przełączyć na tryb Streaming?</string>
     <string name="profile_ask_body">Muzyka z internetu jest gotowa. Do trybu lokalnego można wrócić w ustawieniach w każdej chwili.</string>
+    <string name="cover_search">Szukaj okładki</string>
+    <string name="cover_search_hint">Utwór, album lub wykonawca</string>
 </resources>

@@ -3000,8 +3000,6 @@
     <string name="profile_picks_available">คัดเฉพาะเพลงที่เล่นได้</string>
     <string name="profile_picks_on">ออฟไลน์จะเลือกเฉพาะเพลงที่เล่นได้</string>
     <string name="profile_picks_off">ออฟไลน์อาจมีเพลงที่เล่นไม่ได้</string>
-    <string name="profile_what_music">คุณจะได้ฟังเพลงไหน</string>
-    <string name="profile_local_music_about">เพลงดาวน์โหลดและไฟล์เพลงในโทรศัพท์เครื่องนี้</string>
     <string name="profile_not_on_phone">เพลงที่ไม่อยู่ในโทรศัพท์เครื่องนี้</string>
     <string name="profile_looks_up">Auden ค้นอะไรในอินเทอร์เน็ต</string>
     <string name="profile_artwork">ปกและรายละเอียดเพลง</string>
@@ -3031,4 +3029,6 @@
     <string name="profile_no_source_button">ตั้งค่า</string>
     <string name="profile_ask_title">สลับไปโหมดสตรีมมิงไหม</string>
     <string name="profile_ask_body">เพลงออนไลน์พร้อมแล้ว คุณกลับไปโหมดในเครื่องได้ในการตั้งค่าทุกเมื่อ</string>
+    <string name="cover_search">ค้นหาภาพปก</string>
+    <string name="cover_search_hint">เพลง อัลบั้ม หรือศิลปิน</string>
 </resources>

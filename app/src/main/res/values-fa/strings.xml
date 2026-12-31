@@ -2770,8 +2770,6 @@
     <string name="profile_picks_available">گزیده‌ها فقط از آهنگ‌های موجود</string>
     <string name="profile_picks_on">آفلاین فقط آهنگ‌های قابل پخش را برمی‌گزیند</string>
     <string name="profile_picks_off">آفلاین ممکن است آهنگ‌های غیرقابل پخش هم باشد</string>
-    <string name="profile_what_music">چه موسیقی‌ای می‌شنوید</string>
-    <string name="profile_local_music_about">بارگیری‌ها و فایل‌های موسیقی این گوشی</string>
     <string name="profile_not_on_phone">آهنگ‌هایی که در این گوشی نیستند</string>
     <string name="profile_looks_up">Auden در اینترنت دنبال چه می‌گردد</string>
     <string name="profile_artwork">جلدها و اطلاعات آهنگ</string>
@@ -2801,4 +2799,6 @@
     <string name="profile_no_source_button">راه‌اندازی</string>
     <string name="profile_ask_title">به حالت استریم بروید؟</string>
     <string name="profile_ask_body">موسیقی اینترنتی آماده است. هر زمان می‌توانید از تنظیمات به حالت محلی برگردید.</string>
+    <string name="cover_search">جستجوی کاور</string>
+    <string name="cover_search_hint">آهنگ، آلبوم یا هنرمند</string>
 </resources>

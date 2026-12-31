@@ -8261,9 +8261,6 @@ private fun BitChordApp(
             // Over the page and its frosted bars, under nothing but the alerts.
             DacVolumeHud(hazeState)
 
-            // A change between Streaming and Local mode covers the app, bars and all, while it is made.
-            com.music.bitchord.ui.components.ModeTransitionHost()
-
             blockedAddonSong?.let { song ->
                 AddonBlockedAlert(
                     hazeState = hazeState,

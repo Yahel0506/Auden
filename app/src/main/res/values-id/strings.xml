@@ -2994,8 +2994,6 @@
     <string name="profile_picks_available">Pilihan hanya dari yang tersedia</string>
     <string name="profile_picks_on">Saat offline, hanya lagu yang bisa diputar</string>
     <string name="profile_picks_off">Saat offline, bisa berisi lagu yang tidak bisa diputar</string>
-    <string name="profile_what_music">Musik apa yang kamu dengar</string>
-    <string name="profile_local_music_about">Unduhan dan file musik di ponsel ini</string>
     <string name="profile_not_on_phone">Lagu yang tidak ada di ponsel ini</string>
     <string name="profile_looks_up">Yang dicari Auden di internet</string>
     <string name="profile_artwork">Sampul dan info lagu</string>
@@ -3025,4 +3023,6 @@
     <string name="profile_no_source_button">Siapkan</string>
     <string name="profile_ask_title">Beralih ke mode Streaming?</string>
     <string name="profile_ask_body">Musik internet sudah siap. Kamu bisa kembali ke mode Lokal di Setelan kapan saja.</string>
+    <string name="cover_search">Cari sampul</string>
+    <string name="cover_search_hint">Lagu, album, atau artis</string>
 </resources>

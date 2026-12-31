@@ -3000,8 +3000,6 @@
     <string name="profile_picks_available">सिर्फ़ उपलब्ध गानों वाले चुनिंदा</string>
     <string name="profile_picks_on">ऑफ़लाइन सिर्फ़ चलने वाले गाने चुनता है</string>
     <string name="profile_picks_off">ऑफ़लाइन न चलने वाले गाने भी आ सकते हैं</string>
-    <string name="profile_what_music">कौन सा संगीत सुनाई देगा</string>
-    <string name="profile_local_music_about">इस फ़ोन के डाउनलोड और संगीत फ़ाइलें</string>
     <string name="profile_not_on_phone">जो गाने इस फ़ोन पर नहीं हैं</string>
     <string name="profile_looks_up">Auden इंटरनेट पर क्या खोजता है</string>
     <string name="profile_artwork">कवर और गानों की जानकारी</string>
@@ -3031,4 +3029,6 @@
     <string name="profile_no_source_button">सेट करें</string>
     <string name="profile_ask_title">स्ट्रीमिंग मोड पर जाएँ?</string>
     <string name="profile_ask_body">इंटरनेट का संगीत तैयार है। आप सेटिंग में कभी भी लोकल मोड पर लौट सकते हैं।</string>
+    <string name="cover_search">कवर खोजें</string>
+    <string name="cover_search_hint">गाना, एल्बम या कलाकार</string>
 </resources>
