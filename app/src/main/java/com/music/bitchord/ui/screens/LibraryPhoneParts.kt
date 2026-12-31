@@ -79,10 +79,10 @@ fun libraryLinks(
     val deviceOnly = !profile.libraryUsesSources
     // And what has nothing to play on the device is left out, when the profile hides it rather than dims it.
     val onlyHere = deviceOnly && profile.hidesHere
-    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly) {
+    val offlineArtists by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly, profile.usesSources) {
         value = if (deviceOnly) runCatching { dev.auden.offline.OfflineSearch.artistCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
-    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly) {
+    val offlineAlbums by androidx.compose.runtime.produceState(emptyList<ShelfItem>(), deviceOnly, profile.usesSources) {
         value = if (deviceOnly) runCatching { dev.auden.offline.OfflineSearch.albumCards(context) }.getOrDefault(emptyList()) else emptyList()
     }
     val offlineArtistNames = offlineArtists.mapTo(HashSet()) { it.title.trim().lowercase() }
@@ -115,7 +115,7 @@ fun libraryLinks(
         link(stringResource(R.string.downloads), "local:downloads"),
         // Asked back in the Library settings: the folders of their own, as before they were merged into Downloads.
         link(stringResource(R.string.local_music), "local:all").takeIf { separateFolders },
-        link(stringResource(R.string.cached_songs), CACHE_FOLDER_BROWSE_ID).takeIf { separateFolders },
+        link(stringResource(R.string.cached_songs), CACHE_FOLDER_BROWSE_ID).takeIf { separateFolders && profile.usesSources },
         // Only once set up in Sources; unconfigured, they'd just be dead ends.
         link(stringResource(R.string.webdav), com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
             .takeIf { webdavConfigured.isNotBlank() },

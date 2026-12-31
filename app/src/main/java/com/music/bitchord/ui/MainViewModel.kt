@@ -2054,13 +2054,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // A change of profile, of its sources or of the connection that changes what is listed: make it again. What is
         // already queued or playing is left alone.
         viewModelScope.launch {
-            dev.auden.profile.Profiles.flowOf { listOf(it.homeUsesSources, it.searchUsesSources, it.libraryUsesSources, it.recommendOnlyHere) }
+            dev.auden.profile.Profiles.flowOf { listOf(it.homeUsesSources, it.searchUsesSources, it.libraryUsesSources, it.recommendOnlyHere, it.usesSources) }
                 .drop(1)
                 .collect {
                     loadHome()
                     loadLibrary()
                     if (searchSubmitted) runSearch()
                 }
+        }
+        // A change of mode changes whether the cache is music: an open page of this device is listed again.
+        viewModelScope.launch {
+            dev.auden.profile.Profiles.flowOf { it.usesSources }.drop(1).collect {
+                _detailStack.value.map { it.browseId }.filter { it.startsWith("local:") }.forEach(::reloadLocalDetail)
+            }
         }
         startSearchPipeline()
         startSuggestPipeline()
@@ -2557,7 +2563,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Where search has no source music and the profile hides what cannot be played, only what can stays in the list.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val searchHistory: StateFlow<List<SearchHistoryEntity>> =
-        combine(SearchHistory.recent, dev.auden.profile.Profiles.flowOf { !it.searchUsesSources && it.hidesHere }) { recent, hide -> recent to hide }
+        // The mode is followed too: what counts as on the phone differs between them.
+        combine(SearchHistory.recent, dev.auden.profile.Profiles.flowOf { (!it.searchUsesSources && it.hidesHere) to it.usesSources }) { recent, mode -> recent to mode.first }
             .mapLatest { (recent, offline) ->
                 if (offline) {
                     runCatching { dev.auden.offline.OfflineSearch.playable(getApplication(), recent) }.getOrDefault(recent)
@@ -3934,7 +3941,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { LocalMediaRepository.getDeviceMusic(context) }.getOrDefault(emptyList())
         } else emptyList()
         val cached = if (DownloadsSource.CACHED in sources) {
-            runCatching { AudioCache.cachedSongs().map { it.song } }.getOrDefault(emptyList())
+            runCatching { cachedAsMusic() }.getOrDefault(emptyList())
         } else emptyList()
         val seen = HashSet<String>()
         fun key(song: Song) = song.title.trim().lowercase(Locale.ROOT) + "|" + song.artist.trim().lowercase(Locale.ROOT)
@@ -3982,12 +3989,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The cached songs as music to list: none in Local mode, which is the downloads and the device's own. */
+    private suspend fun cachedAsMusic(): List<Song> =
+        if (dev.auden.profile.Profiles.usesSources) AudioCache.cachedSongs().map { it.song } else emptyList()
+
     /**
      * The Cached songs folder: the YouTube and JioSaavn tracks the song cache
      * is holding, most recently played first. See [AudioCache.cachedSongs].
      */
     private suspend fun cachedSongsState(): UiState<List<Song>> {
-        val songs = AudioCache.cachedSongs().map { it.song }
+        val songs = cachedAsMusic()
         return if (songs.isEmpty()) UiState.Error(text(R.string.cached_songs_empty)) else UiState.Success(songs)
     }
 

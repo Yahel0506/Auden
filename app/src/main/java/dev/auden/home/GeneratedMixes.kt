@@ -176,9 +176,10 @@ object GeneratedMixes {
     suspend fun ensureToday(context: Context, forced: Boolean = false) = mutex.withLock {
         val app = context.applicationContext
         // The setting for what the lists are made of changed since they were: they are made again.
-        val changed = madeOfflineOnly != null && madeOfflineOnly != offlineOnly()
+        val madeOf = offlineOnly() to dev.auden.profile.Profiles.usesSources
+        val changed = madeFor != null && madeFor != madeOf
         val force = forced || changed
-        madeOfflineOnly = offlineOnly()
+        madeFor = madeOf
         if (changed) synchronized(stagedLock) { staged.clear() }
         val file = File(app.filesDir, FILE)
         val now = LocalDateTime.now()
@@ -300,8 +301,11 @@ object GeneratedMixes {
 
     // ---- Making them -------------------------------------------------------------------------------------------
 
-    /** Whether the lists on screen were made of what is on the device alone, so a change of the setting makes them again. */
-    @Volatile private var madeOfflineOnly: Boolean? = null
+    /**
+     * What the lists on screen were made of, so a change makes them again: whether of the device alone, and in which mode,
+     * since the cache is part of the device only in Streaming.
+     */
+    @Volatile private var madeFor: Pair<Boolean, Boolean>? = null
 
     /** In Local, or offline by the profile's choice: the lists are made of songs that play from the device and of nothing else. */
     private fun offlineOnly(): Boolean = dev.auden.profile.Profiles.answers.recommendOnlyHere

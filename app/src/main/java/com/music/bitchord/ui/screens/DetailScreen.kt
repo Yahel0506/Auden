@@ -1506,19 +1506,6 @@ private fun ReleaseHeader(
                     )
                 }
             }
-            // A Top pick changes by the day: this keeps today's as a playlist.
-            if (dev.auden.toppicks.TopPickSync.isPick(page.browseId)) {
-                Spacer(Modifier.height(10.dp))
-                val context = androidx.compose.ui.platform.LocalContext.current
-                ActionPill(
-                    icon = BitChordIcons.Plus,
-                    label = stringResource(R.string.top_pick_save_playlist),
-                    onClick = { dev.auden.library.CloudSaver.save(context, page.browseId, page.title, page.thumbnailUrl) },
-                    filled = false,
-                    size = side,
-                    modifier = Modifier.widthIn(min = PLAYLIST_PLAY_WIDTH),
-                )
-            }
             // What is written about a playlist — by the listener for one of their own, by YouTube or whoever made it for
             // a list from the catalogue — sits right under its buttons, rather than at the foot of the page.
             val about = page.description?.takeIf { (listPage || page.browseId.startsWith("local:mix:")) && it.isNotBlank() }

@@ -1245,7 +1245,7 @@ private fun BitChordApp(
     val savedForHere by Downloads.saved.collectAsStateWithLifecycle()
     // The files tied to streamed songs by what they are change when the library is indexed again: the rows check again then.
     val linksRevision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
-    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size, linksRevision) {
+    val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, profile.usesSources, savedForHere.size, linksRevision) {
         value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
     }
     // What cannot be played here is dimmed or left out by the rows themselves, as the profile chooses (see [LocalOfflineBlocked]).
@@ -7271,7 +7271,17 @@ private fun BitChordApp(
             // One of the lists made each day: its menu offers to animate its cover, or to make it again.
             val generatedMix = target.browseId?.let { dev.auden.home.GeneratedMixes.get(it) }
                 ?.takeIf { com.music.bitchord.ui.screens.mixCoverPeriodMs(it.kind) > 0 }
+            val topPickId = target.browseId?.takeIf { dev.auden.toppicks.TopPickSync.isPick(it) }
             BrowseActionsMenu(
+                onSaveAsPlaylist = topPickId?.let { id ->
+                    {
+                        browseActions = null
+                        // A card's title is the bare genre or artist: the playlist takes the name the list goes by.
+                        val name = dev.auden.home.GeneratedMixes.get(id)
+                            ?.let { dev.auden.toppicks.topPickTitle(context, it.kind, it.title) } ?: target.title
+                        dev.auden.library.CloudSaver.save(context, id, name, target.thumbnailUrl)
+                    }
+                },
                 animateCover = generatedMix?.let { com.music.bitchord.ui.components.AnimateCover(it.kind, it.images, it.title) },
                 // The live answer, not the one the target was built with.
                 target = target.copy(
@@ -8477,9 +8487,11 @@ private fun FrostedFilterMenu(
 ) {
     com.music.bitchord.ui.components.DropMenu(open = open, onDismiss = onDismiss, backdrop = backdrop) {
         FrostedMenuHeader(stringResource(R.string.filter_section))
-        listOf(
+        // The cached songs are not part of the Local mode, so there is nothing to filter them by.
+        val profile by dev.auden.profile.Profiles.answersFlow.collectAsStateWithLifecycle()
+        listOfNotNull(
             DownloadsSource.DOWNLOADED to R.string.filter_downloaded,
-            DownloadsSource.CACHED to R.string.filter_cached,
+            (DownloadsSource.CACHED to R.string.filter_cached).takeIf { profile.usesSources },
             DownloadsSource.LOCAL to R.string.filter_local,
         ).forEach { (source, label) ->
             FrostedMenuRow(label = stringResource(label), checked = source in sources, onClick = { onToggleSource(source) })

@@ -9,6 +9,7 @@ import dev.auden.dj.DjTrack
 import dev.auden.library.db.AudenDb
 import dev.auden.library.links.LocalLinks
 import dev.auden.offline.OfflineSearch
+import dev.auden.profile.Profiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,7 +23,7 @@ import java.time.LocalDate
 object DeviceAutoplay {
     private const val TTL_MS = 60_000L
 
-    private class Held(val at: Long, val leftOut: Set<String>, val tracks: List<DeviceTrack>)
+    private class Held(val at: Long, val usesSources: Boolean, val leftOut: Set<String>, val tracks: List<DeviceTrack>)
 
     private var held: Held? = null
     private val lock = Mutex()
@@ -30,10 +31,12 @@ object DeviceAutoplay {
     suspend fun library(context: Context): List<DeviceTrack> = lock.withLock {
         val app = context.applicationContext
         val leftOut = LocalLeftOut.uris(app)
-        held?.takeIf { it.leftOut == leftOut && System.currentTimeMillis() - it.at < TTL_MS && it.tracks.isNotEmpty() }
+        // Read again on a change of mode: the cache is music in one and not in the other.
+        val usesSources = Profiles.usesSources
+        held?.takeIf { it.usesSources == usesSources && it.leftOut == leftOut && System.currentTimeMillis() - it.at < TTL_MS && it.tracks.isNotEmpty() }
             ?.let { return it.tracks }
         val tracks = read(app, leftOut)
-        held = Held(System.currentTimeMillis(), leftOut, tracks)
+        held = Held(System.currentTimeMillis(), usesSources, leftOut, tracks)
         tracks
     }
 

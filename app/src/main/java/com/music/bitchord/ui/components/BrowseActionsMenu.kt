@@ -205,6 +205,8 @@ fun BrowseActionsMenu(
     onToggleTechnicalData: (() -> Unit)? = null,
     /** A list made each day: the animation of its cover — made, retried or made again. */
     animateCover: AnimateCover? = null,
+    /** A Top pick, which changes by the day: keeps today's as a playlist. The first row of its menu. */
+    onSaveAsPlaylist: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.MAIN) }
 
@@ -240,6 +242,10 @@ fun BrowseActionsMenu(
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 when (current) {
                     MenuPage.MAIN -> {
+                        onSaveAsPlaylist?.let {
+                            ActionRow(SfIcons.AddToPlaylist, stringResource(R.string.top_pick_save_playlist), onClick = it)
+                            IosMenuSeparator()
+                        }
                         // What is done with the release itself, in the order it is wanted: play, queue, file, change.
                         onPlay?.let { ActionRow(SfIcons.Play, stringResource(R.string.play), onClick = it) }
                         onShuffle?.let { ActionRow(SfIcons.Shuffle, stringResource(R.string.shuffle), onClick = it) }

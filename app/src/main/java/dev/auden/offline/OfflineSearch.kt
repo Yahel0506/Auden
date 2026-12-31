@@ -17,6 +17,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.playback.AudioCache
 import dev.auden.library.LocalPlaylists
+import dev.auden.profile.Profiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,8 +27,9 @@ import dev.auden.metadata.edited
 
 /**
  * Search with no connection: the same Search tab, answered from everything the phone can play without one — the songs
- * downloaded, the music in the device's own folders, and the songs in the player's cache that are on disk from first byte
- * to last. Songs, albums, artists and playlists, by the same filters YouTube Music's search has.
+ * downloaded, the music in the device's own folders and, in Streaming mode, the songs in the player's cache that are on
+ * disk from first byte to last (see [gatherHere]). Songs, albums, artists and playlists, by the same filters YouTube
+ * Music's search has.
  *
  * What is on a card opens with no connection too: an album or an artist is a grouping of one of those three folders (see
  * [LocalGroups]), a playlist is one of the library's own.
@@ -39,7 +41,7 @@ object OfflineSearch {
     private const val ALL_BROWSE = 4
 
     /** Where a song was found: which folder page its album and artist groupings are opened from. */
-    private enum class Where(private val own: String) {
+    internal enum class Where(val ownFolder: String) {
         DOWNLOADS("local:downloads"),
         DEVICE("local:all"),
         CACHE("local:cache"),
@@ -47,7 +49,7 @@ object OfflineSearch {
 
         // One list holds all three (see the Downloads folder), so a grouping of any of them opens from it, unless the
         // folders were asked back apart in the Library settings.
-        val folder: String get() = if (AppSettings.separateLocalFolders.value) own else "local:downloads"
+        val folder: String get() = if (AppSettings.separateLocalFolders.value) ownFolder else "local:downloads"
     }
 
     private class Entry(val song: Song, val where: Where) {
@@ -56,7 +58,33 @@ object OfflineSearch {
         val album = fold(song.edited().albumName.orEmpty())
     }
 
-    private class Pool(val at: Long, val entries: List<Entry>, val ids: Set<String>)
+    private class Pool(val at: Long, val usesSources: Boolean, val entries: List<Entry>, val ids: Set<String>)
+
+    internal class Gathered(val songs: List<Pair<Song, Where>>, val ids: Set<String>)
+
+    /**
+     * What counts as on this phone. The player's cache is what was streamed, so it is part of it only in Streaming mode
+     * ([usesSources]), with a connection or without; in Local mode there are only the downloads and the device's music.
+     * The same song in two places is one, from the place that has the most of it; every copy's id is in [Gathered.ids].
+     */
+    internal fun gatherHere(usesSources: Boolean, downloads: List<Song>, device: List<Song>, cached: List<Song>): Gathered {
+        val ids = HashSet<String>()
+        val seen = HashSet<String>()
+        val places = listOf(
+            downloads to Where.DOWNLOADS,
+            device to Where.DEVICE,
+            (if (usesSources) cached else emptyList()) to Where.CACHE,
+        )
+        val songs = buildList {
+            for ((found, where) in places) {
+                for (song in found) {
+                    ids += song.videoId
+                    if (seen.add(fold(song.title) + "|" + fold(song.artist))) add(song to where)
+                }
+            }
+        }
+        return Gathered(songs, ids)
+    }
 
     @Volatile private var pool: Pool? = null
 
@@ -67,7 +95,8 @@ object OfflineSearch {
     private val refresher = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
     private suspend fun pool(context: Context): Pool {
-        val held = pool
+        // One read for the other mode is never an answer, stale or not.
+        val held = pool?.takeIf { it.usesSources == Profiles.usesSources }
         if (held != null) {
             if (System.currentTimeMillis() - held.at < POOL_TTL_MS) return held
             // Stale: answer from it now and read the device again behind it, so a letter typed is never the one that waits
@@ -83,26 +112,22 @@ object OfflineSearch {
     }
 
     private suspend fun read(context: Context): Pool {
-        val ids = HashSet<String>()
-        val read = withContext(Dispatchers.IO) {
+        val usesSources = Profiles.usesSources
+        val here = withContext(Dispatchers.IO) {
             val downloads = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
             val device = runCatching {
                 if (LocalMediaRepository.hasStoragePermission(context)) LocalMediaRepository.getDeviceMusic(context) else emptyList()
             }.getOrDefault(emptyList())
             // Only a song whose whole file is in the cache: one cut short would stop partway with no connection.
-            val cached = runCatching { AudioCache.cachedSongs().filter { it.complete }.map { it.song } }.getOrDefault(emptyList())
-            val seen = HashSet<String>()
-            buildList {
-                // The same song in two places is one result, from the place that has the most of it.
-                for ((songs, where) in listOf(downloads to Where.DOWNLOADS, device to Where.DEVICE, cached to Where.CACHE)) {
-                    for (song in songs) {
-                        ids += song.videoId
-                        if (seen.add(fold(song.title) + "|" + fold(song.artist))) add(Entry(song, where))
-                    }
-                }
+            val cached = if (!usesSources) emptyList() else {
+                runCatching { AudioCache.cachedSongs().filter { it.complete }.map { it.song } }.getOrDefault(emptyList())
             }
+            gatherHere(usesSources, downloads, device, cached)
         }
-        return Pool(System.currentTimeMillis(), read, ids).also { pool = it }
+        // The mode changed while the phone was being read: this is the other one's.
+        if (usesSources != Profiles.usesSources) return read(context)
+        val entries = withContext(Dispatchers.Default) { here.songs.map { (song, where) -> Entry(song, where) } }
+        return Pool(System.currentTimeMillis(), usesSources, entries, here.ids).also { pool = it }
     }
 
     /** The ids of every song that can be played with no connection. */
@@ -278,6 +303,8 @@ object OfflineSearch {
 
     private fun browseIsHere(browseId: String): Boolean {
         if (browseId.isBlank()) return false
+        // The cached songs folder, and an album or artist opened out of it, are not in Local mode.
+        if (!Profiles.usesSources && (LocalGroups.folderOf(browseId) ?: browseId) == Where.CACHE.ownFolder) return false
         val bare = browseId.removePrefix("VL")
         return when {
             browseId.startsWith(LocalGroups.PREFIX) -> true

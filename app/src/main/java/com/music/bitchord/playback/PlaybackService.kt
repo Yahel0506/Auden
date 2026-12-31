@@ -8244,7 +8244,8 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             // Source music gone or back (the connection, or the profile): the chips follow, and so does what tops the
             // queue up from here on. What is already queued stays.
-            dev.auden.profile.Profiles.sourcesBlockedFlow.drop(1).collect { blocked ->
+            // Offline, a change of mode leaves source music blocked but changes what is on the device (the cache).
+            dev.auden.profile.Profiles.flowOf { it.sourcesBlocked to it.usesSources }.drop(1).collect { (blocked, _) ->
                 if (blocked) AutoplayMood.retainChips(dev.auden.autoplay.MoodEngine::isGenreChip)
                 autoplayLoadJob?.cancel()
                 autoplayLoadJob = null
