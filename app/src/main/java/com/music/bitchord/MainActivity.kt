@@ -4053,7 +4053,7 @@ private fun BitChordApp(
                                 onOpenDialog = { discordDialog = it },
                                 contentPadding = listPadding,
                             )
-                        } else if (pageRoute == AppRoute.AccountScrobbling || pageRoute is AppRoute.Integration) {
+                        } else if (pageRoute == AppRoute.AccountScrobbling || pageRoute == AppRoute.YtMusicSync || pageRoute is AppRoute.Integration) {
                             IntegrationPages(
                                 route = pageRoute,
                                 ytConnected = signedIn,
@@ -5133,6 +5133,7 @@ private fun BitChordApp(
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_integrations)
                         is AppRoute.Integration -> route.which.label()
+                        AppRoute.YtMusicSync -> stringResource(R.string.ytsync_header)
                         AppRoute.Transfer -> stringResource(R.string.transfer_title)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
@@ -8629,7 +8630,7 @@ private const val NAV_SHRINK = 0.06f
 
 /** Whether a route is one of the settings screens: Settings and the pages opened from it. */
 private fun AppRoute?.isSettingsRoute(): Boolean =
-    this == AppRoute.Settings || this is AppRoute.SettingsSection || this is AppRoute.PlayerEditor || this == AppRoute.AccountScrobbling || this is AppRoute.Integration ||
+    this == AppRoute.Settings || this is AppRoute.SettingsSection || this is AppRoute.PlayerEditor || this == AppRoute.AccountScrobbling || this is AppRoute.Integration || this == AppRoute.YtMusicSync ||
         this == AppRoute.Sources || this == AppRoute.ListenTogether || this == AppRoute.WearOs ||
         this == AppRoute.Equalizer || this == AppRoute.EqualizerPresets || this == AppRoute.Discord || this == AppRoute.Transfer ||
         this.isDriveRoute()

@@ -1,8 +1,5 @@
 package com.music.bitchord.ui.components
 
-import com.music.bitchord.R
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -39,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
@@ -136,19 +132,6 @@ fun AudioOutputMenu(
     val usb = stringResource(Res.string.usb_audio)
     val hdmi = stringResource(Res.string.hdmi_output)
     val watchTitle = watch.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.watch_output)
-    val receivers by com.music.bitchord.playback.cast.CastController.state.collectAsStateWithLifecycle()
-    // Looked for in earnest while the menu is open: a receiver on the same Wi-Fi shows up in a couple of seconds.
-    DisposableEffect(Unit) {
-        val stop = com.music.bitchord.playback.cast.CastController.discover(active = true)
-        onDispose(stop)
-    }
-    var picked by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(cast.connectedName, picked) {
-        if (picked != null && cast.connectedName != null && !cast.connecting) onDismiss()
-    }
-    val context = LocalContext.current
-    val searching = androidx.compose.ui.res.stringResource(R.string.cast_searching)
-    val connecting = stringResource(Res.string.cast_connecting)
     val castTitle = cast.connectedName ?: stringResource(Res.string.cast)
     val castSubtitle = stringResource(
         when {
@@ -156,7 +139,7 @@ fun AudioOutputMenu(
             cast.connectedName != null -> Res.string.cast_casting
             else -> Res.string.cast_row_subtitle
         },
-    ).let { if (cast.connectedName == null && !cast.connecting) searching else it }
+    )
 
     val devices = buildList {
         outputs.forEach { device ->
@@ -186,25 +169,7 @@ fun AudioOutputMenu(
         if (watch.available || watch.active) {
             add(OutputDestination("watch", watchTitle, Icons.Rounded.Watch, watch.active, { host.selectWatchOutput() }))
         }
-        // Each receiver found is a place to play like any other; the row that opens the picker stands in until there is one.
-        val found = receivers.devices.filter { !(cast.connectedName != null && it.connected) }
-        found.forEach { device ->
-            add(
-                OutputDestination(
-                    key = "receiver-${device.id}",
-                    title = device.name,
-                    icon = Icons.Rounded.Cast,
-                    active = false,
-                    subtitle = connecting.takeIf { device.connecting || (cast.connecting && picked == device.id) },
-                    onClick = {
-                        picked = device.id
-                        com.music.bitchord.playback.cast.CastController.connect(device.id)
-                    },
-                    closes = false,
-                ),
-            )
-        }
-        if (cast.supported && (found.isEmpty() || cast.connectedName != null)) {
+        if (cast.supported) {
             add(
                 OutputDestination(
                     key = "cast",
@@ -278,17 +243,6 @@ fun AudioOutputMenu(
                 chevron = device.key == "cast",
             )
         }
-        // What an app cannot see or connect by itself, such as paired headphones that are not on: Android's own list.
-        PillRow(
-            title = androidx.compose.ui.res.stringResource(R.string.output_more_devices),
-            subtitle = androidx.compose.ui.res.stringResource(R.string.output_more_devices_subtitle),
-            icon = Icons.Rounded.Bluetooth,
-            onClick = {
-                onDismiss()
-                openSystemOutputs(context)
-            },
-            chevron = true,
-        )
         // Set apart at the foot: not a place to send the music but a look at what it passes through.
         Spacer(Modifier.height(4.dp))
         PillRow(
@@ -465,17 +419,6 @@ private fun PillRow(
 }
 
 /** One place the music can be, as the menu lists it. */
-/** Android's own list of places to play, or its Bluetooth settings on a phone without one. */
-private fun openSystemOutputs(context: android.content.Context) {
-    val shown = runCatching { androidx.mediarouter.app.SystemOutputSwitcherDialogController.showDialog(context) }.getOrDefault(false)
-    if (shown) return
-    runCatching {
-        context.startActivity(
-            android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
-
 private class OutputDestination(
     val key: String,
     val title: String,

@@ -582,7 +582,7 @@ fun DetailScreen(
     // qualifies and the badge would be decoration rather than information.
     // A folder is all on the device, so a mark on every row would say nothing. A playlist kept in the
     // library holds songs from anywhere, and the mark is how to tell which are downloaded.
-    val downloadedTint = palette.accent.takeUnless {
+    val downloadedTint = palette.onBackgroundVariant.takeUnless {
         page.browseId.startsWith("local:") && dev.auden.library.LocalPlaylists.get(page.browseId) == null
     }
 

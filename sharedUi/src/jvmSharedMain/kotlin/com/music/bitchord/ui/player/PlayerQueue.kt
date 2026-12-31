@@ -155,6 +155,7 @@ internal class QueueScrollProbe {
 
 private const val QUEUE_GAP_KEY = "current-song-gap"
 private const val AUTOPLAY_SKELETON_ROWS = 10
+private val AUTOPLAY_CHIPS_FADE = 60.dp
 private val QUEUE_PILLS_GAP_ABOVE = 10.dp
 private val QUEUE_PILLS_HEIGHT = 38.dp
 private val QUEUE_PILLS_PINNED_TOP = 6.dp
@@ -1041,7 +1042,7 @@ private fun AutoplayChips(
             .fillMaxWidth()
             .padding(bottom = 10.dp)
             .bleedHorizontally(PLAYER_GUTTER)
-            .edgeFade(PLAYER_GUTTER * 1.5f, start = { before }, end = { after }),
+            .edgeFade(AUTOPLAY_CHIPS_FADE, start = { before }, end = { after }),
         contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

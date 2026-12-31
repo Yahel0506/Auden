@@ -28,6 +28,35 @@ object BitChordIcons {
     private const val STROKE = 2.2f
     private val stroke = SolidColor(Color.Black)
 
+    /** Already on the phone: an arrow down cut out of a full circle. */
+    val Downloaded: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_downloaded", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(fill = stroke, pathFillType = PathFillType.EvenOdd) {
+                moveTo(12f, 1.5f)
+                arcToRelative(10.5f, 10.5f, 0f, true, true, 0f, 21f)
+                arcToRelative(10.5f, 10.5f, 0f, true, true, 0f, -21f)
+                close()
+                // The shaft, round at its head, and the two arms of the point, each with round ends.
+                moveTo(12f, 5.9f)
+                arcToRelative(1.15f, 1.15f, 0f, false, true, 1.15f, 1.15f)
+                lineTo(13.15f, 13.7f)
+                lineTo(15.3f, 11.55f)
+                arcToRelative(1.1f, 1.1f, 0f, false, true, 1.56f, 1.56f)
+                lineTo(12.8f, 17.2f)
+                arcToRelative(1.13f, 1.13f, 0f, false, true, -1.6f, 0f)
+                lineTo(7.14f, 13.11f)
+                arcToRelative(1.1f, 1.1f, 0f, false, true, 1.56f, -1.56f)
+                lineTo(10.85f, 13.7f)
+                lineTo(10.85f, 7.05f)
+                arcToRelative(1.15f, 1.15f, 0f, false, true, 1.15f, -1.15f)
+                close()
+            }
+        }.build()
+    }
+
     /** Compact list and quotation-bubble shapes used by the player controls. */
     val Queue: ImageVector by lazy {
         ImageVector.Builder(

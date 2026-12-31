@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
@@ -596,7 +595,7 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
             // The app's own download, and any other file that is this same song.
             // What is done with the files is an alert of its own, not a drawer in the menu: one row leads to it.
             ActionRow(
-                icon = Icons.Rounded.DownloadDone,
+                icon = BitChordIcons.Downloaded,
                 label = stringResource(R.string.manage_download),
                 value = if (copies.size > 1) stringResource(R.string.download_copies_count, copies.size) else null,
                 tint = palette.accent,

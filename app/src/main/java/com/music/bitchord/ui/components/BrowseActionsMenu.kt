@@ -390,7 +390,7 @@ private fun DownloadAllRow(target: BrowseTarget, download: () -> Unit) {
     ActionRow(
         icon = when {
             waiting -> SfIcons.Clock
-            downloaded -> SfIcons.Downloaded
+            downloaded -> com.music.bitchord.ui.icons.BitChordIcons.Downloaded
             else -> SfIcons.Download
         },
         label = stringResource(R.string.download_all),

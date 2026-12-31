@@ -58,6 +58,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -240,7 +243,10 @@ fun rememberArtworkMesh(
      * second copy of the same cover comes over the wire.
      */
     artPx: Int = CARD_ART_PX,
+    /** The edge of the artwork the mesh carries on from. */
+    edge: MeshEdge = MeshEdge.BOTTOM,
 ): ArtworkMesh? {
+    val cacheKey = imageUrl?.let { if (edge == MeshEdge.BOTTOM) it else "$it#$edge" }
     val context = LocalPlatformContext.current
     // The last mesh that was on screen, whatever it was read from. A cover
     // the cache has never seen decodes *over* this instead of blanking the
@@ -255,7 +261,7 @@ fun rememberArtworkMesh(
     // A clip's last mesh comes first: the player reopening on that clip's still
     // should stand on the clip's colours, not fade to them from the sleeve's.
     var mesh by remember(imageUrl) {
-        mutableStateOf(imageUrl?.let { clipMeshFor(it) ?: meshCache[it] } ?: heldMesh.value)
+        mutableStateOf(cacheKey?.let { clipMeshFor(it) ?: meshCache[it] } ?: heldMesh.value)
     }
     // What the mesh on screen was actually read from: null while it is a
     // carry-over from the previous cover. Without this the guard below would
@@ -263,7 +269,7 @@ fun rememberArtworkMesh(
     // new one.
     var meshUrl by remember(imageUrl) {
         mutableStateOf(
-            if (imageUrl != null && (clipMeshFor(imageUrl) != null || meshCache[imageUrl] != null)) {
+            if (cacheKey != null && (clipMeshFor(cacheKey) != null || meshCache[cacheKey] != null)) {
                 imageUrl
             } else {
                 null
@@ -290,9 +296,9 @@ fun rememberArtworkMesh(
             val result = SingletonImageLoader.get(context).execute(request)
             val bitmap = (result as? SuccessResult)?.image?.toImageBitmap()
             if (bitmap != null) {
-                val found = withContext(Dispatchers.Default) { meshOf(bitmap, imageUrl.hashCode()) }
-                if (found != null) {
-                    meshCache[imageUrl] = found
+                val found = withContext(Dispatchers.Default) { meshOf(bitmap, imageUrl.hashCode(), edge) }
+                if (found != null && cacheKey != null) {
+                    meshCache[cacheKey] = found
                     mesh = found
                 }
                 // A cover that decoded but had no mesh in it — see [meshOf] —
@@ -310,11 +316,11 @@ fun rememberArtworkMesh(
         // decoded real content.  A frame whose mean luminance is below this
         // threshold is discarded; the last valid mesh is kept instead.
         val found = withContext(Dispatchers.Default) {
-            if (isLikelyBlackFrame(frame)) null else meshOf(frame, imageUrl?.hashCode() ?: 0)
+            if (isLikelyBlackFrame(frame)) null else meshOf(frame, imageUrl?.hashCode() ?: 0, edge)
         } ?: return@LaunchedEffect
         mesh = found
         meshUrl = imageUrl
-        if (imageUrl != null) lastClipMesh = ClipMesh(imageUrl, found)
+        if (cacheKey != null) lastClipMesh = ClipMesh(cacheKey, found)
     }
     return mesh
 }
@@ -451,6 +457,42 @@ fun ArtworkMeshBackdrop(
         // bands, and the noise breaks each step's straight edge up into grain the eye does not read as a line.
         drawRect(brush = ditherBrush)
     }
+}
+
+/** The edge of the artwork a mesh carries on from. */
+enum class MeshEdge { BOTTOM, LEFT, RIGHT }
+
+/**
+ * [ArtworkMeshBackdrop] beside the artwork instead of below it: hung from the cover's [edge], [seam] away from the side of
+ * the surface the cover is on, and running on to the other side. The same backdrop, laid out on its side and turned.
+ */
+@Composable
+internal fun SideMeshBackdrop(
+    mesh: ArtworkMesh?,
+    edge: MeshEdge,
+    seam: () -> Dp,
+    playing: () -> Boolean,
+    shade: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    ArtworkMeshBackdrop(
+        mesh = mesh,
+        seam = seam,
+        playing = playing,
+        shade = shade,
+        modifier = modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val width = constraints.maxWidth
+                val height = constraints.maxHeight
+                val turned = measurable.measure(Constraints.fixed(height, width))
+                layout(width, height) { turned.place((width - height) / 2, (height - width) / 2) }
+            }
+            .graphicsLayer {
+                rotationZ = if (edge == MeshEdge.LEFT) 90f else -90f
+                scaleX = if (edge == MeshEdge.LEFT) -1f else 1f
+            },
+    )
 }
 
 /**
@@ -890,7 +932,7 @@ private const val MESH_SAMPLE = 128
  * what a blur of the artwork would leave there, and a blur has no opinion about
  * which colour in the frame was the interesting one.
  */
-private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
+private fun meshOf(source: ImageBitmap, seed: Int, edge: MeshEdge): ArtworkMesh? {
     val width = source.width
     val height = source.height
     if (width < 1 || height < 1) return null
@@ -899,7 +941,7 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
     // more cells than the artwork has pixels.
     val cols = MESH_GRID.coerceAtMost(width)
     val rows = MESH_GRID.coerceAtMost(height)
-    val grid = source.averaged(cols, rows)
+    val grid = source.averaged(cols, rows, edge)
     val base = grid.rotatedBelowSeam(cols, rows, seed).resampled(cols, rows, MESH_TEX)
     val texels = base.blurred(MESH_BLUR_RADIUS_TOP, MESH_BLUR_PASSES)
     val soft = base.blurred(MESH_BLUR_RADIUS_BOTTOM, MESH_BLUR_PASSES)
@@ -926,8 +968,12 @@ private fun IntArray.rowOf(row: Int): List<Int> = asList().subList(row * MESH_TE
 private fun luma(argb: Int): Int =
     ((argb shr 16) and 0xFF) * 54 + ((argb shr 8) and 0xFF) * 183 + (argb and 0xFF) * 19
 
-/** The mean colour of each cell of a [cols] x [rows] grid over this picture, flipped top to bottom. */
-private fun ImageBitmap.averaged(cols: Int, rows: Int): IntArray {
+/**
+ * The mean colour of each cell of a [cols] x [rows] grid over this picture, with its first row along [edge] and the
+ * others going away from it: flipped top to bottom for the bottom one. Off a side, a row runs from the picture's foot
+ * to its head, which is how [SideMeshBackdrop] turns it back.
+ */
+private fun ImageBitmap.averaged(cols: Int, rows: Int, edge: MeshEdge): IntArray {
     val rowStep = (height / MESH_SAMPLE).coerceAtLeast(1)
     val colStep = (width / MESH_SAMPLE).coerceAtLeast(1)
 
@@ -943,10 +989,14 @@ private fun ImageBitmap.averaged(cols: Int, rows: Int): IntArray {
     var y = 0
     while (y < height) {
         readPixels(line, startX = 0, startY = y, width = width, height = 1)
-        val rowBase = ((height - 1 - y) * rows / height) * cols
+        val up = height - 1 - y
         var x = 0
         while (x < width) {
-            val cell = rowBase + x * cols / width
+            val cell = when (edge) {
+                MeshEdge.BOTTOM -> (up * rows / height) * cols + x * cols / width
+                MeshEdge.RIGHT -> ((width - 1 - x) * rows / width) * cols + up * cols / height
+                MeshEdge.LEFT -> (x * rows / width) * cols + up * cols / height
+            }
             val pixel = line[x]
             red[cell] += (pixel shr 16) and 0xFF
             green[cell] += (pixel shr 8) and 0xFF

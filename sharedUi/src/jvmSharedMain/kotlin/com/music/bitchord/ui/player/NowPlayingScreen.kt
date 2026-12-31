@@ -110,6 +110,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.zIndex
@@ -395,6 +396,34 @@ private fun PlayerMeshBackdrop(
         shade = { panelMix },
         // Not under the lyrics and the queue: they are read over it, and are the same whatever the cover is.
         darkness = { 1f - CARD_BRIGHTENS * card() * (1f - panelMix) },
+        modifier = Modifier.graphicsLayer { this.alpha = alpha() },
+    )
+}
+
+/** [PlayerMeshBackdrop] for the player on its side, where the cover is beside what stands on it. */
+@Composable
+private fun LandscapeMeshBackdrop(
+    trackKey: String,
+    imageUrl: String?,
+    canvasFrame: () -> ImageBitmap?,
+    seam: () -> Dp,
+    alpha: () -> Float,
+    playing: () -> Boolean,
+    panels: Boolean,
+    rtl: Boolean,
+) {
+    val panelMix by animateFloatAsState(
+        targetValue = if (panels) 1f else 0f,
+        animationSpec = tween(durationMillis = PANEL_MESH_MS, easing = FastOutSlowInEasing),
+        label = "landscapePanelMix",
+    )
+    val edge = if (rtl) MeshEdge.LEFT else MeshEdge.RIGHT
+    SideMeshBackdrop(
+        mesh = key(trackKey) { rememberArtworkMesh(imageUrl, canvasFrame(), ART_PX, edge) },
+        edge = edge,
+        seam = seam,
+        playing = playing,
+        shade = { panelMix },
         modifier = Modifier.graphicsLayer { this.alpha = alpha() },
     )
 }
@@ -2604,9 +2633,12 @@ fun NowPlayingScreen(
             val playerBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
             var landscapeBox by remember { mutableStateOf(IntSize.Zero) }
             val heroRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            val landscapeHero = remember(landscapeBox, heroRtl) {
-                landscapeBox.takeIf { it.width > 0 && it.height > 0 }
-                    ?.let { LandscapeHero(shown = { heroT.value }, area = landscapeHeroArea(it), rtl = heroRtl) }
+            // The window's own size until the player has been laid out in it: turned from upright, the cover is full screen
+            // from the first frame rather than a sleeve for one and then the whole height of the screen.
+            val windowSize = with(density) { IntSize(windowWidth.roundToPx(), windowHeight.roundToPx()) }
+            val landscapeHero = remember(landscapeBox, windowSize, heroRtl) {
+                val box = landscapeBox.takeIf { it.width > 0 && it.height > 0 } ?: windowSize
+                LandscapeHero(shown = { heroT.value }, window = box, rtl = heroRtl)
             }
             val heroDrop = remember { mutableFloatStateOf(0f) }
 
@@ -2674,7 +2706,25 @@ fun NowPlayingScreen(
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(backgroundModifier.hazeSource(playerHaze).then(glassBehind))
+                        val sideMesh = playerTheme == PlayerTheme.DEFAULT
+                        Box(backgroundModifier.hazeSource(playerHaze).then(glassBehind)) {
+                            fullArtworkBlurContent(
+                                Modifier.graphicsLayer { alpha = if (sideMesh && heroT.value >= 0.999f) 0f else 1f },
+                            )
+                            // Beside a full-screen cover, what it goes out into: its own colours, on from its edge.
+                            if (sideMesh) {
+                                LandscapeMeshBackdrop(
+                                    trackKey = song.videoId,
+                                    imageUrl = remoteArt,
+                                    canvasFrame = { canvasFrame },
+                                    seam = { with(density) { landscapeHero.area.width.toDp() } },
+                                    alpha = { heroT.value },
+                                    playing = { isPlaying },
+                                    panels = panelOpen,
+                                    rtl = heroRtl,
+                                )
+                            }
+                        }
                     },
                     artwork = { artworkModifier ->
                         LandscapeArtwork(
@@ -2694,15 +2744,15 @@ fun NowPlayingScreen(
                             shadowFraction = dockT,
                             hero = landscapeHero,
                             // The dissolve firms up into the cover's hard edge as it docks.
-                            heroFade = { if (landscapeHero == null) 0f else heroT.value * dockT() },
+                            heroFade = { heroT.value * dockT() },
+                            onFrameCaptured = if (playerTheme == PlayerTheme.DEFAULT) {
+                                { canvasFrame = it }
+                            } else {
+                                null
+                            },
+                            refreshFrameEveryMs = if (dockMoving) null else meshRefreshMs,
                             modifier = artworkModifier
-                                .then(
-                                    if (landscapeHero != null) {
-                                        Modifier.landscapeHeroPlacement(landscapeHero, { playerBox[0] }) { heroDrop.floatValue = it }
-                                    } else {
-                                        Modifier
-                                    },
-                                )
+                                .landscapeHeroPlacement(landscapeHero, { playerBox[0] }) { heroDrop.floatValue = it }
                                 .then(
                                     if (dock != null) {
                                         Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
@@ -4696,7 +4746,13 @@ fun NowPlayingScreen(
                                     .offset {
                                         if (queueDrawn) IntOffset.Zero else IntOffset(100_000, 0)
                                     }
-                                    .clipToBounds()
+                                    // Its height only: across, the chips and the rows go on to the screen's own edges.
+                                    .drawWithContent {
+                                        val gutter = PLAYER_GUTTER.toPx()
+                                        clipRect(left = -gutter, right = size.width + gutter) {
+                                            this@drawWithContent.drawContent()
+                                        }
+                                    }
                                     .graphicsLayer {
                                         // Not an offscreen layer while it fades: the mode pills' blend would then see no
                                         // backdrop to tint from, and draw plain until the fade ended.

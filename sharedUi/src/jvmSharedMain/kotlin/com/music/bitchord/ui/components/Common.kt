@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -340,7 +339,7 @@ fun SongRow(
      * the sleeve, and the theme's primary against that wash is exactly the
      * kind of thing that reads as pasted on.
      */
-    downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    downloadedTint: Color? = MaterialTheme.colorScheme.onSurfaceVariant,
     /** Whether this row is the current item in the player's queue. */
     isCurrent: Boolean = false,
     /** Distinguishes active playback from the same current item while paused. */
@@ -547,7 +546,7 @@ private fun SongRowContent(
     modifier: Modifier = Modifier,
     trackNumber: Int? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    downloadedTint: Color? = MaterialTheme.colorScheme.onSurfaceVariant,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
@@ -965,7 +964,7 @@ fun DownloadedBadge(song: Song, tint: Color, modifier: Modifier = Modifier) {
     if (!AppUi.host.isDownloaded(song)) return
     Spacer(Modifier.width(8.dp))
     Icon(
-        Icons.Rounded.DownloadDone,
+        com.music.bitchord.ui.icons.BitChordIcons.Downloaded,
         contentDescription = stringResource(Res.string.downloaded),
         tint = tint,
         modifier = modifier.size(16.dp),

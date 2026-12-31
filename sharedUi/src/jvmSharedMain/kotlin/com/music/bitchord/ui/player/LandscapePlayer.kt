@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +114,13 @@ private val LANDSCAPE_COMPACT_HEIGHT = 440.dp
  */
 private val LANDSCAPE_GUTTER_COMPACT = 20.dp
 
+/** The left column's share of the width: the cover's side is the narrower one, and the controls get the rest. */
+private const val LANDSCAPE_ART_SHARE = 0.46f
+
+/** What is kept clear at the outer edge of the controls, which would otherwise lean on the window's side. */
+private val LANDSCAPE_OUTER_MARGIN_COMPACT = 52.dp
+private val LANDSCAPE_OUTER_MARGIN = 64.dp
+
 /**
  * How the right column hands over between the player, the lyrics and the
  * queue. The left column never moves, so a crossfade is the whole transition —
@@ -138,7 +146,7 @@ private val LANDSCAPE_HANDLE_STRIP = 24.dp
  * The player in a landscape window — a tablet, or a phone on its side. See
  * [landscapePlayerAvailable].
  *
- * Two columns of equal width. The left one is the same in every state: the
+ * Two columns, the left one a little narrower. It is the same in every state: the
  * sleeve, and under it the lyrics / output / queue row with the output name —
  * the controls for *which* of the three the right column shows. The right one
  * is that one thing: the credits and transport, the lyric sheet or the queue.
@@ -194,7 +202,7 @@ internal fun LandscapePlayerLayout(
             ) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(LANDSCAPE_ART_SHARE)
                         .fillMaxHeight()
                         .padding(horizontal = gutter),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,7 +236,7 @@ internal fun LandscapePlayerLayout(
                     },
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1f - LANDSCAPE_ART_SHARE)
                         .fillMaxHeight(),
                     label = "landscapePane",
                 ) { shown ->
@@ -236,7 +244,10 @@ internal fun LandscapePlayerLayout(
                         PlayerPane.Main -> Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = gutter),
+                                .padding(
+                                    start = gutter,
+                                    end = if (compact) LANDSCAPE_OUTER_MARGIN_COMPACT else LANDSCAPE_OUTER_MARGIN,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             mainPane(compact)
@@ -290,10 +301,11 @@ internal fun LandscapePlayerLayout(
 internal class LandscapeHero(
     /** How much of the way from the sleeve to this it is, 0 to 1. */
     val shown: () -> Float,
-    /** The part of the window it fills, in pixels. */
-    val area: Size,
+    val window: IntSize,
     val rtl: Boolean,
 ) {
+    /** The part of the window it fills, in pixels. */
+    val area: Size = landscapeHeroArea(window)
     val side: Float = maxOf(area.width, area.height)
 
     /** Where across the square, from the edge it leans on, the area ends. */
@@ -306,6 +318,9 @@ internal class LandscapeHero(
 
     /** How far down the square the window's own foot is. */
     val foot: Float = 0.5f + area.height / side / 2f
+
+    /** Where the window's left side is, in pixels from the square's own. */
+    val windowLeft: Float = side / 2f - if (rtl) window.width - area.width / 2f else area.width / 2f
 }
 
 /** The dissolve as a mask over a square [width] pixels wide. */
@@ -323,8 +338,8 @@ private fun LandscapeHero.dissolve(width: Float, strength: Float): Brush {
 private const val LANDSCAPE_HERO_FADE_FROM = 0.5f
 
 /** The full-screen artwork's width: as wide as the window is tall, held between these shares of the window's width. */
-private const val LANDSCAPE_HERO_MIN_SHARE = 0.56f
-private const val LANDSCAPE_HERO_MAX_SHARE = 0.64f
+private const val LANDSCAPE_HERO_MIN_SHARE = 0.4f
+private const val LANDSCAPE_HERO_MAX_SHARE = 0.48f
 
 internal fun landscapeHeroArea(window: IntSize): Size = Size(
     window.height.toFloat().coerceIn(window.width * LANDSCAPE_HERO_MIN_SHARE, window.width * LANDSCAPE_HERO_MAX_SHARE),
@@ -398,6 +413,9 @@ internal fun LandscapeArtwork(
     hero: LandscapeHero? = null,
     /** How much of the dissolve is on, which a player on its way to the bar lets go of. */
     heroFade: () -> Float = { 0f },
+    /** The clip's own frames, for a backdrop in its colours — see [CanvasArtworkPlayer]. */
+    onFrameCaptured: ((ImageBitmap) -> Unit)? = null,
+    refreshFrameEveryMs: Long? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val casts = artLoaded || canvasRendered
@@ -468,31 +486,34 @@ internal fun LandscapeArtwork(
                     bottomFade = hero?.fadeShare(clipFade) ?: 0f,
                     bottomFadeEndPx = hero?.let { sidePx * it.fadeEnd(clipFade) },
                     fadeEdge = edge,
+                    frameCapturePx = if (onFrameCaptured != null) CANVAS_FRAME_CAPTURE_PX else 0,
+                    onFrameCaptured = { onFrameCaptured?.invoke(it) },
+                    refreshFrameEveryMs = refreshFrameEveryMs,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         }
-        // Darkens the foot, where the row under the sleeve lies over the picture.
+        // Darkens the foot, where the row under the sleeve lies over the picture. From side to side of the window, so that
+        // it is one shade over the cover and what it goes out into.
         if (hero != null) Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = heroFade()
-                    compositingStrategy = CompositingStrategy.Offscreen
+                    clip = false
                 }
                 .drawWithCache {
                     val foot = size.height * hero.foot
+                    val top = foot - hero.area.height * 0.4f
                     val shade = Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.5f to Color.Black.copy(alpha = 0.16f),
-                        1f to Color.Black.copy(alpha = 0.5f),
-                        startY = foot - hero.area.height * 0.45f,
+                        0.5f to Color.Black.copy(alpha = 0.12f),
+                        1f to Color.Black.copy(alpha = 0.38f),
+                        startY = top,
                         endY = foot,
                     )
-                    val out = hero.dissolve(size.width, 1f)
                     onDrawBehind {
-                        drawRect(shade)
-                        drawRect(out, blendMode = BlendMode.DstIn)
+                        drawRect(shade, Offset(hero.windowLeft, top), Size(hero.window.width.toFloat(), foot - top))
                     }
                 },
         )

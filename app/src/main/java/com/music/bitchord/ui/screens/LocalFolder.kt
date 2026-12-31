@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileUpload
@@ -912,7 +911,7 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
                 modifier = Modifier.size(20.dp),
             )
             null -> Icon(
-                if (done) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                if (done) BitChordIcons.Downloaded else Icons.Rounded.Download,
                 contentDescription = stringResource(if (done) R.string.downloaded else R.string.download),
                 tint = if (done) palette.accent else palette.onBackgroundVariant,
                 modifier = Modifier.size(20.dp),

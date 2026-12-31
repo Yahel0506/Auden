@@ -70,7 +70,10 @@ fun IntegrationPages(
     contentPadding: PaddingValues,
 ) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(contentPadding)) {
-        when (val which = (route as? AppRoute.Integration)?.which) {
+        if (route == AppRoute.YtMusicSync) {
+            SettingsPageTitle(stringResource(R.string.ytsync_header))
+            YtMusicSyncOptions()
+        } else when (val which = (route as? AppRoute.Integration)?.which) {
             null -> {
                 SettingsPageTitle(stringResource(R.string.account_integrations))
                 // Who is listening, as Auden knows them: the account here is the Auden profile, not a service's.
@@ -246,7 +249,7 @@ private fun IntegrationOptions(
     }
     when (which) {
         Integration.YT_MUSIC -> {
-            YtMusicOptions()
+            YtMusicOptions(onOpen)
             SettingsGroup {
                 SettingsRow(
                     icon = SfIcons.SwitchAccount,

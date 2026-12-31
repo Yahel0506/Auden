@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -151,7 +150,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                         // ring is already saying "downloading", and a second glyph
                         // that says it too is detail nobody can resolve at 15dp.
                         session.busy -> Icons.Rounded.ArrowDownward
-                        else -> Icons.Rounded.DownloadDone
+                        else -> com.music.bitchord.ui.icons.BitChordIcons.Downloaded
                     },
                     contentDescription = when {
                         session.busy -> stringResource(
@@ -340,7 +339,7 @@ private fun DownloadManagerRow(
                         imageVector = if (failed != null) {
                             Icons.Rounded.ErrorOutline
                         } else {
-                            Icons.Rounded.DownloadDone
+                            com.music.bitchord.ui.icons.BitChordIcons.Downloaded
                         },
                         contentDescription = null,
                         tint = if (failed != null) {
