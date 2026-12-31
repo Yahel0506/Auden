@@ -5,22 +5,17 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 - **A new opening and closing animation,** inspired by Apple Music.
 - **You choose the cover:** card, full screen or automatic.
 - **Smoother animated covers.** They also no longer disappear when you come back to the app, or change size between songs.
+- **The music keeps going without internet.** AutoPlay now works with the songs on your phone too.
+
+## Home
+
+- **Download your Top picks.** They update by themselves every day, and you can save today's as a playlist.
 
 ## Library
 
-- **Covers grow** as you pull down a playlist, album or artist.
-
-## Local and offline
-
-- **Streaming or Local.** Pick a mode in Settings: Local uses only the music on your phone. Each one keeps its own options.
 - **Your local music, your way.** Choose folders, minimum length and formats, and leave out what you don't want to see.
-- **The music keeps going without internet.** AutoPlay now works with the songs on your phone too.
-- **Download your Top picks.** They update by themselves every day, and you can save today's as a playlist.
 - **Fix your songs' details:** title, artist, album, cover and more, with suggestions. In the file too, if you like.
-
-## Auden Connect
-
-- **The DJ and AutoMix, on all your devices.** See the DJ session and the AutoMix settings of the one that's playing.
+- **Covers grow** as you pull down a playlist, album or artist.
 
 ## Import & Transfer
 
@@ -29,6 +24,7 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 
 ## Settings
 
+- **Streaming or Local.** Pick a mode in Settings: Local uses only the music on your phone. Each one keeps its own options.
 - **Pick what suits your phone.** Five performance levels, in Appearance and in the first setup.
 - **Send feedback from the app,** with pictures or video. On betas, just shake the phone.
 - **Join the Auden Discord** from the foot of Settings.
@@ -38,3 +34,7 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 - **Light glass.** The same Liquid Glass, much easier on your phone.
 - **Solid, your way.** It can now be see-through and take on your accent color.
 - **A better back gesture.** The page follows your finger from either edge.
+
+## Connect
+
+- **The DJ and AutoMix, on all your devices.** See the DJ session and the AutoMix settings of the one that's playing.
