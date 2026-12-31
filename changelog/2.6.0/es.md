@@ -10,6 +10,18 @@ Auden va más fluida, abre y cierra mejor el reproductor y te escucha: ahora pue
 
 - **Las portadas crecen** al jalar hacia abajo una lista, un álbum o un artista.
 
+## Local y sin conexión
+
+- **Streaming o Local.** Elige un modo en Ajustes: Local usa solo la música de tu teléfono. Cada uno guarda sus propias opciones.
+- **Tu música local, a tu manera.** Elige carpetas, duración mínima y formatos, y excluye lo que no quieras ver.
+- **La música sigue sin internet.** La reproducción automática también funciona con las canciones de tu teléfono.
+- **Descarga tus Top picks.** Se actualizan solos cada día, y puedes guardar el de hoy como playlist.
+- **Corrige los datos de tus canciones:** título, artista, álbum, portada y más, con sugerencias. Si quieres, también en el archivo.
+
+## Auden Connect
+
+- **El DJ y AutoMix, en todos tus dispositivos.** Ves la sesión del DJ y los ajustes de AutoMix del que está sonando.
+
 ## Importar y transferir
 
 - **Transferencias más rápidas** desde Spotify, Apple Music y Tidal.

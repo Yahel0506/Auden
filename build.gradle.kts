@@ -41,7 +41,7 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 61
+extra["bitchordVersionCode"] = 62
 extra["bitchordVersionName"] = "2.6.0"
 
 /*
@@ -64,7 +64,7 @@ extra["bitchordVersionName"] = "2.6.0"
  * the phone compares the watch's installed APK with the one it carries, so a
  * beta watch app shows "Update available" as soon as the phone has the release.
  */
-extra["bitchordBetaSuffix"] = "beta1"
+extra["bitchordBetaSuffix"] = "beta2"
 
 /*
  * The Fish Audio key the DJ's voice is bought with, read from `.env` at the repo

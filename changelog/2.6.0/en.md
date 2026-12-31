@@ -10,6 +10,18 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 
 - **Covers grow** as you pull down a playlist, album or artist.
 
+## Local and offline
+
+- **Streaming or Local.** Pick a mode in Settings: Local uses only the music on your phone. Each one keeps its own options.
+- **Your local music, your way.** Choose folders, minimum length and formats, and leave out what you don't want to see.
+- **The music keeps going without internet.** AutoPlay now works with the songs on your phone too.
+- **Download your Top picks.** They update by themselves every day, and you can save today's as a playlist.
+- **Fix your songs' details:** title, artist, album, cover and more, with suggestions. In the file too, if you like.
+
+## Auden Connect
+
+- **The DJ and AutoMix, on all your devices.** See the DJ session and the AutoMix settings of the one that's playing.
+
 ## Import & Transfer
 
 - **Faster transfers** from Spotify, Apple Music and Tidal.
