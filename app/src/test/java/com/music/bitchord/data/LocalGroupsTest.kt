@@ -6,6 +6,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LocalGroupsTest {
+    @Test
+    fun albumsOfOneNameAreToldApartByAlbumArtistWhenGroupingByIt() {
+        val songs = listOf(
+            song("a", "Hits").copy(artist = "Ana feat. Eva", localAlbumArtist = "Ana"),
+            song("b", "Hits").copy(artist = "Luis", localAlbumArtist = "Luis"),
+        )
+        val albums = LocalGroups.albumsOf("local:all", songs, emptyList())
+        assertEquals(listOf("Ana", "Luis"), albums.map { it.subtitle }.sorted())
+        for (album in albums) {
+            assertEquals(album.songs, LocalGroups.songsOf(album.browseId, songs))
+            assertEquals(album.subtitle, LocalGroups.groupOf(album.browseId, album.songs)?.subtitle)
+        }
+        assertEquals(listOf("Ana", "Luis"), LocalGroups.artistsOf("local:all", songs).map { it.title })
+    }
+
     private fun song(
         id: String,
         album: String? = "Opus",

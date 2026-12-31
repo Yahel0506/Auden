@@ -287,8 +287,6 @@
     <string name="animated_cover_art_subtitle">Riproduce il video in loop fornito da alcune release invece di una copertina statica</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay non suggerirà un brano già riprodotto o suggerito in questa sessione</string>
     <string name="download_quality_subtitle">%1$s per brano, indipendentemente dalla connessione</string>
-    <string name="filter_non_music_audio">Filtra audio non musicale</string>
-    <string name="filter_non_music_audio_subtitle">Nasconde clip sotto i 30 secondi, file WAV, note vocali, registrazioni e suoni di sistema</string>
     <string name="performance">Prestazioni</string>
     <string name="high_performance_mode">Modalità alte prestazioni</string>
     <string name="high_performance_subtitle">Usa animazioni e sfocatura complete e richiede una frequenza di aggiornamento più alta</string>
@@ -627,15 +625,11 @@
         <item quantity="other">%1$s brani</item>
     </plurals>
     <string name="all_audio_folders">Tutte le cartelle audio</string>
-    <string name="local_music_folder">Cartella musica locale</string>
-    <string name="local_music_folder_hint">Tutte le cartelle audio. Scegli la tua per usare anche copertine e testi che contiene</string>
     <string name="sort_music">Ordina musica</string>
     <string name="sort_title_ascending">Alfabetico (A-Z)</string>
     <string name="sort_title_descending">Alfabetico (Z-A)</string>
     <string name="sort_date_added">Data aggiunta (più recenti prima)</string>
     <string name="sort_date_modified">Data modifica (più recenti prima)</string>
-    <string name="use_all_audio_folders">Usa tutte le cartelle audio</string>
-    <string name="use_all_audio_folders_subtitle">Rimuove il limite delle cartelle e cerca musica in tutto il dispositivo</string>
     <string name="album">album</string>
     <string name="artist">artista</string>
     <string name="webdav">WebDAV</string>
@@ -1941,7 +1935,6 @@
     <string name="settings_block_dl_lyrics">Salvati con il brano</string>
     <string name="settings_block_dl_playlists">Playlist scaricate</string>
     <string name="settings_block_local_folders">Cartelle</string>
-    <string name="settings_block_local_filters">Filtri</string>
     <string name="settings_block_home_sections">Sezioni mostrate</string>
     <string name="settings_block_home_mix">Mix con la tua raccolta</string>
     <string name="settings_block_player_art">Sfondo e copertina del player</string>
@@ -2873,4 +2866,48 @@
     <string name="edit_info_write_failed">Impossibile aggiornare il file. Non è stato modificato.</string>
     <string name="edit_info_write_damaged">Impossibile aggiornare il file. Una copia dell’originale è conservata e verrà ripristinata.</string>
     <string name="edit_info_cover_failed">Impossibile ottenere quella copertina.</string>
+
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Musica su questo dispositivo</string>
+    <string name="local_music_device_about">Cartelle, durata, formati e file esclusi</string>
+    <string name="local_music_count">%1$d mostrati · %2$d esclusi</string>
+    <string name="local_music_read_again">Rileggi</string>
+    <string name="local_music_reading">Lettura…</string>
+    <string name="local_music_left_out">Esclusi</string>
+    <string name="local_music_found">Cartelle trovate</string>
+    <string name="local_music_include">Leggi solo queste cartelle</string>
+    <string name="local_music_include_none">Tutte le cartelle</string>
+    <string name="local_music_add_folder">Aggiungi cartella</string>
+    <string name="local_music_exclude">Non leggere mai queste cartelle</string>
+    <string name="local_music_remove">Rimuovi</string>
+    <string name="local_music_folder_unusable">Impossibile usare questa cartella</string>
+    <string name="local_music_leave">Cosa escludere</string>
+    <string name="local_music_non_music">Suoni che non sono musica</string>
+    <string name="local_music_non_music_about">Suonerie, notifiche, sveglie, podcast, registrazioni e audio di WhatsApp o Telegram</string>
+    <string name="local_music_min_length">Brano più corto</string>
+    <string name="local_music_min_size">File più piccolo</string>
+    <string name="local_music_off">No</string>
+    <string name="local_music_formats">Formati</string>
+    <string name="local_music_how">Come leggerla</string>
+    <string name="local_music_file_names">Usa il nome del file se mancano i tag</string>
+    <string name="local_music_album_artist">Raggruppa per artista dell’album</string>
+    <string name="local_music_articles">Ignora “The”, “El”, “La” nell’ordinamento</string>
+    <string name="local_music_separators">Caratteri tra gli artisti</string>
+    <string name="local_music_bring_back">Ripristina</string>
+    <string name="local_music_leave_out">Escludi</string>
+    <string name="local_music_brought_back">Ripristinati</string>
+    <string name="local_music_nothing_left_out">Nulla è escluso</string>
+    <string name="local_music_reason_excluded">Cartella esclusa</string>
+    <string name="local_music_reason_outside">Fuori dalle tue cartelle</string>
+    <string name="local_music_reason_ringtone">Suoneria</string>
+    <string name="local_music_reason_notification">Suono di notifica</string>
+    <string name="local_music_reason_alarm">Sveglia</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">Audiolibro</string>
+    <string name="local_music_reason_recording">Registrazione</string>
+    <string name="local_music_reason_messaging">Audio di messaggistica</string>
+    <string name="local_music_reason_not_music">Non contrassegnato come musica</string>
+    <string name="local_music_reason_format">I file %1$s sono disattivati</string>
+    <string name="local_music_reason_short">Troppo corto</string>
+    <string name="local_music_reason_small">Troppo piccolo</string>
 </resources>

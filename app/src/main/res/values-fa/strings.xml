@@ -364,8 +364,6 @@
     <string name="animated_cover_art_subtitle">ویدیوی چرخشی برخی آثار را به‌جای تصویر ثابت پخش می‌کند</string>
     <string name="dont_repeat_songs_subtitle">پخش خودکار آهنگی را که در این نشست پخش یا پیشنهاد شده باشد، دوباره پیشنهاد نمی‌دهد</string>
     <string name="download_quality_subtitle">%1$s برای هر قطعه، فارغ از نوع اتصال</string>
-    <string name="filter_non_music_audio">فیلتر کردن صداهای غیرموسیقی</string>
-    <string name="filter_non_music_audio_subtitle">کلیپ‌های زیر ۳۰ ثانیه، فایل‌های WAV، پیام‌های صوتی، ضبط‌ها و صداهای سیستم را پنهان می‌کند</string>
     <string name="performance">عملکرد</string>
     <string name="high_performance_mode">حالت عملکرد بالا</string>
     <string name="high_performance_subtitle">از انیمیشن‌ها و تارشدگی کامل استفاده می‌کند و نرخ نوسازی بالاتر نمایشگر را درخواست می‌دهد</string>
@@ -758,8 +756,6 @@
             <item quantity="other">%1$s آهنگ</item>
         </plurals>
     <string name="all_audio_folders">همهٔ پوشه‌های صوتی</string>
-    <string name="local_music_folder">پوشهٔ موسیقی محلی</string>
-    <string name="local_music_folder_hint">همهٔ پوشه‌های صوتی. پوشهٔ خود را انتخاب کنید تا کاورها و متن‌های داخل آن هم استفاده شوند</string>
     <string name="sort_music">مرتب‌سازی موسیقی</string>
     <string name="sort_title_ascending">الفبایی (الف تا ی / A تا Z)</string>
     <string name="sort_title_descending">الفبایی (ی تا الف / Z تا A)</string>
@@ -770,8 +766,6 @@
     <string name="sort_default">ترتیب پیش‌فرض</string>
     <string name="sort_library">مرتب‌سازی</string>
     <string name="sort_songs">مرتب‌سازی آهنگ‌ها</string>
-    <string name="use_all_audio_folders">استفاده از همهٔ پوشه‌های صوتی</string>
-    <string name="use_all_audio_folders_subtitle">حذف محدودیت پوشه و اسکن موسیقی در سراسر دستگاه</string>
     <string name="album">آلبوم</string>
     <string name="artist">هنرمند</string>
     <string name="webdav">وب‌داو</string>
@@ -1953,7 +1947,6 @@
     <string name="settings_block_dl_lyrics">همراه آهنگ ذخیره می‌شود</string>
     <string name="settings_block_dl_playlists">لیست‌های پخش دانلودشده</string>
     <string name="settings_block_local_folders">پوشه‌ها</string>
-    <string name="settings_block_local_filters">فیلترها</string>
     <string name="settings_block_home_sections">بخش‌های نمایش‌داده‌شده</string>
     <string name="settings_block_home_mix">ترکیب با کتابخانه شما</string>
     <string name="settings_block_player_art">پس‌زمینه و کاور پخش‌کننده</string>
@@ -2699,4 +2692,48 @@
     <string name="edit_info_write_failed">به‌روزرسانی فایل ممکن نشد. تغییری نکرده است.</string>
     <string name="edit_info_write_damaged">به‌روزرسانی فایل ممکن نشد. نسخه‌ای از اصل نگه داشته شده و بازگردانده می‌شود.</string>
     <string name="edit_info_cover_failed">دریافت آن جلد ممکن نشد.</string>
+
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">موسیقی این دستگاه</string>
+    <string name="local_music_device_about">پوشه‌ها، مدت، قالب‌ها و موارد کنارگذاشته</string>
+    <string name="local_music_count">%1$d نمایش داده شده · %2$d کنارگذاشته</string>
+    <string name="local_music_read_again">خواندن دوباره</string>
+    <string name="local_music_reading">در حال خواندن…</string>
+    <string name="local_music_left_out">کنارگذاشته‌ها</string>
+    <string name="local_music_found">پوشه‌های پیداشده</string>
+    <string name="local_music_include">فقط این پوشه‌ها خوانده شوند</string>
+    <string name="local_music_include_none">همه پوشه‌ها</string>
+    <string name="local_music_add_folder">افزودن پوشه</string>
+    <string name="local_music_exclude">این پوشه‌ها هرگز خوانده نشوند</string>
+    <string name="local_music_remove">حذف</string>
+    <string name="local_music_folder_unusable">نمی‌توان از این پوشه استفاده کرد</string>
+    <string name="local_music_leave">چه چیزی کنار گذاشته شود</string>
+    <string name="local_music_non_music">صداهایی که موسیقی نیستند</string>
+    <string name="local_music_non_music_about">زنگ‌ها، اعلان‌ها، هشدارها، پادکست‌ها، ضبط‌ها و صداهای واتس‌اپ یا تلگرام</string>
+    <string name="local_music_min_length">کوتاه‌ترین آهنگ</string>
+    <string name="local_music_min_size">کوچک‌ترین فایل</string>
+    <string name="local_music_off">خاموش</string>
+    <string name="local_music_formats">قالب‌ها</string>
+    <string name="local_music_how">نحوه خواندن</string>
+    <string name="local_music_file_names">استفاده از نام فایل وقتی برچسب نیست</string>
+    <string name="local_music_album_artist">گروه‌بندی بر اساس هنرمند آلبوم</string>
+    <string name="local_music_articles">نادیده گرفتن «The»، «El»، «La» در مرتب‌سازی</string>
+    <string name="local_music_separators">نویسه‌های بین هنرمندان</string>
+    <string name="local_music_bring_back">بازگرداندن</string>
+    <string name="local_music_leave_out">کنار گذاشتن</string>
+    <string name="local_music_brought_back">بازگردانده‌شده‌ها</string>
+    <string name="local_music_nothing_left_out">چیزی کنار گذاشته نشده</string>
+    <string name="local_music_reason_excluded">پوشه کنار گذاشته شده</string>
+    <string name="local_music_reason_outside">خارج از پوشه‌های شما</string>
+    <string name="local_music_reason_ringtone">زنگ تماس</string>
+    <string name="local_music_reason_notification">صدای اعلان</string>
+    <string name="local_music_reason_alarm">هشدار</string>
+    <string name="local_music_reason_podcast">پادکست</string>
+    <string name="local_music_reason_audiobook">کتاب صوتی</string>
+    <string name="local_music_reason_recording">ضبط صدا</string>
+    <string name="local_music_reason_messaging">صدای پیام‌رسان</string>
+    <string name="local_music_reason_not_music">به‌عنوان موسیقی علامت نخورده</string>
+    <string name="local_music_reason_format">فایل‌های %1$s خاموش‌اند</string>
+    <string name="local_music_reason_short">خیلی کوتاه</string>
+    <string name="local_music_reason_small">خیلی کوچک</string>
 </resources>

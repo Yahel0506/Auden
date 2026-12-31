@@ -1,5 +1,6 @@
 package dev.auden.library.io
 
+import com.music.bitchord.data.local.withoutLeftOut
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -82,7 +83,7 @@ object PlaylistTransfer {
                 ?: error("unreadable playlist")
             require(parsed.entries.isNotEmpty()) { "playlist is empty" }
 
-            val matcher = PlaylistMatcher(AudenDb.get(context).tracks().all())
+            val matcher = PlaylistMatcher(AudenDb.get(context).tracks().all().withoutLeftOut(com.music.bitchord.data.local.LocalLeftOut.uris(context)))
             val slots = arrayOfNulls<Song>(parsed.entries.size)
             val missing = mutableListOf<Int>()
             var local = 0

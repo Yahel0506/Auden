@@ -269,8 +269,6 @@
     <string name="animated_cover_art_subtitle">Bazı sürümlerin geldiği döngülü videoyu sabit bir kılıf yerine oynatır</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay bu oturumda zaten çalınmış veya önerilmiş bir şarkıyı önermez</string>
     <string name="download_quality_subtitle">Bağlantı ne olursa olsun parça başına %1$s</string>
-    <string name="filter_non_music_audio">Müzik olmayan sesleri filtrele</string>
-    <string name="filter_non_music_audio_subtitle">30 saniyeden kısa klipleri, WAV dosyalarını, sesli notları, kayıtları ve sistem seslerini gizler</string>
     <string name="performance">Performans</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
     <string name="high_performance_subtitle">Tam animasyonlar ve bulanıklık kullanır ve daha yüksek bir ekran yenileme hızı ister</string>
@@ -609,15 +607,11 @@
         <item quantity="other">%1$s şarkı</item>
     </plurals>
     <string name="all_audio_folders">Tüm ses klasörleri</string>
-    <string name="local_music_folder">Yerel müzik klasörü</string>
-    <string name="local_music_folder_hint">Tüm ses klasörleri. İçindeki kapakları ve sözleri de kullanmak için kendi klasörünü seç</string>
     <string name="sort_music">Müziği sırala</string>
     <string name="sort_title_ascending">Alfabetik (A\'dan Z\'ye)</string>
     <string name="sort_title_descending">Alfabetik (Z\'den A\'ya)</string>
     <string name="sort_date_added">Eklenme tarihi (önce en yeni)</string>
     <string name="sort_date_modified">Değiştirilme tarihi (önce en yeni)</string>
-    <string name="use_all_audio_folders">Tüm ses klasörlerini kullan</string>
-    <string name="use_all_audio_folders_subtitle">Klasör sınırını kaldırır ve tüm cihazda müzik tarar</string>
     <string name="album">albüm</string>
     <string name="artist">sanatçı</string>
     <string name="webdav">WebDAV</string>
@@ -2001,7 +1995,6 @@
     <string name="settings_block_dl_lyrics">Şarkıyla birlikte kaydedilenler</string>
     <string name="settings_block_dl_playlists">İndirilen çalma listeleri</string>
     <string name="settings_block_local_folders">Klasörler</string>
-    <string name="settings_block_local_filters">Filtreler</string>
     <string name="settings_block_home_sections">Gösterilen bölümler</string>
     <string name="settings_block_home_mix">Kitaplığınla karıştır</string>
     <string name="settings_block_player_art">Oynatıcı arka planı ve kapak</string>
@@ -2886,4 +2879,48 @@
     <string name="edit_info_write_failed">Dosya güncellenemedi. Değiştirilmedi.</string>
     <string name="edit_info_write_damaged">Dosya güncellenemedi. Aslının bir kopyası saklandı ve geri konacak.</string>
     <string name="edit_info_cover_failed">O kapak alınamadı.</string>
+
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Bu cihazdaki müzik</string>
+    <string name="local_music_device_about">Klasörler, süre, biçimler ve dışarıda bırakılanlar</string>
+    <string name="local_music_count">%1$d gösteriliyor · %2$d dışarıda</string>
+    <string name="local_music_read_again">Yeniden oku</string>
+    <string name="local_music_reading">Okunuyor…</string>
+    <string name="local_music_left_out">Dışarıda bırakılanlar</string>
+    <string name="local_music_found">Bulunan klasörler</string>
+    <string name="local_music_include">Yalnızca bu klasörleri oku</string>
+    <string name="local_music_include_none">Tüm klasörler</string>
+    <string name="local_music_add_folder">Klasör ekle</string>
+    <string name="local_music_exclude">Bu klasörleri asla okuma</string>
+    <string name="local_music_remove">Kaldır</string>
+    <string name="local_music_folder_unusable">Bu klasör kullanılamıyor</string>
+    <string name="local_music_leave">Neler dışarıda kalsın</string>
+    <string name="local_music_non_music">Müzik olmayan sesler</string>
+    <string name="local_music_non_music_about">Zil sesleri, bildirimler, alarmlar, podcast’ler, kayıtlar ve WhatsApp veya Telegram sesleri</string>
+    <string name="local_music_min_length">En kısa şarkı</string>
+    <string name="local_music_min_size">En küçük dosya</string>
+    <string name="local_music_off">Kapalı</string>
+    <string name="local_music_formats">Biçimler</string>
+    <string name="local_music_how">Nasıl okunsun</string>
+    <string name="local_music_file_names">Etiket yoksa dosya adını kullan</string>
+    <string name="local_music_album_artist">Albüm sanatçısına göre grupla</string>
+    <string name="local_music_articles">Sıralarken “The”, “El”, “La” sözcüklerini atla</string>
+    <string name="local_music_separators">Sanatçılar arasındaki karakterler</string>
+    <string name="local_music_bring_back">Geri al</string>
+    <string name="local_music_leave_out">Dışarıda bırak</string>
+    <string name="local_music_brought_back">Geri alınanlar</string>
+    <string name="local_music_nothing_left_out">Dışarıda bırakılan yok</string>
+    <string name="local_music_reason_excluded">Klasör dışarıda</string>
+    <string name="local_music_reason_outside">Klasörlerinin dışında</string>
+    <string name="local_music_reason_ringtone">Zil sesi</string>
+    <string name="local_music_reason_notification">Bildirim sesi</string>
+    <string name="local_music_reason_alarm">Alarm</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">Sesli kitap</string>
+    <string name="local_music_reason_recording">Kayıt</string>
+    <string name="local_music_reason_messaging">Mesajlaşma sesi</string>
+    <string name="local_music_reason_not_music">Müzik olarak işaretli değil</string>
+    <string name="local_music_reason_format">%1$s dosyaları kapalı</string>
+    <string name="local_music_reason_short">Çok kısa</string>
+    <string name="local_music_reason_small">Çok küçük</string>
 </resources>

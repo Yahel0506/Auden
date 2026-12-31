@@ -246,8 +246,6 @@
     <string name="animated_cover_art_subtitle">Memutar video berulang yang disertakan beberapa rilisan alih-alih sampul diam</string>
     <string name="dont_repeat_songs_subtitle">Putar Otomatis tidak akan menyarankan lagu yang sudah diputar atau disarankan dalam sesi ini</string>
     <string name="download_quality_subtitle">%1$s per trek, apa pun koneksinya</string>
-    <string name="filter_non_music_audio">Filter audio non-musik</string>
-    <string name="filter_non_music_audio_subtitle">Menyembunyikan klip di bawah 30 detik, file WAV, catatan suara, rekaman, dan suara sistem</string>
     <string name="performance">Performa</string>
     <string name="high_performance_mode">Mode performa tinggi</string>
     <string name="high_performance_subtitle">Menggunakan animasi dan blur penuh, serta meminta refresh rate layar yang lebih tinggi</string>
@@ -582,15 +580,11 @@
         <item quantity="other">%1$s lagu</item>
     </plurals>
     <string name="all_audio_folders">Semua folder audio</string>
-    <string name="local_music_folder">Folder musik lokal</string>
-    <string name="local_music_folder_hint">Semua folder audio. Pilih foldermu untuk memakai juga sampul dan lirik di dalamnya</string>
     <string name="sort_music">Urutkan musik</string>
     <string name="sort_title_ascending">Alfabet (A ke Z)</string>
     <string name="sort_title_descending">Alfabet (Z ke A)</string>
     <string name="sort_date_added">Tanggal ditambahkan (terbaru dahulu)</string>
     <string name="sort_date_modified">Tanggal diubah (terbaru dahulu)</string>
-    <string name="use_all_audio_folders">Gunakan semua folder audio</string>
-    <string name="use_all_audio_folders_subtitle">Menghapus batas folder dan memindai musik di seluruh perangkat</string>
     <string name="album">album</string>
     <string name="artist">artis</string>
     <string name="webdav">WebDAV</string>
@@ -2004,7 +1998,6 @@
     <string name="settings_block_dl_lyrics">Disimpan bersama lagu</string>
     <string name="settings_block_dl_playlists">Playlist unduhan</string>
     <string name="settings_block_local_folders">Folder</string>
-    <string name="settings_block_local_filters">Filter</string>
     <string name="settings_block_home_sections">Bagian yang ditampilkan</string>
     <string name="settings_block_home_mix">Campur dengan koleksi Anda</string>
     <string name="settings_block_player_art">Latar belakang dan sampul pemutar</string>
@@ -2923,4 +2916,48 @@
     <string name="edit_info_write_failed">Tidak dapat memperbarui file. File tidak diubah.</string>
     <string name="edit_info_write_damaged">Tidak dapat memperbarui file. Salinan asli disimpan dan akan dikembalikan.</string>
     <string name="edit_info_cover_failed">Tidak dapat mengambil sampul itu.</string>
+
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Musik di perangkat ini</string>
+    <string name="local_music_device_about">Folder, durasi, format, dan yang dilewati</string>
+    <string name="local_music_count">%1$d ditampilkan · %2$d dilewati</string>
+    <string name="local_music_read_again">Baca ulang</string>
+    <string name="local_music_reading">Membaca…</string>
+    <string name="local_music_left_out">Dilewati</string>
+    <string name="local_music_found">Folder yang ditemukan</string>
+    <string name="local_music_include">Hanya baca folder ini</string>
+    <string name="local_music_include_none">Semua folder</string>
+    <string name="local_music_add_folder">Tambah folder</string>
+    <string name="local_music_exclude">Jangan pernah baca folder ini</string>
+    <string name="local_music_remove">Hapus</string>
+    <string name="local_music_folder_unusable">Folder itu tidak bisa digunakan</string>
+    <string name="local_music_leave">Yang dilewati</string>
+    <string name="local_music_non_music">Suara yang bukan musik</string>
+    <string name="local_music_non_music_about">Nada dering, notifikasi, alarm, podcast, rekaman, dan audio WhatsApp atau Telegram</string>
+    <string name="local_music_min_length">Lagu terpendek</string>
+    <string name="local_music_min_size">File terkecil</string>
+    <string name="local_music_off">Mati</string>
+    <string name="local_music_formats">Format</string>
+    <string name="local_music_how">Cara membacanya</string>
+    <string name="local_music_file_names">Pakai nama file jika tag tidak ada</string>
+    <string name="local_music_album_artist">Kelompokkan menurut artis album</string>
+    <string name="local_music_articles">Abaikan “The”, “El”, “La” saat mengurutkan</string>
+    <string name="local_music_separators">Karakter antarartis</string>
+    <string name="local_music_bring_back">Kembalikan</string>
+    <string name="local_music_leave_out">Lewati</string>
+    <string name="local_music_brought_back">Dikembalikan</string>
+    <string name="local_music_nothing_left_out">Tidak ada yang dilewati</string>
+    <string name="local_music_reason_excluded">Folder dilewati</string>
+    <string name="local_music_reason_outside">Di luar foldermu</string>
+    <string name="local_music_reason_ringtone">Nada dering</string>
+    <string name="local_music_reason_notification">Suara notifikasi</string>
+    <string name="local_music_reason_alarm">Alarm</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">Buku audio</string>
+    <string name="local_music_reason_recording">Rekaman</string>
+    <string name="local_music_reason_messaging">Audio aplikasi pesan</string>
+    <string name="local_music_reason_not_music">Tidak ditandai sebagai musik</string>
+    <string name="local_music_reason_format">File %1$s dimatikan</string>
+    <string name="local_music_reason_short">Terlalu pendek</string>
+    <string name="local_music_reason_small">Terlalu kecil</string>
 </resources>

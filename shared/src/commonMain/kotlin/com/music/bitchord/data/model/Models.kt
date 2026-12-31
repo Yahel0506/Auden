@@ -105,6 +105,8 @@ data class Song(
     val localDateModifiedSeconds: Long? = null,
     /** Genre tag of a device file, where the platform exposes it. */
     val localGenre: String? = null,
+    /** Album artist tag of a device file, only while the listener groups their music by it. */
+    val localAlbumArtist: String? = null,
     /** The Spotify track this row stands for, when it came from a Spotify playlist; what lets its match be corrected. */
     val spotifyId: String? = null,
     /**

@@ -11,6 +11,7 @@ import androidx.room.withTransaction
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.model.Song
 import dev.auden.library.db.AudenDb
+import dev.auden.library.db.LocalRef
 import dev.auden.library.db.TrackEntity
 import dev.auden.library.db.TrackOrigin
 import kotlinx.coroutines.Dispatchers
@@ -27,9 +28,11 @@ import kotlinx.coroutines.withContext
  * it with what is already stored by path, and only touch the difference. A file
  * is new when its uri is unknown, changed when its modified time or size moved,
  * and gone when it is stored but no longer listed. What counts as music at all
- * (minimum length, ringtones, the chosen folder) is decided by
- * [LocalMediaRepository.getLocalMusic], so Auden and the existing local-music
- * pages never disagree about what is in the library.
+ * (the listener's folders, minimum length, ringtones) is decided by
+ * [LocalMediaRepository.scan], so Auden and the existing local-music pages never
+ * disagree about what is in the library. A file those rules leave out is not
+ * gone: its row is left exactly as it is, and with it the likes, playlists and
+ * history that hang from it (see [com.music.bitchord.data.local.LocalLeftOut]).
  */
 object LibraryIndexer {
     private const val TAG = "LibraryIndexer"
@@ -56,22 +59,26 @@ object LibraryIndexer {
                 return@withContext State.Failed("no storage permission").also { _state.value = it }
             }
             val db = AudenDb.get(context)
-            val songs = LocalMediaRepository.getLocalMusic(context).filter { it.localUri?.startsWith("content:") == true }
+            val scan = LocalMediaRepository.scan(context)
+            // A listing cut short would read as the rest of the files having been deleted.
+            if (scan.failed) return@withContext State.Failed("scan failed").also { _state.value = it }
+            val songs = scan.songs.filter { it.localUri?.startsWith("content:") == true }
             val extras = readExtras(context)
             LocalLinks.init(context)
             val known = db.tracks().localRefs().associateBy { it.localUri }
             val listed = songs.mapTo(HashSet()) { it.localUri!! }
+            val found = songs.isNotEmpty() || scan.leftOutUris.isNotEmpty()
 
             var added = 0
             var changed = 0
             // A scan that finds nothing while the library holds files may be a failed scan rather than a purge,
             // so then only the files that can no longer be opened count as gone — the listener deleting every
             // download is a real empty scan, and must not leave those rows pointing at nothing.
-            val gone = known.values.filter { it.localUri !in listed }.let { unlisted ->
-                if (songs.isNotEmpty()) unlisted
+            val gone = unlisted(known.values, listed, scan.leftOutUris).let { unlisted ->
+                if (found) unlisted
                 else unlisted.filterNot { com.music.bitchord.download.DownloadStore.exists(context, it.localUri.toUri()) }
             }
-            if (songs.isEmpty() && known.isNotEmpty() && gone.isEmpty()) {
+            if (!found && known.isNotEmpty() && gone.isEmpty()) {
                 return@withContext State.Failed("scan returned no files").also { _state.value = it }
             }
 
@@ -97,7 +104,8 @@ object LibraryIndexer {
                             }
                             added++
                         }
-                        existing.modifiedAt != entity.modifiedAt || existing.sizeBytes != entity.sizeBytes || existing.path == null -> {
+                        existing.modifiedAt != entity.modifiedAt || existing.sizeBytes != entity.sizeBytes || existing.path == null ||
+                            readDifferently(existing, entity) -> {
                             db.tracks().byId(existing.id)?.let { old ->
                                 db.tracks().update(
                                     entity.copy(
@@ -132,6 +140,15 @@ object LibraryIndexer {
             lock.unlock()
         }
     }
+
+    /** The stored files the scan neither offers nor knows to be left out: the ones that may be gone. */
+    internal fun unlisted(known: Collection<LocalRef>, listed: Set<String>, leftOut: Set<String>): List<LocalRef> =
+        known.filter { it.localUri !in listed && it.localUri !in leftOut }
+
+    /** Whether a file of the listener's own now reads differently, as when the reading rules changed. */
+    internal fun readDifferently(stored: LocalRef, scanned: TrackEntity): Boolean =
+        stored.origin == TrackOrigin.LOCAL && scanned.origin == TrackOrigin.LOCAL &&
+            (stored.title != scanned.title || stored.artist != scanned.artist)
 
     private class Extra(val sizeBytes: Long?, val year: Int?, val genre: String?, val albumArtist: String?, val disc: Int?)
 

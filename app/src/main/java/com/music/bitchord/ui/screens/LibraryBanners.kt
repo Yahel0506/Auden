@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.local.withoutLeftOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -236,7 +237,8 @@ fun rememberFolderItems(): List<ShelfItem> {
     val saved by Downloads.saved.collectAsStateWithLifecycle()
     var local by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
-        local = withContext(Dispatchers.IO) { AudenDb.get(context.applicationContext).tracks().all().count { it.localUri != null } }
+        local = withContext(Dispatchers.IO) { AudenDb.get(context.applicationContext).tracks().all()
+            .withoutLeftOut(com.music.bitchord.data.local.LocalLeftOut.uris(context.applicationContext)).count { it.localUri != null } }
     }
     fun songs(n: Int) = if (n == 1) context.getString(R.string.library_songs_count_one) else context.getString(R.string.library_songs_count, n)
     return listOf(

@@ -245,8 +245,6 @@
     <string name="animated_cover_art_subtitle">播放部分發行版自帶的迴圈影片，而不是靜態封面</string>
     <string name="dont_repeat_songs_subtitle">自動播放不會在本次會話中重複推薦已播放或已推薦過的歌曲</string>
     <string name="download_quality_subtitle">無論何種網路連線，每首曲目均為%1$s</string>
-    <string name="filter_non_music_audio">過濾非音樂音訊</string>
-    <string name="filter_non_music_audio_subtitle">隱藏時長低於 30 秒的片段、WAV 檔案、語音備忘錄、錄音和系統提示音</string>
     <string name="performance">效能</string>
     <string name="high_performance_mode">高效能模式</string>
     <string name="high_performance_subtitle">使用完整動畫和模糊效果，並請求更高的螢幕重新整理率</string>
@@ -581,15 +579,11 @@
         <item quantity="other">%1$s 首歌曲</item>
     </plurals>
     <string name="all_audio_folders">所有音訊資料夾</string>
-    <string name="local_music_folder">本地音樂資料夾</string>
-    <string name="local_music_folder_hint">所有音訊資料夾。選擇你的資料夾，即可同時使用其中的封面和歌詞</string>
     <string name="sort_music">排序方式</string>
     <string name="sort_title_ascending">按字母順序（A 到 Z）</string>
     <string name="sort_title_descending">按字母順序（Z 到 A）</string>
     <string name="sort_date_added">新增日期（最新優先）</string>
     <string name="sort_date_modified">修改日期（最新優先）</string>
-    <string name="use_all_audio_folders">使用所有音訊資料夾</string>
-    <string name="use_all_audio_folders_subtitle">取消資料夾限制，掃描整個裝置上的音樂</string>
     <string name="album">專輯</string>
     <string name="artist">藝人</string>
     <string name="webdav">WebDAV</string>
@@ -1919,7 +1913,6 @@
     <string name="settings_block_dl_lyrics">與歌曲一同儲存</string>
     <string name="settings_block_dl_playlists">已下載的播放列表</string>
     <string name="settings_block_local_folders">資料夾</string>
-    <string name="settings_block_local_filters">篩選器</string>
     <string name="settings_block_home_sections">顯示的版塊</string>
     <string name="settings_block_home_mix">與媒體庫混合</string>
     <string name="settings_block_player_art">播放器背景與封面</string>
@@ -2925,4 +2918,48 @@
     <string name="edit_info_write_failed">無法更新檔案，檔案未變更。</string>
     <string name="edit_info_write_damaged">無法更新檔案。已保留原檔複本，稍後會放回。</string>
     <string name="edit_info_cover_failed">無法取得該封面。</string>
+
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">這部裝置上的音樂</string>
+    <string name="local_music_device_about">資料夾、長度、格式和排除項目</string>
+    <string name="local_music_count">顯示 %1$d 首 · 排除 %2$d 首</string>
+    <string name="local_music_read_again">重新讀取</string>
+    <string name="local_music_reading">讀取中…</string>
+    <string name="local_music_left_out">已排除</string>
+    <string name="local_music_found">找到的資料夾</string>
+    <string name="local_music_include">只讀取這些資料夾</string>
+    <string name="local_music_include_none">所有資料夾</string>
+    <string name="local_music_add_folder">新增資料夾</string>
+    <string name="local_music_exclude">一律不讀取這些資料夾</string>
+    <string name="local_music_remove">移除</string>
+    <string name="local_music_folder_unusable">無法使用該資料夾</string>
+    <string name="local_music_leave">要排除的項目</string>
+    <string name="local_music_non_music">非音樂聲音</string>
+    <string name="local_music_non_music_about">鈴聲、通知音、鬧鐘、Podcast、錄音，以及 WhatsApp 或 Telegram 音訊</string>
+    <string name="local_music_min_length">最短歌曲長度</string>
+    <string name="local_music_min_size">最小檔案大小</string>
+    <string name="local_music_off">關閉</string>
+    <string name="local_music_formats">格式</string>
+    <string name="local_music_how">讀取方式</string>
+    <string name="local_music_file_names">缺少標籤時使用檔名</string>
+    <string name="local_music_album_artist">依專輯藝人分組</string>
+    <string name="local_music_articles">排序時忽略「The」「El」「La」</string>
+    <string name="local_music_separators">藝人之間的分隔字元</string>
+    <string name="local_music_bring_back">復原</string>
+    <string name="local_music_leave_out">排除</string>
+    <string name="local_music_brought_back">已復原</string>
+    <string name="local_music_nothing_left_out">沒有排除任何項目</string>
+    <string name="local_music_reason_excluded">資料夾已排除</string>
+    <string name="local_music_reason_outside">不在所選資料夾內</string>
+    <string name="local_music_reason_ringtone">鈴聲</string>
+    <string name="local_music_reason_notification">通知音</string>
+    <string name="local_music_reason_alarm">鬧鐘</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">有聲書</string>
+    <string name="local_music_reason_recording">錄音</string>
+    <string name="local_music_reason_messaging">通訊軟體音訊</string>
+    <string name="local_music_reason_not_music">未標示為音樂</string>
+    <string name="local_music_reason_format">%1$s 檔案已關閉</string>
+    <string name="local_music_reason_short">太短</string>
+    <string name="local_music_reason_small">太小</string>
 </resources>
