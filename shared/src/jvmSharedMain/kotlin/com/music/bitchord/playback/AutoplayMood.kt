@@ -24,6 +24,14 @@ object AutoplayMood {
     /** The chosen chip's id, or null for the plain radio. */
     val selected: StateFlow<String?> = _selected
 
+    private val _choices = MutableStateFlow(0)
+
+    /** Counts the choices made, which [selected] alone cannot tell from a chip going away. */
+    val choices: StateFlow<Int> = _choices
+
+    /** A chosen chip that is not offered for now: it is chosen again when it comes back. */
+    private var held: String? = null
+
     private val _loading = MutableStateFlow(false)
 
     /** True while AutoPlay's songs are being fetched: the queue holds their room with placeholders. */
@@ -59,7 +67,9 @@ object AutoplayMood {
         val kept = own ?: return
         own = null
         _loading.value = false
-        if (kept.chips.isNotEmpty()) setChips(kept.chips)
+        // The other device's kind is not one to keep for later.
+        if (kept.chips.none { it.id == _selected.value }) _selected.value = null
+        setChips(kept.chips)
     }
 
     fun setChips(chips: List<MoodChip>) {
@@ -68,9 +78,20 @@ object AutoplayMood {
             return
         }
         _chips.value = chips
-        // A genre the listener no longer has is no longer chosen.
+        // A kind that is not offered is not chosen, but it is not forgotten: sources come back.
         val chosen = _selected.value
-        if (chosen != null && chips.none { it.id == chosen }) _selected.value = null
+        if (chosen != null && chips.none { it.id == chosen }) {
+            held = chosen
+            _selected.value = null
+        } else if (chosen == null && chips.any { it.id == held }) {
+            _selected.value = held
+            held = null
+        }
+    }
+
+    /** Takes down at once the chips of this device that [keep] refuses. */
+    fun retainChips(keep: (String) -> Boolean) {
+        setChips((own?.chips ?: _chips.value).filter { keep(it.id) })
     }
 
     /** Chooses [id]; choosing the chosen one again puts it back to the plain radio. */
@@ -81,6 +102,8 @@ object AutoplayMood {
         if (id == _selected.value || elsewhere?.invoke(id) == true) return
         // The queue is emptied of the old kind at once: its room is held from this very frame.
         _loading.value = true
+        held = null
         _selected.value = id
+        _choices.value += 1
     }
 }

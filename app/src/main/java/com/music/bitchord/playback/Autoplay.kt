@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import android.content.Context
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.SearchFilter
@@ -9,6 +10,8 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
+import dev.auden.autoplay.DeviceAutoplay
+import dev.auden.autoplay.MoodEngine
 import kotlinx.coroutines.CancellationException
 
 /** Most AutoPlay-suggested tracks kept queued ahead of the current one at once. */
@@ -97,14 +100,28 @@ suspend fun youtubeSeedFor(song: Song): String? {
  * uses this same helper for its initial station batch.
  */
 suspend fun loadAutoplayTracks(
+    context: Context,
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
     /** What is in the queue now, without the songs only suggested earlier: a chip of known songs repeats those. */
     queued: List<Song> = existing,
+    /** The playing song and what follows it: with the device's own music these are what can never come again yet. */
+    upcoming: List<Song> = queued,
 ): Result<List<Song>> {
-    // With no source music (offline, or in Local) there is no station to ask for: the queue plays out as it is.
-    if (dev.auden.profile.Profiles.sourcesBlocked) return Result.success(emptyList())
+    // With no source music (offline, or in Local) there is no station to ask for: the device's own songs play on.
+    if (dev.auden.profile.Profiles.sourcesBlocked) {
+        // A party plays what every member can fetch, which a file on this phone is not.
+        if (ListenTogether.state.value.inParty) return Result.success(emptyList())
+        val genre = AutoplayMood.selected.value?.takeIf(MoodEngine::isGenreChip)?.let(MoodEngine::genreOf)
+        return try {
+            Result.success(DeviceAutoplay.songs(context, seedSong, genre, existing, upcoming, limit).asAutoplayOf(seedSong))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.
@@ -132,14 +149,15 @@ suspend fun loadAutoplayTracks(
         }
         picked + QueueBuilder.extend(existing + picked, radio, limit - picked.size, preferVideos = videos)
     }
-    if (extra.isEmpty()) return Result.success(emptyList())
+    return Result.success(extra.asAutoplayOf(seedSong))
+}
 
-    return Result.success(extra.map {
-        it.copy(
-            radioName = seedSong.radioName,
-            playbackSource = seedSong.playbackSource,
-            playbackSourceType = seedSong.playbackSourceType,
-            playbackSourceId = seedSong.playbackSourceId,
-        ).asQueueEntry(QueueTier.AUTOPLAY)
-    })
+/** These songs as AutoPlay's entries of the queue [seedSong] is part of. */
+private fun List<Song>.asAutoplayOf(seedSong: Song): List<Song> = map {
+    it.copy(
+        radioName = seedSong.radioName,
+        playbackSource = seedSong.playbackSource,
+        playbackSourceType = seedSong.playbackSourceType,
+        playbackSourceId = seedSong.playbackSourceId,
+    ).asQueueEntry(QueueTier.AUTOPLAY)
 }

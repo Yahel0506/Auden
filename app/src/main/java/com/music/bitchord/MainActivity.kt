@@ -2328,6 +2328,7 @@ private fun BitChordApp(
                     playbackSourceId = song.videoId,
                 )
                 val related = loadAutoplayTracks(
+                    context = context,
                     existing = listOf(seed),
                     seedSong = seed,
                     limit = INITIAL_RADIO_TRACKS,
