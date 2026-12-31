@@ -2984,4 +2984,23 @@
     <string name="lyrics_own_change">W użyciu · Dotknij, aby zmienić plik</string>
     <string name="lyrics_own_remove">Usuń swój tekst</string>
     <string name="lyrics_own_unreadable">Nie udało się odczytać tekstu z tego pliku</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Edytuj informacje</string>
+    <string name="edit_info_title">Tytuł</string>
+    <string name="edit_info_artist">Wykonawca</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Wykonawca albumu</string>
+    <string name="edit_info_genre">Gatunek</string>
+    <string name="edit_info_year">Rok</string>
+    <string name="edit_info_track">Numer utworu</string>
+    <string name="edit_info_disc">Numer płyty</string>
+    <string name="edit_info_fill_all">Wypełnij wszystko</string>
+    <string name="edit_info_update_song">Zaktualizuj utwór</string>
+    <string name="edit_info_restore">Przywróć oryginał</string>
+    <string name="edit_info_updated">Utwór zaktualizowany</string>
+    <string name="edit_info_write_refused">Plik nie został zmieniony.</string>
+    <string name="edit_info_write_failed">Nie udało się zaktualizować pliku. Nie został zmieniony.</string>
+    <string name="edit_info_write_damaged">Nie udało się zaktualizować pliku. Kopia oryginału została zachowana i zostanie przywrócona.</string>
+    <string name="edit_info_cover_failed">Nie udało się pobrać tej okładki.</string>
 </resources>

@@ -2920,4 +2920,23 @@
     <string name="lyrics_own_change">Em uso · Toque para trocar o arquivo</string>
     <string name="lyrics_own_remove">Remover sua letra</string>
     <string name="lyrics_own_unreadable">Não foi possível ler nenhuma letra nesse arquivo</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Editar informações</string>
+    <string name="edit_info_title">Título</string>
+    <string name="edit_info_artist">Artista</string>
+    <string name="edit_info_album">Álbum</string>
+    <string name="edit_info_album_artist">Artista do álbum</string>
+    <string name="edit_info_genre">Gênero</string>
+    <string name="edit_info_year">Ano</string>
+    <string name="edit_info_track">Número da faixa</string>
+    <string name="edit_info_disc">Número do disco</string>
+    <string name="edit_info_fill_all">Preencher tudo</string>
+    <string name="edit_info_update_song">Atualizar música</string>
+    <string name="edit_info_restore">Restaurar original</string>
+    <string name="edit_info_updated">Música atualizada</string>
+    <string name="edit_info_write_refused">O arquivo não foi alterado.</string>
+    <string name="edit_info_write_failed">Não foi possível atualizar o arquivo. Ele não foi alterado.</string>
+    <string name="edit_info_write_damaged">Não foi possível atualizar o arquivo. Uma cópia do original foi guardada e será restaurada.</string>
+    <string name="edit_info_cover_failed">Não foi possível obter essa capa.</string>
 </resources>

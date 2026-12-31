@@ -2680,4 +2680,23 @@
     <string name="lyrics_own_change">در حال استفاده · برای تغییر فایل ضربه بزنید</string>
     <string name="lyrics_own_remove">حذف متن شما</string>
     <string name="lyrics_own_unreadable">در آن فایل متنی خوانده نشد</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">ویرایش اطلاعات</string>
+    <string name="edit_info_title">عنوان</string>
+    <string name="edit_info_artist">هنرمند</string>
+    <string name="edit_info_album">آلبوم</string>
+    <string name="edit_info_album_artist">هنرمند آلبوم</string>
+    <string name="edit_info_genre">سبک</string>
+    <string name="edit_info_year">سال</string>
+    <string name="edit_info_track">شماره قطعه</string>
+    <string name="edit_info_disc">شماره دیسک</string>
+    <string name="edit_info_fill_all">پر کردن همه</string>
+    <string name="edit_info_update_song">به‌روزرسانی آهنگ</string>
+    <string name="edit_info_restore">بازگردانی نسخه اصلی</string>
+    <string name="edit_info_updated">آهنگ به‌روز شد</string>
+    <string name="edit_info_write_refused">فایل تغییر نکرد.</string>
+    <string name="edit_info_write_failed">به‌روزرسانی فایل ممکن نشد. تغییری نکرده است.</string>
+    <string name="edit_info_write_damaged">به‌روزرسانی فایل ممکن نشد. نسخه‌ای از اصل نگه داشته شده و بازگردانده می‌شود.</string>
+    <string name="edit_info_cover_failed">دریافت آن جلد ممکن نشد.</string>
 </resources>

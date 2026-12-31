@@ -2910,4 +2910,23 @@
     <string name="lyrics_own_change">กำลังใช้ · แตะเพื่อเปลี่ยนไฟล์</string>
     <string name="lyrics_own_remove">ลบเนื้อเพลงของคุณ</string>
     <string name="lyrics_own_unreadable">อ่านเนื้อเพลงในไฟล์นั้นไม่ได้</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">แก้ไขข้อมูล</string>
+    <string name="edit_info_title">ชื่อเพลง</string>
+    <string name="edit_info_artist">ศิลปิน</string>
+    <string name="edit_info_album">อัลบั้ม</string>
+    <string name="edit_info_album_artist">ศิลปินของอัลบั้ม</string>
+    <string name="edit_info_genre">แนวเพลง</string>
+    <string name="edit_info_year">ปี</string>
+    <string name="edit_info_track">หมายเลขแทร็ก</string>
+    <string name="edit_info_disc">หมายเลขแผ่น</string>
+    <string name="edit_info_fill_all">กรอกทั้งหมด</string>
+    <string name="edit_info_update_song">อัปเดตเพลง</string>
+    <string name="edit_info_restore">คืนค่าต้นฉบับ</string>
+    <string name="edit_info_updated">อัปเดตเพลงแล้ว</string>
+    <string name="edit_info_write_refused">ไฟล์ไม่ได้ถูกเปลี่ยน</string>
+    <string name="edit_info_write_failed">อัปเดตไฟล์ไม่ได้ ไฟล์ไม่ได้ถูกเปลี่ยน</string>
+    <string name="edit_info_write_damaged">อัปเดตไฟล์ไม่ได้ เก็บสำเนาต้นฉบับไว้และจะนำกลับคืน</string>
+    <string name="edit_info_cover_failed">ดึงภาพปกนั้นไม่ได้</string>
 </resources>

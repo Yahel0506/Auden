@@ -2910,4 +2910,23 @@
     <string name="lyrics_own_change">In Verwendung · Tippen, um die Datei zu ändern</string>
     <string name="lyrics_own_remove">Deinen Songtext entfernen</string>
     <string name="lyrics_own_unreadable">In dieser Datei wurde kein Songtext gefunden</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Infos bearbeiten</string>
+    <string name="edit_info_title">Titel</string>
+    <string name="edit_info_artist">Interpret</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Albuminterpret</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Jahr</string>
+    <string name="edit_info_track">Titelnummer</string>
+    <string name="edit_info_disc">CD-Nummer</string>
+    <string name="edit_info_fill_all">Alles ausfüllen</string>
+    <string name="edit_info_update_song">Titel aktualisieren</string>
+    <string name="edit_info_restore">Original wiederherstellen</string>
+    <string name="edit_info_updated">Titel aktualisiert</string>
+    <string name="edit_info_write_refused">Die Datei wurde nicht geändert.</string>
+    <string name="edit_info_write_failed">Die Datei konnte nicht aktualisiert werden. Sie wurde nicht geändert.</string>
+    <string name="edit_info_write_damaged">Die Datei konnte nicht aktualisiert werden. Eine Kopie des Originals wird aufbewahrt und wiederhergestellt.</string>
+    <string name="edit_info_cover_failed">Dieses Cover konnte nicht geladen werden.</string>
 </resources>

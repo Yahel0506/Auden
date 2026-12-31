@@ -78,6 +78,8 @@ import com.music.bitchord.ui.theme.ArtworkPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import dev.auden.metadata.edited
+import dev.auden.metadata.ui.SongEditorRequest
 
 /**
  * Long-press menu for a track, in the shape music apps normally use.
@@ -401,6 +403,12 @@ fun SongActionsMenu(
                 label = stringResource(R.string.song_info),
                 accent = palette.accent,
                 onClick = { SongInfoRequest.show(song) },
+            )
+            ActionRow(
+                icon = SfIcons.Pencil,
+                label = stringResource(R.string.edit_info),
+                accent = palette.accent,
+                onClick = { SongEditorRequest.show(song) },
             )
         }
 
@@ -1091,7 +1099,7 @@ internal fun SheetTrackHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
-            model = song.artworkAt(ROW_ART_PX),
+            model = song.edited().artworkAt(ROW_ART_PX),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -1108,7 +1116,7 @@ internal fun SheetTrackHeader(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = subtitleColor,
                 maxLines = 1,

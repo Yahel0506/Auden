@@ -2904,4 +2904,23 @@
     <string name="lyrics_own_change">Dipakai · Ketuk untuk mengganti file</string>
     <string name="lyrics_own_remove">Hapus lirikmu</string>
     <string name="lyrics_own_unreadable">Tidak ada lirik yang bisa dibaca di file itu</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Edit info</string>
+    <string name="edit_info_title">Judul</string>
+    <string name="edit_info_artist">Artis</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Artis album</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Tahun</string>
+    <string name="edit_info_track">Nomor lagu</string>
+    <string name="edit_info_disc">Nomor disk</string>
+    <string name="edit_info_fill_all">Isi semua</string>
+    <string name="edit_info_update_song">Perbarui lagu</string>
+    <string name="edit_info_restore">Pulihkan asli</string>
+    <string name="edit_info_updated">Lagu diperbarui</string>
+    <string name="edit_info_write_refused">File tidak diubah.</string>
+    <string name="edit_info_write_failed">Tidak dapat memperbarui file. File tidak diubah.</string>
+    <string name="edit_info_write_damaged">Tidak dapat memperbarui file. Salinan asli disimpan dan akan dikembalikan.</string>
+    <string name="edit_info_cover_failed">Tidak dapat mengambil sampul itu.</string>
 </resources>

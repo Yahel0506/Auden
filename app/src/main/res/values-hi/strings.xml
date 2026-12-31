@@ -2910,4 +2910,23 @@
     <string name="lyrics_own_change">इस्तेमाल में · फ़ाइल बदलने के लिए टैप करें</string>
     <string name="lyrics_own_remove">अपने बोल हटाएँ</string>
     <string name="lyrics_own_unreadable">उस फ़ाइल में कोई बोल नहीं पढ़े जा सके</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">जानकारी बदलें</string>
+    <string name="edit_info_title">शीर्षक</string>
+    <string name="edit_info_artist">कलाकार</string>
+    <string name="edit_info_album">एल्बम</string>
+    <string name="edit_info_album_artist">एल्बम कलाकार</string>
+    <string name="edit_info_genre">शैली</string>
+    <string name="edit_info_year">वर्ष</string>
+    <string name="edit_info_track">ट्रैक संख्या</string>
+    <string name="edit_info_disc">डिस्क संख्या</string>
+    <string name="edit_info_fill_all">सब भरें</string>
+    <string name="edit_info_update_song">गाना अपडेट करें</string>
+    <string name="edit_info_restore">मूल वापस लाएँ</string>
+    <string name="edit_info_updated">गाना अपडेट हो गया</string>
+    <string name="edit_info_write_refused">फ़ाइल नहीं बदली गई।</string>
+    <string name="edit_info_write_failed">फ़ाइल अपडेट नहीं हो सकी। वह बदली नहीं गई है।</string>
+    <string name="edit_info_write_damaged">फ़ाइल अपडेट नहीं हो सकी। मूल की कॉपी रखी गई है और वापस रख दी जाएगी।</string>
+    <string name="edit_info_cover_failed">वह कवर नहीं मिल सका।</string>
 </resources>

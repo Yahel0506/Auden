@@ -2905,4 +2905,23 @@
     <string name="lyrics_own_change">使用中 · タップしてファイルを変更</string>
     <string name="lyrics_own_remove">自分の歌詞を削除</string>
     <string name="lyrics_own_unreadable">そのファイルから歌詞を読み取れませんでした</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">情報を編集</string>
+    <string name="edit_info_title">タイトル</string>
+    <string name="edit_info_artist">アーティスト</string>
+    <string name="edit_info_album">アルバム</string>
+    <string name="edit_info_album_artist">アルバムアーティスト</string>
+    <string name="edit_info_genre">ジャンル</string>
+    <string name="edit_info_year">年</string>
+    <string name="edit_info_track">トラック番号</string>
+    <string name="edit_info_disc">ディスク番号</string>
+    <string name="edit_info_fill_all">すべて入力</string>
+    <string name="edit_info_update_song">曲を更新</string>
+    <string name="edit_info_restore">元に戻す</string>
+    <string name="edit_info_updated">曲を更新しました</string>
+    <string name="edit_info_write_refused">ファイルは変更されていません。</string>
+    <string name="edit_info_write_failed">ファイルを更新できませんでした。変更されていません。</string>
+    <string name="edit_info_write_damaged">ファイルを更新できませんでした。元のコピーを保存してあり、後で書き戻します。</string>
+    <string name="edit_info_cover_failed">そのカバーを取得できませんでした。</string>
 </resources>

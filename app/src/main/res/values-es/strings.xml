@@ -3018,4 +3018,23 @@
     <string name="discord_beta_later">Ahora no</string>
     <string name="feedback_error_video">No se pudo procesar el video.</string>
     <string name="feedback_video_too_long">Los videos pueden durar hasta 30 segundos.</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Editar información</string>
+    <string name="edit_info_title">Título</string>
+    <string name="edit_info_artist">Artista</string>
+    <string name="edit_info_album">Álbum</string>
+    <string name="edit_info_album_artist">Artista del álbum</string>
+    <string name="edit_info_genre">Género</string>
+    <string name="edit_info_year">Año</string>
+    <string name="edit_info_track">Número de pista</string>
+    <string name="edit_info_disc">Número de disco</string>
+    <string name="edit_info_fill_all">Llenar todo</string>
+    <string name="edit_info_update_song">Actualizar canción</string>
+    <string name="edit_info_restore">Restaurar original</string>
+    <string name="edit_info_updated">Canción actualizada</string>
+    <string name="edit_info_write_refused">No se modificó el archivo.</string>
+    <string name="edit_info_write_failed">No se pudo actualizar el archivo. No se modificó.</string>
+    <string name="edit_info_write_damaged">No se pudo actualizar el archivo. Se guardó una copia del original y se volverá a colocar.</string>
+    <string name="edit_info_cover_failed">No se pudo obtener esa portada.</string>
 </resources>

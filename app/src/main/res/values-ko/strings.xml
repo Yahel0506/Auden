@@ -2744,4 +2744,23 @@
     <string name="lyrics_own_change">사용 중 · 탭하여 파일 변경</string>
     <string name="lyrics_own_remove">내 가사 삭제</string>
     <string name="lyrics_own_unreadable">이 파일에서 가사를 읽을 수 없습니다</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">정보 편집</string>
+    <string name="edit_info_title">제목</string>
+    <string name="edit_info_artist">아티스트</string>
+    <string name="edit_info_album">앨범</string>
+    <string name="edit_info_album_artist">앨범 아티스트</string>
+    <string name="edit_info_genre">장르</string>
+    <string name="edit_info_year">연도</string>
+    <string name="edit_info_track">트랙 번호</string>
+    <string name="edit_info_disc">디스크 번호</string>
+    <string name="edit_info_fill_all">모두 채우기</string>
+    <string name="edit_info_update_song">노래 업데이트</string>
+    <string name="edit_info_restore">원본 복원</string>
+    <string name="edit_info_updated">노래를 업데이트함</string>
+    <string name="edit_info_write_refused">파일이 변경되지 않았습니다.</string>
+    <string name="edit_info_write_failed">파일을 업데이트할 수 없습니다. 변경되지 않았습니다.</string>
+    <string name="edit_info_write_damaged">파일을 업데이트할 수 없습니다. 원본 사본을 보관했으며 다시 복원합니다.</string>
+    <string name="edit_info_cover_failed">해당 커버를 가져올 수 없습니다.</string>
 </resources>
