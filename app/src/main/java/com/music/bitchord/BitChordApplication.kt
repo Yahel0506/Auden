@@ -283,6 +283,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // of live files — still sees a fully loaded one.
         val recordInit = thread(name = "startup-records") {
             traced("onCreate.Downloads") { Downloads.init(this) }
+            dev.auden.toppicks.TopPickStore.init(this)
         }
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and
@@ -324,6 +325,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // what lets it read a record that is already loaded rather than racing
         // the decode.
         PlaylistSync.init(this)
+        dev.auden.toppicks.TopPickSync.init(this)
         com.music.bitchord.data.canvas.CanvasDownloads.init(this)
         dev.auden.ytmusic.YtMusicListens.init(this)
         // Before anything could run a scheduled backup: its worker reads the

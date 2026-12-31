@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberOverscrollEffect
 import com.music.bitchord.ui.utils.PulledOverscroll
@@ -1398,6 +1399,7 @@ private fun ReleaseHeader(
                         modifier = Modifier.weight(1f),
                     )
                     ListDownloadButton(
+                        pickId = page.browseId.takeIf { dev.auden.toppicks.TopPickSync.isPick(it) },
                         songs = songs,
                         onDownload = { onDownloadList(songs) },
                         onStop = { ids -> onStopDownload?.invoke(ids) },
@@ -1501,6 +1503,19 @@ private fun ReleaseHeader(
                         enabled = false,
                     )
                 }
+            }
+            // A Top pick changes by the day: this keeps today's as a playlist.
+            if (dev.auden.toppicks.TopPickSync.isPick(page.browseId)) {
+                Spacer(Modifier.height(10.dp))
+                val context = LocalContext.current
+                ActionPill(
+                    icon = BitChordIcons.Plus,
+                    label = stringResource(R.string.top_pick_save_playlist),
+                    onClick = { dev.auden.library.CloudSaver.save(context, page.browseId, page.title, page.thumbnailUrl) },
+                    filled = false,
+                    size = side,
+                    modifier = Modifier.widthIn(min = PLAYLIST_PLAY_WIDTH),
+                )
             }
             // What is written about a playlist — by the listener for one of their own, by YouTube or whoever made it for
             // a list from the catalogue — sits right under its buttons, rather than at the foot of the page.
@@ -2550,6 +2565,8 @@ private fun PlayCircle(
  */
 @Composable
 private fun ListDownloadButton(
+    /** The Top pick this is the page of, whose download is followed day by day; null on any other list. */
+    pickId: String?,
     songs: List<Song>,
     onDownload: () -> Unit,
     onStop: (List<String>) -> Unit,
@@ -2561,8 +2578,13 @@ private fun ListDownloadButton(
     // Which rows are on the device, read off the off-main snapshot once per list and revision, not per song per recompose.
     val linkRevision by dev.auden.library.links.LocalLinks.revision.collectAsStateWithLifecycle()
     val onDevice = remember(songs, linkRevision, saved) { dev.auden.library.links.LocalLinks.idsOnDevice(songs) }
-    val state = remember(songs, saved, active, onDevice) {
-        ListDownload.of(songs, saved, active) { it.videoId in onDevice }
+    val collections by Downloads.collections.collectAsStateWithLifecycle()
+    val followed = pickId != null && pickId in collections
+    val state = remember(songs, saved, active, onDevice, followed) {
+        ListDownload.of(songs, saved, active) { it.videoId in onDevice }.let {
+            // Songs that are all here for other reasons do not make a Top pick followed: it can still be asked for.
+            if (pickId != null && !followed && it.phase == ListDownload.Phase.DONE) it.copy(phase = ListDownload.Phase.IDLE) else it
+        }
     }
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = state.progress,

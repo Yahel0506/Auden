@@ -31,6 +31,8 @@ import com.music.bitchord.data.lyrics.LyricsArtifactFormat
 import dev.auden.library.lyrics.LyricsFavorites
 import dev.auden.library.lyrics.LyricsFetcher
 import dev.auden.library.lyrics.LyricsStore
+import dev.auden.toppicks.TopPickStore
+import dev.auden.toppicks.TopPickSync
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.sources.SourceRegistry
@@ -298,6 +300,14 @@ object Downloads {
         // disk. Everything that decides is below, on [enqueueScope]; the queue
         // itself is still mutated under [lock], so two fast taps for one track
         // still resolve to one download.
+        val app = context.applicationContext
+        // Asked for by the listener: no longer only a Top pick's, so its sync never deletes it.
+        TopPickStore.claim(listOf(song.videoId), _saved.value)
+        enqueueScope.launch { enqueueNow(app, song, from) }
+    }
+
+    /** [enqueue] for a Top pick's own download, which its sync may remove again. */
+    fun enqueueForSync(context: Context, song: Song, from: String?) {
         val app = context.applicationContext
         enqueueScope.launch { enqueueNow(app, song, from) }
     }
@@ -604,7 +614,8 @@ object Downloads {
         // the album page saying so. One with a track still waiting or running is left alone.
         val remaining = _saved.value.keys
         val emptied = _collections.value.filterValues { release ->
-            release.videoIds.none { id ->
+            // A Top pick stays followed with nothing here yet: its sync fills it.
+            !TopPickSync.isPick(release.id) && release.videoIds.none { id ->
                 id in remaining || _active.value[id].let { it is DownloadState.Queued || it is DownloadState.Running }
             }
         }.keys
@@ -650,6 +661,7 @@ object Downloads {
 
     private fun forget(videoId: String) {
         com.music.bitchord.data.LocalCovers.forget(videoId)
+        TopPickStore.claim(listOf(videoId))
         record(saved = { it - videoId }, meta = { it - videoId })
     }
 
@@ -678,6 +690,7 @@ object Downloads {
     fun rememberCollection(target: DownloadTarget, songs: List<Song>) {
         if (songs.isEmpty()) return
         val ids = songs.map { it.videoId }.distinct()
+        TopPickStore.claim(ids, _saved.value)
         recordCollections { current ->
             val existing = current[target.id]
             val record = SavedCollection(
@@ -735,6 +748,11 @@ object Downloads {
     private fun isLocalArtwork(url: String): Boolean =
         url.startsWith("file:") || url.startsWith("content:")
 
+    /** Writes [record] as it is, replacing whatever was recorded under its id: a Top pick's edition of the day. */
+    fun putCollection(record: SavedCollection) {
+        recordCollections { it + (record.id to record) }
+    }
+
     /** Drop a release from the record without touching the files under it. */
     fun forgetCollection(id: String) {
         if (id !in _collections.value) return
@@ -746,6 +764,7 @@ object Downloads {
         var removed = 0
         _saved.value.keys.toList().forEach { videoId -> if (delete(context, videoId)) removed++ }
         _collections.value.keys.toList().forEach(::forgetCollection)
+        TopPickStore.clear()
         return removed
     }
 
@@ -761,6 +780,11 @@ object Downloads {
      * would take it out of that release as well.
      */
     suspend fun deleteCollection(context: Context, id: String): Boolean {
+        // A Top pick's removes only what nothing else holds, and ends its daily sync.
+        if (TopPickSync.isPick(id)) {
+            TopPickSync.unsubscribe(context, id)
+            return true
+        }
         var any = false
         tracksOnlyIn(id, _collections.value, _saved.value)
             .forEach { videoId -> if (delete(context, videoId)) any = true }

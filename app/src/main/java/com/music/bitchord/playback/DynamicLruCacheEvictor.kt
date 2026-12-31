@@ -110,19 +110,10 @@ class DynamicLruCacheEvictor(
      */
     fun applyNow(cache: Cache) = evictCache(cache, 0)
 
-    /**
-     * The cache keys of songs kept on purpose (the Top Picks'): their spans go last. The limit still wins, so once nothing
-     * else is left they are evicted like any other.
-     */
-    @Volatile var keptKeys: Set<String> = emptySet()
-
     private fun evictCache(cache: Cache, requiredSpace: Long) {
         while (currentSize + requiredSpace > maxBytes) {
             if (leastRecentlyUsed.isNotEmpty()) {
-                val kept = keptKeys
-                val victim = if (kept.isEmpty()) leastRecentlyUsed.first()
-                else leastRecentlyUsed.firstOrNull { it.key !in kept } ?: leastRecentlyUsed.first()
-                cache.removeSpan(victim)
+                cache.removeSpan(leastRecentlyUsed.first())
                 continue
             }
             // Nothing left but protected heads. Releasing the oldest back to

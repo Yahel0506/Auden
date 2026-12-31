@@ -2971,4 +2971,7 @@
     <string name="local_music_reason_small">बहुत हल्की फ़ाइल</string>
     <string name="local_music_downloads">Auden के डाउनलोड हमेशा दिखाएँ</string>
     <string name="local_music_downloads_about">तब भी, जब उनका फ़ोल्डर न पढ़ा जाए</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">प्लेलिस्ट के रूप में सेव करें</string>
+    <string name="top_pick_delete_warning">जो गाने किसी और डाउनलोड या आपकी पसंद में नहीं हैं, वे हटा दिए जाएँगे।</string>
 </resources>

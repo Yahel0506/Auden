@@ -2928,4 +2928,7 @@
     <string name="local_music_reason_small">Çok küçük</string>
     <string name="local_music_downloads">Auden indirmelerini her zaman göster</string>
     <string name="local_music_downloads_about">Klasörleri okunmasa bile</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Çalma listesi olarak kaydet</string>
+    <string name="top_pick_delete_warning">Başka bir indirmede veya favorilerinde olmayan şarkılar silinir.</string>
 </resources>

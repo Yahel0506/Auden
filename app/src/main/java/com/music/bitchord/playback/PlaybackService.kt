@@ -1287,6 +1287,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            dev.auden.toppicks.PlayingNow.on(mediaItem?.mediaId)
             // A quality swap replaces the playing item, which Media3
             // reports here as a playlist change — indistinguishable, from
             // this callback's point of view, from the queue moving on. It
@@ -8873,6 +8874,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        dev.auden.toppicks.PlayingNow.stopped()
         runCatching { unregisterReceiver(carConnectionReceiver) }
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()

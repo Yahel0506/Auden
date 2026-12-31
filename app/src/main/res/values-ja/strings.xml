@@ -2966,4 +2966,7 @@
     <string name="local_music_reason_small">小さすぎます</string>
     <string name="local_music_downloads">Audenのダウンロードを常に表示</string>
     <string name="local_music_downloads_about">フォルダを読み込まない場合でも表示</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">プレイリストとして保存</string>
+    <string name="top_pick_delete_warning">ほかのダウンロードやお気に入りにない曲は削除されます。</string>
 </resources>

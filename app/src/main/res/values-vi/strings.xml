@@ -2905,4 +2905,7 @@
     <string name="local_music_reason_small">Quá nhỏ</string>
     <string name="local_music_downloads">Luôn hiển thị nhạc tải từ Auden</string>
     <string name="local_music_downloads_about">Kể cả khi thư mục chứa không được đọc</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Lưu thành danh sách phát</string>
+    <string name="top_pick_delete_warning">Những bài hát không nằm trong mục tải xuống khác hoặc mục yêu thích sẽ bị xóa.</string>
 </resources>
