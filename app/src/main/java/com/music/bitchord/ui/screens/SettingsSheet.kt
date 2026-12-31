@@ -567,7 +567,7 @@ fun SettingsScreen(
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+        SettingsPageTitle(section?.let { settingsPageTitle(it) } ?: stringResource(R.string.settings))
         // The two pages that used to be most of Appearance, a tap away at the top of it.
         if (section == SettingsCategory.DOWNLOADS) {
             val storageUsage by androidx.compose.runtime.produceState<StorageUsage?>(
@@ -1380,7 +1380,7 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.profile_internet),
+            header = stringResource(R.string.profile_looks_up),
             dividerStart = ROW_INSET,
         ) {
             val phrasesTitle = stringResource(R.string.profile_dj)
@@ -2214,9 +2214,9 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(
+        // A row of the main list, so here only for the search, which hides that list.
+        if (shows(SettingsCategory.LOCAL_MUSIC)) SearchableSettingsGroup(
             search,
-            header = stringResource(R.string.settings_block_local_folders),
             dividerStart = ROW_INSET,
         ) {
             val localMusicTitle = stringResource(R.string.local_music_device)
@@ -2357,7 +2357,7 @@ fun SettingsScreen(
         }
 
 
-        if (shows(SettingsCategory.PROFILE)) ProfileSettingsGroups(search)
+        if (shows(SettingsCategory.PROFILE)) ProfileSettingsGroups(search, onLocalMusic = { onOpenSection(SettingsCategory.LOCAL_MUSIC) })
 
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
@@ -3297,6 +3297,7 @@ internal fun SettingsRow(
     valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    titleMaxLines: Int = 1,
 ) {
     Row(
         modifier = Modifier
@@ -3331,7 +3332,7 @@ internal fun SettingsRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = titleColor,
-                    maxLines = 1,
+                    maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
@@ -3602,10 +3603,10 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
 
-    /** The active profile's own page, opened from the selector at the top of the main page, not from the list. */
-    PROFILE(R.string.profile_setup),
+    /** The active mode's own page, opened from the selector at the top of the main page, not from the list. */
+    PROFILE(R.string.profile_streaming_mode),
 
-    /** "Music on this device" and its two lists, opened from Downloads. */
+    /** "Local music" and its two lists. */
     LOCAL_MUSIC(R.string.local_music_device),
     LOCAL_MUSIC_FOLDERS(R.string.local_music_found),
     LOCAL_MUSIC_LEFT_OUT(R.string.local_music_left_out),
@@ -3628,7 +3629,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
             PROFILE -> Icons.Rounded.Settings
-            LOCAL_MUSIC, LOCAL_MUSIC_FOLDERS, LOCAL_MUSIC_LEFT_OUT -> com.music.bitchord.ui.icons.SfIcons.Folder
+            LOCAL_MUSIC -> com.music.bitchord.ui.icons.SfIcons.FolderFill
+            LOCAL_MUSIC_FOLDERS, LOCAL_MUSIC_LEFT_OUT -> com.music.bitchord.ui.icons.SfIcons.Folder
             YOUR_DATA -> Icons.Rounded.Inventory2
             MISCELLANEOUS -> Icons.Rounded.Settings
         }
@@ -3636,7 +3638,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     companion object {
         /** The main page's card: every page, in one block. */
         val mainGroups: List<List<SettingsCategory>> = listOf(
-            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, YOUR_DATA, MISCELLANEOUS),
+            listOf(PLAYBACK, AUDIO_QUALITY, DJ, APPEARANCE, HOME, DOWNLOADS, LOCAL_MUSIC, YOUR_DATA, MISCELLANEOUS),
         )
 
     }

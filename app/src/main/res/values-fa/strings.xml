@@ -1602,9 +1602,6 @@
     <string name="home_shelf_artist_mix_subtitle">از کتابخانه و تاریخچه شما</string>
     <string name="home_shelf_library">از کتابخانه شما</string>
     <string name="home_shelf_library_subtitle">پخش بدون اتصال</string>
-    <string name="home_mix_title">میکس خانه</string>
-    <string name="home_mix_subtitle">از کل YouTube Music تا بیشتر موسیقی خودتان</string>
-    <string name="home_mix_value">%1$d%% از آن شما</string>
     <string name="home_shelves_title">قفسه‌های خانه</string>
     <string name="home_shelves_subtitle">انتخاب کنید کدام قفسه‌های خودتان نمایش داده شوند</string>
     <string name="home_shelf_artist_mix_toggle">میکس هنرمند</string>
@@ -2669,32 +2666,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">پخش آنلاین</string>
     <string name="profile_local">محلی</string>
-    <string name="profile_setup">تنظیم این حالت</string>
-    <string name="profile_content">محتوا</string>
-    <string name="profile_internet">استفاده از اینترنت</string>
-    <string name="profile_sources_home">منابع موسیقی در خانه</string>
-    <string name="profile_sources_search">منابع موسیقی در جستجو</string>
-    <string name="profile_sources_library">منابع موسیقی در کتابخانه</string>
-    <string name="profile_unavailable_songs">آهنگ‌های در دسترس نبوده</string>
-    <string name="profile_hide">پنهان</string>
-    <string name="profile_dim">کم‌رنگ</string>
-    <string name="profile_recommend_here">در حالت آفلاین فقط موارد در دسترس پیشنهاد شود</string>
-    <string name="profile_artwork">جلد و اطلاعات آنلاین</string>
-    <string name="profile_lyrics">جستجوی متن ترانه</string>
-    <string name="profile_lyrics_auto">خودکار</string>
-    <string name="profile_lyrics_ask">با درخواست</string>
-    <string name="profile_lyrics_never">هرگز</string>
-    <string name="profile_dj">گفته‌های دی‌جی</string>
     <string name="profile_dj_ai">هوش مصنوعی</string>
     <string name="profile_dj_downloaded">دانلودشده</string>
     <string name="profile_dj_missing">صدای دانلودشده هنوز روی این دستگاه نیست.</string>
-    <string name="profile_stats">اسکراب و آمار آنلاین</string>
-    <string name="profile_reset">بازنشانی مقادیر این حالت</string>
-    <string name="profile_no_source_title">منبع موسیقی نیست</string>
-    <string name="profile_no_source_body">پخش آنلاین به یک منبع موسیقی نیاز دارد. برای تغییر، یکی اضافه و تنظیم کن.</string>
-    <string name="profile_no_source_button">منابع</string>
-    <string name="profile_ask_title">به پخش آنلاین تغییر کند؟</string>
-    <string name="profile_ask_body">یک منبع موسیقی آماده است. هر وقت خواستی می‌توانی در تنظیمات به حالت محلی برگردی.</string>
     <string name="profile_ask_confirm">تغییر</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2717,7 +2691,7 @@
     <string name="edit_info_cover_failed">دریافت آن جلد ممکن نشد.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">موسیقی این دستگاه</string>
+    <string name="local_music_device">موسیقی محلی</string>
     <string name="local_music_device_about">پوشه‌ها، مدت، قالب‌ها و موارد کنارگذاشته</string>
     <string name="local_music_count">%1$d نمایش داده شده · %2$d کنارگذاشته</string>
     <string name="local_music_read_again">خواندن دوباره</string>
@@ -2764,4 +2738,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">ذخیره به‌صورت فهرست پخش</string>
     <string name="top_pick_delete_warning">آهنگ‌هایی که در بارگیری دیگری یا علاقه‌مندی‌هایتان نیستند حذف می‌شوند.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">حالت استریم</string>
+    <string name="profile_local_mode">حالت محلی</string>
+    <string name="profile_streaming_about">موسیقی از اینترنت و از این گوشی.</string>
+    <string name="profile_local_about">فقط بارگیری‌ها و فایل‌های موسیقی این گوشی.</string>
+    <string name="profile_streaming_settings">تنظیمات حالت استریم</string>
+    <string name="profile_local_settings">تنظیمات حالت محلی</string>
+    <string name="profile_only_in_streaming">این تنظیمات فقط در حالت استریم اعمال می‌شوند.</string>
+    <string name="profile_only_in_local">این تنظیمات فقط در حالت محلی اعمال می‌شوند.</string>
+    <string name="profile_where_online">موسیقی اینترنتی کجا نشان داده شود</string>
+    <string name="profile_online_home">پیشنهادهای اینترنت و موسیقی شما</string>
+    <string name="profile_online_search">آهنگ‌ها را در اینترنت و این گوشی پیدا می‌کند</string>
+    <string name="profile_online_library">هر چه ذخیره کرده‌اید</string>
+    <string name="profile_only_this_phone">فقط موسیقی این گوشی</string>
+    <string name="profile_home_mix">پیشنهادهای خانه</string>
+    <string name="profile_from_phone">%1$d%% از این گوشی</string>
+    <string name="profile_end_internet">اینترنت</string>
+    <string name="profile_end_phone">این گوشی</string>
+    <string name="profile_without_connection">بدون اتصال</string>
+    <string name="profile_cant_play">آهنگ‌هایی که نمی‌توانید پخش کنید</string>
+    <string name="profile_dimmed">کم‌رنگ</string>
+    <string name="profile_hidden">پنهان</string>
+    <string name="profile_dimmed_about">کم‌رنگ در فهرست‌هایتان می‌مانند</string>
+    <string name="profile_hidden_about">تا آنلاین شدن دوباره ناپدید می‌شوند</string>
+    <string name="profile_hidden_local_about">در حالت محلی پنهان‌اند</string>
+    <string name="profile_picks_available">گزیده‌ها فقط از آهنگ‌های موجود</string>
+    <string name="profile_picks_on">آفلاین فقط آهنگ‌های قابل پخش را برمی‌گزیند</string>
+    <string name="profile_picks_off">آفلاین ممکن است آهنگ‌های غیرقابل پخش هم باشد</string>
+    <string name="profile_what_music">چه موسیقی‌ای می‌شنوید</string>
+    <string name="profile_local_music_about">بارگیری‌ها و فایل‌های موسیقی این گوشی</string>
+    <string name="profile_not_on_phone">آهنگ‌هایی که در این گوشی نیستند</string>
+    <string name="profile_looks_up">Auden در اینترنت دنبال چه می‌گردد</string>
+    <string name="profile_artwork">جلدها و اطلاعات آهنگ</string>
+    <string name="profile_artwork_on">جلدها و عکس هنرمندان کم‌شده را تکمیل می‌کند</string>
+    <string name="profile_artwork_off">فایل‌هایتان همان‌طور که هستند نشان داده می‌شوند</string>
+    <string name="profile_lyrics">متن آهنگ</string>
+    <string name="profile_lyrics_auto">خودکار</string>
+    <string name="profile_lyrics_ask">وقتی بخواهم</string>
+    <string name="profile_lyrics_never">هرگز</string>
+    <string name="profile_lyrics_auto_about">همین که آهنگی پخش شود در اینترنت می‌گردد</string>
+    <string name="profile_lyrics_ask_about">فقط وقتی در صفحه متن بخواهید می‌گردد</string>
+    <string name="profile_lyrics_never_about">هرگز در اینترنت نمی‌گردد</string>
+    <string name="profile_dj">صدای دی‌جی</string>
+    <string name="profile_dj_ai_about">جمله‌های تازه از اینترنت، و می‌توانید درخواست بنویسید</string>
+    <string name="profile_dj_downloaded_about">جمله‌های ذخیره‌شده در گوشی، بدون اینترنت. درخواست نوشتنی ندارد</string>
+    <string name="profile_stats">اشتراک آنچه گوش می‌دهم</string>
+    <string name="profile_stats_on">پخش‌هایتان را به Last.fm، ‏ListenBrainz و دیگر سرویس‌های متصل می‌فرستد</string>
+    <string name="profile_stats_off">چیزی به Last.fm، ‏ListenBrainz و مانند آن فرستاده نمی‌شود</string>
+    <string name="profile_reset_streaming">بازنشانی حالت استریم</string>
+    <string name="profile_reset_local">بازنشانی حالت محلی</string>
+    <string name="profile_reset_streaming_ask">حالت استریم بازنشانی شود؟</string>
+    <string name="profile_reset_local_ask">حالت محلی بازنشانی شود؟</string>
+    <string name="profile_reset_body">تنظیماتش مثل اول می‌شود. به موسیقی شما دست زده نمی‌شود.</string>
+    <string name="profile_reset_confirm">بازنشانی</string>
+    <string name="profile_no_source_title">هنوز موسیقی اینترنتی نیست</string>
+    <string name="profile_no_source_body">حالت استریم به موسیقی اینترنتی نیاز دارد. برای تغییر آن را راه‌اندازی کنید.</string>
+    <string name="profile_no_source_button">راه‌اندازی</string>
+    <string name="profile_ask_title">به حالت استریم بروید؟</string>
+    <string name="profile_ask_body">موسیقی اینترنتی آماده است. هر زمان می‌توانید از تنظیمات به حالت محلی برگردید.</string>
 </resources>

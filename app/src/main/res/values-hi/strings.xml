@@ -1517,9 +1517,6 @@
     <string name="home_shelf_artist_mix_subtitle">आपकी लाइब्रेरी और सुनने के इतिहास से</string>
     <string name="home_shelf_library">आपकी लाइब्रेरी से</string>
     <string name="home_shelf_library_subtitle">बिना इंटरनेट के भी चलता है</string>
-    <string name="home_mix_title">होम मिक्स</string>
-    <string name="home_mix_subtitle">पूरे YouTube Music से लेकर मुख्यतः आपके अपने संगीत तक</string>
-    <string name="home_mix_value">%1$d%% आपका संगीत</string>
     <string name="home_shelves_title">होम के सेक्शन</string>
     <string name="home_shelves_subtitle">अपने कौन-से सेक्शन दिखाने हैं, चुनें</string>
     <string name="home_shelf_artist_mix_toggle">कलाकार मिक्स</string>
@@ -2899,32 +2896,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">स्ट्रीमिंग</string>
     <string name="profile_local">लोकल</string>
-    <string name="profile_setup">यह मोड सेट करें</string>
-    <string name="profile_content">सामग्री</string>
-    <string name="profile_internet">इंटरनेट उपयोग</string>
-    <string name="profile_sources_home">होम में संगीत स्रोत</string>
-    <string name="profile_sources_search">खोज में संगीत स्रोत</string>
-    <string name="profile_sources_library">लाइब्रेरी में संगीत स्रोत</string>
-    <string name="profile_unavailable_songs">अनुपलब्ध गाने</string>
-    <string name="profile_hide">छिपाएँ</string>
-    <string name="profile_dim">धुंधला करें</string>
-    <string name="profile_recommend_here">ऑफ़लाइन होने पर सिर्फ़ उपलब्ध चीज़ें सुझाएँ</string>
-    <string name="profile_artwork">कवर और जानकारी ऑनलाइन</string>
-    <string name="profile_lyrics">बोल खोजें</string>
-    <string name="profile_lyrics_auto">अपने आप</string>
-    <string name="profile_lyrics_ask">माँगने पर</string>
-    <string name="profile_lyrics_never">कभी नहीं</string>
-    <string name="profile_dj">DJ की बातें</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">डाउनलोड की हुई</string>
     <string name="profile_dj_missing">डाउनलोड वाली आवाज़ अभी इस डिवाइस पर नहीं है।</string>
-    <string name="profile_stats">स्क्रॉबलिंग और ऑनलाइन आँकड़े</string>
-    <string name="profile_reset">इस मोड के मान रीसेट करें</string>
-    <string name="profile_no_source_title">कोई संगीत स्रोत नहीं</string>
-    <string name="profile_no_source_body">स्ट्रीमिंग के लिए संगीत स्रोत चाहिए। बदलने के लिए एक जोड़ें और सेट करें।</string>
-    <string name="profile_no_source_button">स्रोत</string>
-    <string name="profile_ask_title">स्ट्रीमिंग पर जाएँ?</string>
-    <string name="profile_ask_body">एक संगीत स्रोत तैयार है। आप कभी भी सेटिंग में लोकल पर लौट सकते हैं।</string>
     <string name="profile_ask_confirm">बदलें</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2947,7 +2921,7 @@
     <string name="edit_info_cover_failed">वह कवर नहीं मिल सका।</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">इस डिवाइस का संगीत</string>
+    <string name="local_music_device">लोकल संगीत</string>
     <string name="local_music_device_about">फ़ोल्डर, अवधि, फ़ॉर्मैट और छोड़ी गई फ़ाइलें</string>
     <string name="local_music_count">%1$d दिखाए गए · %2$d छोड़े गए</string>
     <string name="local_music_read_again">फिर से पढ़ें</string>
@@ -2994,4 +2968,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">प्लेलिस्ट के रूप में सेव करें</string>
     <string name="top_pick_delete_warning">जो गाने किसी और डाउनलोड या आपकी पसंद में नहीं हैं, वे हटा दिए जाएँगे।</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">स्ट्रीमिंग मोड</string>
+    <string name="profile_local_mode">लोकल मोड</string>
+    <string name="profile_streaming_about">इंटरनेट और इस फ़ोन का संगीत।</string>
+    <string name="profile_local_about">सिर्फ़ आपके डाउनलोड और इस फ़ोन की संगीत फ़ाइलें।</string>
+    <string name="profile_streaming_settings">स्ट्रीमिंग मोड की सेटिंग</string>
+    <string name="profile_local_settings">लोकल मोड की सेटिंग</string>
+    <string name="profile_only_in_streaming">ये सेटिंग सिर्फ़ स्ट्रीमिंग मोड में लागू होती हैं।</string>
+    <string name="profile_only_in_local">ये सेटिंग सिर्फ़ लोकल मोड में लागू होती हैं।</string>
+    <string name="profile_where_online">इंटरनेट का संगीत कहाँ दिखाएँ</string>
+    <string name="profile_online_home">इंटरनेट के सुझाव और आपका संगीत</string>
+    <string name="profile_online_search">इंटरनेट और इस फ़ोन पर गाने खोजता है</string>
+    <string name="profile_online_library">आपका सहेजा हुआ सब कुछ</string>
+    <string name="profile_only_this_phone">सिर्फ़ इस फ़ोन का संगीत</string>
+    <string name="profile_home_mix">होम के सुझाव</string>
+    <string name="profile_from_phone">%1$d%% इस फ़ोन से</string>
+    <string name="profile_end_internet">इंटरनेट</string>
+    <string name="profile_end_phone">यह फ़ोन</string>
+    <string name="profile_without_connection">कनेक्शन न होने पर</string>
+    <string name="profile_cant_play">जो गाने आप नहीं चला सकते</string>
+    <string name="profile_dimmed">हल्के</string>
+    <string name="profile_hidden">छिपे</string>
+    <string name="profile_dimmed_about">आपकी सूचियों में हल्के दिखते रहते हैं</string>
+    <string name="profile_hidden_about">दोबारा ऑनलाइन होने तक गायब रहते हैं</string>
+    <string name="profile_hidden_local_about">लोकल मोड में छिपे रहते हैं</string>
+    <string name="profile_picks_available">सिर्फ़ उपलब्ध गानों वाले चुनिंदा</string>
+    <string name="profile_picks_on">ऑफ़लाइन सिर्फ़ चलने वाले गाने चुनता है</string>
+    <string name="profile_picks_off">ऑफ़लाइन न चलने वाले गाने भी आ सकते हैं</string>
+    <string name="profile_what_music">कौन सा संगीत सुनाई देगा</string>
+    <string name="profile_local_music_about">इस फ़ोन के डाउनलोड और संगीत फ़ाइलें</string>
+    <string name="profile_not_on_phone">जो गाने इस फ़ोन पर नहीं हैं</string>
+    <string name="profile_looks_up">Auden इंटरनेट पर क्या खोजता है</string>
+    <string name="profile_artwork">कवर और गानों की जानकारी</string>
+    <string name="profile_artwork_on">छूटे हुए कवर और कलाकारों की तस्वीरें भरता है</string>
+    <string name="profile_artwork_off">आपकी फ़ाइलें जैसी हैं वैसी दिखती हैं</string>
+    <string name="profile_lyrics">बोल</string>
+    <string name="profile_lyrics_auto">अपने-आप</string>
+    <string name="profile_lyrics_ask">पूछने पर</string>
+    <string name="profile_lyrics_never">कभी नहीं</string>
+    <string name="profile_lyrics_auto_about">गाना चलते ही इंटरनेट पर खोजता है</string>
+    <string name="profile_lyrics_ask_about">सिर्फ़ बोल वाली स्क्रीन पर कहने पर खोजता है</string>
+    <string name="profile_lyrics_never_about">इंटरनेट पर कभी नहीं खोजता</string>
+    <string name="profile_dj">DJ की आवाज़</string>
+    <string name="profile_dj_ai_about">इंटरनेट पर बनी नई बातें, और आप फ़रमाइश लिख सकते हैं</string>
+    <string name="profile_dj_downloaded_about">इस फ़ोन पर सहेजी बातें, बिना इंटरनेट। फ़रमाइश नहीं लिख सकते</string>
+    <string name="profile_stats">मैं जो सुनता हूँ उसे साझा करें</string>
+    <string name="profile_stats_on">आपके सुने गाने Last.fm, ListenBrainz और जुड़ी अन्य सेवाओं को भेजता है</string>
+    <string name="profile_stats_off">Last.fm, ListenBrainz जैसी सेवाओं को कुछ नहीं भेजा जाता</string>
+    <string name="profile_reset_streaming">स्ट्रीमिंग मोड रीसेट करें</string>
+    <string name="profile_reset_local">लोकल मोड रीसेट करें</string>
+    <string name="profile_reset_streaming_ask">स्ट्रीमिंग मोड रीसेट करें?</string>
+    <string name="profile_reset_local_ask">लोकल मोड रीसेट करें?</string>
+    <string name="profile_reset_body">इसकी सेटिंग शुरू जैसी हो जाएँगी। आपके संगीत को कुछ नहीं होगा।</string>
+    <string name="profile_reset_confirm">रीसेट करें</string>
+    <string name="profile_no_source_title">अभी इंटरनेट का संगीत नहीं है</string>
+    <string name="profile_no_source_body">स्ट्रीमिंग मोड को इंटरनेट का संगीत चाहिए। बदलने के लिए उसे सेट करें।</string>
+    <string name="profile_no_source_button">सेट करें</string>
+    <string name="profile_ask_title">स्ट्रीमिंग मोड पर जाएँ?</string>
+    <string name="profile_ask_body">इंटरनेट का संगीत तैयार है। आप सेटिंग में कभी भी लोकल मोड पर लौट सकते हैं।</string>
 </resources>

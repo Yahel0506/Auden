@@ -1474,9 +1474,6 @@
     <string name="home_shelf_artist_mix_subtitle">Kitaplığından ve dinleme geçmişinden</string>
     <string name="home_shelf_library">Kitaplığından</string>
     <string name="home_shelf_library_subtitle">Bağlantı olmadan çalınır</string>
-    <string name="home_mix_title">Ana sayfa miksi</string>
-    <string name="home_mix_subtitle">Tüm YouTube Music\'ten kendi müziklerine doğru</string>
-    <string name="home_mix_value">%1$d%% senin müziğin</string>
     <string name="home_shelves_title">Ana sayfa rafları</string>
     <string name="home_shelves_subtitle">Kendi raflarından hangilerinin görüneceğini seç</string>
     <string name="home_shelf_artist_mix_toggle">Sanatçı miksi</string>
@@ -2856,32 +2853,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Akış</string>
     <string name="profile_local">Yerel</string>
-    <string name="profile_setup">Bu modu ayarla</string>
-    <string name="profile_content">İçerik</string>
-    <string name="profile_internet">İnternet kullanımı</string>
-    <string name="profile_sources_home">Ana sayfada müzik kaynakları</string>
-    <string name="profile_sources_search">Aramada müzik kaynakları</string>
-    <string name="profile_sources_library">Kitaplıkta müzik kaynakları</string>
-    <string name="profile_unavailable_songs">Kullanılamayan şarkılar</string>
-    <string name="profile_hide">Gizle</string>
-    <string name="profile_dim">Soluklaştır</string>
-    <string name="profile_recommend_here">Çevrimdışıyken yalnızca kullanılabilenleri öner</string>
-    <string name="profile_artwork">Kapaklar ve bilgiler internetten</string>
-    <string name="profile_lyrics">Şarkı sözü ara</string>
-    <string name="profile_lyrics_auto">Otomatik</string>
-    <string name="profile_lyrics_ask">İstendiğinde</string>
-    <string name="profile_lyrics_never">Asla</string>
-    <string name="profile_dj">DJ cümleleri</string>
     <string name="profile_dj_ai">Yapay zekâ</string>
     <string name="profile_dj_downloaded">İndirilenler</string>
     <string name="profile_dj_missing">İndirilen ses henüz bu cihazda yok.</string>
-    <string name="profile_stats">Scrobble ve çevrimiçi istatistikler</string>
-    <string name="profile_reset">Bu modun değerlerini sıfırla</string>
-    <string name="profile_no_source_title">Müzik kaynağı yok</string>
-    <string name="profile_no_source_body">Akış için bir müzik kaynağı gerekir. Geçmek için bir kaynak ekleyip ayarlayın.</string>
-    <string name="profile_no_source_button">Kaynaklar</string>
-    <string name="profile_ask_title">Akış moduna geçilsin mi?</string>
-    <string name="profile_ask_body">Bir müzik kaynağı hazır. İstediğiniz zaman Ayarlar’dan Yerel moda dönebilirsiniz.</string>
     <string name="profile_ask_confirm">Geç</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2904,7 +2878,7 @@
     <string name="edit_info_cover_failed">O kapak alınamadı.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Bu cihazdaki müzik</string>
+    <string name="local_music_device">Yerel Müzik</string>
     <string name="local_music_device_about">Klasörler, süre, biçimler ve dışarıda bırakılanlar</string>
     <string name="local_music_count">%1$d gösteriliyor · %2$d dışarıda</string>
     <string name="local_music_read_again">Yeniden oku</string>
@@ -2951,4 +2925,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Çalma listesi olarak kaydet</string>
     <string name="top_pick_delete_warning">Başka bir indirmede veya favorilerinde olmayan şarkılar silinir.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Streaming modu</string>
+    <string name="profile_local_mode">Yerel mod</string>
+    <string name="profile_streaming_about">İnternetten ve bu telefondan müzik.</string>
+    <string name="profile_local_about">Yalnızca indirmelerin ve bu telefondaki müzik dosyaları.</string>
+    <string name="profile_streaming_settings">Streaming modu ayarları</string>
+    <string name="profile_local_settings">Yerel mod ayarları</string>
+    <string name="profile_only_in_streaming">Bu ayarlar yalnızca Streaming modunda geçerlidir.</string>
+    <string name="profile_only_in_local">Bu ayarlar yalnızca Yerel modda geçerlidir.</string>
+    <string name="profile_where_online">İnternetteki müzik nerede gösterilsin</string>
+    <string name="profile_online_home">İnternetten öneriler ve senin müziğin</string>
+    <string name="profile_online_search">Şarkıları internette ve bu telefonda bulur</string>
+    <string name="profile_online_library">Kaydettiğin her şey</string>
+    <string name="profile_only_this_phone">Yalnızca bu telefondaki müzik</string>
+    <string name="profile_home_mix">Ana sayfa önerileri</string>
+    <string name="profile_from_phone">%%%1$d bu telefondan</string>
+    <string name="profile_end_internet">İnternet</string>
+    <string name="profile_end_phone">Bu telefon</string>
+    <string name="profile_without_connection">Bağlantı yokken</string>
+    <string name="profile_cant_play">Çalamadığın şarkılar</string>
+    <string name="profile_dimmed">Soluk</string>
+    <string name="profile_hidden">Gizli</string>
+    <string name="profile_dimmed_about">Listelerinde soluk olarak kalır</string>
+    <string name="profile_hidden_about">Tekrar çevrimiçi olana kadar kaybolur</string>
+    <string name="profile_hidden_local_about">Yerel moddayken gizlenir</string>
+    <string name="profile_picks_available">Yalnızca erişilebilenlerle seçkiler</string>
+    <string name="profile_picks_on">Çevrimdışıyken yalnızca çalabildiğin şarkıları seçer</string>
+    <string name="profile_picks_off">Çevrimdışıyken çalamadığın şarkılar da olabilir</string>
+    <string name="profile_what_music">Hangi müziği duyacaksın</string>
+    <string name="profile_local_music_about">Bu telefondaki indirmeler ve müzik dosyaları</string>
+    <string name="profile_not_on_phone">Bu telefonda olmayan şarkılar</string>
+    <string name="profile_looks_up">Auden internette neye bakar</string>
+    <string name="profile_artwork">Kapaklar ve şarkı bilgileri</string>
+    <string name="profile_artwork_on">Eksik kapakları ve sanatçı fotoğraflarını tamamlar</string>
+    <string name="profile_artwork_off">Dosyaların olduğu gibi gösterilir</string>
+    <string name="profile_lyrics">Şarkı sözleri</string>
+    <string name="profile_lyrics_auto">Otomatik</string>
+    <string name="profile_lyrics_ask">İstediğimde</string>
+    <string name="profile_lyrics_never">Asla</string>
+    <string name="profile_lyrics_auto_about">Şarkı çalar çalmaz internette arar</string>
+    <string name="profile_lyrics_ask_about">Yalnızca söz ekranında istediğinde arar</string>
+    <string name="profile_lyrics_never_about">İnternette hiç aramaz</string>
+    <string name="profile_dj">DJ sesi</string>
+    <string name="profile_dj_ai_about">İnternette üretilen yeni cümleler, istek de yazabilirsin</string>
+    <string name="profile_dj_downloaded_about">Bu telefonda kayıtlı cümleler, internetsiz. İstek yazılamaz</string>
+    <string name="profile_stats">Dinlediklerimi paylaş</string>
+    <string name="profile_stats_on">Dinlediklerini Last.fm, ListenBrainz ve bağladığın diğerlerine gönderir</string>
+    <string name="profile_stats_off">Last.fm, ListenBrainz ve benzerlerine hiçbir şey gönderilmez</string>
+    <string name="profile_reset_streaming">Streaming modunu sıfırla</string>
+    <string name="profile_reset_local">Yerel modu sıfırla</string>
+    <string name="profile_reset_streaming_ask">Streaming modu sıfırlansın mı?</string>
+    <string name="profile_reset_local_ask">Yerel mod sıfırlansın mı?</string>
+    <string name="profile_reset_body">Ayarları baştaki haline döner. Müziğine dokunulmaz.</string>
+    <string name="profile_reset_confirm">Sıfırla</string>
+    <string name="profile_no_source_title">Henüz internet müziği yok</string>
+    <string name="profile_no_source_body">Streaming modu internet müziği ister. Geçmek için ayarla.</string>
+    <string name="profile_no_source_button">Ayarla</string>
+    <string name="profile_ask_title">Streaming moduna geçilsin mi?</string>
+    <string name="profile_ask_body">İnternet müziği hazır. Ayarlar\'dan istediğin zaman Yerel moda dönebilirsin.</string>
 </resources>

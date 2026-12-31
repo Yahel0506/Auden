@@ -1517,9 +1517,6 @@
     <string name="home_shelf_artist_mix_subtitle">Dari koleksi dan riwayat Anda</string>
     <string name="home_shelf_library">Dari koleksi Anda</string>
     <string name="home_shelf_library_subtitle">Putar tanpa koneksi</string>
-    <string name="home_mix_title">Mix beranda</string>
-    <string name="home_mix_subtitle">Dari seluruh YouTube Music hingga sebagian besar musik Anda sendiri</string>
-    <string name="home_mix_value">%1$d%% milik Anda</string>
     <string name="home_shelves_title">Bagian beranda</string>
     <string name="home_shelves_subtitle">Pilih bagian koleksi Anda yang ditampilkan</string>
     <string name="home_shelf_artist_mix_toggle">Mix artis</string>
@@ -2893,32 +2890,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Streaming</string>
     <string name="profile_local">Lokal</string>
-    <string name="profile_setup">Atur mode ini</string>
-    <string name="profile_content">Konten</string>
-    <string name="profile_internet">Penggunaan internet</string>
-    <string name="profile_sources_home">Sumber musik di Beranda</string>
-    <string name="profile_sources_search">Sumber musik di Pencarian</string>
-    <string name="profile_sources_library">Sumber musik di Koleksi</string>
-    <string name="profile_unavailable_songs">Lagu tidak tersedia</string>
-    <string name="profile_hide">Sembunyikan</string>
-    <string name="profile_dim">Redupkan</string>
-    <string name="profile_recommend_here">Saat offline, rekomendasikan hanya yang tersedia</string>
-    <string name="profile_artwork">Sampul dan detail online</string>
-    <string name="profile_lyrics">Cari lirik</string>
-    <string name="profile_lyrics_auto">Otomatis</string>
-    <string name="profile_lyrics_ask">Saat diminta</string>
-    <string name="profile_lyrics_never">Tidak pernah</string>
-    <string name="profile_dj">Ucapan DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Unduhan</string>
     <string name="profile_dj_missing">Suara unduhan belum ada di perangkat ini.</string>
-    <string name="profile_stats">Scrobbling dan statistik online</string>
-    <string name="profile_reset">Atur ulang nilai mode ini</string>
-    <string name="profile_no_source_title">Tidak ada sumber musik</string>
-    <string name="profile_no_source_body">Streaming memerlukan sumber musik. Tambahkan dan atur satu untuk beralih.</string>
-    <string name="profile_no_source_button">Sumber</string>
-    <string name="profile_ask_title">Beralih ke Streaming?</string>
-    <string name="profile_ask_body">Sumber musik sudah siap. Anda bisa kembali ke Lokal di Setelan kapan saja.</string>
     <string name="profile_ask_confirm">Beralih</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2941,7 +2915,7 @@
     <string name="edit_info_cover_failed">Tidak dapat mengambil sampul itu.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Musik di perangkat ini</string>
+    <string name="local_music_device">Musik Lokal</string>
     <string name="local_music_device_about">Folder, durasi, format, dan yang dilewati</string>
     <string name="local_music_count">%1$d ditampilkan · %2$d dilewati</string>
     <string name="local_music_read_again">Baca ulang</string>
@@ -2988,4 +2962,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Simpan sebagai playlist</string>
     <string name="top_pick_delete_warning">Lagu yang tidak ada di unduhan lain atau favoritmu akan dihapus.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Mode Streaming</string>
+    <string name="profile_local_mode">Mode Lokal</string>
+    <string name="profile_streaming_about">Musik dari internet dan dari ponsel ini.</string>
+    <string name="profile_local_about">Hanya unduhan dan file musik di ponsel ini.</string>
+    <string name="profile_streaming_settings">Setelan mode Streaming</string>
+    <string name="profile_local_settings">Setelan mode Lokal</string>
+    <string name="profile_only_in_streaming">Setelan ini hanya berlaku di mode Streaming.</string>
+    <string name="profile_only_in_local">Setelan ini hanya berlaku di mode Lokal.</string>
+    <string name="profile_where_online">Tempat menampilkan musik internet</string>
+    <string name="profile_online_home">Rekomendasi dari internet dan musikmu</string>
+    <string name="profile_online_search">Mencari lagu di internet dan di ponsel ini</string>
+    <string name="profile_online_library">Semua yang kamu simpan</string>
+    <string name="profile_only_this_phone">Hanya musik di ponsel ini</string>
+    <string name="profile_home_mix">Rekomendasi Beranda</string>
+    <string name="profile_from_phone">%1$d%% dari ponsel ini</string>
+    <string name="profile_end_internet">Internet</string>
+    <string name="profile_end_phone">Ponsel ini</string>
+    <string name="profile_without_connection">Tanpa koneksi</string>
+    <string name="profile_cant_play">Lagu yang tidak bisa diputar</string>
+    <string name="profile_dimmed">Diredupkan</string>
+    <string name="profile_hidden">Disembunyikan</string>
+    <string name="profile_dimmed_about">Tetap ada di daftarmu, diredupkan</string>
+    <string name="profile_hidden_about">Hilang sampai kamu online lagi</string>
+    <string name="profile_hidden_local_about">Disembunyikan selama mode Lokal</string>
+    <string name="profile_picks_available">Pilihan hanya dari yang tersedia</string>
+    <string name="profile_picks_on">Saat offline, hanya lagu yang bisa diputar</string>
+    <string name="profile_picks_off">Saat offline, bisa berisi lagu yang tidak bisa diputar</string>
+    <string name="profile_what_music">Musik apa yang kamu dengar</string>
+    <string name="profile_local_music_about">Unduhan dan file musik di ponsel ini</string>
+    <string name="profile_not_on_phone">Lagu yang tidak ada di ponsel ini</string>
+    <string name="profile_looks_up">Yang dicari Auden di internet</string>
+    <string name="profile_artwork">Sampul dan info lagu</string>
+    <string name="profile_artwork_on">Melengkapi sampul dan foto artis yang kurang</string>
+    <string name="profile_artwork_off">File-mu ditampilkan apa adanya</string>
+    <string name="profile_lyrics">Lirik</string>
+    <string name="profile_lyrics_auto">Otomatis</string>
+    <string name="profile_lyrics_ask">Saat diminta</string>
+    <string name="profile_lyrics_never">Tidak</string>
+    <string name="profile_lyrics_auto_about">Mencari di internet begitu lagu diputar</string>
+    <string name="profile_lyrics_ask_about">Mencari hanya saat kamu minta di layar lirik</string>
+    <string name="profile_lyrics_never_about">Tidak pernah mencari di internet</string>
+    <string name="profile_dj">Suara DJ</string>
+    <string name="profile_dj_ai_about">Kalimat baru dibuat di internet, dan kamu bisa mengetik permintaan</string>
+    <string name="profile_dj_downloaded_about">Kalimat tersimpan di ponsel, tanpa internet. Tidak bisa mengetik permintaan</string>
+    <string name="profile_stats">Bagikan yang saya dengar</string>
+    <string name="profile_stats_on">Mengirim putaranmu ke Last.fm, ListenBrainz, dan lainnya yang terhubung</string>
+    <string name="profile_stats_off">Tidak ada yang dikirim ke Last.fm, ListenBrainz, dan sejenisnya</string>
+    <string name="profile_reset_streaming">Atur ulang mode Streaming</string>
+    <string name="profile_reset_local">Atur ulang mode Lokal</string>
+    <string name="profile_reset_streaming_ask">Atur ulang mode Streaming?</string>
+    <string name="profile_reset_local_ask">Atur ulang mode Lokal?</string>
+    <string name="profile_reset_body">Setelannya kembali seperti awal. Musikmu tidak diubah.</string>
+    <string name="profile_reset_confirm">Atur ulang</string>
+    <string name="profile_no_source_title">Belum ada musik internet</string>
+    <string name="profile_no_source_body">Mode Streaming perlu musik internet. Siapkan dulu untuk beralih.</string>
+    <string name="profile_no_source_button">Siapkan</string>
+    <string name="profile_ask_title">Beralih ke mode Streaming?</string>
+    <string name="profile_ask_body">Musik internet sudah siap. Kamu bisa kembali ke mode Lokal di Setelan kapan saja.</string>
 </resources>

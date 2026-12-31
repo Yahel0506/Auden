@@ -1602,9 +1602,6 @@
     <string name="home_shelf_artist_mix_subtitle">Från ditt bibliotek och din historik</string>
     <string name="home_shelf_library">Från ditt bibliotek</string>
     <string name="home_shelf_library_subtitle">Spelningar utan anslutning</string>
-    <string name="home_mix_title">Startmix</string>
-    <string name="home_mix_subtitle">Från all YouTube Music till mest din egen musik</string>
-    <string name="home_mix_value">%1$d%% din</string>
     <string name="home_shelves_title">Startsektioner</string>
     <string name="home_shelves_subtitle">Välj vilka av dina egna sektioner som visas</string>
     <string name="home_shelf_artist_mix_toggle">Artistmix</string>
@@ -2669,32 +2666,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Streaming</string>
     <string name="profile_local">Lokalt</string>
-    <string name="profile_setup">Ställ in det här läget</string>
-    <string name="profile_content">Innehåll</string>
-    <string name="profile_internet">Internetanvändning</string>
-    <string name="profile_sources_home">Musikkällor på Hem</string>
-    <string name="profile_sources_search">Musikkällor i Sök</string>
-    <string name="profile_sources_library">Musikkällor i Biblioteket</string>
-    <string name="profile_unavailable_songs">Otillgängliga låtar</string>
-    <string name="profile_hide">Dölj</string>
-    <string name="profile_dim">Tona ned</string>
-    <string name="profile_recommend_here">Offline, rekommendera bara det som är tillgängligt</string>
-    <string name="profile_artwork">Omslag och information från nätet</string>
-    <string name="profile_lyrics">Sök låttexter</string>
-    <string name="profile_lyrics_auto">Automatiskt</string>
-    <string name="profile_lyrics_ask">På begäran</string>
-    <string name="profile_lyrics_never">Aldrig</string>
-    <string name="profile_dj">DJ:ns repliker</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Nedladdade</string>
     <string name="profile_dj_missing">Den nedladdade rösten finns inte på den här enheten än.</string>
-    <string name="profile_stats">Scrobbling och onlinestatistik</string>
-    <string name="profile_reset">Återställ lägets värden</string>
-    <string name="profile_no_source_title">Ingen musikkälla</string>
-    <string name="profile_no_source_body">Streaming behöver en musikkälla. Lägg till och ställ in en för att byta.</string>
-    <string name="profile_no_source_button">Källor</string>
-    <string name="profile_ask_title">Byta till Streaming?</string>
-    <string name="profile_ask_body">En musikkälla är klar. Du kan när som helst gå tillbaka till Lokalt i inställningarna.</string>
     <string name="profile_ask_confirm">Byt</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2717,7 +2691,7 @@
     <string name="edit_info_cover_failed">Det gick inte att hämta omslaget.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Musik på den här enheten</string>
+    <string name="local_music_device">Lokal musik</string>
     <string name="local_music_device_about">Mappar, längd, format och det som utelämnas</string>
     <string name="local_music_count">%1$d visas · %2$d utelämnade</string>
     <string name="local_music_read_again">Läs in igen</string>
@@ -2764,4 +2738,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Spara som spellista</string>
     <string name="top_pick_delete_warning">Låtar som inte finns i en annan hämtning eller bland dina favoriter raderas.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Streamingläge</string>
+    <string name="profile_local_mode">Lokalt läge</string>
+    <string name="profile_streaming_about">Musik från internet och från den här telefonen.</string>
+    <string name="profile_local_about">Bara dina nedladdningar och musikfilerna på den här telefonen.</string>
+    <string name="profile_streaming_settings">Inställningar för streaming</string>
+    <string name="profile_local_settings">Inställningar för lokalt läge</string>
+    <string name="profile_only_in_streaming">De här inställningarna gäller bara i streamingläge.</string>
+    <string name="profile_only_in_local">De här inställningarna gäller bara i lokalt läge.</string>
+    <string name="profile_where_online">Var musik från internet visas</string>
+    <string name="profile_online_home">Tips från internet och din musik</string>
+    <string name="profile_online_search">Hittar låtar på internet och på den här telefonen</string>
+    <string name="profile_online_library">Allt du har sparat</string>
+    <string name="profile_only_this_phone">Bara musik på den här telefonen</string>
+    <string name="profile_home_mix">Tips på startsidan</string>
+    <string name="profile_from_phone">%1$d%% från den här telefonen</string>
+    <string name="profile_end_internet">Internet</string>
+    <string name="profile_end_phone">Den här telefonen</string>
+    <string name="profile_without_connection">Utan anslutning</string>
+    <string name="profile_cant_play">Låtar du inte kan spela</string>
+    <string name="profile_dimmed">Nedtonade</string>
+    <string name="profile_hidden">Dolda</string>
+    <string name="profile_dimmed_about">De ligger kvar nedtonade i dina listor</string>
+    <string name="profile_hidden_about">De försvinner tills du är online igen</string>
+    <string name="profile_hidden_local_about">De är dolda i lokalt läge</string>
+    <string name="profile_picks_available">Urval med bara det tillgängliga</string>
+    <string name="profile_picks_on">Offline väljs bara låtar du kan spela</string>
+    <string name="profile_picks_off">Offline kan låtar du inte kan spela ingå</string>
+    <string name="profile_what_music">Vilken musik du hör</string>
+    <string name="profile_local_music_about">Nedladdningar och musikfiler på den här telefonen</string>
+    <string name="profile_not_on_phone">Låtar som inte finns på telefonen</string>
+    <string name="profile_looks_up">Vad Auden slår upp på internet</string>
+    <string name="profile_artwork">Omslag och låtuppgifter</string>
+    <string name="profile_artwork_on">Fyller i saknade omslag och artistbilder</string>
+    <string name="profile_artwork_off">Dina filer visas precis som de är</string>
+    <string name="profile_lyrics">Låttexter</string>
+    <string name="profile_lyrics_auto">Automatiskt</string>
+    <string name="profile_lyrics_ask">På begäran</string>
+    <string name="profile_lyrics_never">Aldrig</string>
+    <string name="profile_lyrics_auto_about">Söker på internet så fort en låt spelas</string>
+    <string name="profile_lyrics_ask_about">Söker bara när du ber om det på textskärmen</string>
+    <string name="profile_lyrics_never_about">Söker aldrig på internet</string>
+    <string name="profile_dj">DJ:ns röst</string>
+    <string name="profile_dj_ai_about">Nya repliker från internet, och du kan skriva önskemål</string>
+    <string name="profile_dj_downloaded_about">Repliker sparade på telefonen, utan internet. Inga skrivna önskemål</string>
+    <string name="profile_stats">Dela vad jag lyssnar på</string>
+    <string name="profile_stats_on">Skickar det du spelar till Last.fm, ListenBrainz och andra du anslutit</string>
+    <string name="profile_stats_off">Inget skickas till Last.fm, ListenBrainz och liknande</string>
+    <string name="profile_reset_streaming">Återställ streamingläget</string>
+    <string name="profile_reset_local">Återställ lokalt läge</string>
+    <string name="profile_reset_streaming_ask">Återställa streamingläget?</string>
+    <string name="profile_reset_local_ask">Återställa lokalt läge?</string>
+    <string name="profile_reset_body">Inställningarna blir som i början. Din musik rörs inte.</string>
+    <string name="profile_reset_confirm">Återställ</string>
+    <string name="profile_no_source_title">Ingen musik från internet än</string>
+    <string name="profile_no_source_body">Streamingläget behöver musik från internet. Ställ in det för att byta.</string>
+    <string name="profile_no_source_button">Ställ in</string>
+    <string name="profile_ask_title">Byta till streamingläge?</string>
+    <string name="profile_ask_body">Musik från internet är redo. Du kan gå tillbaka till lokalt läge i Inställningar när du vill.</string>
 </resources>

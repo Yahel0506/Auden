@@ -5127,7 +5127,7 @@ private fun BitChordApp(
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
-                        is AppRoute.SettingsSection -> stringResource(route.category.title)
+                        is AppRoute.SettingsSection -> com.music.bitchord.ui.screens.settingsPageTitle(route.category)
                         is AppRoute.PlayerEditor -> stringResource(R.string.edit_player)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
@@ -8252,6 +8252,9 @@ private fun BitChordApp(
 
             // Over the page and its frosted bars, under nothing but the alerts.
             DacVolumeHud(hazeState)
+
+            // A change between Streaming and Local mode covers the app, bars and all, while it is made.
+            com.music.bitchord.ui.components.ModeTransitionHost()
 
             blockedAddonSong?.let { song ->
                 AddonBlockedAlert(
