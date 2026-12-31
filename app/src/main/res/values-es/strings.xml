@@ -3141,4 +3141,22 @@
     <string name="cover_search_hint">Canción, álbum o artista</string>
     <string name="output_more_devices">Más dispositivos</string>
     <string name="output_more_devices_subtitle">Bluetooth y otros que tu teléfono conoce</string>
+    <string name="ytsync_header">Sincronización avanzada</string>
+    <string name="ytsync_all">Sincronizar todo</string>
+    <string name="ytsync_all_subtitle">Tu biblioteca, igual en Auden y en YouTube Music</string>
+    <string name="ytsync_working">Sincronizando…</string>
+    <string name="ytsync_failed">No se pudo terminar. Auden lo intentará de nuevo</string>
+    <string name="ytsync_likes">Me gusta</string>
+    <string name="ytsync_likes_subtitle">Si das o quitas un me gusta en un lado, también cambia en el otro</string>
+    <string name="ytsync_playlists">Playlists</string>
+    <string name="ytsync_playlists_subtitle">Canciones, nombres y playlists nuevas, que allá son privadas. Antes de borrar una, siempre te pregunta</string>
+    <string name="ytsync_albums">Álbumes</string>
+    <string name="ytsync_albums_subtitle">Los álbumes que guardas o quitas</string>
+    <string name="ytsync_artists">Artistas</string>
+    <string name="ytsync_artists_subtitle">Los artistas que sigues o dejas de seguir</string>
+    <string name="ytsync_footer">La primera sincronización solo junta las dos bibliotecas, sin borrar nada. Tus Auden Stats y tus archivos locales no se envían: YouTube Music no los acepta.</string>
+    <string name="ytsync_gone_title">¿Borrar la playlist?</string>
+    <string name="ytsync_gone_there">“%1$s” ya no está en YouTube Music. ¿La borras también de Auden?</string>
+    <string name="ytsync_gone_here">Borraste “%1$s” en Auden. ¿La borras también de YouTube Music?</string>
+    <string name="ytsync_keep">Conservar</string>
 </resources>

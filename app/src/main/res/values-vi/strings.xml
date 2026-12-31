@@ -2967,4 +2967,22 @@
     <string name="cover_search_hint">Bài hát, album hoặc nghệ sĩ</string>
     <string name="output_more_devices">Thiết bị khác</string>
     <string name="output_more_devices_subtitle">Bluetooth và các thiết bị điện thoại đã biết</string>
+    <string name="ytsync_header">Đồng bộ nâng cao</string>
+    <string name="ytsync_all">Đồng bộ tất cả</string>
+    <string name="ytsync_all_subtitle">Thư viện của bạn giống nhau trên Auden và YouTube Music</string>
+    <string name="ytsync_working">Đang đồng bộ…</string>
+    <string name="ytsync_failed">Chưa hoàn tất. Auden sẽ thử lại</string>
+    <string name="ytsync_likes">Lượt thích</string>
+    <string name="ytsync_likes_subtitle">Thích hoặc bỏ thích một bài ở bên này thì bên kia cũng đổi theo</string>
+    <string name="ytsync_playlists">Danh sách phát</string>
+    <string name="ytsync_playlists_subtitle">Bài hát, tên và danh sách phát mới, ở chế độ riêng tư bên đó. Luôn hỏi trước khi xóa</string>
+    <string name="ytsync_albums">Album</string>
+    <string name="ytsync_albums_subtitle">Các album bạn lưu hoặc gỡ</string>
+    <string name="ytsync_artists">Nghệ sĩ</string>
+    <string name="ytsync_artists_subtitle">Các nghệ sĩ bạn theo dõi hoặc bỏ theo dõi</string>
+    <string name="ytsync_footer">Lần đồng bộ đầu chỉ gộp hai thư viện, không xóa gì. Auden Stats và tệp trên máy không được gửi: YouTube Music không nhận chúng.</string>
+    <string name="ytsync_gone_title">Xóa danh sách phát?</string>
+    <string name="ytsync_gone_there">“%1$s” không còn trên YouTube Music. Xóa khỏi Auden luôn?</string>
+    <string name="ytsync_gone_here">Bạn đã xóa “%1$s” trong Auden. Xóa khỏi YouTube Music luôn?</string>
+    <string name="ytsync_keep">Giữ lại</string>
 </resources>

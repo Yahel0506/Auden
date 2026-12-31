@@ -3029,4 +3029,22 @@
     <string name="cover_search_hint">歌曲、專輯或歌手</string>
     <string name="output_more_devices">更多裝置</string>
     <string name="output_more_devices_subtitle">藍牙及手機已知的其他裝置</string>
+    <string name="ytsync_header">進階同步</string>
+    <string name="ytsync_all">全部同步</string>
+    <string name="ytsync_all_subtitle">讓 Auden 與 YouTube Music 的音樂庫保持一致</string>
+    <string name="ytsync_working">正在同步…</string>
+    <string name="ytsync_failed">未能完成，Auden 會再試一次</string>
+    <string name="ytsync_likes">喜歡的歌曲</string>
+    <string name="ytsync_likes_subtitle">在一邊按讚或取消，另一邊也會跟著變</string>
+    <string name="ytsync_playlists">播放清單</string>
+    <string name="ytsync_playlists_subtitle">歌曲、名稱和新的播放清單（在那邊為私人）。刪除前一定會先詢問</string>
+    <string name="ytsync_albums">專輯</string>
+    <string name="ytsync_albums_subtitle">你儲存或移除的專輯</string>
+    <string name="ytsync_artists">歌手</string>
+    <string name="ytsync_artists_subtitle">你追蹤或取消追蹤的歌手</string>
+    <string name="ytsync_footer">第一次同步只會合併兩邊的音樂庫，不會刪除任何內容。Auden Stats 和本機檔案不會傳送：YouTube Music 不接受這些資料。</string>
+    <string name="ytsync_gone_title">要刪除播放清單嗎？</string>
+    <string name="ytsync_gone_there">「%1$s」已不在 YouTube Music 中。也要從 Auden 刪除嗎？</string>
+    <string name="ytsync_gone_here">你在 Auden 刪除了「%1$s」。也要從 YouTube Music 刪除嗎？</string>
+    <string name="ytsync_keep">保留</string>
 </resources>

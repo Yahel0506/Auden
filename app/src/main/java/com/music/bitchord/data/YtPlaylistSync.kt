@@ -65,6 +65,12 @@ object YtPlaylistSync {
         prefs.edit().putString(localId, title).apply()
     }
 
+    /** The library sync made (or found) the YouTube Music playlist of a device one: an export updates that same one. */
+    internal fun adopt(context: Context, localId: String, ytId: String) {
+        init(context)
+        link(context, localId, ytId)
+    }
+
     private fun link(context: Context, localId: String, ytId: String?) {
         _links.update { if (ytId == null) it - localId else it + (localId to ytId) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

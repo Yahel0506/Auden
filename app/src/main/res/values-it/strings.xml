@@ -2977,4 +2977,22 @@
     <string name="cover_search_hint">Brano, album o artista</string>
     <string name="output_more_devices">Altri dispositivi</string>
     <string name="output_more_devices_subtitle">Bluetooth e altri che il telefono conosce</string>
+    <string name="ytsync_header">Sincronizzazione avanzata</string>
+    <string name="ytsync_all">Sincronizza tutto</string>
+    <string name="ytsync_all_subtitle">La tua libreria, uguale in Auden e in YouTube Music</string>
+    <string name="ytsync_working">Sincronizzazione…</string>
+    <string name="ytsync_failed">Non completata. Auden riproverà</string>
+    <string name="ytsync_likes">Mi piace</string>
+    <string name="ytsync_likes_subtitle">Se metti o togli un mi piace da una parte, cambia anche dall\'altra</string>
+    <string name="ytsync_playlists">Playlist</string>
+    <string name="ytsync_playlists_subtitle">Brani, nomi e nuove playlist, che lì sono private. Prima di eliminarne una viene sempre chiesto</string>
+    <string name="ytsync_albums">Album</string>
+    <string name="ytsync_albums_subtitle">Gli album che salvi o rimuovi</string>
+    <string name="ytsync_artists">Artisti</string>
+    <string name="ytsync_artists_subtitle">Gli artisti che segui o smetti di seguire</string>
+    <string name="ytsync_footer">La prima sincronizzazione unisce solo le due librerie, senza eliminare nulla. Auden Stats e file locali non vengono inviati: YouTube Music non li accetta.</string>
+    <string name="ytsync_gone_title">Eliminare la playlist?</string>
+    <string name="ytsync_gone_there">“%1$s” non è più in YouTube Music. Eliminarla anche da Auden?</string>
+    <string name="ytsync_gone_here">Hai eliminato “%1$s” in Auden. Eliminarla anche da YouTube Music?</string>
+    <string name="ytsync_keep">Conserva</string>
 </resources>

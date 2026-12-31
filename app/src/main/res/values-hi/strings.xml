@@ -3033,4 +3033,22 @@
     <string name="cover_search_hint">गाना, एल्बम या कलाकार</string>
     <string name="output_more_devices">और डिवाइस</string>
     <string name="output_more_devices_subtitle">Bluetooth और आपके फ़ोन के जाने-पहचाने डिवाइस</string>
+    <string name="ytsync_header">एडवांस सिंक</string>
+    <string name="ytsync_all">सब कुछ सिंक करें</string>
+    <string name="ytsync_all_subtitle">आपकी लाइब्रेरी, Auden और YouTube Music में एक जैसी</string>
+    <string name="ytsync_working">सिंक हो रहा है…</string>
+    <string name="ytsync_failed">पूरा नहीं हुआ। Auden फिर कोशिश करेगा</string>
+    <string name="ytsync_likes">लाइक</string>
+    <string name="ytsync_likes_subtitle">एक तरफ़ गाना लाइक या अनलाइक करने पर दूसरी तरफ़ भी बदलता है</string>
+    <string name="ytsync_playlists">प्लेलिस्ट</string>
+    <string name="ytsync_playlists_subtitle">गाने, नाम और नई प्लेलिस्ट, जो वहाँ निजी रहती हैं। मिटाने से पहले हमेशा पूछा जाता है</string>
+    <string name="ytsync_albums">एल्बम</string>
+    <string name="ytsync_albums_subtitle">जो एल्बम आप सेव करते या हटाते हैं</string>
+    <string name="ytsync_artists">कलाकार</string>
+    <string name="ytsync_artists_subtitle">जिन कलाकारों को आप फ़ॉलो या अनफ़ॉलो करते हैं</string>
+    <string name="ytsync_footer">पहला सिंक सिर्फ़ दोनों लाइब्रेरी मिलाता है, कुछ नहीं मिटाता। Auden Stats और लोकल फ़ाइलें नहीं भेजी जातीं: YouTube Music इन्हें स्वीकार नहीं करता।</string>
+    <string name="ytsync_gone_title">प्लेलिस्ट मिटाएँ?</string>
+    <string name="ytsync_gone_there">“%1$s” अब YouTube Music में नहीं है। Auden से भी मिटाएँ?</string>
+    <string name="ytsync_gone_here">आपने Auden में “%1$s” मिटाई। YouTube Music से भी मिटाएँ?</string>
+    <string name="ytsync_keep">रखें</string>
 </resources>

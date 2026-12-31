@@ -2803,4 +2803,22 @@
     <string name="cover_search_hint">Låt, album eller artist</string>
     <string name="output_more_devices">Fler enheter</string>
     <string name="output_more_devices_subtitle">Bluetooth och andra som telefonen känner till</string>
+    <string name="ytsync_header">Avancerad synkning</string>
+    <string name="ytsync_all">Synka allt</string>
+    <string name="ytsync_all_subtitle">Ditt bibliotek, likadant i Auden och YouTube Music</string>
+    <string name="ytsync_working">Synkar…</string>
+    <string name="ytsync_failed">Kunde inte slutföras. Auden försöker igen</string>
+    <string name="ytsync_likes">Gilla-markeringar</string>
+    <string name="ytsync_likes_subtitle">Gillar du eller slutar gilla en låt på ena sidan ändras den andra också</string>
+    <string name="ytsync_playlists">Spellistor</string>
+    <string name="ytsync_playlists_subtitle">Låtar, namn och nya spellistor, som är privata där. Du tillfrågas alltid innan en raderas</string>
+    <string name="ytsync_albums">Album</string>
+    <string name="ytsync_albums_subtitle">Albumen du sparar eller tar bort</string>
+    <string name="ytsync_artists">Artister</string>
+    <string name="ytsync_artists_subtitle">Artisterna du följer eller slutar följa</string>
+    <string name="ytsync_footer">Den första synkningen slår bara ihop biblioteken och raderar inget. Auden Stats och lokala filer skickas inte: YouTube Music tar inte emot dem.</string>
+    <string name="ytsync_gone_title">Radera spellistan?</string>
+    <string name="ytsync_gone_there">”%1$s” finns inte längre i YouTube Music. Radera den från Auden också?</string>
+    <string name="ytsync_gone_here">Du raderade ”%1$s” i Auden. Radera den från YouTube Music också?</string>
+    <string name="ytsync_keep">Behåll</string>
 </resources>

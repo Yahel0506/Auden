@@ -3043,4 +3043,22 @@
     <string name="cover_search_hint">Música, álbum ou artista</string>
     <string name="output_more_devices">Mais dispositivos</string>
     <string name="output_more_devices_subtitle">Bluetooth e outros que seu telefone conhece</string>
+    <string name="ytsync_header">Sincronização avançada</string>
+    <string name="ytsync_all">Sincronizar tudo</string>
+    <string name="ytsync_all_subtitle">Sua biblioteca, igual no Auden e no YouTube Music</string>
+    <string name="ytsync_working">Sincronizando…</string>
+    <string name="ytsync_failed">Não foi possível terminar. O Auden vai tentar de novo</string>
+    <string name="ytsync_likes">Curtidas</string>
+    <string name="ytsync_likes_subtitle">Curtir ou descurtir uma música de um lado muda também do outro</string>
+    <string name="ytsync_playlists">Playlists</string>
+    <string name="ytsync_playlists_subtitle">Músicas, nomes e playlists novas, que lá são privadas. Antes de excluir uma, sempre pergunta</string>
+    <string name="ytsync_albums">Álbuns</string>
+    <string name="ytsync_albums_subtitle">Os álbuns que você salva ou remove</string>
+    <string name="ytsync_artists">Artistas</string>
+    <string name="ytsync_artists_subtitle">Os artistas que você segue ou deixa de seguir</string>
+    <string name="ytsync_footer">A primeira sincronização só junta as duas bibliotecas, sem excluir nada. Suas Auden Stats e seus arquivos locais não são enviados: o YouTube Music não os aceita.</string>
+    <string name="ytsync_gone_title">Excluir a playlist?</string>
+    <string name="ytsync_gone_there">“%1$s” não está mais no YouTube Music. Excluir também do Auden?</string>
+    <string name="ytsync_gone_here">Você excluiu “%1$s” no Auden. Excluir também do YouTube Music?</string>
+    <string name="ytsync_keep">Manter</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import dev.auden.library.Service
 import dev.auden.transfer.PlaylistRefresher
 import dev.auden.transfer.RefreshError
 import dev.auden.transfer.RefreshException
+import dev.auden.ytmusic.YtMusicSync
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -56,6 +58,42 @@ fun TransferDialogsHost(hazeState: HazeState) {
     val export by TransferDialogs.export.collectAsStateWithLifecycle()
     refresh?.let { RefreshAlert(hazeState, it) { TransferDialogs.refresh.value = null } }
     export?.let { ExportAlert(hazeState, it) { TransferDialogs.export.value = null } }
+    // One at a time; put off, it is asked again the next time the two libraries are compared.
+    val questions by YtMusicSync.questions.collectAsStateWithLifecycle()
+    var putOff by remember { mutableStateOf(emptySet<YtMusicSync.Question>()) }
+    if (refresh == null && export == null) questions.firstOrNull { it !in putOff }?.let { question ->
+        key(question) { DeletedPlaylistAlert(hazeState, question) { putOff = putOff + question } }
+    }
+}
+
+/** A playlist deleted in Auden or in YouTube Music, and synced: whether the other one goes too. */
+@Composable
+private fun DeletedPlaylistAlert(hazeState: HazeState, question: YtMusicSync.Question, onDismiss: () -> Unit) {
+    AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
+        AlertBody(
+            stringResource(R.string.ytsync_gone_title),
+            stringResource(if (question.here) R.string.ytsync_gone_there else R.string.ytsync_gone_here, question.title),
+        )
+        AlertGap()
+        AlertAction(
+            label = stringResource(R.string.delete),
+            emphasised = true,
+            destructive = true,
+            onClick = animatedExit {
+                onDismiss()
+                YtMusicSync.answer(question, delete = true)
+            },
+        )
+        AlertGap()
+        AlertAction(
+            label = stringResource(R.string.ytsync_keep),
+            emphasised = false,
+            onClick = animatedExit {
+                onDismiss()
+                YtMusicSync.answer(question, delete = false)
+            },
+        )
+    }
 }
 
 @Composable

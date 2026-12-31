@@ -3033,4 +3033,22 @@
     <string name="cover_search_hint">เพลง อัลบั้ม หรือศิลปิน</string>
     <string name="output_more_devices">อุปกรณ์อื่น</string>
     <string name="output_more_devices_subtitle">บลูทูธและอุปกรณ์อื่นที่โทรศัพท์รู้จัก</string>
+    <string name="ytsync_header">การซิงค์ขั้นสูง</string>
+    <string name="ytsync_all">ซิงค์ทั้งหมด</string>
+    <string name="ytsync_all_subtitle">คลังเพลงของคุณเหมือนกันทั้งใน Auden และ YouTube Music</string>
+    <string name="ytsync_working">กำลังซิงค์…</string>
+    <string name="ytsync_failed">ยังไม่เสร็จ Auden จะลองอีกครั้ง</string>
+    <string name="ytsync_likes">ถูกใจ</string>
+    <string name="ytsync_likes_subtitle">กดหรือเลิกถูกใจเพลงที่ฝั่งหนึ่ง อีกฝั่งจะเปลี่ยนตาม</string>
+    <string name="ytsync_playlists">เพลย์ลิสต์</string>
+    <string name="ytsync_playlists_subtitle">เพลง ชื่อ และเพลย์ลิสต์ใหม่ ซึ่งเป็นส่วนตัวที่นั่น จะถามก่อนลบเสมอ</string>
+    <string name="ytsync_albums">อัลบั้ม</string>
+    <string name="ytsync_albums_subtitle">อัลบั้มที่คุณบันทึกหรือนำออก</string>
+    <string name="ytsync_artists">ศิลปิน</string>
+    <string name="ytsync_artists_subtitle">ศิลปินที่คุณติดตามหรือเลิกติดตาม</string>
+    <string name="ytsync_footer">การซิงค์ครั้งแรกแค่รวมคลังทั้งสองเข้าด้วยกันและไม่ลบอะไร Auden Stats และไฟล์ในเครื่องจะไม่ถูกส่ง เพราะ YouTube Music ไม่รับข้อมูลเหล่านี้</string>
+    <string name="ytsync_gone_title">ลบเพลย์ลิสต์ไหม</string>
+    <string name="ytsync_gone_there">“%1$s” ไม่อยู่ใน YouTube Music แล้ว ลบออกจาก Auden ด้วยไหม</string>
+    <string name="ytsync_gone_here">คุณลบ “%1$s” ใน Auden แล้ว ลบออกจาก YouTube Music ด้วยไหม</string>
+    <string name="ytsync_keep">เก็บไว้</string>
 </resources>

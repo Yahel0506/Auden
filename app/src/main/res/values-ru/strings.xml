@@ -3101,4 +3101,22 @@
     <string name="cover_search_hint">Песня, альбом или исполнитель</string>
     <string name="output_more_devices">Другие устройства</string>
     <string name="output_more_devices_subtitle">Bluetooth и другие, известные телефону</string>
+    <string name="ytsync_header">Расширенная синхронизация</string>
+    <string name="ytsync_all">Синхронизировать всё</string>
+    <string name="ytsync_all_subtitle">Одинаковая медиатека в Auden и YouTube Music</string>
+    <string name="ytsync_working">Синхронизация…</string>
+    <string name="ytsync_failed">Не удалось завершить. Auden попробует снова</string>
+    <string name="ytsync_likes">Отметки «Нравится»</string>
+    <string name="ytsync_likes_subtitle">Поставьте или снимите отметку в одном месте — она изменится и в другом</string>
+    <string name="ytsync_playlists">Плейлисты</string>
+    <string name="ytsync_playlists_subtitle">Песни, названия и новые плейлисты, там они закрытые. Перед удалением всегда появится вопрос</string>
+    <string name="ytsync_albums">Альбомы</string>
+    <string name="ytsync_albums_subtitle">Альбомы, которые вы сохраняете или убираете</string>
+    <string name="ytsync_artists">Исполнители</string>
+    <string name="ytsync_artists_subtitle">Исполнители, на которых вы подписываетесь или от которых отписываетесь</string>
+    <string name="ytsync_footer">Первая синхронизация только объединяет обе медиатеки и ничего не удаляет. Auden Stats и локальные файлы не отправляются: YouTube Music их не принимает.</string>
+    <string name="ytsync_gone_title">Удалить плейлист?</string>
+    <string name="ytsync_gone_there">Плейлиста «%1$s» больше нет в YouTube Music. Удалить его и из Auden?</string>
+    <string name="ytsync_gone_here">Вы удалили «%1$s» в Auden. Удалить и из YouTube Music?</string>
+    <string name="ytsync_keep">Оставить</string>
 </resources>

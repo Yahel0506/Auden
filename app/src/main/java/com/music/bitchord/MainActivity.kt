@@ -894,6 +894,14 @@ private fun BitChordApp(
             dev.auden.offline.ArtistPhotoStore.syncIfDue(appContext)
         }
     }
+    // The library kept in step with YouTube Music, for whoever turned that on: on opening the app, and while it is open.
+    LaunchedEffect(appForeground) {
+        while (appForeground) {
+            kotlinx.coroutines.delay(8_000)
+            dev.auden.ytmusic.YtMusicSync.runIfDue()
+            kotlinx.coroutines.delay(30 * 60_000L)
+        }
+    }
     // Where the two ends of opening and closing the player meet: the mini
     // player's cover reports itself here, the sheet its offset, and the player
     // flies its artwork between them — see [PlayerDock].

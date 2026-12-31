@@ -3033,4 +3033,22 @@
     <string name="cover_search_hint">Titel, Album oder Künstler</string>
     <string name="output_more_devices">Weitere Geräte</string>
     <string name="output_more_devices_subtitle">Bluetooth und andere, die dein Telefon kennt</string>
+    <string name="ytsync_header">Erweiterte Synchronisierung</string>
+    <string name="ytsync_all">Alles synchronisieren</string>
+    <string name="ytsync_all_subtitle">Deine Mediathek, gleich in Auden und YouTube Music</string>
+    <string name="ytsync_working">Wird synchronisiert…</string>
+    <string name="ytsync_failed">Nicht abgeschlossen. Auden versucht es erneut</string>
+    <string name="ytsync_likes">Likes</string>
+    <string name="ytsync_likes_subtitle">Ein Like, das du auf einer Seite setzt oder entfernst, ändert sich auch auf der anderen</string>
+    <string name="ytsync_playlists">Playlists</string>
+    <string name="ytsync_playlists_subtitle">Songs, Namen und neue Playlists, die dort privat sind. Vor dem Löschen wird immer gefragt</string>
+    <string name="ytsync_albums">Alben</string>
+    <string name="ytsync_albums_subtitle">Die Alben, die du speicherst oder entfernst</string>
+    <string name="ytsync_artists">Künstler</string>
+    <string name="ytsync_artists_subtitle">Die Künstler, denen du folgst oder nicht mehr folgst</string>
+    <string name="ytsync_footer">Die erste Synchronisierung führt beide Mediatheken nur zusammen und löscht nichts. Deine Auden Stats und lokalen Dateien werden nicht gesendet: YouTube Music nimmt sie nicht an.</string>
+    <string name="ytsync_gone_title">Playlist löschen?</string>
+    <string name="ytsync_gone_there">„%1$s“ ist nicht mehr in YouTube Music. Auch aus Auden löschen?</string>
+    <string name="ytsync_gone_here">Du hast „%1$s“ in Auden gelöscht. Auch aus YouTube Music löschen?</string>
+    <string name="ytsync_keep">Behalten</string>
 </resources>

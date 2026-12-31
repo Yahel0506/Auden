@@ -1136,6 +1136,51 @@ object YtMusicRepository {
         libraryItemsPaged(LIBRARY_PODCASTS)
     }
 
+    /**
+     * The library's playlists, albums or subscriptions, whole or not at all: a page that fails, or a feed that does
+     * not end, is a failure here. For a sync, to which a card that is missing means it was taken out.
+     */
+    suspend fun wholePlaylistCards(): Result<List<ShelfItem>> = call("whole:playlists") { itemsWhole(LIBRARY_PLAYLISTS) }
+    suspend fun wholeAlbums(): Result<List<ShelfItem>> = call("whole:albums") { itemsWhole(LIBRARY_ALBUMS) }
+    suspend fun wholeSubscriptions(): Result<List<ShelfItem>> = call("whole:subscriptions") { itemsWhole(LIBRARY_SUBSCRIPTIONS) }
+
+    private suspend fun itemsWhole(browseId: String): List<ShelfItem> {
+        val out = LinkedHashMap<String, ShelfItem>()
+        val tokens = HashSet<String>()
+        var response = Innertube.browse(browseId)
+        while (true) {
+            val parsed = InnertubeParser.parseLibraryItemPage(response)
+            parsed.items.forEach { item -> (item.browseId ?: item.videoId)?.let { out.putIfAbsent(it, item) } }
+            val token = parsed.continuation ?: break
+            if (!tokens.add(token)) break
+            if (tokens.size > MAX_WHOLE_PAGES) error("$browseId does not end")
+            response = Innertube.browseContinuation(token)
+        }
+        return out.values.toList()
+    }
+
+    /** A playlist's own entries, whole or not at all, and whether the account made it (null: the page doesn't say). */
+    class WholePlaylist(val songs: List<Song>, val owned: Boolean?)
+
+    suspend fun wholePlaylist(playlistId: String): Result<WholePlaylist> = call("whole:$playlistId") {
+        val songs = mutableListOf<Song>()
+        val tokens = HashSet<String>()
+        var response = Innertube.browse("VL$playlistId")
+        val owned = InnertubeParser.parsePlaylistOwned(response)
+        while (true) {
+            // No shelf on the first page is a playlist with no songs; what else the page lists are suggestions.
+            val shelf = InnertubeParser.parsePlaylistShelf(response) ?: if (tokens.isEmpty()) break else error("a page of $playlistId has no songs")
+            songs += shelf.songs
+            val token = shelf.continuation ?: break
+            if (!tokens.add(token)) break
+            if (tokens.size > MAX_WHOLE_PAGES) error("$playlistId does not end")
+            response = Innertube.browseContinuation(token)
+        }
+        WholePlaylist(songs, owned)
+    }
+
+    private const val MAX_WHOLE_PAGES = 200
+
     private const val LIBRARY_PODCASTS = "FEmusic_library_non_music_audio_list"
     private const val LIBRARY_ALBUMS = "FEmusic_liked_albums"
     private const val LIBRARY_SUBSCRIPTIONS = "FEmusic_library_corpus_artists"

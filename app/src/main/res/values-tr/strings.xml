@@ -2990,4 +2990,22 @@
     <string name="cover_search_hint">Şarkı, albüm veya sanatçı</string>
     <string name="output_more_devices">Diğer cihazlar</string>
     <string name="output_more_devices_subtitle">Bluetooth ve telefonunun tanıdığı diğerleri</string>
+    <string name="ytsync_header">Gelişmiş eşitleme</string>
+    <string name="ytsync_all">Hepsini eşitle</string>
+    <string name="ytsync_all_subtitle">Kitaplığın Auden ve YouTube Music\'te aynı olsun</string>
+    <string name="ytsync_working">Eşitleniyor…</string>
+    <string name="ytsync_failed">Tamamlanamadı. Auden yeniden deneyecek</string>
+    <string name="ytsync_likes">Beğeniler</string>
+    <string name="ytsync_likes_subtitle">Bir tarafta beğendiğin veya beğenmekten vazgeçtiğin şarkı diğer tarafta da değişir</string>
+    <string name="ytsync_playlists">Çalma listeleri</string>
+    <string name="ytsync_playlists_subtitle">Şarkılar, adlar ve orada gizli olan yeni listeler. Birini silmeden önce her zaman sorulur</string>
+    <string name="ytsync_albums">Albümler</string>
+    <string name="ytsync_albums_subtitle">Kaydettiğin veya kaldırdığın albümler</string>
+    <string name="ytsync_artists">Sanatçılar</string>
+    <string name="ytsync_artists_subtitle">Takip ettiğin veya bıraktığın sanatçılar</string>
+    <string name="ytsync_footer">İlk eşitleme yalnızca iki kitaplığı birleştirir, hiçbir şeyi silmez. Auden Stats ve yerel dosyalar gönderilmez: YouTube Music bunları kabul etmiyor.</string>
+    <string name="ytsync_gone_title">Çalma listesi silinsin mi?</string>
+    <string name="ytsync_gone_there">“%1$s” artık YouTube Music\'te yok. Auden\'dan da silinsin mi?</string>
+    <string name="ytsync_gone_here">“%1$s” listesini Auden\'da sildin. YouTube Music\'ten de silinsin mi?</string>
+    <string name="ytsync_keep">Sakla</string>
 </resources>

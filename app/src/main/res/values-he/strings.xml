@@ -3043,4 +3043,22 @@
     <string name="cover_search_hint">שיר, אלבום או אמן</string>
     <string name="output_more_devices">מכשירים נוספים</string>
     <string name="output_more_devices_subtitle">Bluetooth ומכשירים אחרים שהטלפון מכיר</string>
+    <string name="ytsync_header">סנכרון מתקדם</string>
+    <string name="ytsync_all">סנכרון הכול</string>
+    <string name="ytsync_all_subtitle">הספרייה שלך, זהה ב-Auden וב-YouTube Music</string>
+    <string name="ytsync_working">מסנכרן…</string>
+    <string name="ytsync_failed">הסנכרון לא הושלם. Auden ינסה שוב</string>
+    <string name="ytsync_likes">לייקים</string>
+    <string name="ytsync_likes_subtitle">הוספה או הסרה של לייק בצד אחד משנה גם את השני</string>
+    <string name="ytsync_playlists">פלייליסטים</string>
+    <string name="ytsync_playlists_subtitle">שירים, שמות ופלייליסטים חדשים, שהם פרטיים שם. לפני מחיקה תמיד תופיע שאלה</string>
+    <string name="ytsync_albums">אלבומים</string>
+    <string name="ytsync_albums_subtitle">האלבומים ששומרים או מסירים</string>
+    <string name="ytsync_artists">אמנים</string>
+    <string name="ytsync_artists_subtitle">האמנים שעוקבים אחריהם או מפסיקים לעקוב</string>
+    <string name="ytsync_footer">הסנכרון הראשון רק מאחד את שתי הספריות ולא מוחק דבר. Auden Stats וקבצים מקומיים לא נשלחים: YouTube Music לא מקבל אותם.</string>
+    <string name="ytsync_gone_title">למחוק את הפלייליסט?</string>
+    <string name="ytsync_gone_there">“%1$s” כבר לא נמצא ב-YouTube Music. למחוק גם מ-Auden?</string>
+    <string name="ytsync_gone_here">“%1$s” נמחק ב-Auden. למחוק גם מ-YouTube Music?</string>
+    <string name="ytsync_keep">להשאיר</string>
 </resources>

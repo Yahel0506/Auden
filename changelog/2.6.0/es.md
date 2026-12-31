@@ -3,7 +3,8 @@ Auden va más fluida, abre y cierra mejor el reproductor y te escucha: ahora pue
 ## Reproductor
 
 - **Nueva animación al abrir y cerrar,** inspirada en Apple Music.
-- **Tú decides la portada:** tarjeta, pantalla completa o automática.
+- **Tú decides la portada:** tarjeta, pantalla completa o automática. También con el teléfono en horizontal y en tablets.
+- **Elige dónde suena** sin salir de Auden: el menú de salida ahora muestra los dispositivos cercanos.
 - **Portadas animadas más fluidas.** Tampoco desaparecen al volver a la app ni cambian de tamaño entre canciones.
 - **La música sigue sin internet.** La reproducción automática también funciona con las canciones de tu teléfono.
 
@@ -21,6 +22,10 @@ Auden va más fluida, abre y cierra mejor el reproductor y te escucha: ahora pue
 
 - **Transferencias más rápidas** desde Spotify, Apple Music y Tidal.
 - **Tu biblioteca aparece mientras se lee,** y ves cada portada al importarla.
+
+## Cuenta
+
+- **Sincroniza tu biblioteca con YouTube Music.** Me gusta, playlists, álbumes y artistas se actualizan solos en los dos lados. Tú eliges qué, en Cuenta e integraciones.
 
 ## Ajustes
 

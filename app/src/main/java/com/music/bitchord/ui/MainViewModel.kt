@@ -4384,6 +4384,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         authStore.cookie = updated.cookie
         Innertube.cookie = updated.cookie
         Innertube.selectChannel(profile.pageId, profile.dataSyncId, profile.authUser)
+        dev.auden.ytmusic.YtMusicSync.reload()
         _selectedChannelKey.value = profile.profileId
         _selectedChannelName.value = profile.name
         StreamResolver.onSessionChanged()
@@ -4508,6 +4509,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         authStore.signOut()
         Innertube.cookie = null
         dev.auden.ytmusic.YtMusicListens.forgetKept()
+        dev.auden.ytmusic.YtMusicSync.forget()
         // The mirror image: verdicts reached with a session in hand say nothing
         // about what an anonymous walk will be told, and the clients stood down
         // for refusing the session deserve a fresh hearing without it.

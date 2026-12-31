@@ -3,7 +3,8 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 ## Player
 
 - **A new opening and closing animation,** inspired by Apple Music.
-- **You choose the cover:** card, full screen or automatic.
+- **You choose the cover:** card, full screen or automatic. With the phone on its side and on tablets too.
+- **Pick where it plays** without leaving Auden: the output menu now lists the devices nearby.
 - **Smoother animated covers.** They also no longer disappear when you come back to the app, or change size between songs.
 - **The music keeps going without internet.** AutoPlay now works with the songs on your phone too.
 
@@ -21,6 +22,10 @@ Auden runs smoother, opens and closes the player better, and listens to you: sen
 
 - **Faster transfers** from Spotify, Apple Music and Tidal.
 - **Your library shows up as it is read,** and you see each cover as it comes over.
+
+## Account
+
+- **Sync your library with YouTube Music.** Likes, playlists, albums and artists update by themselves on both sides. You choose which, in Account and integrations.
 
 ## Settings
 

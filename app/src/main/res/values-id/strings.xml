@@ -3027,4 +3027,22 @@
     <string name="cover_search_hint">Lagu, album, atau artis</string>
     <string name="output_more_devices">Perangkat lain</string>
     <string name="output_more_devices_subtitle">Bluetooth dan lainnya yang dikenal ponselmu</string>
+    <string name="ytsync_header">Sinkronisasi lanjutan</string>
+    <string name="ytsync_all">Sinkronkan semua</string>
+    <string name="ytsync_all_subtitle">Koleksimu, sama di Auden dan YouTube Music</string>
+    <string name="ytsync_working">Menyinkronkan…</string>
+    <string name="ytsync_failed">Belum selesai. Auden akan mencoba lagi</string>
+    <string name="ytsync_likes">Suka</string>
+    <string name="ytsync_likes_subtitle">Menyukai atau batal menyukai lagu di satu sisi juga mengubah sisi lainnya</string>
+    <string name="ytsync_playlists">Playlist</string>
+    <string name="ytsync_playlists_subtitle">Lagu, nama, dan playlist baru, yang bersifat pribadi di sana. Selalu bertanya sebelum menghapus</string>
+    <string name="ytsync_albums">Album</string>
+    <string name="ytsync_albums_subtitle">Album yang kamu simpan atau hapus</string>
+    <string name="ytsync_artists">Artis</string>
+    <string name="ytsync_artists_subtitle">Artis yang kamu ikuti atau berhenti ikuti</string>
+    <string name="ytsync_footer">Sinkronisasi pertama hanya menggabungkan kedua koleksi dan tidak menghapus apa pun. Auden Stats dan file lokal tidak dikirim: YouTube Music tidak menerimanya.</string>
+    <string name="ytsync_gone_title">Hapus playlist?</string>
+    <string name="ytsync_gone_there">“%1$s” sudah tidak ada di YouTube Music. Hapus juga dari Auden?</string>
+    <string name="ytsync_gone_here">Kamu menghapus “%1$s” di Auden. Hapus juga dari YouTube Music?</string>
+    <string name="ytsync_keep">Simpan</string>
 </resources>

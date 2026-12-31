@@ -3014,4 +3014,22 @@
     <string name="cover_search_hint">Song, album or artist</string>
     <string name="output_more_devices">More devices</string>
     <string name="output_more_devices_subtitle">Bluetooth and others your phone knows</string>
+    <string name="ytsync_header">Advanced sync</string>
+    <string name="ytsync_all">Sync everything</string>
+    <string name="ytsync_all_subtitle">Your library, the same in Auden and YouTube Music</string>
+    <string name="ytsync_working">Syncing…</string>
+    <string name="ytsync_failed">Couldn\'t finish. Auden will try again</string>
+    <string name="ytsync_likes">Likes</string>
+    <string name="ytsync_likes_subtitle">Liking or unliking a song on one side does the same on the other</string>
+    <string name="ytsync_playlists">Playlists</string>
+    <string name="ytsync_playlists_subtitle">Songs, names and new playlists, which are private there. Deleting one always asks first</string>
+    <string name="ytsync_albums">Albums</string>
+    <string name="ytsync_albums_subtitle">The albums you save or remove</string>
+    <string name="ytsync_artists">Artists</string>
+    <string name="ytsync_artists_subtitle">The artists you follow or unfollow</string>
+    <string name="ytsync_footer">The first sync only combines both libraries and deletes nothing. Your Auden Stats and local files aren\'t sent: YouTube Music doesn\'t accept them.</string>
+    <string name="ytsync_gone_title">Delete playlist?</string>
+    <string name="ytsync_gone_there">“%1$s” is no longer in YouTube Music. Delete it from Auden too?</string>
+    <string name="ytsync_gone_here">You deleted “%1$s” in Auden. Delete it from YouTube Music too?</string>
+    <string name="ytsync_keep">Keep</string>
 </resources>

@@ -199,6 +199,8 @@ object Backup {
             // Read before the settings are replaced: a file that carries no profile (an older one, or one the
             // web made) must leave this device's in place rather than reset who it is.
             val profileBefore = ProfileStore.current()
+            // What this library lacks now, the listener did not take out: nothing of it is to be taken out of the account.
+            dev.auden.ytmusic.YtMusicSync.libraryReplaced()
             AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
             // Shares AppSettings' preference file, so it has already been
             // overwritten by the line above — it just doesn't know yet.

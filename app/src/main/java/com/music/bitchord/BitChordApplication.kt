@@ -261,6 +261,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             signedIn = { authStore.isSignedIn },
             session = { "${authStore.activeAccountId}/${authStore.activeProfileId}" },
         )
+        // The library kept in step with that account, for whoever turned it on.
+        dev.auden.ytmusic.YtMusicSync.init(
+            this,
+            signedIn = { authStore.isSignedIn },
+            session = { "${authStore.activeAccountId}/${authStore.activeProfileId}" },
+        )
         SearchHistory.init(this)
         LastPlayed.init(this)
         BoundedContextPersistence.init(this)

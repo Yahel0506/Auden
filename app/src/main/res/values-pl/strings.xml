@@ -3107,4 +3107,22 @@
     <string name="cover_search_hint">Utwór, album lub wykonawca</string>
     <string name="output_more_devices">Więcej urządzeń</string>
     <string name="output_more_devices_subtitle">Bluetooth i inne znane telefonowi</string>
+    <string name="ytsync_header">Zaawansowana synchronizacja</string>
+    <string name="ytsync_all">Synchronizuj wszystko</string>
+    <string name="ytsync_all_subtitle">Ta sama biblioteka w Auden i YouTube Music</string>
+    <string name="ytsync_working">Synchronizowanie…</string>
+    <string name="ytsync_failed">Nie udało się dokończyć. Auden spróbuje ponownie</string>
+    <string name="ytsync_likes">Polubienia</string>
+    <string name="ytsync_likes_subtitle">Polubienie lub jego cofnięcie po jednej stronie zmienia też drugą</string>
+    <string name="ytsync_playlists">Playlisty</string>
+    <string name="ytsync_playlists_subtitle">Utwory, nazwy i nowe playlisty, które tam są prywatne. Przed usunięciem zawsze pojawi się pytanie</string>
+    <string name="ytsync_albums">Albumy</string>
+    <string name="ytsync_albums_subtitle">Albumy, które zapisujesz lub usuwasz</string>
+    <string name="ytsync_artists">Artyści</string>
+    <string name="ytsync_artists_subtitle">Artyści, których obserwujesz lub przestajesz obserwować</string>
+    <string name="ytsync_footer">Pierwsza synchronizacja tylko łączy obie biblioteki i niczego nie usuwa. Auden Stats i pliki lokalne nie są wysyłane: YouTube Music ich nie przyjmuje.</string>
+    <string name="ytsync_gone_title">Usunąć playlistę?</string>
+    <string name="ytsync_gone_there">Playlisty „%1$s” nie ma już w YouTube Music. Usunąć ją też z Auden?</string>
+    <string name="ytsync_gone_here">Playlista „%1$s” została usunięta w Auden. Usunąć ją też z YouTube Music?</string>
+    <string name="ytsync_keep">Zachowaj</string>
 </resources>

@@ -3039,4 +3039,22 @@
     <string name="cover_search_hint">Titre, album ou artiste</string>
     <string name="output_more_devices">Autres appareils</string>
     <string name="output_more_devices_subtitle">Bluetooth et autres appareils connus du téléphone</string>
+    <string name="ytsync_header">Synchronisation avancée</string>
+    <string name="ytsync_all">Tout synchroniser</string>
+    <string name="ytsync_all_subtitle">Ta bibliothèque, identique dans Auden et YouTube Music</string>
+    <string name="ytsync_working">Synchronisation…</string>
+    <string name="ytsync_failed">Impossible de terminer. Auden réessaiera</string>
+    <string name="ytsync_likes">J\'aime</string>
+    <string name="ytsync_likes_subtitle">Aimer ou ne plus aimer un titre d\'un côté change aussi l\'autre</string>
+    <string name="ytsync_playlists">Playlists</string>
+    <string name="ytsync_playlists_subtitle">Titres, noms et nouvelles playlists, privées là-bas. Une confirmation est toujours demandée avant d\'en supprimer une</string>
+    <string name="ytsync_albums">Albums</string>
+    <string name="ytsync_albums_subtitle">Les albums que tu enregistres ou retires</string>
+    <string name="ytsync_artists">Artistes</string>
+    <string name="ytsync_artists_subtitle">Les artistes que tu suis ou ne suis plus</string>
+    <string name="ytsync_footer">La première synchronisation réunit seulement les deux bibliothèques, sans rien supprimer. Tes Auden Stats et tes fichiers locaux ne sont pas envoyés : YouTube Music ne les accepte pas.</string>
+    <string name="ytsync_gone_title">Supprimer la playlist ?</string>
+    <string name="ytsync_gone_there">« %1$s » n\'est plus dans YouTube Music. La supprimer aussi d\'Auden ?</string>
+    <string name="ytsync_gone_here">Tu as supprimé « %1$s » dans Auden. La supprimer aussi de YouTube Music ?</string>
+    <string name="ytsync_keep">Conserver</string>
 </resources>

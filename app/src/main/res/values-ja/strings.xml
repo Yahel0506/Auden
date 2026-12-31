@@ -3028,4 +3028,22 @@
     <string name="cover_search_hint">曲、アルバム、アーティスト</string>
     <string name="output_more_devices">その他のデバイス</string>
     <string name="output_more_devices_subtitle">Bluetoothなど、スマホに登録済みのデバイス</string>
+    <string name="ytsync_header">詳細な同期</string>
+    <string name="ytsync_all">すべて同期</string>
+    <string name="ytsync_all_subtitle">AudenとYouTube Musicのライブラリを同じにします</string>
+    <string name="ytsync_working">同期中…</string>
+    <string name="ytsync_failed">完了できませんでした。Audenが再試行します</string>
+    <string name="ytsync_likes">高評価</string>
+    <string name="ytsync_likes_subtitle">片方で高評価を付けたり外したりすると、もう片方にも反映されます</string>
+    <string name="ytsync_playlists">プレイリスト</string>
+    <string name="ytsync_playlists_subtitle">曲、名前、新しいプレイリスト（YouTube Musicでは非公開）。削除の前には必ず確認します</string>
+    <string name="ytsync_albums">アルバム</string>
+    <string name="ytsync_albums_subtitle">保存または削除したアルバム</string>
+    <string name="ytsync_artists">アーティスト</string>
+    <string name="ytsync_artists_subtitle">フォローまたはフォロー解除したアーティスト</string>
+    <string name="ytsync_footer">初回の同期は両方のライブラリをまとめるだけで、何も削除しません。Auden Statsと端末内のファイルは送信されません（YouTube Musicが対応していないため）。</string>
+    <string name="ytsync_gone_title">プレイリストを削除しますか？</string>
+    <string name="ytsync_gone_there">「%1$s」はYouTube Musicにもうありません。Audenからも削除しますか？</string>
+    <string name="ytsync_gone_here">Audenで「%1$s」を削除しました。YouTube Musicからも削除しますか？</string>
+    <string name="ytsync_keep">残す</string>
 </resources>
