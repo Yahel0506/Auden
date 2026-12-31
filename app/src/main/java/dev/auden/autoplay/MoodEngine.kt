@@ -11,6 +11,7 @@ import com.music.bitchord.playback.AutoplayMood
 import com.music.bitchord.playback.MoodChip
 import dev.auden.dj.DjPool
 import dev.auden.dj.DjTrack
+import dev.auden.profile.Profiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -35,6 +36,7 @@ object MoodEngine {
     private const val LEARNED_ARTISTS = 40
 
     private var builtAt = 0L
+    private var builtBlocked = false
     private var loaded: DjPool.Loaded? = null
     private var profile: Taste? = null
 
@@ -43,14 +45,29 @@ object MoodEngine {
         AutoplayMood.provider = ::songsFor
         val now = System.currentTimeMillis()
         val interval = if (AutoplayMood.chips.value.any { it.id.startsWith(GENRE) }) REFRESH_MS else 60_000L
-        if (!force && now - builtAt < interval && AutoplayMood.chips.value.isNotEmpty()) return
+        val blocked = Profiles.sourcesBlocked
+        if (!force && blocked == builtBlocked && now - builtAt < interval && AutoplayMood.chips.value.isNotEmpty()) return
+        // With no source music the four kinds that need streaming are not offered, and the genres are the ones the
+        // device's own music has, from what is already known of it.
+        if (blocked) {
+            val library = DeviceAutoplay.library(context)
+            val genres = withContext(Dispatchers.Default) { deviceGenres(library, MAX_GENRE_CHIPS) }
+            if (!Profiles.sourcesBlocked) return
+            builtAt = now
+            builtBlocked = true
+            AutoplayMood.setChips(genres.map { MoodChip(GENRE + it, genreLabel(context, it)) })
+            return
+        }
         val pool = withContext(Dispatchers.IO) { DjPool.load(context) }
         loaded = pool
         // Off the main thread: it reads the whole listening record and files every artist's genres, and the
         // learning below asks for it again after each batch.
         val taste = withContext(Dispatchers.Default) { profileOf(pool) }
         profile = taste
+        // Sources went away while this was being read: these chips are no longer the ones to show.
+        if (Profiles.sourcesBlocked) return
         builtAt = now
+        builtBlocked = false
         val chips = ArrayList<MoodChip>()
         if (pool.tracks.any { it.plays > 0 }) {
             chips += MoodChip(KNOWN, context.getString(R.string.autoplay_mood_known))
@@ -65,6 +82,11 @@ object MoodEngine {
         AutoplayMood.setChips(chips)
         if (learn) learnGenres(context, pool)
     }
+
+    fun isGenreChip(id: String): Boolean = id.startsWith(GENRE)
+
+    /** The genre a genre chip is for. */
+    fun genreOf(id: String): String = id.removePrefix(GENRE)
 
     /** The chip [id] in this phone's words, whichever device offered it; null for one this version does not know. */
     fun chipOf(context: Context, id: String): MoodChip? = when {

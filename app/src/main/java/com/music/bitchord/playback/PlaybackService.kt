@@ -2667,6 +2667,7 @@ class PlaybackService : MediaLibraryService() {
         stationActionJob = scope.launch {
             val radioSeed = seed.copy(radioName = seed.title)
             val related = loadAutoplayTracks(
+                context = applicationContext,
                 existing = listOf(radioSeed),
                 seedSong = radioSeed,
                 limit = INITIAL_STATION_TRACKS,
@@ -3918,7 +3919,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val current = exoPlayer.currentMediaItem?.toSong() ?: return
-        if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += current
+        if (remembersSuggestions()) sessionSongHistory += current
         // Auden's own chips over the queue, drawn from the listening record (throttled inside).
         scope.launch { runCatching { dev.auden.autoplay.MoodEngine.refreshChips(applicationContext) } }
         // In a party the server's queue is the one being topped up, and this
@@ -3952,7 +3953,7 @@ class PlaybackService : MediaLibraryService() {
                 val queueSongs = (0 until activePlayer.mediaItemCount)
                     .map { activePlayer.getMediaItemAt(it).toSong() } +
                     activeParty.queue.items.takeIf { activeParty.inParty }.orEmpty().map { it.toSong() }
-                val existing = if (AppSettings.dontRepeatSuggestions.value) {
+                val existing = if (remembersSuggestions()) {
                     queueSongs + sessionSongHistory
                 } else {
                     queueSongs
@@ -3965,7 +3966,14 @@ class PlaybackService : MediaLibraryService() {
                 }
                 AutoplayMood.setLoading(true)
                 val result = try {
-                    loadAutoplayTracks(existing, seedSong, remaining, queued = queueSongs)
+                    loadAutoplayTracks(
+                        applicationContext,
+                        existing,
+                        seedSong,
+                        remaining,
+                        queued = queueSongs,
+                        upcoming = queueSongs.drop(activePlayer.currentMediaItemIndex.coerceAtLeast(0)),
+                    )
                 } finally {
                     AutoplayMood.setLoading(false)
                 }
@@ -4014,12 +4022,18 @@ class PlaybackService : MediaLibraryService() {
                         val room = MAX_QUEUED_AUTOPLAY -
                             (latestPlayer.currentMediaItemIndex + 1 until latestPlayer.mediaItemCount)
                                 .count { latestPlayer.getMediaItemAt(it).fromAutoplay }
+                        // The device's own music runs out, and then what has already played comes round again.
+                        val against = if (dev.auden.profile.Profiles.sourcesBlocked) {
+                            queuedNow.drop(latestPlayer.currentMediaItemIndex.coerceAtLeast(0))
+                        } else {
+                            queuedNow
+                        }
                         val fresh = resolved
-                            .filterNot { song -> queuedNow.any { QueueBuilder.isSameRecording(it, song) } }
+                            .filterNot { song -> against.any { QueueBuilder.isSameRecording(it, song) } }
                             .take(room.coerceAtLeast(0))
                         if (fresh.isNotEmpty()) latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
                     }
-                    if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
+                    if (remembersSuggestions()) sessionSongHistory += resolved
                     return@launch
                 }
 
@@ -4046,6 +4060,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
     }
+
+    /** The device's own music is finite: what was suggested is remembered there whatever the setting says. */
+    private fun remembersSuggestions(): Boolean =
+        AppSettings.dontRepeatSuggestions.value || dev.auden.profile.Profiles.sourcesBlocked
 
     /**
      * How many AutoPlay tracks the party already has waiting after [videoId],
@@ -8182,7 +8200,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             // A different kind of songs chosen over the queue: what AutoPlay had lined up is the old kind, so it goes and
             // the queue is topped up again with the new one.
-            AutoplayMood.selected.drop(1).collect {
+            AutoplayMood.choices.drop(1).collect {
                 val live = player ?: return@collect
                 // The other device's choice, shown here: its queue comes with it.
                 if (mirrorGate.blocks(Effect.QUEUE_GROWTH)) return@collect
@@ -8198,6 +8216,18 @@ class PlaybackService : MediaLibraryService() {
                 repeatAllStashSeed = null
                 if (live.currentMediaItem != null) loadAutoplayForCurrentTrack()
                 if (autoplayLoadJob == null) AutoplayMood.setLoading(false)
+            }
+        }
+        scope.launch {
+            // Source music gone or back (the connection, or the profile): the chips follow, and so does what tops the
+            // queue up from here on. What is already queued stays.
+            dev.auden.profile.Profiles.sourcesBlockedFlow.drop(1).collect { blocked ->
+                if (blocked) AutoplayMood.retainChips(dev.auden.autoplay.MoodEngine::isGenreChip)
+                autoplayLoadJob?.cancel()
+                autoplayLoadJob = null
+                runCatching { dev.auden.autoplay.MoodEngine.refreshChips(applicationContext, force = true, learn = false) }
+                autoplaySeed = null
+                loadAutoplayForCurrentTrack()
             }
         }
         scope.launch {
