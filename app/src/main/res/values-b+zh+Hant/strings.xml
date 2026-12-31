@@ -2905,10 +2905,13 @@
     <string name="edit_info_album_artist">專輯藝人</string>
     <string name="edit_info_genre">曲風</string>
     <string name="edit_info_year">年份</string>
-    <string name="edit_info_track">曲目編號</string>
-    <string name="edit_info_disc">光碟編號</string>
+    <string name="edit_info_track">曲目</string>
+    <string name="edit_info_disc">光碟</string>
     <string name="edit_info_fill_all">全部填入</string>
-    <string name="edit_info_update_song">更新歌曲</string>
+    <string name="edit_info_only_auden">僅限 Auden</string>
+    <string name="edit_info_only_auden_note">檔案不會變更</string>
+    <string name="edit_info_in_file">寫入檔案</string>
+    <string name="edit_info_in_file_note">其他應用程式也會看到</string>
     <string name="edit_info_restore">還原原始資訊</string>
     <string name="edit_info_updated">歌曲已更新</string>
     <string name="edit_info_write_refused">檔案未變更。</string>

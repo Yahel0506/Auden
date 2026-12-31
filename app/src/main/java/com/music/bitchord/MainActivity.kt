@@ -5764,8 +5764,6 @@ private fun BitChordApp(
         LaunchedEffect(dev.auden.metadata.ui.SongEditorRequest.pending != null) {
             if (dev.auden.metadata.ui.SongEditorRequest.pending != null) {
                 songActions = null
-                // The player is a window over this one, which would keep the page out of sight behind it.
-                if (showNowPlaying) dismissPlayer()
             }
         }
         LaunchedEffect(playerRaised) {
@@ -8295,7 +8293,7 @@ private fun BitChordApp(
                 onOpening = { if (showNowPlaying) dismissPlayer() },
             )
 
-            // "Edit info": a page of its own over everything it can be opened from, the player too.
+            // "Edit info": a sheet over everything it can be opened from, the player too.
             dev.auden.metadata.ui.SongEditorHost(
                 onRewritten = { uri, audioInPlace -> if (!audioInPlace) controller?.reopen(uri) },
             )

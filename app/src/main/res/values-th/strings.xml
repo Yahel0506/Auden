@@ -2909,10 +2909,13 @@
     <string name="edit_info_album_artist">ศิลปินของอัลบั้ม</string>
     <string name="edit_info_genre">แนวเพลง</string>
     <string name="edit_info_year">ปี</string>
-    <string name="edit_info_track">หมายเลขแทร็ก</string>
-    <string name="edit_info_disc">หมายเลขแผ่น</string>
+    <string name="edit_info_track">แทร็ก</string>
+    <string name="edit_info_disc">ดิสก์</string>
     <string name="edit_info_fill_all">กรอกทั้งหมด</string>
-    <string name="edit_info_update_song">อัปเดตเพลง</string>
+    <string name="edit_info_only_auden">เฉพาะใน Auden</string>
+    <string name="edit_info_only_auden_note">ไฟล์ไม่เปลี่ยนแปลง</string>
+    <string name="edit_info_in_file">ในไฟล์</string>
+    <string name="edit_info_in_file_note">แอปอื่นจะเห็นด้วย</string>
     <string name="edit_info_restore">คืนค่าต้นฉบับ</string>
     <string name="edit_info_updated">อัปเดตเพลงแล้ว</string>
     <string name="edit_info_write_refused">ไฟล์ไม่ได้ถูกเปลี่ยน</string>

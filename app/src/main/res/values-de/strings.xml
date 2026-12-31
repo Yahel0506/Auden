@@ -2909,10 +2909,13 @@
     <string name="edit_info_album_artist">Albuminterpret</string>
     <string name="edit_info_genre">Genre</string>
     <string name="edit_info_year">Jahr</string>
-    <string name="edit_info_track">Titelnummer</string>
-    <string name="edit_info_disc">CD-Nummer</string>
+    <string name="edit_info_track">Titel-Nr.</string>
+    <string name="edit_info_disc">CD</string>
     <string name="edit_info_fill_all">Alles ausfüllen</string>
-    <string name="edit_info_update_song">Titel aktualisieren</string>
+    <string name="edit_info_only_auden">Nur in Auden</string>
+    <string name="edit_info_only_auden_note">Die Datei bleibt unverändert</string>
+    <string name="edit_info_in_file">In der Datei</string>
+    <string name="edit_info_in_file_note">Auch andere Apps sehen es</string>
     <string name="edit_info_restore">Original wiederherstellen</string>
     <string name="edit_info_updated">Titel aktualisiert</string>
     <string name="edit_info_write_refused">Die Datei wurde nicht geändert.</string>

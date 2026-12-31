@@ -2915,10 +2915,13 @@
     <string name="edit_info_album_artist">Artiste de l’album</string>
     <string name="edit_info_genre">Genre</string>
     <string name="edit_info_year">Année</string>
-    <string name="edit_info_track">Numéro de piste</string>
-    <string name="edit_info_disc">Numéro de disque</string>
+    <string name="edit_info_track">Piste</string>
+    <string name="edit_info_disc">Disque</string>
     <string name="edit_info_fill_all">Tout remplir</string>
-    <string name="edit_info_update_song">Mettre à jour le morceau</string>
+    <string name="edit_info_only_auden">Seulement dans Auden</string>
+    <string name="edit_info_only_auden_note">Le fichier ne change pas</string>
+    <string name="edit_info_in_file">Dans le fichier</string>
+    <string name="edit_info_in_file_note">Visible dans les autres applis</string>
     <string name="edit_info_restore">Restaurer l’original</string>
     <string name="edit_info_updated">Morceau mis à jour</string>
     <string name="edit_info_write_refused">Le fichier n’a pas été modifié.</string>

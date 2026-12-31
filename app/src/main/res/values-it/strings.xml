@@ -2853,10 +2853,13 @@
     <string name="edit_info_album_artist">Artista dell’album</string>
     <string name="edit_info_genre">Genere</string>
     <string name="edit_info_year">Anno</string>
-    <string name="edit_info_track">Numero traccia</string>
-    <string name="edit_info_disc">Numero disco</string>
+    <string name="edit_info_track">Traccia</string>
+    <string name="edit_info_disc">Disco</string>
     <string name="edit_info_fill_all">Compila tutto</string>
-    <string name="edit_info_update_song">Aggiorna brano</string>
+    <string name="edit_info_only_auden">Solo in Auden</string>
+    <string name="edit_info_only_auden_note">Il file non cambia</string>
+    <string name="edit_info_in_file">Nel file</string>
+    <string name="edit_info_in_file_note">Lo vedranno anche le altre app</string>
     <string name="edit_info_restore">Ripristina originale</string>
     <string name="edit_info_updated">Brano aggiornato</string>
     <string name="edit_info_write_refused">Il file non è stato modificato.</string>

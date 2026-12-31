@@ -128,9 +128,14 @@ class SheetAction(
     val enabled: Boolean = true,
     /** Whether the sheet goes with it: then it is done once the sheet is gone. */
     val closes: Boolean = true,
+    /** At work: it shows a spinner for its words, and the sheet can be neither closed nor dragged away. */
+    val busy: Boolean = false,
+    /** Whether a menu comes out of it, as out of a ⋯. */
+    val opensMenu: Boolean = false,
     val onClick: () -> Unit,
 ) {
-    internal fun through(exit: (() -> Unit) -> Unit) = if (!closes) this else SheetAction(label, icon, enabled) { exit(onClick) }
+    internal fun through(exit: (() -> Unit) -> Unit) =
+        if (!closes) this else SheetAction(label, icon, enabled, busy = busy, opensMenu = opensMenu) { exit(onClick) }
 }
 
 /** What a sheet looks like as an alert over it sees it, recorded only while one does. */
@@ -295,10 +300,13 @@ fun FullSheet(
     unsaved: Boolean = false,
     /** Holds a browser: made only once the sheet is up, or it lays out at no height, and never recorded, or it is blank. */
     web: Boolean = false,
+    /** In the sheet's window but not on the sheet: what is drawn over it and takes its glass from its recording. */
+    over: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val still by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val leaving = rememberSheetLeaving(onDismiss, unsaved)
+    SideEffect { leaving.locked = done?.busy == true }
     SheetWindow(onBack = leaving::request) {
         val scope = rememberCoroutineScope()
         val progress = remember { Animatable(0f) }
@@ -350,6 +358,7 @@ fun FullSheet(
                     }
                 }
             }
+            over()
             leaving.Question()
         }
     }
@@ -611,9 +620,9 @@ internal fun SheetBar(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
         content = {
             if (onBack != null) {
-                SheetButton(SheetAction(stringResource(R.string.back), SfIcons.ArrowBack, onClick = onBack), glass, prominent = false)
+                SheetButton(SheetAction(stringResource(R.string.back), SfIcons.ArrowBack, enabled = done?.busy != true, onClick = onBack), glass, prominent = false)
             } else {
-                SheetButton(SheetAction(stringResource(R.string.close), SfIcons.Close, onClick = onClose), glass, prominent = false)
+                SheetButton(SheetAction(stringResource(R.string.close), SfIcons.Close, enabled = done?.busy != true, onClick = onClose), glass, prominent = false)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -663,13 +672,15 @@ internal fun SheetBar(
 @Composable
 private fun SheetButton(action: SheetAction, glass: Boolean, prominent: Boolean) {
     val accent = accentColor()
-    val filled = prominent && action.enabled
+    val filled = prominent && (action.enabled || action.busy)
     val ink = when {
         filled -> if (accent.luminance() > 0.55f) Color.Black else Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     Box(
         Modifier
+            // Outermost: the whole button is what turns into the menu.
+            .then(if (action.opensMenu) Modifier.menuAnchor() else Modifier)
             .then(if (action.enabled) Modifier.glassPress(CircleShape) else Modifier)
             .then(
                 when {
@@ -682,12 +693,14 @@ private fun SheetButton(action: SheetAction, glass: Boolean, prominent: Boolean)
             .then(if (action.icon != null) Modifier.size(44.dp) else Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        val dimmed = Modifier.alpha(if (action.enabled) 1f else 0.35f)
+        // At work, the words keep their room under the spinner.
+        val dimmed = Modifier.alpha(if (action.busy) 0f else if (action.enabled) 1f else 0.35f)
         if (action.icon != null) {
             Icon(action.icon, action.label, tint = ink, modifier = dimmed.size(18.dp))
         } else {
             Text(action.label, modifier = dimmed, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (action.busy) CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
     }
 }
 
@@ -696,6 +709,9 @@ private fun SheetButton(action: SheetAction, glass: Boolean, prominent: Boolean)
 private class SheetLeaving {
     var onDismiss: () -> Unit = {}
     var unsaved = false
+
+    /** While the sheet is at work nothing takes it away, and nothing is asked. */
+    var locked = false
 
     /** Plays the way out, and then what it is given. */
     var play: (() -> Unit) -> Unit = { it() }
@@ -711,7 +727,7 @@ private class SheetLeaving {
     fun close() = exit { onDismiss() }
 
     fun mayLeave(): Boolean {
-        if (going) return false
+        if (going || locked) return false
         if (unsaved) asking = true
         return !unsaved
     }

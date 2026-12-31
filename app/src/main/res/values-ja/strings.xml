@@ -2904,10 +2904,13 @@
     <string name="edit_info_album_artist">アルバムアーティスト</string>
     <string name="edit_info_genre">ジャンル</string>
     <string name="edit_info_year">年</string>
-    <string name="edit_info_track">トラック番号</string>
-    <string name="edit_info_disc">ディスク番号</string>
+    <string name="edit_info_track">トラック</string>
+    <string name="edit_info_disc">ディスク</string>
     <string name="edit_info_fill_all">すべて入力</string>
-    <string name="edit_info_update_song">曲を更新</string>
+    <string name="edit_info_only_auden">Auden内のみ</string>
+    <string name="edit_info_only_auden_note">ファイルは変更されません</string>
+    <string name="edit_info_in_file">ファイルに保存</string>
+    <string name="edit_info_in_file_note">ほかのアプリにも反映されます</string>
     <string name="edit_info_restore">元に戻す</string>
     <string name="edit_info_updated">曲を更新しました</string>
     <string name="edit_info_write_refused">ファイルは変更されていません。</string>
