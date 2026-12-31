@@ -146,8 +146,9 @@ class SongEditorSession(val song: Song) {
     }
 
     fun restore(context: Context) = work {
-        SongEditStore.store(context, song, null)
-        done = true
+        runCatching { SongEditStore.store(context, song, null) }
+            .onSuccess { done = true }
+            .onFailure { Log.w(TAG, "could not restore the song", it) }
     }
 
     /** Writes the fields into the file's tags and keeps them in Auden too. Android has allowed it by now. */

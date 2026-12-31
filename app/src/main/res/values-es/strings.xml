@@ -3105,7 +3105,7 @@
     <string name="profile_dimmed_about">Siguen en tus listas, atenuadas</string>
     <string name="profile_hidden_about">Desaparecen hasta que vuelvas a tener internet</string>
     <string name="profile_hidden_local_about">Se ocultan mientras estés en el modo Local</string>
-    <string name="profile_picks_available">Selecciones solo con lo disponible</string>
+    <string name="profile_picks_available">Selecciones recomendadas solo con lo disponible</string>
     <string name="profile_picks_on">Sin conexión, elige solo canciones que puedes escuchar</string>
     <string name="profile_picks_off">Sin conexión, puede incluir canciones que no puedes escuchar</string>
     <string name="profile_what_music">Qué música suena</string>
