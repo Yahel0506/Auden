@@ -109,6 +109,7 @@ import com.music.bitchord.ui.player.AndroidMusicVideo
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.fillMaxSize
+import dev.auden.metadata.edited
 
 /**
  * The liquid glass navigation bar: the iOS 26 shape where the now playing
@@ -723,7 +724,7 @@ private fun GlassNowPlaying(
                     fadeOverflow = true,
                 )
                 FadingLine(
-                    text = song.artist,
+                    text = song.edited().artist,
                     style = artistStyle,
                     color = secondary,
                 )

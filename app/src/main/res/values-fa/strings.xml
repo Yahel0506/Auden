@@ -2696,6 +2696,26 @@
     <string name="profile_ask_title">به پخش آنلاین تغییر کند؟</string>
     <string name="profile_ask_body">یک منبع موسیقی آماده است. هر وقت خواستی می‌توانی در تنظیمات به حالت محلی برگردی.</string>
     <string name="profile_ask_confirm">تغییر</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">ویرایش اطلاعات</string>
+    <string name="edit_info_title">عنوان</string>
+    <string name="edit_info_artist">هنرمند</string>
+    <string name="edit_info_album">آلبوم</string>
+    <string name="edit_info_album_artist">هنرمند آلبوم</string>
+    <string name="edit_info_genre">سبک</string>
+    <string name="edit_info_year">سال</string>
+    <string name="edit_info_track">شماره قطعه</string>
+    <string name="edit_info_disc">شماره دیسک</string>
+    <string name="edit_info_fill_all">پر کردن همه</string>
+    <string name="edit_info_update_song">به‌روزرسانی آهنگ</string>
+    <string name="edit_info_restore">بازگردانی نسخه اصلی</string>
+    <string name="edit_info_updated">آهنگ به‌روز شد</string>
+    <string name="edit_info_write_refused">فایل تغییر نکرد.</string>
+    <string name="edit_info_write_failed">به‌روزرسانی فایل ممکن نشد. تغییری نکرده است.</string>
+    <string name="edit_info_write_damaged">به‌روزرسانی فایل ممکن نشد. نسخه‌ای از اصل نگه داشته شده و بازگردانده می‌شود.</string>
+    <string name="edit_info_cover_failed">دریافت آن جلد ممکن نشد.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">موسیقی این دستگاه</string>
     <string name="local_music_device_about">پوشه‌ها، مدت، قالب‌ها و موارد کنارگذاشته</string>

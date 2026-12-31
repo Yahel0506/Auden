@@ -2883,6 +2883,26 @@
     <string name="profile_ask_title">Akış moduna geçilsin mi?</string>
     <string name="profile_ask_body">Bir müzik kaynağı hazır. İstediğiniz zaman Ayarlar’dan Yerel moda dönebilirsiniz.</string>
     <string name="profile_ask_confirm">Geç</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Bilgileri düzenle</string>
+    <string name="edit_info_title">Başlık</string>
+    <string name="edit_info_artist">Sanatçı</string>
+    <string name="edit_info_album">Albüm</string>
+    <string name="edit_info_album_artist">Albüm sanatçısı</string>
+    <string name="edit_info_genre">Tür</string>
+    <string name="edit_info_year">Yıl</string>
+    <string name="edit_info_track">Parça numarası</string>
+    <string name="edit_info_disc">Disk numarası</string>
+    <string name="edit_info_fill_all">Tümünü doldur</string>
+    <string name="edit_info_update_song">Şarkıyı güncelle</string>
+    <string name="edit_info_restore">Aslını geri yükle</string>
+    <string name="edit_info_updated">Şarkı güncellendi</string>
+    <string name="edit_info_write_refused">Dosya değiştirilmedi.</string>
+    <string name="edit_info_write_failed">Dosya güncellenemedi. Değiştirilmedi.</string>
+    <string name="edit_info_write_damaged">Dosya güncellenemedi. Aslının bir kopyası saklandı ve geri konacak.</string>
+    <string name="edit_info_cover_failed">O kapak alınamadı.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Bu cihazdaki müzik</string>
     <string name="local_music_device_about">Klasörler, süre, biçimler ve dışarıda bırakılanlar</string>

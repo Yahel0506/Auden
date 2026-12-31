@@ -122,6 +122,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
+import dev.auden.metadata.edited
 
 /**
  * The left and right inset every page's content sits at — the artist page's
@@ -657,7 +658,7 @@ private fun SongRowContent(
             Spacer(Modifier.height(2.dp))
             val subtitle = listOfNotNull(
                 typeLabel,
-                song.artist.takeIf { it.isNotBlank() },
+                song.edited().artist.takeIf { it.isNotBlank() },
                 song.downloadFormat.takeUnless { hideFormat },
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null

@@ -2936,6 +2936,26 @@
     <string name="profile_ask_title">לעבור לסטרימינג?</string>
     <string name="profile_ask_body">מקור מוזיקה מוכן. אפשר לחזור למצב מקומי בהגדרות בכל עת.</string>
     <string name="profile_ask_confirm">מעבר</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">עריכת פרטים</string>
+    <string name="edit_info_title">שם</string>
+    <string name="edit_info_artist">אמן</string>
+    <string name="edit_info_album">אלבום</string>
+    <string name="edit_info_album_artist">אמן האלבום</string>
+    <string name="edit_info_genre">ז׳אנר</string>
+    <string name="edit_info_year">שנה</string>
+    <string name="edit_info_track">מספר רצועה</string>
+    <string name="edit_info_disc">מספר דיסק</string>
+    <string name="edit_info_fill_all">מילוי הכול</string>
+    <string name="edit_info_update_song">עדכון השיר</string>
+    <string name="edit_info_restore">שחזור המקור</string>
+    <string name="edit_info_updated">השיר עודכן</string>
+    <string name="edit_info_write_refused">הקובץ לא שונה.</string>
+    <string name="edit_info_write_failed">לא ניתן לעדכן את הקובץ. הוא לא שונה.</string>
+    <string name="edit_info_write_damaged">לא ניתן לעדכן את הקובץ. עותק של המקור נשמר ויוחזר.</string>
+    <string name="edit_info_cover_failed">לא ניתן להשיג את העטיפה הזו.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">מוזיקה במכשיר הזה</string>
     <string name="local_music_device_about">תיקיות, אורך, פורמטים ומה שהושמט</string>

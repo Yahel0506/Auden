@@ -2907,6 +2907,26 @@
     <string name="profile_ask_title">Switch to Streaming?</string>
     <string name="profile_ask_body">A music source is ready. You can go back to Local in Settings at any time.</string>
     <string name="profile_ask_confirm">Switch</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Edit info</string>
+    <string name="edit_info_title">Title</string>
+    <string name="edit_info_artist">Artist</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Album artist</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Year</string>
+    <string name="edit_info_track">Track number</string>
+    <string name="edit_info_disc">Disc number</string>
+    <string name="edit_info_fill_all">Fill everything</string>
+    <string name="edit_info_update_song">Update song</string>
+    <string name="edit_info_restore">Restore original</string>
+    <string name="edit_info_updated">Song updated</string>
+    <string name="edit_info_write_refused">The file wasn’t changed.</string>
+    <string name="edit_info_write_failed">Couldn’t update the file. It hasn’t been changed.</string>
+    <string name="edit_info_write_damaged">Couldn’t update the file. A copy of the original is kept and will be put back.</string>
+    <string name="edit_info_cover_failed">Couldn’t get that cover.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Music on this device</string>
     <string name="local_music_device_about">Folders, length, formats and what is left out</string>

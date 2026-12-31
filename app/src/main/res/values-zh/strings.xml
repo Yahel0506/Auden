@@ -2920,6 +2920,26 @@
     <string name="profile_ask_title">切换到在线播放？</string>
     <string name="profile_ask_body">音乐来源已就绪。你可以随时在设置中切回本地。</string>
     <string name="profile_ask_confirm">切换</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">编辑信息</string>
+    <string name="edit_info_title">标题</string>
+    <string name="edit_info_artist">艺人</string>
+    <string name="edit_info_album">专辑</string>
+    <string name="edit_info_album_artist">专辑艺人</string>
+    <string name="edit_info_genre">流派</string>
+    <string name="edit_info_year">年份</string>
+    <string name="edit_info_track">曲目编号</string>
+    <string name="edit_info_disc">光盘编号</string>
+    <string name="edit_info_fill_all">全部填入</string>
+    <string name="edit_info_update_song">更新歌曲</string>
+    <string name="edit_info_restore">恢复原始信息</string>
+    <string name="edit_info_updated">歌曲已更新</string>
+    <string name="edit_info_write_refused">文件未更改。</string>
+    <string name="edit_info_write_failed">无法更新文件，文件未更改。</string>
+    <string name="edit_info_write_damaged">无法更新文件。已保留原文件副本，稍后会放回。</string>
+    <string name="edit_info_cover_failed">无法获取该封面。</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">此设备上的音乐</string>
     <string name="local_music_device_about">文件夹、时长、格式和排除项</string>

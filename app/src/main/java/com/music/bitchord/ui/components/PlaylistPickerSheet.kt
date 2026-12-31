@@ -74,6 +74,7 @@ import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.BitChordIcons
+import dev.auden.metadata.edited
 
 /**
  * Where a track goes: one of the account's playlists, or a new one.
@@ -299,7 +300,7 @@ private fun SheetSelectionHeader(songs: List<Song>) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = songs.take(3).joinToString(", ") { it.title },
+                text = songs.take(3).joinToString(", ") { it.edited().title },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

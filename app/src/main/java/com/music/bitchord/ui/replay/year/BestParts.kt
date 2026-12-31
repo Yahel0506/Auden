@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import dev.auden.metadata.edited
 
 /**
  * Songs' best parts ([BestPart]) for the Replay year story: the heat curves
@@ -125,8 +126,8 @@ object BestParts {
                     ?: if (durationMs > 0 && dev.auden.profile.Profiles.lyricsAuto) {
                         LyricsRepository.lyrics(
                             videoId = song.videoId,
-                            title = song.title,
-                            artist = song.artist,
+                            title = song.edited().title,
+                            artist = song.edited().artist,
                             durationMs = durationMs,
                             album = song.albumName,
                             sources = AppSettings.lyricsSources.value,

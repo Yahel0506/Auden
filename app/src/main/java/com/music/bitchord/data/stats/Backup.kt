@@ -16,7 +16,9 @@ import dev.auden.library.db.PlaylistEntryEntity
 import dev.auden.library.db.PlaylistOriginEntity
 import dev.auden.library.db.SongLyricsPrefEntity
 import dev.auden.library.db.SpotifyMatchEntity
+import dev.auden.library.db.TrackEditEntity
 import dev.auden.library.db.TrackEntity
+import dev.auden.metadata.SongEditStore
 import dev.auden.profile.ProfileStore
 import dev.auden.sync.LibrarySyncs
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +49,7 @@ import java.time.format.DateTimeFormatter
  * month of listening, and the local library: the songs it knows (with how they
  * were identified and matched), the playlists and their order, the lyrics kept
  * for each song with the chosen provider and timing, and the remembered Spotify
- * matches. Also the likes and playlists kept on the device (`OfflinePlaylists`),
+ * matches, and the changes made to songs' details with their covers. Also the likes and playlists kept on the device (`OfflinePlaylists`),
  * the Listen Together nickname and, inside the settings, the Auden profile —
  * so a restore on a second device makes it the same listener to a party and to
  * Connect. Not the audio cache, the downloaded files or the artwork: those are
@@ -123,7 +125,8 @@ object Backup {
             spotifyMatches = db.spotifyMatches(),
             playlistOrigins = db.playlistOrigins(),
             followedArtists = db.followedArtists(),
-        )
+            trackEdits = db.trackEdits(),
+        ).let { it.copy(editCovers = SongEditStore.exportCovers(context, it.trackEdits.orEmpty())) }
         val file = BackupFile(
             versionName = BuildConfig.VERSION_NAME,
             exportedAt = Instant.now().toString(),
@@ -175,9 +178,11 @@ object Backup {
         val summary = LibrarySyncs.get(context).replacing {
             // The library goes first and as one transaction: if it is refused nothing else has changed.
             file.library?.let { lib ->
+                // Before the rows that name them, so no edit is shown without its picture.
+                SongEditStore.importCovers(context, lib.editCovers)
                 AudenDb.get(context).backup().replaceAll(
                     lib.tracks, lib.playlists, lib.entries, lib.lyricsVariants, lib.lyricsPrefs, lib.spotifyMatches,
-                    lib.playlistOrigins, lib.followedArtists,
+                    lib.playlistOrigins, lib.followedArtists, lib.trackEdits,
                 )
                 LocalPlaylists.reload()
             }
@@ -289,6 +294,10 @@ object Backup {
         val playlistOrigins: List<PlaylistOriginEntity>? = null,
         /** The artists followed in Auden. Null in an older file: the device's own are kept. */
         val followedArtists: List<FollowedArtistEntity>? = null,
+        /** What the listener changed about songs' details. Null in an older file: the device's own are kept. */
+        val trackEdits: List<TrackEditEntity>? = null,
+        /** The covers those changes use, by file name, as Base64. */
+        val editCovers: Map<String, String> = emptyMap(),
     )
 
     /** One preference, with the type it has to be restored as. */

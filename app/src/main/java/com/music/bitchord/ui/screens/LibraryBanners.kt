@@ -75,6 +75,7 @@ import com.music.bitchord.ui.replay.ReplayStoryPage
 import dev.auden.library.db.AudenDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.auden.metadata.edited
 
 // The Library's three ways in that are not shelves: the Replay banner, the way into the song cache, and the
 // playlists the app makes itself. Each is one decorated object of its own, so the top of the page is three things
@@ -169,7 +170,7 @@ fun LibraryBackupBanner(onOpen: (ShelfItem) -> Unit, onPlay: () -> Unit) {
     LaunchedEffect(Unit) {
         val songs = withContext(Dispatchers.IO) { AudioCache.cachedSongs() }
         count = songs.size
-        covers = songs.mapNotNull { it.song.thumbnailUrl }.distinct().take(4)
+        covers = songs.mapNotNull { it.song.edited().thumbnailUrl }.distinct().take(4)
     }
     Row(
         Modifier

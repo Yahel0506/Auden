@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import dev.auden.metadata.SongEdits
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,6 +98,7 @@ import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.theme.ArtworkPalette
+import dev.auden.metadata.edited
 
 /**
  * What a device folder — Downloads, Local Music, the song cache, a file
@@ -194,7 +197,7 @@ class LocalFolderState {
  * which lists the page's own filtered tracks.
  *
  * Grouped off [songs] as listed rather than as sorted, so a grouping comes out
- * in the same order its page reads it back in (see [LocalGroups.songsOf]).
+ * in the same order its page reads it back in (see [LocalGroups.songsOf]). A saved edit regroups them at once.
  */
 @Composable
 fun rememberLocalFolderGroups(
@@ -203,17 +206,20 @@ fun rememberLocalFolderGroups(
     tab: LocalFolderTab,
     songs: List<Song>,
     query: String,
-): List<LocalGroup> = remember(browseId, tab, songs, folder.collections, folder.playlists, query) {
-    fun LocalGroup.matches() = query.isBlank() ||
-        title.contains(query, ignoreCase = true) ||
-        subtitle.contains(query, ignoreCase = true)
-    when (tab) {
-        LocalFolderTab.SONGS -> emptyList()
-        LocalFolderTab.ARTISTS -> LocalGroups.artistsOf(browseId, songs).filter { it.matches() }
-        LocalFolderTab.ALBUMS -> LocalGroups.albumsOf(browseId, songs, folder.collections).filter { it.matches() }
-        LocalFolderTab.GENRES -> LocalGroups.genresOf(browseId, songs).filter { it.matches() }
-        LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
-        LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
+): List<LocalGroup> {
+    val edits by SongEdits.all.collectAsState()
+    return remember(browseId, tab, songs, folder.collections, folder.playlists, query, edits) {
+        fun LocalGroup.matches() = query.isBlank() ||
+            title.contains(query, ignoreCase = true) ||
+            subtitle.contains(query, ignoreCase = true)
+        when (tab) {
+            LocalFolderTab.SONGS -> emptyList()
+            LocalFolderTab.ARTISTS -> LocalGroups.artistsOf(browseId, songs).filter { it.matches() }
+            LocalFolderTab.ALBUMS -> LocalGroups.albumsOf(browseId, songs, folder.collections).filter { it.matches() }
+            LocalFolderTab.GENRES -> LocalGroups.genresOf(browseId, songs).filter { it.matches() }
+            LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
+            LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
+        }
     }
 }
 
@@ -529,9 +535,9 @@ private fun SongGridCard(
             contentAlignment = Alignment.Center,
         ) {
             CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
-            if (song.thumbnailUrl != null) {
+            if (song.edited().thumbnailUrl != null) {
                 AsyncImage(
-                    model = song.thumbnailUrl.artworkAt(CARD_ART_PX),
+                    model = song.edited().thumbnailUrl.artworkAt(CARD_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -555,7 +561,7 @@ private fun SongGridCard(
             color = if (isCurrent) palette.accent else palette.onBackground,
         )
         Text(
-            text = song.artist.ifBlank { stringResource(R.string.unknown_artist) },
+            text = song.edited().artist.ifBlank { stringResource(R.string.unknown_artist) },
             style = MaterialTheme.typography.bodySmall,
             color = palette.onBackgroundVariant,
             maxLines = 1,

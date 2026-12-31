@@ -252,4 +252,48 @@ class AudenDbMigrationTest {
         assertNotNull(backup.followedArtists())
         assertEquals(0, backup.followedArtists().size)
     }
+
+    /** 11 -> 12 only adds the table of edits: everything already there stays, and the table starts empty and works. */
+    @Test
+    fun v11DatabaseMigratesToV12AddingTheEditsTable() = runBlocking {
+        createAt(
+            11,
+            listOf(
+                "INSERT INTO track (id, videoId, title, artist, isVideo, origin, addedAt) VALUES (1, 'v1', 'A', 'x', 0, 'YTM', 1)",
+                "INSERT INTO playlist (id, title, createdAt, updatedAt, pinned, kind) VALUES ('p1', 'Mix', 1, 1, 0, 'PLAYLIST')",
+                "INSERT INTO playlist_entry (playlistId, trackId, position, addedAt) VALUES ('p1', 1, 0, 9)",
+            ),
+        )
+        val database = open()
+        assertEquals(listOf("v1"), database.playlists().tracksOf("p1").map { it.videoId })
+        assertEquals(emptyList<TrackEditEntity>(), database.edits().all())
+
+        val first = TrackEditEntity("v1", localUri = "content://x/1", title = "B", year = 1999, cover = "cover:a.jpg", updatedAt = 1)
+        database.edits().replace("v1", "content://x/1", first)
+        assertEquals(listOf(first), database.edits().of("v1", null))
+        // Asked for by its file alone, the same row answers.
+        assertEquals(listOf(first), database.edits().of("content://x/1", "content://x/1"))
+
+        // Saving again from the file's side leaves one row, not two.
+        val second = TrackEditEntity("content://x/1", localUri = "content://x/1", artist = "Z", updatedAt = 2)
+        database.edits().replace("content://x/1", "content://x/1", second)
+        assertEquals(listOf(second), database.edits().all())
+        database.edits().replace("v1", "content://x/1", null)
+        assertEquals(emptyList<TrackEditEntity>(), database.edits().all())
+    }
+
+    @Test
+    fun backupRestoreCarriesEditsAndAnOlderFileKeepsTheDevicesOwn() = runBlocking {
+        val database = open()
+        val mine = TrackEditEntity("v1", title = "Mine", updatedAt = 1)
+        database.edits().put(mine)
+        val none = emptyList<Nothing>()
+
+        database.backup().replaceAll(none, none, none, none, none, none, null, null, null)
+        assertEquals(listOf(mine), database.backup().trackEdits())
+
+        val theirs = TrackEditEntity("v2", artist = "Theirs", updatedAt = 2)
+        database.backup().replaceAll(none, none, none, none, none, none, null, null, listOf(theirs))
+        assertEquals(listOf(theirs), database.edits().all())
+    }
 }

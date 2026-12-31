@@ -2920,6 +2920,26 @@
     <string name="profile_ask_title">Beralih ke Streaming?</string>
     <string name="profile_ask_body">Sumber musik sudah siap. Anda bisa kembali ke Lokal di Setelan kapan saja.</string>
     <string name="profile_ask_confirm">Beralih</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Edit info</string>
+    <string name="edit_info_title">Judul</string>
+    <string name="edit_info_artist">Artis</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Artis album</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Tahun</string>
+    <string name="edit_info_track">Nomor lagu</string>
+    <string name="edit_info_disc">Nomor disk</string>
+    <string name="edit_info_fill_all">Isi semua</string>
+    <string name="edit_info_update_song">Perbarui lagu</string>
+    <string name="edit_info_restore">Pulihkan asli</string>
+    <string name="edit_info_updated">Lagu diperbarui</string>
+    <string name="edit_info_write_refused">File tidak diubah.</string>
+    <string name="edit_info_write_failed">Tidak dapat memperbarui file. File tidak diubah.</string>
+    <string name="edit_info_write_damaged">Tidak dapat memperbarui file. Salinan asli disimpan dan akan dikembalikan.</string>
+    <string name="edit_info_cover_failed">Tidak dapat mengambil sampul itu.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musik di perangkat ini</string>
     <string name="local_music_device_about">Folder, durasi, format, dan yang dilewati</string>

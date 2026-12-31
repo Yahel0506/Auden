@@ -2994,6 +2994,26 @@
     <string name="profile_ask_title">Переключиться на стриминг?</string>
     <string name="profile_ask_body">Источник музыки готов. Вернуться в локальный режим можно в настройках в любой момент.</string>
     <string name="profile_ask_confirm">Переключить</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Изменить сведения</string>
+    <string name="edit_info_title">Название</string>
+    <string name="edit_info_artist">Исполнитель</string>
+    <string name="edit_info_album">Альбом</string>
+    <string name="edit_info_album_artist">Исполнитель альбома</string>
+    <string name="edit_info_genre">Жанр</string>
+    <string name="edit_info_year">Год</string>
+    <string name="edit_info_track">Номер трека</string>
+    <string name="edit_info_disc">Номер диска</string>
+    <string name="edit_info_fill_all">Заполнить всё</string>
+    <string name="edit_info_update_song">Обновить файл</string>
+    <string name="edit_info_restore">Вернуть оригинал</string>
+    <string name="edit_info_updated">Трек обновлён</string>
+    <string name="edit_info_write_refused">Файл не изменён.</string>
+    <string name="edit_info_write_failed">Не удалось обновить файл. Он не изменён.</string>
+    <string name="edit_info_write_damaged">Не удалось обновить файл. Копия оригинала сохранена и будет возвращена.</string>
+    <string name="edit_info_cover_failed">Не удалось получить эту обложку.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Музыка на этом устройстве</string>
     <string name="local_music_device_about">Папки, длительность, форматы и исключения</string>

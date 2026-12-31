@@ -2926,6 +2926,26 @@
     <string name="profile_ask_title">Zu Streaming wechseln?</string>
     <string name="profile_ask_body">Eine Musikquelle ist bereit. Du kannst jederzeit in den Einstellungen zu Lokal zurück.</string>
     <string name="profile_ask_confirm">Wechseln</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Infos bearbeiten</string>
+    <string name="edit_info_title">Titel</string>
+    <string name="edit_info_artist">Interpret</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Albuminterpret</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Jahr</string>
+    <string name="edit_info_track">Titelnummer</string>
+    <string name="edit_info_disc">CD-Nummer</string>
+    <string name="edit_info_fill_all">Alles ausfüllen</string>
+    <string name="edit_info_update_song">Titel aktualisieren</string>
+    <string name="edit_info_restore">Original wiederherstellen</string>
+    <string name="edit_info_updated">Titel aktualisiert</string>
+    <string name="edit_info_write_refused">Die Datei wurde nicht geändert.</string>
+    <string name="edit_info_write_failed">Die Datei konnte nicht aktualisiert werden. Sie wurde nicht geändert.</string>
+    <string name="edit_info_write_damaged">Die Datei konnte nicht aktualisiert werden. Eine Kopie des Originals wird aufbewahrt und wiederhergestellt.</string>
+    <string name="edit_info_cover_failed">Dieses Cover konnte nicht geladen werden.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musik auf diesem Gerät</string>
     <string name="local_music_device_about">Ordner, Länge, Formate und Ausgelassenes</string>

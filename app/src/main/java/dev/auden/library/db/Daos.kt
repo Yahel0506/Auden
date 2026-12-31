@@ -233,6 +233,31 @@ interface OriginDao {
     suspend fun unfollow(id: String)
 }
 
+@Dao
+interface TrackEditDao {
+    @Query("SELECT * FROM track_edit ORDER BY updatedAt")
+    fun observeAll(): Flow<List<TrackEditEntity>>
+
+    @Query("SELECT * FROM track_edit ORDER BY updatedAt")
+    suspend fun all(): List<TrackEditEntity>
+
+    /** The rows that name the song known by [key] or, if it is a file, [localUri]. */
+    @Query("SELECT * FROM track_edit WHERE songKey = :key OR localUri = :localUri OR songKey = :localUri ORDER BY updatedAt")
+    suspend fun of(key: String, localUri: String?): List<TrackEditEntity>
+
+    @Query("DELETE FROM track_edit WHERE songKey = :key OR localUri = :localUri OR songKey = :localUri")
+    suspend fun delete(key: String, localUri: String?)
+
+    @Upsert
+    suspend fun put(edit: TrackEditEntity)
+
+    @Transaction
+    suspend fun replace(key: String, localUri: String?, edit: TrackEditEntity?) {
+        delete(key, localUri)
+        if (edit != null) put(edit)
+    }
+}
+
 /**
  * Everything a backup carries, read whole and written back whole. Restoring is a replace, in one
  * transaction: a library half from the file and half from the device would be worse than either.
@@ -247,6 +272,7 @@ interface BackupDao {
     @Query("SELECT * FROM spotify_match") suspend fun spotifyMatches(): List<SpotifyMatchEntity>
     @Query("SELECT * FROM playlist_origin") suspend fun playlistOrigins(): List<PlaylistOriginEntity>
     @Query("SELECT * FROM followed_artist ORDER BY addedAt") suspend fun followedArtists(): List<FollowedArtistEntity>
+    @Query("SELECT * FROM track_edit ORDER BY updatedAt") suspend fun trackEdits(): List<TrackEditEntity>
 
     @Query("DELETE FROM playlist_entry") suspend fun clearEntries()
     @Query("DELETE FROM playlist_origin") suspend fun clearPlaylistOrigins()
@@ -256,6 +282,7 @@ interface BackupDao {
     @Query("DELETE FROM spotify_match") suspend fun clearSpotifyMatches()
     @Query("DELETE FROM followed_artist") suspend fun clearFollowedArtists()
     @Query("DELETE FROM track") suspend fun clearTracks()
+    @Query("DELETE FROM track_edit") suspend fun clearTrackEdits()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putTracks(rows: List<TrackEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putPlaylists(rows: List<PlaylistEntity>)
@@ -265,9 +292,10 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSpotifyMatches(rows: List<SpotifyMatchEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putPlaylistOrigins(rows: List<PlaylistOriginEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putFollowedArtists(rows: List<FollowedArtistEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putTrackEdits(rows: List<TrackEditEntity>)
 
     /**
-     * [playlistOrigins] and [followedArtists] are null in a file from before they existed: the device's own are
+     * [playlistOrigins], [followedArtists] and [trackEdits] are null in a file from before they existed: the device's own are
      * then kept (an origin only where its playlist came back too), so restoring an older backup loses neither.
      */
     @Transaction
@@ -280,16 +308,19 @@ interface BackupDao {
         spotifyMatches: List<SpotifyMatchEntity>,
         playlistOrigins: List<PlaylistOriginEntity>? = null,
         followedArtists: List<FollowedArtistEntity>? = null,
+        trackEdits: List<TrackEditEntity>? = null,
     ) {
         val origins = playlistOrigins ?: playlistOrigins()
         val artists = followedArtists ?: followedArtists()
+        val edits = trackEdits ?: trackEdits()
         clearEntries(); clearPlaylistOrigins(); clearPlaylists(); clearLyricsVariants(); clearLyricsPrefs()
-        clearSpotifyMatches(); clearFollowedArtists(); clearTracks()
+        clearSpotifyMatches(); clearFollowedArtists(); clearTracks(); clearTrackEdits()
         putTracks(tracks); putPlaylists(playlists); putEntries(entries)
         putLyricsVariants(lyricsVariants); putLyricsPrefs(lyricsPrefs); putSpotifyMatches(spotifyMatches)
         // The foreign key refuses an origin whose playlist is not in the file.
         val restored = playlists.mapTo(HashSet()) { it.id }
         putPlaylistOrigins(origins.filter { it.playlistId in restored })
         putFollowedArtists(artists)
+        putTrackEdits(edits)
     }
 }

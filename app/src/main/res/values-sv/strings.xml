@@ -2696,6 +2696,26 @@
     <string name="profile_ask_title">Byta till Streaming?</string>
     <string name="profile_ask_body">En musikkälla är klar. Du kan när som helst gå tillbaka till Lokalt i inställningarna.</string>
     <string name="profile_ask_confirm">Byt</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Redigera info</string>
+    <string name="edit_info_title">Titel</string>
+    <string name="edit_info_artist">Artist</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Albumartist</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">År</string>
+    <string name="edit_info_track">Spårnummer</string>
+    <string name="edit_info_disc">Skivnummer</string>
+    <string name="edit_info_fill_all">Fyll i allt</string>
+    <string name="edit_info_update_song">Uppdatera låten</string>
+    <string name="edit_info_restore">Återställ original</string>
+    <string name="edit_info_updated">Låten uppdaterades</string>
+    <string name="edit_info_write_refused">Filen ändrades inte.</string>
+    <string name="edit_info_write_failed">Det gick inte att uppdatera filen. Den har inte ändrats.</string>
+    <string name="edit_info_write_damaged">Det gick inte att uppdatera filen. En kopia av originalet sparas och läggs tillbaka.</string>
+    <string name="edit_info_cover_failed">Det gick inte att hämta omslaget.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musik på den här enheten</string>
     <string name="local_music_device_about">Mappar, längd, format och det som utelämnas</string>

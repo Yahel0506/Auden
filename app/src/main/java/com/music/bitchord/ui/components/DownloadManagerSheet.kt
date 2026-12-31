@@ -64,6 +64,7 @@ import com.music.bitchord.download.DownloadSession
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import dev.auden.metadata.edited
 
 /**
  * The download indicator in the top bar, beside the account photo.
@@ -316,7 +317,7 @@ private fun DownloadManagerRow(
     ) {
         Box(Modifier.size(ART_SIZE), contentAlignment = Alignment.Center) {
             AsyncImage(
-                model = item.song.artworkAt(ROW_ART_PX),
+                model = item.song.edited().artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 modifier = Modifier
                     .size(ART_SIZE)
@@ -364,7 +365,7 @@ private fun DownloadManagerRow(
                 // forty rows off three albums, the credit alone does not say
                 // which batch a row belongs to.
                 text = listOfNotNull(
-                    item.song.artist.takeIf { it.isNotBlank() },
+                    item.song.edited().artist.takeIf { it.isNotBlank() },
                     item.from?.takeIf { it.isNotBlank() && it != item.song.artist },
                 ).joinToString(" · ").ifBlank { stringResource(R.string.unknown_artist) },
                 style = MaterialTheme.typography.bodyMedium,

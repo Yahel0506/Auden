@@ -29,6 +29,7 @@ import com.music.bitchord.ui.share.sleeve
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.auden.metadata.edited
 
 /**
  * The picked lines as one picture: the song on top, its words under it, on the
@@ -165,8 +166,8 @@ private fun Canvas.song(
     sleeve(context, cover, RectF(left, top, left + size, top + size), size * 0.17f)
     val x = left + size + size * 0.22f
     val middle = top + size / 2f
-    line(card.song.title, type.title(size * 0.33f), x, middle - size * 0.05f, right - x)
-    line(card.song.artist, type.text(size * 0.29f, INK_SOFT), x, middle + size * 0.33f, right - x)
+    line(card.song.edited().title, type.title(size * 0.33f), x, middle - size * 0.05f, right - x)
+    line(card.song.edited().artist, type.text(size * 0.29f, INK_SOFT), x, middle + size * 0.33f, right - x)
 }
 
 /**

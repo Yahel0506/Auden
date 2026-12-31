@@ -87,6 +87,7 @@ import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.navGlass
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
+import dev.auden.metadata.edited
 
 /** The material's own page: the glass over the current cover, held at the top, and what changes it under it. */
 @Composable
@@ -230,7 +231,7 @@ private fun GlassPreview(
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
-                model = song?.thumbnailUrl.artworkAt(COVER_PX),
+                model = song?.edited()?.thumbnailUrl.artworkAt(COVER_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -479,6 +479,7 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.util.Locale
+import dev.auden.metadata.ui.reopen
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
 /** How much of an artist page's header scrolls away before the top fade begins. */
@@ -5721,6 +5722,13 @@ private fun BitChordApp(
         LaunchedEffect(com.music.bitchord.ui.components.SongInfoRequest.pending != null) {
             if (com.music.bitchord.ui.components.SongInfoRequest.pending != null) songActions = null
         }
+        LaunchedEffect(dev.auden.metadata.ui.SongEditorRequest.pending != null) {
+            if (dev.auden.metadata.ui.SongEditorRequest.pending != null) {
+                songActions = null
+                // The player is a window over this one, which would keep the page out of sight behind it.
+                if (showNowPlaying) dismissPlayer()
+            }
+        }
         LaunchedEffect(playerRaised) {
             if (!playerRaised) {
                 com.music.bitchord.ui.components.SongInfoRequest.close()
@@ -8231,6 +8239,11 @@ private fun BitChordApp(
                         (signedIn && dev.auden.transfer.TransferNotice.pending(context))
                 },
                 onOpening = { if (showNowPlaying) dismissPlayer() },
+            )
+
+            // "Edit info": a page of its own over everything it can be opened from, the player too.
+            dev.auden.metadata.ui.SongEditorHost(
+                onRewritten = { uri, audioInPlace -> if (!audioInPlace) controller?.reopen(uri) },
             )
         }
 

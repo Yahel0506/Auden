@@ -2922,6 +2922,26 @@
     <string name="profile_ask_title">切換到串流？</string>
     <string name="profile_ask_body">音樂來源已就緒。你隨時可以在設定中切回本機。</string>
     <string name="profile_ask_confirm">切換</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">編輯資料</string>
+    <string name="edit_info_title">歌名</string>
+    <string name="edit_info_artist">歌手</string>
+    <string name="edit_info_album">專輯</string>
+    <string name="edit_info_album_artist">專輯歌手</string>
+    <string name="edit_info_genre">類型</string>
+    <string name="edit_info_year">年份</string>
+    <string name="edit_info_track">曲目編號</string>
+    <string name="edit_info_disc">光碟編號</string>
+    <string name="edit_info_fill_all">全部填入</string>
+    <string name="edit_info_update_song">更新歌曲</string>
+    <string name="edit_info_restore">還原原始資料</string>
+    <string name="edit_info_updated">歌曲已更新</string>
+    <string name="edit_info_write_refused">檔案未有更改。</string>
+    <string name="edit_info_write_failed">無法更新檔案，檔案未有更改。</string>
+    <string name="edit_info_write_damaged">無法更新檔案。已保留原檔副本，稍後會放回。</string>
+    <string name="edit_info_cover_failed">無法取得該封面。</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">此裝置上的音樂</string>
     <string name="local_music_device_about">資料夾、長度、格式和排除項目</string>

@@ -95,6 +95,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import dev.auden.metadata.edited
 
 /**
  * The Replay year story: the year told as a run of loud, animated cards, each scored with the best part of a song that
@@ -486,8 +487,8 @@ private fun YearChrome(
                     androidx.compose.animation.Crossfade(nowPlaying, animationSpec = tween(450), label = "now-playing") { song ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             com.music.bitchord.ui.replay.Cover(
-                                url = song.thumbnailUrl,
-                                fallbackText = song.title,
+                                url = song.edited().thumbnailUrl,
+                                fallbackText = song.edited().title,
                                 size = 36.dp,
                                 shape = RoundedCornerShape(6.dp),
                                 px = com.music.bitchord.data.model.ROW_ART_PX,
@@ -495,7 +496,7 @@ private fun YearChrome(
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    song.title,
+                                    song.edited().title,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.W700,
                                     color = Color.White,
@@ -503,7 +504,7 @@ private fun YearChrome(
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    song.artist,
+                                    song.edited().artist,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.7f),
                                     maxLines = 1,

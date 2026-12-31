@@ -3034,6 +3034,26 @@
     <string name="profile_ask_title">¿Cambiar a Streaming?</string>
     <string name="profile_ask_body">Ya hay una fuente de música lista. Puedes volver a Local en Ajustes cuando quieras.</string>
     <string name="profile_ask_confirm">Cambiar</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Editar información</string>
+    <string name="edit_info_title">Título</string>
+    <string name="edit_info_artist">Artista</string>
+    <string name="edit_info_album">Álbum</string>
+    <string name="edit_info_album_artist">Artista del álbum</string>
+    <string name="edit_info_genre">Género</string>
+    <string name="edit_info_year">Año</string>
+    <string name="edit_info_track">Número de pista</string>
+    <string name="edit_info_disc">Número de disco</string>
+    <string name="edit_info_fill_all">Llenar todo</string>
+    <string name="edit_info_update_song">Actualizar canción</string>
+    <string name="edit_info_restore">Restaurar original</string>
+    <string name="edit_info_updated">Canción actualizada</string>
+    <string name="edit_info_write_refused">No se modificó el archivo.</string>
+    <string name="edit_info_write_failed">No se pudo actualizar el archivo. No se modificó.</string>
+    <string name="edit_info_write_damaged">No se pudo actualizar el archivo. Se guardó una copia del original y se volverá a colocar.</string>
+    <string name="edit_info_cover_failed">No se pudo obtener esa portada.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Música en este dispositivo</string>
     <string name="local_music_device_about">Carpetas, duración, formatos y lo que se omite</string>

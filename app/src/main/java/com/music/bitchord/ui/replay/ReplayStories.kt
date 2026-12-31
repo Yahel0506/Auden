@@ -81,6 +81,7 @@ import com.music.bitchord.ui.player.MeshPalette
 import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.theme.AccentRed
 import kotlinx.coroutines.launch
+import dev.auden.metadata.edited
 
 /**
  * The Replay as a run of full-screen cards you tap through.
@@ -762,7 +763,7 @@ private fun ColumnScope.Recap(summary: ReplaySummary, headline: List<HeadlineRun
     Headline(headline)
     Spacer(Modifier.height(20.dp))
     RecapLine(stringResource(R.string.minutes), formatMinutes(summary.totalMs))
-    summary.songs.firstOrNull()?.let { RecapLine(stringResource(R.string.top_song), it.song.title) }
+    summary.songs.firstOrNull()?.let { RecapLine(stringResource(R.string.top_song), it.song.edited().title) }
     summary.artists.firstOrNull()?.let { RecapLine(stringResource(R.string.top_artist), it.title) }
     summary.albums.firstOrNull()?.let { RecapLine(stringResource(R.string.top_album), it.title) }
     summary.genres.firstOrNull()?.let { RecapLine(stringResource(R.string.top_genre), it.title) }
@@ -851,7 +852,7 @@ internal fun ReplayArtworkImage(model: String?, modifier: Modifier, colorFilter:
 @Composable
 private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier) {
     val covers = remember(summary) {
-        summary.songs.mapNotNull { it.song.thumbnailUrl }.distinct().take(3)
+        summary.songs.mapNotNull { it.song.edited().thumbnailUrl }.distinct().take(3)
     }
     val faces = remember(summary) {
         summary.artists.mapNotNull { it.artworkUrl }.distinct()

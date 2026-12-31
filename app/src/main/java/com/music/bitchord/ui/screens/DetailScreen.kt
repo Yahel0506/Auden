@@ -236,6 +236,7 @@ import com.music.bitchord.ui.theme.ArtworkPalette
 import com.music.bitchord.ui.theme.rememberArtworkPalette
 import kotlin.math.roundToInt
 import java.util.Locale
+import dev.auden.metadata.edited
 
 private const val MAX_ARTIST_SONGS = 20
 private const val SONGS_PER_COLUMN = 4
@@ -446,7 +447,8 @@ fun DetailScreen(
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.
     val folderSort = folder?.sort
-    val songs = remember(rawSongs, songSort, folderSort, page.browseId) {
+    val edits by dev.auden.metadata.SongEdits.all.collectAsStateWithLifecycle()
+    val songs = remember(rawSongs, songSort, folderSort, page.browseId, edits) {
         if (folderSort != null) rawSongs.sortedForLibrary(folderSort) else rawSongs.sortedForDetail(songSort, page.browseId)
     }
     // What a numbered row shows regardless of [songSort] — an album's track
@@ -454,9 +456,9 @@ fun DetailScreen(
     // wherever a sort put the row. An album grouped off a device's files
     // numbers from its tags where they say, since a release with a track
     // missing must not renumber the rest.
-    val originalTrackNumbers = remember(rawSongs) {
+    val originalTrackNumbers = remember(rawSongs, edits) {
         val byTag = rawSongs.useTrackTags()
-        rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
+        rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.edited().trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
     // A page of the device's own music, for which "covers and details online" may be off.
@@ -1686,18 +1688,18 @@ private fun List<Song>.sortedByRows(sort: SongSort): List<Song> = when (sort) {
     // Untagged rows go after the tagged ones, in the order they already had,
     // rather than interleaving at the head; a page with no tags at all is
     // left exactly as it came.
-    SongSort.TRACK_NUMBER -> if (none { it.trackNumber != null }) {
+    SongSort.TRACK_NUMBER -> if (none { it.edited().trackNumber != null }) {
         this
     } else {
         withIndex()
             .sortedWith(
-                compareBy<IndexedValue<Song>> { (_, song) -> song.trackNumber ?: Int.MAX_VALUE }
+                compareBy<IndexedValue<Song>> { (_, song) -> song.edited().trackNumber ?: Int.MAX_VALUE }
                     .thenBy { (position, _) -> position },
             )
             .map { it.value }
     }
-    SongSort.TITLE_ASC -> sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-    SongSort.TITLE_DESC -> sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.title })
+    SongSort.TITLE_ASC -> sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.edited().title })
+    SongSort.TITLE_DESC -> sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.edited().title })
     // A catalogue row carries no added date, so its place in the running
     // order stands in for one: a playlist is appended to as songs are added,
     // and reversed that puts the most recent addition on top. Rows that do
@@ -2933,7 +2935,7 @@ private fun CompactSongRow(
     ) {
         Box(Modifier.trackArtSize(48.dp, song.isVideo)) {
             AsyncImage(
-                model = song.artworkAt(ROW_ART_PX),
+                model = song.edited().artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -2952,7 +2954,7 @@ private fun CompactSongRow(
                 color = if (isCurrent) palette.accent else palette.onBackground,
             )
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,
@@ -3015,7 +3017,7 @@ private fun SuggestedSongRow(
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
             AsyncImage(
-                model = song.artworkAt(ROW_ART_PX),
+                model = song.edited().artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -3035,7 +3037,7 @@ private fun SuggestedSongRow(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,

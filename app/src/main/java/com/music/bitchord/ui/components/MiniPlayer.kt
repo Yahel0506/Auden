@@ -71,6 +71,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
+import dev.auden.metadata.edited
 
 /**
  * The transport buttons' touch target. Material's default 48dp is what a bar
@@ -434,7 +435,7 @@ fun MiniPlayer(
                     fadeOverflow = true,
                 )
                 FadingLine(
-                    text = song.artist,
+                    text = song.edited().artist,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

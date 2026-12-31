@@ -101,6 +101,7 @@ import com.music.bitchord.playback.AutoplayMood
 import com.music.bitchord.playback.autoplaySectionStart
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import dev.auden.metadata.edited
 
 /**
  * Swallows whatever scroll the queue list itself didn't use. The player is a
@@ -391,9 +392,9 @@ internal fun InlineQueue(
     val nowPlaying = tracks.nowPlaying
     val contextSong = tracks.context.firstOrNull()?.song
     val contextTitle = contextSong?.playbackSource?.takeIf { it.isNotBlank() }
-        ?: contextSong?.albumName?.takeIf { it.isNotBlank() }
+        ?: contextSong?.edited()?.albumName?.takeIf { it.isNotBlank() }
         ?: nowPlaying?.song?.playbackSource?.takeIf { it.isNotBlank() }
-        ?: nowPlaying?.song?.albumName?.takeIf { it.isNotBlank() }
+        ?: nowPlaying?.song?.edited()?.albumName?.takeIf { it.isNotBlank() }
 
     // Keep Now playing in view; history is available by scrolling upwards.
     // Include the entry key because trimming history can leave the index unchanged.
@@ -1379,7 +1380,7 @@ private fun InlineQueueRow(
                 color = if (isCurrent) Color.White else Color.White.copy(alpha = 0.92f),
             )
             Text(
-                text = song.artist,
+                text = song.edited().artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.55f),
                 maxLines = 1,

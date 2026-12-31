@@ -11,6 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.time.Instant
+import dev.auden.metadata.edited
 
 /** Client for a listener's self-hosted Resonance scrobble endpoints. */
 object ResonanceManager {
@@ -72,6 +73,9 @@ object ResonanceManager {
         primaryArtistOnly: Boolean = false,
     ): Boolean {
         if (!isConfigured(server, username, apiKey) || song == null) return false
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
         val remainingSeconds = ((durationMs - positionMs.coerceAtLeast(0L)) / 1000L).coerceIn(1L, 86_400L)

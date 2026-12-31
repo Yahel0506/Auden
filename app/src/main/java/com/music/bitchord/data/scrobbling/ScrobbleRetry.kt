@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import dev.auden.metadata.edited
 
 /**
  * The Android half of durable scrobbling.
@@ -140,6 +141,9 @@ object ScrobbleRetry {
         val account = listenBrainzAccount()
         val box = requireOutbox()
         if (account.isBlank() || box == null) return
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         val durationSeconds = durationMs?.takeIf { it > 0 }?.div(1000)?.toInt()
         val listenedAt = clampListenedAt(startMs / 1000L)
@@ -174,6 +178,9 @@ object ScrobbleRetry {
         val account = resonanceAccount()
         val box = requireOutbox()
         if (account.isBlank() || box == null) return false
+        // Reported as the listener names it.
+        @Suppress("NAME_SHADOWING")
+        val song = song.edited()
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
         val durationSeconds = durationMs?.takeIf { it > 0 }?.div(1000)?.toInt()
         val listenedAt = clampListenedAt(startMs / 1000L)

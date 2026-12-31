@@ -3000,6 +3000,26 @@
     <string name="profile_ask_title">Przełączyć na Streaming?</string>
     <string name="profile_ask_body">Źródło muzyki jest gotowe. W każdej chwili możesz wrócić do trybu lokalnego w ustawieniach.</string>
     <string name="profile_ask_confirm">Przełącz</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Edytuj informacje</string>
+    <string name="edit_info_title">Tytuł</string>
+    <string name="edit_info_artist">Wykonawca</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Wykonawca albumu</string>
+    <string name="edit_info_genre">Gatunek</string>
+    <string name="edit_info_year">Rok</string>
+    <string name="edit_info_track">Numer utworu</string>
+    <string name="edit_info_disc">Numer płyty</string>
+    <string name="edit_info_fill_all">Wypełnij wszystko</string>
+    <string name="edit_info_update_song">Zaktualizuj utwór</string>
+    <string name="edit_info_restore">Przywróć oryginał</string>
+    <string name="edit_info_updated">Utwór zaktualizowany</string>
+    <string name="edit_info_write_refused">Plik nie został zmieniony.</string>
+    <string name="edit_info_write_failed">Nie udało się zaktualizować pliku. Nie został zmieniony.</string>
+    <string name="edit_info_write_damaged">Nie udało się zaktualizować pliku. Kopia oryginału została zachowana i zostanie przywrócona.</string>
+    <string name="edit_info_cover_failed">Nie udało się pobrać tej okładki.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Muzyka na tym urządzeniu</string>
     <string name="local_music_device_about">Foldery, długość, formaty i pominięte</string>

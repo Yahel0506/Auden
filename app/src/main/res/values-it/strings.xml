@@ -2870,6 +2870,26 @@
     <string name="profile_ask_title">Passare a Streaming?</string>
     <string name="profile_ask_body">Una fonte musicale è pronta. Puoi tornare a Locale dalle impostazioni quando vuoi.</string>
     <string name="profile_ask_confirm">Passa</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Modifica info</string>
+    <string name="edit_info_title">Titolo</string>
+    <string name="edit_info_artist">Artista</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Artista dell’album</string>
+    <string name="edit_info_genre">Genere</string>
+    <string name="edit_info_year">Anno</string>
+    <string name="edit_info_track">Numero traccia</string>
+    <string name="edit_info_disc">Numero disco</string>
+    <string name="edit_info_fill_all">Compila tutto</string>
+    <string name="edit_info_update_song">Aggiorna brano</string>
+    <string name="edit_info_restore">Ripristina originale</string>
+    <string name="edit_info_updated">Brano aggiornato</string>
+    <string name="edit_info_write_refused">Il file non è stato modificato.</string>
+    <string name="edit_info_write_failed">Impossibile aggiornare il file. Non è stato modificato.</string>
+    <string name="edit_info_write_damaged">Impossibile aggiornare il file. Una copia dell’originale è conservata e verrà ripristinata.</string>
+    <string name="edit_info_cover_failed">Impossibile ottenere quella copertina.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musica su questo dispositivo</string>
     <string name="local_music_device_about">Cartelle, durata, formati e file esclusi</string>

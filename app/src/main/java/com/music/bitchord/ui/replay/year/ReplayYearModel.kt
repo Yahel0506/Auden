@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.replay.year
 
+import dev.auden.metadata.SongEdits
+import com.music.bitchord.data.stats.underEditedNames
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +18,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.Month
 import java.util.Locale
+import dev.auden.metadata.edited
 
 /**
  * The cards of the Replay year story, in the order they are told.
@@ -178,16 +182,16 @@ class ReplayYear(val data: ReplayYearData) {
             YearSlide.ARTIST_REVEAL, YearSlide.TOP_ARTISTS -> summary.artists.firstOrNull()?.artworkUrl
             YearSlide.ARTIST_SECOND -> summary.artists.getOrNull(1)?.artworkUrl
             YearSlide.ARTIST_THIRD -> summary.artists.getOrNull(2)?.artworkUrl
-            YearSlide.SONG_REVEAL, YearSlide.SUMMARY -> summary.songs.firstOrNull()?.song?.thumbnailUrl
-            YearSlide.SONG_SECOND -> summary.songs.getOrNull(1)?.song?.thumbnailUrl
-            YearSlide.SONG_THIRD -> summary.songs.getOrNull(2)?.song?.thumbnailUrl
+            YearSlide.SONG_REVEAL, YearSlide.SUMMARY -> summary.songs.firstOrNull()?.song?.edited()?.thumbnailUrl
+            YearSlide.SONG_SECOND -> summary.songs.getOrNull(1)?.song?.edited()?.thumbnailUrl
+            YearSlide.SONG_THIRD -> summary.songs.getOrNull(2)?.song?.edited()?.thumbnailUrl
             YearSlide.BUSIEST_SONG -> data.busiestDaySong?.thumbnailUrl
             YearSlide.ALBUMS, YearSlide.ALBUM_REVEAL -> summary.albums.firstOrNull()?.artworkUrl
             YearSlide.ALBUM_SECOND -> summary.albums.getOrNull(1)?.artworkUrl
             YearSlide.ALBUM_THIRD -> summary.albums.getOrNull(2)?.artworkUrl
             else -> null
         }
-        return shown ?: clips[slide]?.thumbnailUrl ?: summary.songs.firstOrNull()?.song?.thumbnailUrl
+        return shown ?: clips[slide]?.thumbnailUrl ?: summary.songs.firstOrNull()?.song?.edited()?.thumbnailUrl
     }
 
     companion object {
@@ -209,7 +213,8 @@ class ReplayYear(val data: ReplayYearData) {
             val want = artist.trim().lowercase(Locale.ROOT)
             return songs.firstOrNull { ranked ->
                 ranked.song.videoId !in avoid &&
-                    (ListeningStats.primaryArtist(ranked.song.artist) ?: ranked.song.artist)
+                    // Under the edited name, as the artist chart this is asked from counts them.
+                    ranked.song.edited().artist.let { ListeningStats.primaryArtist(it) ?: it }
                         .trim().lowercase(Locale.ROOT) == want
             }?.song
         }
@@ -251,12 +256,13 @@ class ReplayYear(val data: ReplayYearData) {
 @Composable
 fun rememberReplayYear(active: Boolean): ReplayYear? {
     var year by remember { mutableStateOf<ReplayYear?>(null) }
-    LaunchedEffect(active) {
+    val edits by SongEdits.all.collectAsState()
+    LaunchedEffect(active, edits) {
         if (!active) return@LaunchedEffect
         val shown = ReplayYear.yearShown(LocalDate.now()) ?: run { year = null; return@LaunchedEffect }
         delay(HOME_SETTLE_MS)
         val data = ListeningStats.year(shown)
-        year = if (data.summary.isEmpty) null else ReplayYear(data)
+        year = if (data.summary.isEmpty) null else ReplayYear(data.copy(summary = data.summary.underEditedNames()))
     }
     return year
 }

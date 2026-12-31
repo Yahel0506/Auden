@@ -27,8 +27,9 @@ import androidx.sqlite.execSQL
         PlayEventEntity::class,
         PlaylistOriginEntity::class,
         FollowedArtistEntity::class,
+        TrackEditEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
     // 8 -> 9 only adds two tables (where imported playlists came from, followed artists); Room writes and
     // checks it against the exported schemas. 9 -> 10 also converts data, so it is written by hand below.
@@ -42,6 +43,7 @@ abstract class AudenDb : RoomDatabase() {
     abstract fun spotifyMatches(): SpotifyMatchDao
     abstract fun backup(): BackupDao
     abstract fun origins(): OriginDao
+    abstract fun edits(): TrackEditDao
 
     companion object {
         @Volatile private var instance: AudenDb? = null
@@ -54,7 +56,7 @@ abstract class AudenDb : RoomDatabase() {
 
         /** Every hand-written migration (8 -> 9 is automatic); shared with the migration test. */
         internal fun configure(builder: Builder<AudenDb>): Builder<AudenDb> =
-            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_9_10, MIGRATION_10_11)
+            builder.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
 
         /** Adds the file-level columns the library indexer fills. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -141,6 +143,17 @@ abstract class AudenDb : RoomDatabase() {
 
             override fun migrate(connection: SQLiteConnection) = connection.execSQL(MIGRATION_10_11_SQL)
         }
+
+        /** The listener's own changes to songs' details; a new, empty table. */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(MIGRATION_11_12_SQL)
+
+            override fun migrate(connection: SQLiteConnection) = connection.execSQL(MIGRATION_11_12_SQL)
+        }
+
+        private const val MIGRATION_11_12_SQL = "CREATE TABLE IF NOT EXISTS `track_edit` (`songKey` TEXT NOT NULL, `localUri` TEXT, " +
+            "`title` TEXT, `artist` TEXT, `album` TEXT, `albumArtist` TEXT, `genre` TEXT, `year` INTEGER, `trackNumber` INTEGER, " +
+            "`discNumber` INTEGER, `cover` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`songKey`))"
 
         private const val MIGRATION_10_11_SQL = "ALTER TABLE playlist_entry ADD COLUMN addedAt INTEGER NOT NULL DEFAULT 0"
 

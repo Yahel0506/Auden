@@ -70,6 +70,7 @@ import com.music.bitchord.ui.theme.stableStatusBarInsets
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
+import dev.auden.metadata.edited
 
 /**
  * The widest the two columns are allowed to get between them, centred in
@@ -428,9 +429,10 @@ internal fun LandscapeCredits(
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shown = song.edited()
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Crossfade(
-            targetState = song.title to song.artist,
+            targetState = shown.title to shown.artist,
             animationSpec = tween(durationMillis = 300),
             modifier = Modifier.weight(1f).additiveChrome(LocalPlayerChrome.current),
             label = "landscapeCredits",
@@ -439,7 +441,7 @@ internal fun LandscapeCredits(
                 var titleOverflowing by remember { mutableStateOf(false) }
                 val artistColor = chromeWhite(0.55f)
                 MarqueeText(
-                    text = song.title,
+                    text = shown.title,
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     onOverflowChange = { titleOverflowing = it },
@@ -453,9 +455,9 @@ internal fun LandscapeCredits(
                 )
                 Spacer(Modifier.height(2.dp))
                 ArtistCreditsMarquee(
-                    text = song.artist,
-                    credits = remember(song.artist, song.artists, song.artistId) {
-                        artistCredits(song.artist, song.artists, song.artistId)
+                    text = shown.artist,
+                    credits = remember(shown.artist, shown.artists, song.artistId) {
+                        artistCredits(shown.artist, shown.artists, song.artistId)
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
                     color = artistColor,

@@ -135,6 +135,7 @@ import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
+import dev.auden.metadata.edited
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
@@ -456,10 +457,11 @@ private fun RecentTrackRow(
     isCurrent: Boolean,
     isPlaying: Boolean,
 ) {
+    val shown = item.edited()
     CompactTrackRow(
-        title = item.title,
-        subtitle = item.subtitle,
-        thumbnailUrl = item.thumbnailUrl,
+        title = shown.title,
+        subtitle = shown.subtitle,
+        thumbnailUrl = shown.thumbnailUrl,
         onClick = onClick,
         onLongPress = onLongPress,
         isCurrent = isCurrent,
@@ -935,7 +937,7 @@ fun VideoShelfCard(
             AsyncImage(
                 // Video stills are not resizable googleusercontent art; the
                 // largest the row listed is already about card size.
-                model = item.thumbnailUrl,
+                model = item.edited().thumbnailUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -944,7 +946,7 @@ fun VideoShelfCard(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = item.title,
+            text = item.edited().title,
             style = MaterialTheme.typography.titleMedium,
             color = titleColor,
             maxLines = 1,
@@ -1141,7 +1143,7 @@ internal fun ShelfCard(
                             coverKey = item.browseId?.let { com.music.bitchord.ui.components.cardCoverKey(it, coverSection) })
                     } else {
                         AsyncImage(
-                            model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+                            model = item.edited().thumbnailUrl.artworkAt(CARD_ART_PX),
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
@@ -1167,7 +1169,7 @@ internal fun ShelfCard(
                 Spacer(Modifier.width(4.dp))
             }
             Text(
-                text = item.title,
+                text = item.edited().title,
                 style = if (compactTitle) {
                     MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp, lineHeight = 17.sp)
                 } else {

@@ -2932,6 +2932,26 @@
     <string name="profile_ask_title">Passer en Streaming ?</string>
     <string name="profile_ask_body">Une source de musique est prête. Vous pouvez revenir en Local dans les réglages à tout moment.</string>
     <string name="profile_ask_confirm">Changer</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Modifier les infos</string>
+    <string name="edit_info_title">Titre</string>
+    <string name="edit_info_artist">Artiste</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Artiste de l’album</string>
+    <string name="edit_info_genre">Genre</string>
+    <string name="edit_info_year">Année</string>
+    <string name="edit_info_track">Numéro de piste</string>
+    <string name="edit_info_disc">Numéro de disque</string>
+    <string name="edit_info_fill_all">Tout remplir</string>
+    <string name="edit_info_update_song">Mettre à jour le morceau</string>
+    <string name="edit_info_restore">Restaurer l’original</string>
+    <string name="edit_info_updated">Morceau mis à jour</string>
+    <string name="edit_info_write_refused">Le fichier n’a pas été modifié.</string>
+    <string name="edit_info_write_failed">Impossible de mettre à jour le fichier. Il n’a pas été modifié.</string>
+    <string name="edit_info_write_damaged">Impossible de mettre à jour le fichier. Une copie de l’original est conservée et sera remise en place.</string>
+    <string name="edit_info_cover_failed">Impossible de récupérer cette pochette.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Musique sur cet appareil</string>
     <string name="local_music_device_about">Dossiers, durée, formats et fichiers écartés</string>

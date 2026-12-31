@@ -2860,6 +2860,26 @@
     <string name="profile_ask_title">Chuyển sang Trực tuyến?</string>
     <string name="profile_ask_body">Đã có nguồn nhạc. Bạn có thể quay lại Cục bộ trong Cài đặt bất cứ lúc nào.</string>
     <string name="profile_ask_confirm">Chuyển</string>
+
+    <!-- AUD-30: editing a song's information -->
+    <string name="edit_info">Sửa thông tin</string>
+    <string name="edit_info_title">Tên bài</string>
+    <string name="edit_info_artist">Nghệ sĩ</string>
+    <string name="edit_info_album">Album</string>
+    <string name="edit_info_album_artist">Nghệ sĩ album</string>
+    <string name="edit_info_genre">Thể loại</string>
+    <string name="edit_info_year">Năm</string>
+    <string name="edit_info_track">Số thứ tự bài</string>
+    <string name="edit_info_disc">Số đĩa</string>
+    <string name="edit_info_fill_all">Điền tất cả</string>
+    <string name="edit_info_update_song">Cập nhật bài hát</string>
+    <string name="edit_info_restore">Khôi phục bản gốc</string>
+    <string name="edit_info_updated">Đã cập nhật bài hát</string>
+    <string name="edit_info_write_refused">Tệp không bị thay đổi.</string>
+    <string name="edit_info_write_failed">Không thể cập nhật tệp. Tệp không bị thay đổi.</string>
+    <string name="edit_info_write_damaged">Không thể cập nhật tệp. Bản sao gốc được giữ lại và sẽ được khôi phục.</string>
+    <string name="edit_info_cover_failed">Không thể lấy ảnh bìa đó.</string>
+
     <!-- AUD-27: music on this device -->
     <string name="local_music_device">Nhạc trên thiết bị này</string>
     <string name="local_music_device_about">Thư mục, độ dài, định dạng và mục bị bỏ qua</string>
