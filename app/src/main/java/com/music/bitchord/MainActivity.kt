@@ -5720,7 +5720,11 @@ private fun BitChordApp(
             if (com.music.bitchord.ui.components.SongInfoRequest.pending != null) songActions = null
         }
         LaunchedEffect(dev.auden.metadata.ui.SongEditorRequest.pending != null) {
-            if (dev.auden.metadata.ui.SongEditorRequest.pending != null) songActions = null
+            if (dev.auden.metadata.ui.SongEditorRequest.pending != null) {
+                songActions = null
+                // The player is a window over this one, which would keep the page out of sight behind it.
+                if (showNowPlaying) dismissPlayer()
+            }
         }
         LaunchedEffect(playerRaised) {
             if (!playerRaised) {
