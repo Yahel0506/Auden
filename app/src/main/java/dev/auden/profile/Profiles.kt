@@ -135,9 +135,11 @@ object Profiles {
     /** Streaming was chosen with no music source to stream from. */
     val needsSource: StateFlow<Boolean> = _needsSource.asStateFlow()
 
-    /** [select], as asked for by the listener: Streaming with no source says so instead. */
-    fun choose(profile: MusicProfile) {
-        if (profile == MusicProfile.STREAMING && !hasSource) _needsSource.value = true else select(profile)
+    /** Whether the listener may go to [profile]: Streaming with no source says so instead (see [needsSource]). */
+    fun mayChoose(profile: MusicProfile): Boolean {
+        if (profile != MusicProfile.STREAMING || hasSource) return true
+        _needsSource.value = true
+        return false
     }
 
     fun dismissNeedsSource() {
@@ -161,9 +163,8 @@ object Profiles {
         _askStreaming.value = step.ask
     }
 
-    /** The answer to [askStreaming]; it is not asked again. */
-    fun answerAskStreaming(switch: Boolean) {
-        if (switch) select(MusicProfile.STREAMING)
+    /** [askStreaming] has been answered, either way; it is not asked again. Switching is the caller's. */
+    fun dismissAskStreaming() {
         _askStreaming.value = false
         write(mapOf(ProfilePrefs.WAITING_FOR_SOURCE to false))
     }

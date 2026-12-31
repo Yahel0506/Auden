@@ -1523,9 +1523,6 @@
     <string name="home_shelf_artist_mix_subtitle">จากคลังเพลงและประวัติการฟังของคุณ</string>
     <string name="home_shelf_library">จากคลังเพลงของคุณ</string>
     <string name="home_shelf_library_subtitle">เล่นได้โดยไม่ต้องเชื่อมต่อ</string>
-    <string name="home_mix_title">มิกซ์หน้าแรก</string>
-    <string name="home_mix_subtitle">ตั้งแต่เพลงทั้งหมดใน YouTube Music ไปจนถึงเพลงของคุณเป็นหลัก</string>
-    <string name="home_mix_value">เพลงของคุณ %1$d%%</string>
     <string name="home_shelves_title">ส่วนต่าง ๆ บนหน้าแรก</string>
     <string name="home_shelves_subtitle">เลือกส่วนเนื้อหาส่วนตัวที่ต้องการแสดง</string>
     <string name="home_shelf_artist_mix_toggle">มิกซ์ศิลปิน</string>
@@ -2899,32 +2896,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">สตรีมมิง</string>
     <string name="profile_local">ในเครื่อง</string>
-    <string name="profile_setup">ตั้งค่าโหมดนี้</string>
-    <string name="profile_content">เนื้อหา</string>
-    <string name="profile_internet">การใช้อินเทอร์เน็ต</string>
-    <string name="profile_sources_home">แหล่งเพลงในหน้าแรก</string>
-    <string name="profile_sources_search">แหล่งเพลงในการค้นหา</string>
-    <string name="profile_sources_library">แหล่งเพลงในคลัง</string>
-    <string name="profile_unavailable_songs">เพลงที่เล่นไม่ได้</string>
-    <string name="profile_hide">ซ่อน</string>
-    <string name="profile_dim">ทำให้จาง</string>
-    <string name="profile_recommend_here">เมื่อออฟไลน์ แนะนำเฉพาะสิ่งที่เล่นได้</string>
-    <string name="profile_artwork">ปกและข้อมูลจากออนไลน์</string>
-    <string name="profile_lyrics">ค้นหาเนื้อเพลง</string>
-    <string name="profile_lyrics_auto">อัตโนมัติ</string>
-    <string name="profile_lyrics_ask">เมื่อขอ</string>
-    <string name="profile_lyrics_never">ไม่เลย</string>
-    <string name="profile_dj">คำพูดของดีเจ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">ที่ดาวน์โหลดไว้</string>
     <string name="profile_dj_missing">ยังไม่มีเสียงที่ดาวน์โหลดในอุปกรณ์นี้</string>
-    <string name="profile_stats">Scrobbling และสถิติออนไลน์</string>
-    <string name="profile_reset">รีเซ็ตค่าของโหมดนี้</string>
-    <string name="profile_no_source_title">ไม่มีแหล่งเพลง</string>
-    <string name="profile_no_source_body">สตรีมมิงต้องมีแหล่งเพลง เพิ่มและตั้งค่าหนึ่งแหล่งเพื่อสลับ</string>
-    <string name="profile_no_source_button">แหล่งที่มา</string>
-    <string name="profile_ask_title">สลับเป็นสตรีมมิงไหม</string>
-    <string name="profile_ask_body">แหล่งเพลงพร้อมแล้ว คุณกลับเป็นโหมดในเครื่องได้ทุกเมื่อในการตั้งค่า</string>
     <string name="profile_ask_confirm">สลับ</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2947,7 +2921,7 @@
     <string name="edit_info_cover_failed">ดึงภาพปกนั้นไม่ได้</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">เพลงในอุปกรณ์นี้</string>
+    <string name="local_music_device">เพลงในเครื่อง</string>
     <string name="local_music_device_about">โฟลเดอร์ ความยาว รูปแบบ และสิ่งที่ละไว้</string>
     <string name="local_music_count">แสดง %1$d · ละไว้ %2$d</string>
     <string name="local_music_read_again">อ่านใหม่</string>
@@ -2994,4 +2968,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">บันทึกเป็นเพลย์ลิสต์</string>
     <string name="top_pick_delete_warning">เพลงที่ไม่อยู่ในรายการดาวน์โหลดอื่นหรือรายการโปรดจะถูกลบ</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">โหมดสตรีมมิง</string>
+    <string name="profile_local_mode">โหมดในเครื่อง</string>
+    <string name="profile_streaming_about">เพลงจากอินเทอร์เน็ตและจากโทรศัพท์เครื่องนี้</string>
+    <string name="profile_local_about">เฉพาะเพลงที่ดาวน์โหลดและไฟล์เพลงในโทรศัพท์เครื่องนี้</string>
+    <string name="profile_streaming_settings">การตั้งค่าโหมดสตรีมมิง</string>
+    <string name="profile_local_settings">การตั้งค่าโหมดในเครื่อง</string>
+    <string name="profile_only_in_streaming">การตั้งค่านี้ใช้เฉพาะในโหมดสตรีมมิง</string>
+    <string name="profile_only_in_local">การตั้งค่านี้ใช้เฉพาะในโหมดในเครื่อง</string>
+    <string name="profile_where_online">จะแสดงเพลงออนไลน์ที่ไหน</string>
+    <string name="profile_online_home">เพลงแนะนำจากอินเทอร์เน็ตและเพลงของคุณ</string>
+    <string name="profile_online_search">ค้นหาเพลงในอินเทอร์เน็ตและในโทรศัพท์เครื่องนี้</string>
+    <string name="profile_online_library">ทุกอย่างที่คุณบันทึกไว้</string>
+    <string name="profile_only_this_phone">เฉพาะเพลงในโทรศัพท์เครื่องนี้</string>
+    <string name="profile_home_mix">คำแนะนำในหน้าแรก</string>
+    <string name="profile_from_phone">จากโทรศัพท์เครื่องนี้ %1$d%%</string>
+    <string name="profile_end_internet">อินเทอร์เน็ต</string>
+    <string name="profile_end_phone">โทรศัพท์เครื่องนี้</string>
+    <string name="profile_without_connection">เมื่อไม่มีการเชื่อมต่อ</string>
+    <string name="profile_cant_play">เพลงที่เล่นไม่ได้</string>
+    <string name="profile_dimmed">จางลง</string>
+    <string name="profile_hidden">ซ่อน</string>
+    <string name="profile_dimmed_about">ยังอยู่ในรายการแบบจางลง</string>
+    <string name="profile_hidden_about">หายไปจนกว่าจะออนไลน์อีกครั้ง</string>
+    <string name="profile_hidden_local_about">ซ่อนไว้ขณะอยู่ในโหมดในเครื่อง</string>
+    <string name="profile_picks_available">คัดเฉพาะเพลงที่เล่นได้</string>
+    <string name="profile_picks_on">ออฟไลน์จะเลือกเฉพาะเพลงที่เล่นได้</string>
+    <string name="profile_picks_off">ออฟไลน์อาจมีเพลงที่เล่นไม่ได้</string>
+    <string name="profile_what_music">คุณจะได้ฟังเพลงไหน</string>
+    <string name="profile_local_music_about">เพลงดาวน์โหลดและไฟล์เพลงในโทรศัพท์เครื่องนี้</string>
+    <string name="profile_not_on_phone">เพลงที่ไม่อยู่ในโทรศัพท์เครื่องนี้</string>
+    <string name="profile_looks_up">Auden ค้นอะไรในอินเทอร์เน็ต</string>
+    <string name="profile_artwork">ปกและรายละเอียดเพลง</string>
+    <string name="profile_artwork_on">เติมปกและรูปศิลปินที่ขาดหาย</string>
+    <string name="profile_artwork_off">แสดงไฟล์ของคุณตามที่เป็น</string>
+    <string name="profile_lyrics">เนื้อเพลง</string>
+    <string name="profile_lyrics_auto">อัตโนมัติ</string>
+    <string name="profile_lyrics_ask">เมื่อฉันขอ</string>
+    <string name="profile_lyrics_never">ไม่ค้น</string>
+    <string name="profile_lyrics_auto_about">ค้นในอินเทอร์เน็ตทันทีที่เพลงเล่น</string>
+    <string name="profile_lyrics_ask_about">ค้นเมื่อคุณขอในหน้าเนื้อเพลงเท่านั้น</string>
+    <string name="profile_lyrics_never_about">ไม่ค้นในอินเทอร์เน็ตเลย</string>
+    <string name="profile_dj">เสียงดีเจ</string>
+    <string name="profile_dj_ai_about">คำพูดใหม่จากอินเทอร์เน็ต และพิมพ์คำขอได้</string>
+    <string name="profile_dj_downloaded_about">คำพูดที่บันทึกในเครื่อง ไม่ใช้อินเทอร์เน็ต พิมพ์คำขอไม่ได้</string>
+    <string name="profile_stats">แชร์สิ่งที่ฉันฟัง</string>
+    <string name="profile_stats_on">ส่งประวัติการฟังไปยัง Last.fm, ListenBrainz และบริการอื่นที่เชื่อมต่อ</string>
+    <string name="profile_stats_off">ไม่ส่งอะไรไปยัง Last.fm, ListenBrainz และบริการคล้ายกัน</string>
+    <string name="profile_reset_streaming">รีเซ็ตโหมดสตรีมมิง</string>
+    <string name="profile_reset_local">รีเซ็ตโหมดในเครื่อง</string>
+    <string name="profile_reset_streaming_ask">รีเซ็ตโหมดสตรีมมิงไหม</string>
+    <string name="profile_reset_local_ask">รีเซ็ตโหมดในเครื่องไหม</string>
+    <string name="profile_reset_body">การตั้งค่าจะกลับไปเหมือนตอนเริ่ม เพลงของคุณไม่ถูกแตะต้อง</string>
+    <string name="profile_reset_confirm">รีเซ็ต</string>
+    <string name="profile_no_source_title">ยังไม่มีเพลงออนไลน์</string>
+    <string name="profile_no_source_body">โหมดสตรีมมิงต้องใช้เพลงออนไลน์ ตั้งค่าก่อนจึงจะสลับได้</string>
+    <string name="profile_no_source_button">ตั้งค่า</string>
+    <string name="profile_ask_title">สลับไปโหมดสตรีมมิงไหม</string>
+    <string name="profile_ask_body">เพลงออนไลน์พร้อมแล้ว คุณกลับไปโหมดในเครื่องได้ในการตั้งค่าทุกเมื่อ</string>
 </resources>

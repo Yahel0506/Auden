@@ -1522,9 +1522,6 @@
     <string name="home_shelf_artist_mix_subtitle">מהספרייה ומהיסטוריית ההאזנה שלכם</string>
     <string name="home_shelf_library">מהספרייה שלכם</string>
     <string name="home_shelf_library_subtitle">השמעה ללא חיבור לרשת</string>
-    <string name="home_mix_title">מיקס הבית</string>
-    <string name="home_mix_subtitle">מכל המוזיקה ב-YouTube Music ועד בעיקר המוזיקה שלכם</string>
-    <string name="home_mix_value">%1$d%% שלכם</string>
     <string name="home_shelves_title">מדפי הבית</string>
     <string name="home_shelves_subtitle">בחרו אילו מדפים אישיים יוצגו</string>
     <string name="home_shelf_artist_mix_toggle">מיקס אמנים</string>
@@ -2909,32 +2906,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">סטרימינג</string>
     <string name="profile_local">מקומי</string>
-    <string name="profile_setup">הגדרת המצב הזה</string>
-    <string name="profile_content">תוכן</string>
-    <string name="profile_internet">שימוש באינטרנט</string>
-    <string name="profile_sources_home">מקורות מוזיקה בדף הבית</string>
-    <string name="profile_sources_search">מקורות מוזיקה בחיפוש</string>
-    <string name="profile_sources_library">מקורות מוזיקה בספרייה</string>
-    <string name="profile_unavailable_songs">שירים לא זמינים</string>
-    <string name="profile_hide">הסתרה</string>
-    <string name="profile_dim">עמעום</string>
-    <string name="profile_recommend_here">במצב לא מקוון, להמליץ רק על מה שזמין</string>
-    <string name="profile_artwork">עטיפות ופרטים מהרשת</string>
-    <string name="profile_lyrics">חיפוש מילים</string>
-    <string name="profile_lyrics_auto">אוטומטית</string>
-    <string name="profile_lyrics_ask">לפי בקשה</string>
-    <string name="profile_lyrics_never">אף פעם</string>
-    <string name="profile_dj">משפטי ה-DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">שהורדו</string>
     <string name="profile_dj_missing">הקול להורדה עדיין לא נמצא במכשיר הזה.</string>
-    <string name="profile_stats">Scrobbling וסטטיסטיקה מקוונת</string>
-    <string name="profile_reset">איפוס הערכים של המצב הזה</string>
-    <string name="profile_no_source_title">אין מקור מוזיקה</string>
-    <string name="profile_no_source_body">סטרימינג צריך מקור מוזיקה. כדי לעבור, יש להוסיף מקור ולהגדיר אותו.</string>
-    <string name="profile_no_source_button">מקורות</string>
-    <string name="profile_ask_title">לעבור לסטרימינג?</string>
-    <string name="profile_ask_body">מקור מוזיקה מוכן. אפשר לחזור למצב מקומי בהגדרות בכל עת.</string>
     <string name="profile_ask_confirm">מעבר</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2957,7 +2931,7 @@
     <string name="edit_info_cover_failed">לא ניתן להשיג את העטיפה הזו.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">מוזיקה במכשיר הזה</string>
+    <string name="local_music_device">מוזיקה מקומית</string>
     <string name="local_music_device_about">תיקיות, אורך, פורמטים ומה שהושמט</string>
     <string name="local_music_count">%1$d מוצגים · %2$d הושמטו</string>
     <string name="local_music_read_again">קריאה מחדש</string>
@@ -3004,4 +2978,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">שמירה כפלייליסט</string>
     <string name="top_pick_delete_warning">שירים שלא נמצאים בהורדה אחרת או במועדפים יימחקו.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">מצב סטרימינג</string>
+    <string name="profile_local_mode">מצב מקומי</string>
+    <string name="profile_streaming_about">מוזיקה מהאינטרנט ומהטלפון הזה.</string>
+    <string name="profile_local_about">רק ההורדות וקובצי המוזיקה שבטלפון הזה.</string>
+    <string name="profile_streaming_settings">הגדרות מצב סטרימינג</string>
+    <string name="profile_local_settings">הגדרות המצב המקומי</string>
+    <string name="profile_only_in_streaming">ההגדרות האלה חלות רק במצב סטרימינג.</string>
+    <string name="profile_only_in_local">ההגדרות האלה חלות רק במצב מקומי.</string>
+    <string name="profile_where_online">איפה להציג מוזיקה מהאינטרנט</string>
+    <string name="profile_online_home">המלצות מהאינטרנט והמוזיקה שלך</string>
+    <string name="profile_online_search">מוצא שירים באינטרנט ובטלפון הזה</string>
+    <string name="profile_online_library">כל מה ששמרת</string>
+    <string name="profile_only_this_phone">רק מוזיקה שבטלפון הזה</string>
+    <string name="profile_home_mix">המלצות בדף הבית</string>
+    <string name="profile_from_phone">%1$d%% מהטלפון הזה</string>
+    <string name="profile_end_internet">אינטרנט</string>
+    <string name="profile_end_phone">הטלפון הזה</string>
+    <string name="profile_without_connection">בלי חיבור</string>
+    <string name="profile_cant_play">שירים שאי אפשר לנגן</string>
+    <string name="profile_dimmed">מעומעמים</string>
+    <string name="profile_hidden">מוסתרים</string>
+    <string name="profile_dimmed_about">נשארים ברשימות, מעומעמים</string>
+    <string name="profile_hidden_about">נעלמים עד שהחיבור חוזר</string>
+    <string name="profile_hidden_local_about">מוסתרים במצב מקומי</string>
+    <string name="profile_picks_available">בחירות רק ממה שזמין</string>
+    <string name="profile_picks_on">בלי רשת, רק שירים שאפשר לנגן</string>
+    <string name="profile_picks_off">בלי רשת, ייתכנו שירים שאי אפשר לנגן</string>
+    <string name="profile_what_music">איזו מוזיקה תשמעו</string>
+    <string name="profile_local_music_about">הורדות וקובצי מוזיקה בטלפון הזה</string>
+    <string name="profile_not_on_phone">שירים שאינם בטלפון הזה</string>
+    <string name="profile_looks_up">מה Auden מחפש באינטרנט</string>
+    <string name="profile_artwork">עטיפות ופרטי שירים</string>
+    <string name="profile_artwork_on">משלים עטיפות ותמונות אמנים חסרות</string>
+    <string name="profile_artwork_off">הקבצים שלך מוצגים כמו שהם</string>
+    <string name="profile_lyrics">מילות שירים</string>
+    <string name="profile_lyrics_auto">אוטומטי</string>
+    <string name="profile_lyrics_ask">כשאבקש</string>
+    <string name="profile_lyrics_never">אף פעם</string>
+    <string name="profile_lyrics_auto_about">מחפש באינטרנט ברגע שהשיר מתנגן</string>
+    <string name="profile_lyrics_ask_about">מחפש רק כשמבקשים במסך המילים</string>
+    <string name="profile_lyrics_never_about">לא מחפש באינטרנט אף פעם</string>
+    <string name="profile_dj">קול הדי־ג\'יי</string>
+    <string name="profile_dj_ai_about">משפטים חדשים מהאינטרנט, ואפשר להקליד בקשות</string>
+    <string name="profile_dj_downloaded_about">משפטים ששמורים בטלפון, בלי אינטרנט. אין בקשות מוקלדות</string>
+    <string name="profile_stats">שיתוף מה שאני שומע</string>
+    <string name="profile_stats_on">שולח את ההשמעות ל-Last.fm, ל-ListenBrainz ולשירותים אחרים שחוברו</string>
+    <string name="profile_stats_off">דבר לא נשלח ל-Last.fm, ל-ListenBrainz ולדומיהם</string>
+    <string name="profile_reset_streaming">איפוס מצב סטרימינג</string>
+    <string name="profile_reset_local">איפוס המצב המקומי</string>
+    <string name="profile_reset_streaming_ask">לאפס את מצב הסטרימינג?</string>
+    <string name="profile_reset_local_ask">לאפס את המצב המקומי?</string>
+    <string name="profile_reset_body">ההגדרות יחזרו להיות כמו בהתחלה. המוזיקה שלך לא תשתנה.</string>
+    <string name="profile_reset_confirm">איפוס</string>
+    <string name="profile_no_source_title">עדיין אין מוזיקה מהאינטרנט</string>
+    <string name="profile_no_source_body">מצב סטרימינג צריך מוזיקה מהאינטרנט. הגדירו אותה כדי לעבור.</string>
+    <string name="profile_no_source_button">הגדרה</string>
+    <string name="profile_ask_title">לעבור למצב סטרימינג?</string>
+    <string name="profile_ask_body">המוזיקה מהאינטרנט מוכנה. אפשר לחזור למצב המקומי בהגדרות בכל עת.</string>
 </resources>

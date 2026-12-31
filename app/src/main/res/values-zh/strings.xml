@@ -1517,9 +1517,6 @@
     <string name="home_shelf_artist_mix_subtitle">根据你的媒体库和聆听历史推荐</string>
     <string name="home_shelf_library">来自你的媒体库</string>
     <string name="home_shelf_library_subtitle">离线播放的内容</string>
-    <string name="home_mix_title">首页混合比例</string>
-    <string name="home_mix_subtitle">从全部 YouTube Music 内容逐渐调整为主要播放自己的音乐</string>
-    <string name="home_mix_value">%1$d%% 为你的音乐</string>
     <string name="home_shelves_title">首页专栏</string>
     <string name="home_shelves_subtitle">选择要显示的个人专栏</string>
     <string name="home_shelf_artist_mix_toggle">艺人合集</string>
@@ -2893,32 +2890,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">在线播放</string>
     <string name="profile_local">本地</string>
-    <string name="profile_setup">设置此模式</string>
-    <string name="profile_content">内容</string>
-    <string name="profile_internet">网络使用</string>
-    <string name="profile_sources_home">首页显示音乐来源</string>
-    <string name="profile_sources_search">搜索中使用音乐来源</string>
-    <string name="profile_sources_library">资料库显示音乐来源</string>
-    <string name="profile_unavailable_songs">无法播放的歌曲</string>
-    <string name="profile_hide">隐藏</string>
-    <string name="profile_dim">变暗</string>
-    <string name="profile_recommend_here">离线时仅推荐可播放的内容</string>
-    <string name="profile_artwork">在线获取封面和信息</string>
-    <string name="profile_lyrics">搜索歌词</string>
-    <string name="profile_lyrics_auto">自动</string>
-    <string name="profile_lyrics_ask">按需</string>
-    <string name="profile_lyrics_never">从不</string>
-    <string name="profile_dj">DJ 台词</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">已下载</string>
     <string name="profile_dj_missing">此设备上尚未下载语音。</string>
-    <string name="profile_stats">Scrobble 与在线统计</string>
-    <string name="profile_reset">重置此模式的设置</string>
-    <string name="profile_no_source_title">没有音乐来源</string>
-    <string name="profile_no_source_body">在线播放需要音乐来源。添加并设置一个即可切换。</string>
-    <string name="profile_no_source_button">来源</string>
-    <string name="profile_ask_title">切换到在线播放？</string>
-    <string name="profile_ask_body">音乐来源已就绪。你可以随时在设置中切回本地。</string>
     <string name="profile_ask_confirm">切换</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2941,7 +2915,7 @@
     <string name="edit_info_cover_failed">无法获取该封面。</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">此设备上的音乐</string>
+    <string name="local_music_device">本地音乐</string>
     <string name="local_music_device_about">文件夹、时长、格式和排除项</string>
     <string name="local_music_count">显示 %1$d 首 · 排除 %2$d 首</string>
     <string name="local_music_read_again">重新读取</string>
@@ -2988,4 +2962,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">存为播放列表</string>
     <string name="top_pick_delete_warning">不在其他下载或收藏中的歌曲会被删除。</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">在线模式</string>
+    <string name="profile_local_mode">本地模式</string>
+    <string name="profile_streaming_about">来自互联网和这部手机的音乐。</string>
+    <string name="profile_local_about">仅这部手机上的下载内容和音乐文件。</string>
+    <string name="profile_streaming_settings">在线模式设置</string>
+    <string name="profile_local_settings">本地模式设置</string>
+    <string name="profile_only_in_streaming">这些设置仅在在线模式下生效。</string>
+    <string name="profile_only_in_local">这些设置仅在本地模式下生效。</string>
+    <string name="profile_where_online">在哪里显示在线音乐</string>
+    <string name="profile_online_home">来自互联网的推荐和你的音乐</string>
+    <string name="profile_online_search">在互联网和这部手机上查找歌曲</string>
+    <string name="profile_online_library">你保存的所有内容</string>
+    <string name="profile_only_this_phone">只显示这部手机上的音乐</string>
+    <string name="profile_home_mix">主页推荐</string>
+    <string name="profile_from_phone">%1$d%% 来自这部手机</string>
+    <string name="profile_end_internet">互联网</string>
+    <string name="profile_end_phone">这部手机</string>
+    <string name="profile_without_connection">没有网络时</string>
+    <string name="profile_cant_play">无法播放的歌曲</string>
+    <string name="profile_dimmed">变暗</string>
+    <string name="profile_hidden">隐藏</string>
+    <string name="profile_dimmed_about">仍留在列表中，但会变暗</string>
+    <string name="profile_hidden_about">在恢复联网前会消失</string>
+    <string name="profile_hidden_local_about">处于本地模式时会隐藏</string>
+    <string name="profile_picks_available">精选只含可播放歌曲</string>
+    <string name="profile_picks_on">离线时只挑选能播放的歌曲</string>
+    <string name="profile_picks_off">离线时可能包含无法播放的歌曲</string>
+    <string name="profile_what_music">你会听到哪些音乐</string>
+    <string name="profile_local_music_about">这部手机上的下载和音乐文件</string>
+    <string name="profile_not_on_phone">不在这部手机上的歌曲</string>
+    <string name="profile_looks_up">Auden 会上网查找什么</string>
+    <string name="profile_artwork">封面和歌曲信息</string>
+    <string name="profile_artwork_on">补全缺失的封面和艺人照片</string>
+    <string name="profile_artwork_off">按原样显示你的文件</string>
+    <string name="profile_lyrics">歌词</string>
+    <string name="profile_lyrics_auto">自动</string>
+    <string name="profile_lyrics_ask">我要求时</string>
+    <string name="profile_lyrics_never">从不</string>
+    <string name="profile_lyrics_auto_about">歌曲一播放就上网查找</string>
+    <string name="profile_lyrics_ask_about">只在你于歌词页面要求时查找</string>
+    <string name="profile_lyrics_never_about">从不上网查找</string>
+    <string name="profile_dj">DJ 语音</string>
+    <string name="profile_dj_ai_about">在线生成新台词，还可以输入点歌要求</string>
+    <string name="profile_dj_downloaded_about">使用手机里保存的台词，无需联网。无法输入要求</string>
+    <string name="profile_stats">分享我听的音乐</string>
+    <string name="profile_stats_on">将播放记录发送到 Last.fm、ListenBrainz 等已连接的服务</string>
+    <string name="profile_stats_off">不向 Last.fm、ListenBrainz 等发送任何内容</string>
+    <string name="profile_reset_streaming">重置在线模式</string>
+    <string name="profile_reset_local">重置本地模式</string>
+    <string name="profile_reset_streaming_ask">要重置在线模式吗？</string>
+    <string name="profile_reset_local_ask">要重置本地模式吗？</string>
+    <string name="profile_reset_body">设置会恢复到最初状态。你的音乐不受影响。</string>
+    <string name="profile_reset_confirm">重置</string>
+    <string name="profile_no_source_title">还没有在线音乐</string>
+    <string name="profile_no_source_body">在线模式需要在线音乐。设置好后即可切换。</string>
+    <string name="profile_no_source_button">去设置</string>
+    <string name="profile_ask_title">切换到在线模式？</string>
+    <string name="profile_ask_body">在线音乐已就绪。你可以随时在设置中返回本地模式。</string>
 </resources>

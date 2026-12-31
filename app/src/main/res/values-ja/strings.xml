@@ -1518,9 +1518,6 @@
     <string name="home_shelf_artist_mix_subtitle">ライブラリと再生履歴から選曲</string>
     <string name="home_shelf_library">ライブラリから</string>
     <string name="home_shelf_library_subtitle">オフラインで再生できます</string>
-    <string name="home_mix_title">ホームミックス</string>
-    <string name="home_mix_subtitle">YouTube Music全体から、自分の曲中心まで</string>
-    <string name="home_mix_value">自分の曲%1$d%%</string>
     <string name="home_shelves_title">ホームのセクション</string>
     <string name="home_shelves_subtitle">ホームに表示する自分用のセクションを選択</string>
     <string name="home_shelf_artist_mix_toggle">アーティストミックス</string>
@@ -2894,32 +2891,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">ストリーミング</string>
     <string name="profile_local">ローカル</string>
-    <string name="profile_setup">このモードを設定</string>
-    <string name="profile_content">コンテンツ</string>
-    <string name="profile_internet">インターネットの利用</string>
-    <string name="profile_sources_home">ホームに音楽ソースを表示</string>
-    <string name="profile_sources_search">検索で音楽ソースを使う</string>
-    <string name="profile_sources_library">ライブラリに音楽ソースを表示</string>
-    <string name="profile_unavailable_songs">再生できない曲</string>
-    <string name="profile_hide">非表示</string>
-    <string name="profile_dim">薄く表示</string>
-    <string name="profile_recommend_here">オフライン時は再生できるものだけをおすすめ</string>
-    <string name="profile_artwork">カバーと情報をオンラインで取得</string>
-    <string name="profile_lyrics">歌詞を検索</string>
-    <string name="profile_lyrics_auto">自動</string>
-    <string name="profile_lyrics_ask">リクエスト時</string>
-    <string name="profile_lyrics_never">しない</string>
-    <string name="profile_dj">DJのセリフ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">ダウンロード済み</string>
     <string name="profile_dj_missing">ダウンロード版の音声はまだこの端末にありません。</string>
-    <string name="profile_stats">Scrobbleとオンライン統計</string>
-    <string name="profile_reset">このモードの設定をリセット</string>
-    <string name="profile_no_source_title">音楽ソースがありません</string>
-    <string name="profile_no_source_body">ストリーミングには音楽ソースが必要です。追加して設定すると切り替えられます。</string>
-    <string name="profile_no_source_button">ソース</string>
-    <string name="profile_ask_title">ストリーミングに切り替えますか？</string>
-    <string name="profile_ask_body">音楽ソースの準備ができました。設定からいつでもローカルに戻せます。</string>
     <string name="profile_ask_confirm">切り替える</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2942,7 +2916,7 @@
     <string name="edit_info_cover_failed">そのカバーを取得できませんでした。</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">このデバイスの音楽</string>
+    <string name="local_music_device">ローカルの音楽</string>
     <string name="local_music_device_about">フォルダ、長さ、形式、除外した曲</string>
     <string name="local_music_count">表示 %1$d 件 · 除外 %2$d 件</string>
     <string name="local_music_read_again">再読み込み</string>
@@ -2989,4 +2963,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">プレイリストとして保存</string>
     <string name="top_pick_delete_warning">ほかのダウンロードやお気に入りにない曲は削除されます。</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">ストリーミングモード</string>
+    <string name="profile_local_mode">ローカルモード</string>
+    <string name="profile_streaming_about">インターネットとこの電話の音楽。</string>
+    <string name="profile_local_about">この電話のダウンロードと音楽ファイルだけ。</string>
+    <string name="profile_streaming_settings">ストリーミングモードの設定</string>
+    <string name="profile_local_settings">ローカルモードの設定</string>
+    <string name="profile_only_in_streaming">この設定はストリーミングモードでのみ有効です。</string>
+    <string name="profile_only_in_local">この設定はローカルモードでのみ有効です。</string>
+    <string name="profile_where_online">ネットの音楽を表示する場所</string>
+    <string name="profile_online_home">ネットのおすすめとあなたの音楽</string>
+    <string name="profile_online_search">ネットとこの電話から曲を探します</string>
+    <string name="profile_online_library">保存したものすべて</string>
+    <string name="profile_only_this_phone">この電話の音楽だけ</string>
+    <string name="profile_home_mix">ホームのおすすめ</string>
+    <string name="profile_from_phone">この電話から %1$d%%</string>
+    <string name="profile_end_internet">インターネット</string>
+    <string name="profile_end_phone">この電話</string>
+    <string name="profile_without_connection">接続がないとき</string>
+    <string name="profile_cant_play">再生できない曲</string>
+    <string name="profile_dimmed">薄く表示</string>
+    <string name="profile_hidden">非表示</string>
+    <string name="profile_dimmed_about">リストに薄く表示されます</string>
+    <string name="profile_hidden_about">オンラインに戻るまで表示されません</string>
+    <string name="profile_hidden_local_about">ローカルモードの間は表示されません</string>
+    <string name="profile_picks_available">おすすめは再生できる曲だけ</string>
+    <string name="profile_picks_on">オフラインでは再生できる曲だけを選びます</string>
+    <string name="profile_picks_off">オフラインでは再生できない曲が入ることがあります</string>
+    <string name="profile_what_music">どの音楽を聴くか</string>
+    <string name="profile_local_music_about">この電話のダウンロードと音楽ファイル</string>
+    <string name="profile_not_on_phone">この電話にない曲</string>
+    <string name="profile_looks_up">Audenがネットで調べるもの</string>
+    <string name="profile_artwork">ジャケットと曲の情報</string>
+    <string name="profile_artwork_on">足りないジャケットとアーティスト写真を補います</string>
+    <string name="profile_artwork_off">ファイルはそのまま表示されます</string>
+    <string name="profile_lyrics">歌詞</string>
+    <string name="profile_lyrics_auto">自動</string>
+    <string name="profile_lyrics_ask">頼んだとき</string>
+    <string name="profile_lyrics_never">なし</string>
+    <string name="profile_lyrics_auto_about">曲が始まるとすぐネットで調べます</string>
+    <string name="profile_lyrics_ask_about">歌詞画面で頼んだときだけ調べます</string>
+    <string name="profile_lyrics_never_about">ネットでは調べません</string>
+    <string name="profile_dj">DJの声</string>
+    <string name="profile_dj_ai_about">ネットで新しいトークを作り、リクエストも入力できます</string>
+    <string name="profile_dj_downloaded_about">この電話に保存したトークで、ネット不要。リクエストは入力できません</string>
+    <string name="profile_stats">聴いた曲を共有</string>
+    <string name="profile_stats_on">再生記録をLast.fm、ListenBrainzなど接続済みのサービスに送ります</string>
+    <string name="profile_stats_off">Last.fmやListenBrainzなどには何も送りません</string>
+    <string name="profile_reset_streaming">ストリーミングモードをリセット</string>
+    <string name="profile_reset_local">ローカルモードをリセット</string>
+    <string name="profile_reset_streaming_ask">ストリーミングモードをリセットしますか？</string>
+    <string name="profile_reset_local_ask">ローカルモードをリセットしますか？</string>
+    <string name="profile_reset_body">設定が最初の状態に戻ります。音楽はそのままです。</string>
+    <string name="profile_reset_confirm">リセット</string>
+    <string name="profile_no_source_title">ネットの音楽はまだありません</string>
+    <string name="profile_no_source_body">ストリーミングモードにはネットの音楽が必要です。設定すると切り替えられます。</string>
+    <string name="profile_no_source_button">設定する</string>
+    <string name="profile_ask_title">ストリーミングモードに切り替えますか？</string>
+    <string name="profile_ask_body">ネットの音楽の準備ができました。設定からいつでもローカルモードに戻せます。</string>
 </resources>

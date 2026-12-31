@@ -41,7 +41,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.settings.BackdropMotion
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.ThemeMode
-import dev.auden.profile.MusicProfile
+import dev.auden.profile.Unavailable
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -156,32 +156,23 @@ private fun DrawScope.screenContent(screen: Rect, strong: Color, mid: Color, ble
     bar(mid, Offset(screen.left + w * 0.2f, textTop + w * 0.26f), Offset(screen.left + w * 0.52f, textTop + w * 0.26f), line)
 }
 
-// ---- Profiles ----
+// ---- Songs that cannot be played ----
 
-/** A phone with a cloud over it for the sources' music, or with its own note on it for the device's. */
-internal fun DrawScope.profilePreview(profile: MusicProfile, ink: Color) {
-    val height = size.height * 0.92f
-    val width = height * 0.52f
-    val cy = size.height / 2f
-    val soft = ink.copy(alpha = 0.18f)
-    if (profile == MusicProfile.STREAMING) {
-        val cx = size.width * 0.38f
-        phone(cx, cy, height, soft) { rect -> screenContent(rect, ink, ink.copy(alpha = 0.45f)) }
-        val r = width * 0.3f
-        val cloud = Offset(cx + width * 0.95f, cy - height * 0.14f)
-        drawCircle(ink, r, cloud)
-        drawCircle(ink, r * 0.7f, cloud + Offset(-r * 0.95f, r * 0.3f))
-        drawCircle(ink, r * 0.75f, cloud + Offset(r * 0.95f, r * 0.25f))
-        fillRound(ink, cloud + Offset(-r * 1.65f, r * 0.3f), Size(r * 3.35f, r * 0.7f), r * 0.35f)
-    } else {
-        phone(size.width / 2f, cy, height, soft) { rect ->
-            val w = rect.width
-            val head = Offset(rect.left + w * 0.4f, rect.center.y + w * 0.3f)
-            drawCircle(ink, w * 0.19f, head)
-            val top = Offset(head.x + w * 0.15f, rect.center.y - w * 0.52f)
-            bar(ink, Offset(top.x, head.y), top, w * 0.11f)
-            bar(ink, top, top + Offset(w * 0.22f, w * 0.17f), w * 0.13f)
-        }
+/** Three lines of a list: the middle one faint where such a song is dimmed, gone and the gap closed where hidden. */
+internal fun DrawScope.unavailablePreview(unavailable: Unavailable, ink: Color) {
+    val tone = Tone.of(ink)
+    val hidden = unavailable == Unavailable.HIDE
+    val rows = if (hidden) 2 else 3
+    val square = size.height * 0.2f
+    val step = square * 1.4f
+    val width = size.width * 0.72f
+    val left = (size.width - width) / 2f
+    var y = (size.height - (rows - 1) * step - square) / 2f
+    for (i in 0 until rows) {
+        val color = if (!hidden && i == 1) tone.soft else tone.strong
+        fillRound(color, Offset(left, y), Size(square, square), square * 0.28f)
+        bar(color, Offset(left + square * 1.6f, y + square / 2f), Offset(left + width * (if (i % 2 == 0) 1f else 0.8f), y + square / 2f), square * 0.3f)
+        y += step
     }
 }
 

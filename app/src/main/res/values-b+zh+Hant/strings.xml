@@ -1441,9 +1441,6 @@
     <string name="home_shelf_artist_mix_subtitle">依照音樂資料庫與收聽紀錄產生</string>
     <string name="home_shelf_library">來自你的音樂資料庫</string>
     <string name="home_shelf_library_subtitle">不需網路即可播放</string>
-    <string name="home_mix_title">首頁混音</string>
-    <string name="home_mix_subtitle">從整個 YouTube Music 曲庫到以你的音樂為主</string>
-    <string name="home_mix_value">你的音樂佔 %1$d%%</string>
     <string name="home_shelves_title">首頁專區</string>
     <string name="home_shelves_subtitle">選擇要顯示哪些個人專區</string>
     <string name="home_shelf_artist_mix_toggle">藝人混音</string>
@@ -2895,32 +2892,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">串流</string>
     <string name="profile_local">本機</string>
-    <string name="profile_setup">設定此模式</string>
-    <string name="profile_content">內容</string>
-    <string name="profile_internet">網路使用</string>
-    <string name="profile_sources_home">首頁顯示音樂來源</string>
-    <string name="profile_sources_search">搜尋中使用音樂來源</string>
-    <string name="profile_sources_library">資料庫顯示音樂來源</string>
-    <string name="profile_unavailable_songs">無法播放的歌曲</string>
-    <string name="profile_hide">隱藏</string>
-    <string name="profile_dim">變暗</string>
-    <string name="profile_recommend_here">離線時只推薦可播放的內容</string>
-    <string name="profile_artwork">線上封面與資訊</string>
-    <string name="profile_lyrics">搜尋歌詞</string>
-    <string name="profile_lyrics_auto">自動</string>
-    <string name="profile_lyrics_ask">手動要求時</string>
-    <string name="profile_lyrics_never">永不</string>
-    <string name="profile_dj">DJ 台詞</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">已下載</string>
     <string name="profile_dj_missing">此裝置上尚未下載語音。</string>
-    <string name="profile_stats">Scrobble 與線上統計</string>
-    <string name="profile_reset">重設此模式的設定</string>
-    <string name="profile_no_source_title">沒有音樂來源</string>
-    <string name="profile_no_source_body">串流需要音樂來源。新增並設定一個即可切換。</string>
-    <string name="profile_no_source_button">來源</string>
-    <string name="profile_ask_title">切換到串流？</string>
-    <string name="profile_ask_body">音樂來源已就緒。你隨時可以在設定中切回本機。</string>
     <string name="profile_ask_confirm">切換</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2943,7 +2917,7 @@
     <string name="edit_info_cover_failed">無法取得該封面。</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">這部裝置上的音樂</string>
+    <string name="local_music_device">本地音樂</string>
     <string name="local_music_device_about">資料夾、長度、格式和排除項目</string>
     <string name="local_music_count">顯示 %1$d 首 · 排除 %2$d 首</string>
     <string name="local_music_read_again">重新讀取</string>
@@ -2990,4 +2964,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">儲存為播放清單</string>
     <string name="top_pick_delete_warning">不在其他下載項目或喜好項目中的歌曲會被刪除。</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">串流模式</string>
+    <string name="profile_local_mode">本機模式</string>
+    <string name="profile_streaming_about">來自網路和這支手機的音樂。</string>
+    <string name="profile_local_about">僅這支手機上的下載項目和音樂檔案。</string>
+    <string name="profile_streaming_settings">串流模式設定</string>
+    <string name="profile_local_settings">本機模式設定</string>
+    <string name="profile_only_in_streaming">這些設定僅在串流模式下生效。</string>
+    <string name="profile_only_in_local">這些設定僅在本機模式下生效。</string>
+    <string name="profile_where_online">在哪裡顯示線上音樂</string>
+    <string name="profile_online_home">來自網路的推薦和你的音樂</string>
+    <string name="profile_online_search">在網路和這支手機上尋找歌曲</string>
+    <string name="profile_online_library">你儲存的所有內容</string>
+    <string name="profile_only_this_phone">只顯示這支手機上的音樂</string>
+    <string name="profile_home_mix">首頁推薦</string>
+    <string name="profile_from_phone">%1$d%% 來自這支手機</string>
+    <string name="profile_end_internet">網路</string>
+    <string name="profile_end_phone">這支手機</string>
+    <string name="profile_without_connection">沒有網路時</string>
+    <string name="profile_cant_play">無法播放的歌曲</string>
+    <string name="profile_dimmed">變暗</string>
+    <string name="profile_hidden">隱藏</string>
+    <string name="profile_dimmed_about">仍留在清單中，但會變暗</string>
+    <string name="profile_hidden_about">恢復連線前會消失</string>
+    <string name="profile_hidden_local_about">處於本機模式時會隱藏</string>
+    <string name="profile_picks_available">精選只含可播放歌曲</string>
+    <string name="profile_picks_on">離線時只挑選能播放的歌曲</string>
+    <string name="profile_picks_off">離線時可能包含無法播放的歌曲</string>
+    <string name="profile_what_music">你會聽到哪些音樂</string>
+    <string name="profile_local_music_about">這支手機上的下載和音樂檔案</string>
+    <string name="profile_not_on_phone">不在這支手機上的歌曲</string>
+    <string name="profile_looks_up">Auden 會上網查找什麼</string>
+    <string name="profile_artwork">封面和歌曲資訊</string>
+    <string name="profile_artwork_on">補上缺少的封面和藝人照片</string>
+    <string name="profile_artwork_off">按原樣顯示你的檔案</string>
+    <string name="profile_lyrics">歌詞</string>
+    <string name="profile_lyrics_auto">自動</string>
+    <string name="profile_lyrics_ask">我要求時</string>
+    <string name="profile_lyrics_never">永不</string>
+    <string name="profile_lyrics_auto_about">歌曲一播放就上網查找</string>
+    <string name="profile_lyrics_ask_about">只在你於歌詞畫面要求時查找</string>
+    <string name="profile_lyrics_never_about">從不上網查找</string>
+    <string name="profile_dj">DJ 語音</string>
+    <string name="profile_dj_ai_about">線上產生新台詞，還可以輸入點歌要求</string>
+    <string name="profile_dj_downloaded_about">使用手機裡儲存的台詞，無需連線。無法輸入要求</string>
+    <string name="profile_stats">分享我聽的音樂</string>
+    <string name="profile_stats_on">將播放紀錄傳送到 Last.fm、ListenBrainz 等已連結的服務</string>
+    <string name="profile_stats_off">不傳送任何內容到 Last.fm、ListenBrainz 等</string>
+    <string name="profile_reset_streaming">重設串流模式</string>
+    <string name="profile_reset_local">重設本機模式</string>
+    <string name="profile_reset_streaming_ask">要重設串流模式嗎？</string>
+    <string name="profile_reset_local_ask">要重設本機模式嗎？</string>
+    <string name="profile_reset_body">設定會回到最初狀態。你的音樂不受影響。</string>
+    <string name="profile_reset_confirm">重設</string>
+    <string name="profile_no_source_title">還沒有線上音樂</string>
+    <string name="profile_no_source_body">串流模式需要線上音樂。設定好後即可切換。</string>
+    <string name="profile_no_source_button">去設定</string>
+    <string name="profile_ask_title">切換到串流模式？</string>
+    <string name="profile_ask_body">線上音樂已就緒。你可以隨時在設定中回到本機模式。</string>
 </resources>

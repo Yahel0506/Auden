@@ -1457,9 +1457,6 @@
     <string name="home_shelf_artist_mix_subtitle">Từ thư viện và lịch sử nghe của bạn</string>
     <string name="home_shelf_library">Từ thư viện của bạn</string>
     <string name="home_shelf_library_subtitle">Phát được khi không có mạng</string>
-    <string name="home_mix_title">Bản phối Trang chủ</string>
-    <string name="home_mix_subtitle">Từ toàn bộ YouTube Music đến chủ yếu nhạc của riêng bạn</string>
-    <string name="home_mix_value">%1$d%% nhạc của bạn</string>
     <string name="home_shelves_title">Các mục trên Trang chủ</string>
     <string name="home_shelves_subtitle">Chọn các mục cá nhân sẽ xuất hiện</string>
     <string name="home_shelf_artist_mix_toggle">Bản phối theo nghệ sĩ</string>
@@ -2833,32 +2830,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Trực tuyến</string>
     <string name="profile_local">Cục bộ</string>
-    <string name="profile_setup">Thiết lập chế độ này</string>
-    <string name="profile_content">Nội dung</string>
-    <string name="profile_internet">Sử dụng internet</string>
-    <string name="profile_sources_home">Nguồn nhạc ở Trang chủ</string>
-    <string name="profile_sources_search">Nguồn nhạc khi Tìm kiếm</string>
-    <string name="profile_sources_library">Nguồn nhạc trong Thư viện</string>
-    <string name="profile_unavailable_songs">Bài hát không khả dụng</string>
-    <string name="profile_hide">Ẩn</string>
-    <string name="profile_dim">Làm mờ</string>
-    <string name="profile_recommend_here">Khi ngoại tuyến, chỉ đề xuất nội dung có sẵn</string>
-    <string name="profile_artwork">Ảnh bìa và thông tin trực tuyến</string>
-    <string name="profile_lyrics">Tìm lời bài hát</string>
-    <string name="profile_lyrics_auto">Tự động</string>
-    <string name="profile_lyrics_ask">Khi yêu cầu</string>
-    <string name="profile_lyrics_never">Không bao giờ</string>
-    <string name="profile_dj">Lời thoại DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Đã tải xuống</string>
     <string name="profile_dj_missing">Giọng nói tải xuống chưa có trên thiết bị này.</string>
-    <string name="profile_stats">Scrobbling và thống kê trực tuyến</string>
-    <string name="profile_reset">Đặt lại giá trị của chế độ này</string>
-    <string name="profile_no_source_title">Không có nguồn nhạc</string>
-    <string name="profile_no_source_body">Chế độ trực tuyến cần một nguồn nhạc. Thêm và thiết lập một nguồn để chuyển.</string>
-    <string name="profile_no_source_button">Nguồn</string>
-    <string name="profile_ask_title">Chuyển sang Trực tuyến?</string>
-    <string name="profile_ask_body">Đã có nguồn nhạc. Bạn có thể quay lại Cục bộ trong Cài đặt bất cứ lúc nào.</string>
     <string name="profile_ask_confirm">Chuyển</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -2881,7 +2855,7 @@
     <string name="edit_info_cover_failed">Không thể lấy ảnh bìa đó.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Nhạc trên thiết bị này</string>
+    <string name="local_music_device">Nhạc trên thiết bị</string>
     <string name="local_music_device_about">Thư mục, độ dài, định dạng và mục bị bỏ qua</string>
     <string name="local_music_count">Hiển thị %1$d · bỏ qua %2$d</string>
     <string name="local_music_read_again">Đọc lại</string>
@@ -2928,4 +2902,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Lưu thành danh sách phát</string>
     <string name="top_pick_delete_warning">Những bài hát không nằm trong mục tải xuống khác hoặc mục yêu thích sẽ bị xóa.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Chế độ Streaming</string>
+    <string name="profile_local_mode">Chế độ Trên máy</string>
+    <string name="profile_streaming_about">Nhạc từ internet và từ điện thoại này.</string>
+    <string name="profile_local_about">Chỉ bản tải xuống và tệp nhạc trên điện thoại này.</string>
+    <string name="profile_streaming_settings">Cài đặt chế độ Streaming</string>
+    <string name="profile_local_settings">Cài đặt chế độ Trên máy</string>
+    <string name="profile_only_in_streaming">Các cài đặt này chỉ áp dụng ở chế độ Streaming.</string>
+    <string name="profile_only_in_local">Các cài đặt này chỉ áp dụng ở chế độ Trên máy.</string>
+    <string name="profile_where_online">Nơi hiện nhạc trên internet</string>
+    <string name="profile_online_home">Đề xuất từ internet và nhạc của bạn</string>
+    <string name="profile_online_search">Tìm bài hát trên internet và trên điện thoại này</string>
+    <string name="profile_online_library">Mọi thứ bạn đã lưu</string>
+    <string name="profile_only_this_phone">Chỉ nhạc trên điện thoại này</string>
+    <string name="profile_home_mix">Đề xuất ở Trang chủ</string>
+    <string name="profile_from_phone">%1$d%% từ điện thoại này</string>
+    <string name="profile_end_internet">Internet</string>
+    <string name="profile_end_phone">Điện thoại này</string>
+    <string name="profile_without_connection">Khi không có kết nối</string>
+    <string name="profile_cant_play">Bài hát bạn không phát được</string>
+    <string name="profile_dimmed">Làm mờ</string>
+    <string name="profile_hidden">Ẩn</string>
+    <string name="profile_dimmed_about">Vẫn ở trong danh sách, bị làm mờ</string>
+    <string name="profile_hidden_about">Biến mất cho đến khi bạn có mạng lại</string>
+    <string name="profile_hidden_local_about">Bị ẩn khi ở chế độ Trên máy</string>
+    <string name="profile_picks_available">Tuyển chọn chỉ gồm bài có sẵn</string>
+    <string name="profile_picks_on">Khi ngoại tuyến, chỉ chọn bài bạn phát được</string>
+    <string name="profile_picks_off">Khi ngoại tuyến, có thể có bài bạn không phát được</string>
+    <string name="profile_what_music">Bạn sẽ nghe nhạc nào</string>
+    <string name="profile_local_music_about">Bản tải xuống và tệp nhạc trên điện thoại này</string>
+    <string name="profile_not_on_phone">Bài hát không có trên điện thoại này</string>
+    <string name="profile_looks_up">Auden tra cứu gì trên internet</string>
+    <string name="profile_artwork">Ảnh bìa và thông tin bài hát</string>
+    <string name="profile_artwork_on">Bổ sung ảnh bìa và ảnh nghệ sĩ còn thiếu</string>
+    <string name="profile_artwork_off">Tệp của bạn được hiện đúng như vốn có</string>
+    <string name="profile_lyrics">Lời bài hát</string>
+    <string name="profile_lyrics_auto">Tự động</string>
+    <string name="profile_lyrics_ask">Khi tôi hỏi</string>
+    <string name="profile_lyrics_never">Không</string>
+    <string name="profile_lyrics_auto_about">Tra trên internet ngay khi phát bài hát</string>
+    <string name="profile_lyrics_ask_about">Chỉ tra khi bạn yêu cầu ở màn hình lời bài hát</string>
+    <string name="profile_lyrics_never_about">Không bao giờ tra trên internet</string>
+    <string name="profile_dj">Giọng DJ</string>
+    <string name="profile_dj_ai_about">Câu mới tạo trên internet, và bạn có thể gõ yêu cầu</string>
+    <string name="profile_dj_downloaded_about">Câu đã lưu trên điện thoại, không cần internet. Không gõ yêu cầu được</string>
+    <string name="profile_stats">Chia sẻ những gì tôi nghe</string>
+    <string name="profile_stats_on">Gửi lượt nghe đến Last.fm, ListenBrainz và các dịch vụ bạn đã kết nối</string>
+    <string name="profile_stats_off">Không gửi gì đến Last.fm, ListenBrainz và tương tự</string>
+    <string name="profile_reset_streaming">Đặt lại chế độ Streaming</string>
+    <string name="profile_reset_local">Đặt lại chế độ Trên máy</string>
+    <string name="profile_reset_streaming_ask">Đặt lại chế độ Streaming?</string>
+    <string name="profile_reset_local_ask">Đặt lại chế độ Trên máy?</string>
+    <string name="profile_reset_body">Cài đặt trở về như ban đầu. Nhạc của bạn không bị động đến.</string>
+    <string name="profile_reset_confirm">Đặt lại</string>
+    <string name="profile_no_source_title">Chưa có nhạc từ internet</string>
+    <string name="profile_no_source_body">Chế độ Streaming cần nhạc từ internet. Hãy thiết lập để chuyển.</string>
+    <string name="profile_no_source_button">Thiết lập</string>
+    <string name="profile_ask_title">Chuyển sang chế độ Streaming?</string>
+    <string name="profile_ask_body">Nhạc từ internet đã sẵn sàng. Bạn có thể quay lại chế độ Trên máy trong Cài đặt bất cứ lúc nào.</string>
 </resources>

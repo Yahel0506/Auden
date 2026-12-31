@@ -1563,9 +1563,6 @@
     <string name="home_shelf_artist_mix_subtitle">Из медиатеки и истории прослушивания</string>
     <string name="home_shelf_library">Из вашей медиатеки</string>
     <string name="home_shelf_library_subtitle">Работает без интернета</string>
-    <string name="home_mix_title">Домашний микс</string>
-    <string name="home_mix_subtitle">От всего каталога YouTube Music до преимущественно вашей музыки</string>
-    <string name="home_mix_value">Ваших песен: %1$d%%</string>
     <string name="home_shelves_title">Разделы главной</string>
     <string name="home_shelves_subtitle">Выберите разделы, которые будут отображаться</string>
     <string name="home_shelf_artist_mix_toggle">Микс исполнителя</string>
@@ -2967,32 +2964,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Стриминг</string>
     <string name="profile_local">Локально</string>
-    <string name="profile_setup">Настроить этот режим</string>
-    <string name="profile_content">Содержимое</string>
-    <string name="profile_internet">Использование интернета</string>
-    <string name="profile_sources_home">Источники музыки на главной</string>
-    <string name="profile_sources_search">Источники музыки в поиске</string>
-    <string name="profile_sources_library">Источники музыки в медиатеке</string>
-    <string name="profile_unavailable_songs">Недоступные песни</string>
-    <string name="profile_hide">Скрывать</string>
-    <string name="profile_dim">Затенять</string>
-    <string name="profile_recommend_here">Без сети рекомендовать только доступное</string>
-    <string name="profile_artwork">Обложки и сведения из сети</string>
-    <string name="profile_lyrics">Поиск текстов</string>
-    <string name="profile_lyrics_auto">Автоматически</string>
-    <string name="profile_lyrics_ask">По запросу</string>
-    <string name="profile_lyrics_never">Никогда</string>
-    <string name="profile_dj">Реплики диджея</string>
     <string name="profile_dj_ai">ИИ</string>
     <string name="profile_dj_downloaded">Загруженные</string>
     <string name="profile_dj_missing">Скачанного голоса ещё нет на этом устройстве.</string>
-    <string name="profile_stats">Скробблинг и онлайн-статистика</string>
-    <string name="profile_reset">Сбросить настройки этого режима</string>
-    <string name="profile_no_source_title">Нет источника музыки</string>
-    <string name="profile_no_source_body">Для стриминга нужен источник музыки. Добавьте и настройте его, чтобы переключиться.</string>
-    <string name="profile_no_source_button">Источники</string>
-    <string name="profile_ask_title">Переключиться на стриминг?</string>
-    <string name="profile_ask_body">Источник музыки готов. Вернуться в локальный режим можно в настройках в любой момент.</string>
     <string name="profile_ask_confirm">Переключить</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -3015,7 +2989,7 @@
     <string name="edit_info_cover_failed">Не удалось получить эту обложку.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Музыка на этом устройстве</string>
+    <string name="local_music_device">Локальная музыка</string>
     <string name="local_music_device_about">Папки, длительность, форматы и исключения</string>
     <string name="local_music_count">Показано: %1$d · исключено: %2$d</string>
     <string name="local_music_read_again">Считать заново</string>
@@ -3062,4 +3036,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Сохранить как плейлист</string>
     <string name="top_pick_delete_warning">Песни, которых нет в других загрузках и в избранном, будут удалены.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Режим «Стриминг»</string>
+    <string name="profile_local_mode">Локальный режим</string>
+    <string name="profile_streaming_about">Музыка из интернета и с этого телефона.</string>
+    <string name="profile_local_about">Только загрузки и музыкальные файлы на этом телефоне.</string>
+    <string name="profile_streaming_settings">Настройки режима «Стриминг»</string>
+    <string name="profile_local_settings">Настройки локального режима</string>
+    <string name="profile_only_in_streaming">Эти настройки действуют только в режиме «Стриминг».</string>
+    <string name="profile_only_in_local">Эти настройки действуют только в локальном режиме.</string>
+    <string name="profile_where_online">Где показывать музыку из интернета</string>
+    <string name="profile_online_home">Рекомендации из интернета и ваша музыка</string>
+    <string name="profile_online_search">Ищет песни в интернете и на этом телефоне</string>
+    <string name="profile_online_library">Всё, что вы сохранили</string>
+    <string name="profile_only_this_phone">Только музыка на этом телефоне</string>
+    <string name="profile_home_mix">Рекомендации на главной</string>
+    <string name="profile_from_phone">%1$d%% с этого телефона</string>
+    <string name="profile_end_internet">Интернет</string>
+    <string name="profile_end_phone">Этот телефон</string>
+    <string name="profile_without_connection">Без соединения</string>
+    <string name="profile_cant_play">Песни, которые нельзя включить</string>
+    <string name="profile_dimmed">Затенены</string>
+    <string name="profile_hidden">Скрыты</string>
+    <string name="profile_dimmed_about">Остаются в списках, но затенены</string>
+    <string name="profile_hidden_about">Исчезают, пока вы не вернётесь в сеть</string>
+    <string name="profile_hidden_local_about">Скрыты в локальном режиме</string>
+    <string name="profile_picks_available">Подборки только из доступного</string>
+    <string name="profile_picks_on">Без сети — только песни, которые можно включить</string>
+    <string name="profile_picks_off">Без сети могут быть песни, которые нельзя включить</string>
+    <string name="profile_what_music">Какая музыка будет играть</string>
+    <string name="profile_local_music_about">Загрузки и музыкальные файлы на этом телефоне</string>
+    <string name="profile_not_on_phone">Песни, которых нет на этом телефоне</string>
+    <string name="profile_looks_up">Что Auden ищет в интернете</string>
+    <string name="profile_artwork">Обложки и сведения о песнях</string>
+    <string name="profile_artwork_on">Добавляет недостающие обложки и фото исполнителей</string>
+    <string name="profile_artwork_off">Ваши файлы показываются как есть</string>
+    <string name="profile_lyrics">Тексты песен</string>
+    <string name="profile_lyrics_auto">Авто</string>
+    <string name="profile_lyrics_ask">По запросу</string>
+    <string name="profile_lyrics_never">Никогда</string>
+    <string name="profile_lyrics_auto_about">Ищет в интернете, как только заиграет песня</string>
+    <string name="profile_lyrics_ask_about">Ищет только по вашей просьбе на экране текста</string>
+    <string name="profile_lyrics_never_about">Никогда не ищет в интернете</string>
+    <string name="profile_dj">Голос диджея</string>
+    <string name="profile_dj_ai_about">Новые фразы из интернета, можно писать просьбы</string>
+    <string name="profile_dj_downloaded_about">Фразы с этого телефона, без интернета. Писать просьбы нельзя</string>
+    <string name="profile_stats">Делиться тем, что я слушаю</string>
+    <string name="profile_stats_on">Отправляет прослушивания в Last.fm, ListenBrainz и другие подключённые сервисы</string>
+    <string name="profile_stats_off">В Last.fm, ListenBrainz и подобные ничего не отправляется</string>
+    <string name="profile_reset_streaming">Сбросить режим «Стриминг»</string>
+    <string name="profile_reset_local">Сбросить локальный режим</string>
+    <string name="profile_reset_streaming_ask">Сбросить режим «Стриминг»?</string>
+    <string name="profile_reset_local_ask">Сбросить локальный режим?</string>
+    <string name="profile_reset_body">Настройки станут такими, как в начале. Музыка не затрагивается.</string>
+    <string name="profile_reset_confirm">Сбросить</string>
+    <string name="profile_no_source_title">Музыки из интернета пока нет</string>
+    <string name="profile_no_source_body">Режиму «Стриминг» нужна музыка из интернета. Настройте её, чтобы переключиться.</string>
+    <string name="profile_no_source_button">Настроить</string>
+    <string name="profile_ask_title">Перейти в режим «Стриминг»?</string>
+    <string name="profile_ask_body">Музыка из интернета готова. Вернуться в локальный режим можно в настройках в любое время.</string>
 </resources>

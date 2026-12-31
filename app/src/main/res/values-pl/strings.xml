@@ -1569,9 +1569,6 @@
     <string name="home_shelf_artist_mix_subtitle">Z Twojej biblioteki i historii</string>
     <string name="home_shelf_library">Z Twojej biblioteki</string>
     <string name="home_shelf_library_subtitle">Odtwarzanie offline</string>
-    <string name="home_mix_title">Mix ekranu głównego</string>
-    <string name="home_mix_subtitle">Od całej muzyki w YouTube Music po głównie Twoją własną</string>
-    <string name="home_mix_value">Twoja muzyka: %1$d%%</string>
     <string name="home_shelves_title">Sekcje ekranu głównego</string>
     <string name="home_shelves_subtitle">Wybierz, które własne sekcje mają być widoczne</string>
     <string name="home_shelf_artist_mix_toggle">Mix wykonawcy</string>
@@ -2973,32 +2970,9 @@
     <!-- AUD-29: profiles -->
     <string name="profile_streaming">Streaming</string>
     <string name="profile_local">Lokalnie</string>
-    <string name="profile_setup">Skonfiguruj ten tryb</string>
-    <string name="profile_content">Zawartość</string>
-    <string name="profile_internet">Korzystanie z internetu</string>
-    <string name="profile_sources_home">Źródła muzyki na stronie głównej</string>
-    <string name="profile_sources_search">Źródła muzyki w wyszukiwaniu</string>
-    <string name="profile_sources_library">Źródła muzyki w bibliotece</string>
-    <string name="profile_unavailable_songs">Niedostępne utwory</string>
-    <string name="profile_hide">Ukryj</string>
-    <string name="profile_dim">Przyciemnij</string>
-    <string name="profile_recommend_here">Offline polecaj tylko to, co dostępne</string>
-    <string name="profile_artwork">Okładki i informacje z sieci</string>
-    <string name="profile_lyrics">Wyszukiwanie tekstów</string>
-    <string name="profile_lyrics_auto">Automatycznie</string>
-    <string name="profile_lyrics_ask">Na żądanie</string>
-    <string name="profile_lyrics_never">Nigdy</string>
-    <string name="profile_dj">Kwestie DJ-a</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Pobrane</string>
     <string name="profile_dj_missing">Pobranego głosu nie ma jeszcze na tym urządzeniu.</string>
-    <string name="profile_stats">Scrobbling i statystyki online</string>
-    <string name="profile_reset">Przywróć wartości tego trybu</string>
-    <string name="profile_no_source_title">Brak źródła muzyki</string>
-    <string name="profile_no_source_body">Streaming wymaga źródła muzyki. Dodaj je i skonfiguruj, aby przełączyć.</string>
-    <string name="profile_no_source_button">Źródła</string>
-    <string name="profile_ask_title">Przełączyć na Streaming?</string>
-    <string name="profile_ask_body">Źródło muzyki jest gotowe. W każdej chwili możesz wrócić do trybu lokalnego w ustawieniach.</string>
     <string name="profile_ask_confirm">Przełącz</string>
 
     <!-- AUD-30: editing a song's information -->
@@ -3021,7 +2995,7 @@
     <string name="edit_info_cover_failed">Nie udało się pobrać tej okładki.</string>
 
     <!-- AUD-27: music on this device -->
-    <string name="local_music_device">Muzyka na tym urządzeniu</string>
+    <string name="local_music_device">Muzyka lokalna</string>
     <string name="local_music_device_about">Foldery, długość, formaty i pominięte</string>
     <string name="local_music_count">Widoczne: %1$d · pominięte: %2$d</string>
     <string name="local_music_read_again">Wczytaj ponownie</string>
@@ -3068,4 +3042,64 @@
     <!-- AUD-28: Top pick downloads -->
     <string name="top_pick_save_playlist">Zapisz jako playlistę</string>
     <string name="top_pick_delete_warning">Utwory, których nie ma w innym pobraniu ani w ulubionych, zostaną usunięte.</string>
+
+    <!-- AUD-29: Streaming and Local mode -->
+    <string name="profile_streaming_mode">Tryb Streaming</string>
+    <string name="profile_local_mode">Tryb lokalny</string>
+    <string name="profile_streaming_about">Muzyka z internetu i z tego telefonu.</string>
+    <string name="profile_local_about">Tylko pobrane utwory i pliki muzyczne z tego telefonu.</string>
+    <string name="profile_streaming_settings">Ustawienia trybu Streaming</string>
+    <string name="profile_local_settings">Ustawienia trybu lokalnego</string>
+    <string name="profile_only_in_streaming">Te ustawienia działają tylko w trybie Streaming.</string>
+    <string name="profile_only_in_local">Te ustawienia działają tylko w trybie lokalnym.</string>
+    <string name="profile_where_online">Gdzie pokazywać muzykę z internetu</string>
+    <string name="profile_online_home">Polecane z internetu i twoja muzyka</string>
+    <string name="profile_online_search">Szuka utworów w internecie i na tym telefonie</string>
+    <string name="profile_online_library">Wszystko, co zapisano</string>
+    <string name="profile_only_this_phone">Tylko muzyka z tego telefonu</string>
+    <string name="profile_home_mix">Polecane na stronie głównej</string>
+    <string name="profile_from_phone">%1$d%% z tego telefonu</string>
+    <string name="profile_end_internet">Internet</string>
+    <string name="profile_end_phone">Ten telefon</string>
+    <string name="profile_without_connection">Bez połączenia</string>
+    <string name="profile_cant_play">Utwory, których nie można odtworzyć</string>
+    <string name="profile_dimmed">Wyszarzone</string>
+    <string name="profile_hidden">Ukryte</string>
+    <string name="profile_dimmed_about">Zostają na listach, wyszarzone</string>
+    <string name="profile_hidden_about">Znikają do czasu odzyskania połączenia</string>
+    <string name="profile_hidden_local_about">Są ukryte w trybie lokalnym</string>
+    <string name="profile_picks_available">Polecane tylko z dostępnych utworów</string>
+    <string name="profile_picks_on">Offline tylko utwory, które można odtworzyć</string>
+    <string name="profile_picks_off">Offline mogą się pojawić niedostępne utwory</string>
+    <string name="profile_what_music">Jakiej muzyki posłuchasz</string>
+    <string name="profile_local_music_about">Pobrane i pliki muzyczne na tym telefonie</string>
+    <string name="profile_not_on_phone">Utwory spoza tego telefonu</string>
+    <string name="profile_looks_up">Czego Auden szuka w internecie</string>
+    <string name="profile_artwork">Okładki i informacje o utworach</string>
+    <string name="profile_artwork_on">Uzupełnia brakujące okładki i zdjęcia wykonawców</string>
+    <string name="profile_artwork_off">Pliki są pokazywane bez zmian</string>
+    <string name="profile_lyrics">Teksty</string>
+    <string name="profile_lyrics_auto">Automat.</string>
+    <string name="profile_lyrics_ask">Na żądanie</string>
+    <string name="profile_lyrics_never">Nigdy</string>
+    <string name="profile_lyrics_auto_about">Szuka w internecie, gdy tylko zacznie się utwór</string>
+    <string name="profile_lyrics_ask_about">Szuka tylko po prośbie na ekranie tekstu</string>
+    <string name="profile_lyrics_never_about">Nigdy nie szuka w internecie</string>
+    <string name="profile_dj">Głos DJ-a</string>
+    <string name="profile_dj_ai_about">Nowe kwestie z internetu i możesz wpisywać prośby</string>
+    <string name="profile_dj_downloaded_about">Kwestie zapisane na telefonie, bez internetu. Bez wpisywania próśb</string>
+    <string name="profile_stats">Udostępniaj, czego słucham</string>
+    <string name="profile_stats_on">Wysyła odsłuchy do Last.fm, ListenBrainz i innych połączonych usług</string>
+    <string name="profile_stats_off">Nic nie jest wysyłane do Last.fm, ListenBrainz i podobnych</string>
+    <string name="profile_reset_streaming">Zresetuj tryb Streaming</string>
+    <string name="profile_reset_local">Zresetuj tryb lokalny</string>
+    <string name="profile_reset_streaming_ask">Zresetować tryb Streaming?</string>
+    <string name="profile_reset_local_ask">Zresetować tryb lokalny?</string>
+    <string name="profile_reset_body">Ustawienia wrócą do początkowych. Muzyka pozostaje bez zmian.</string>
+    <string name="profile_reset_confirm">Zresetuj</string>
+    <string name="profile_no_source_title">Nie ma jeszcze muzyki z internetu</string>
+    <string name="profile_no_source_body">Tryb Streaming potrzebuje muzyki z internetu. Skonfiguruj ją, aby przełączyć.</string>
+    <string name="profile_no_source_button">Skonfiguruj</string>
+    <string name="profile_ask_title">Przełączyć na tryb Streaming?</string>
+    <string name="profile_ask_body">Muzyka z internetu jest gotowa. Do trybu lokalnego można wrócić w ustawieniach w każdej chwili.</string>
 </resources>
