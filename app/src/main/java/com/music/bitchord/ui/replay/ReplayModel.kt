@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay
 
+import dev.auden.metadata.SongEdits
+import com.music.bitchord.data.stats.underEditedNames
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import android.content.Context
@@ -87,7 +89,7 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod, Int) 
         // the charts for the beat it takes to merge the files — that reads as
         // the page breaking rather than as it answering a different question.
         loading = summary == null
-        summary = ListeningStats.summary(period, offset)
+        summary = ListeningStats.summary(period, offset).underEditedNames()
         loading = false
 
         // Artist pictures and pages arrive after the page has been built — see
@@ -99,10 +101,10 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod, Int) 
         // with the Replay closed. `collectLatest` gives the debounce for free —
         // a burst of lookups cancels each pending delay and only the last one
         // gets as far as a rebuild.
-        // So do other devices' months, when a sync brings newer ones down.
-        merge(ArtistFacts.revision.drop(1), ListeningStats.peerRevision.drop(1)).collectLatest {
+        // So do other devices' months, when a sync brings newer ones down, and a song's information being edited.
+        merge(ArtistFacts.revision.drop(1), ListeningStats.peerRevision.drop(1), SongEdits.all.drop(1)).collectLatest {
             delay(SETTLE_MILLIS)
-            summary = ListeningStats.summary(period, offset)
+            summary = ListeningStats.summary(period, offset).underEditedNames()
         }
     }
     return ReplayState(period, offset, earliest, summary, loading, memberSince) to

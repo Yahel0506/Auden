@@ -296,8 +296,10 @@ class TagEditingTest {
     }
 
     @Test
-    fun `an mp3 is not something this writes`() {
+    fun `a format with no editor is refused`() {
         val file: File = folder.newFile()
-        assertThrows(UnsupportedFile::class.java) { TagEditing.plan(file, "mp3", everything) }
+        assertThrows(UnsupportedFile::class.java) { TagEditing.plan(file, "ogg", everything) }
+        assertTrue(TagEditing.handles("MP3"))
+        assertFalse(TagEditing.handles("ogg"))
     }
 }

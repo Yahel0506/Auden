@@ -1,5 +1,7 @@
 package dev.auden.metadata
 
+import dev.auden.metadata.tags.TagChanges
+import dev.auden.metadata.tags.ReadTags
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.ShownMetadata
 import org.junit.After
@@ -106,5 +108,21 @@ class SongEditsTest {
             original.edited(SongEdit(title = "Mine", album = "")),
         )
         assertEquals(original, original.edited(null))
+    }
+
+    @Test
+    fun `a file read by its name keeps what the other half of the name said`() {
+        val shown = original.copy(title = "Song", artist = "Someone", track = "4")
+        val untagged = ReadTags()
+
+        val asked = TagChanges(title = "Renamed").keeping(untagged, shown)
+
+        assertEquals("Renamed", asked.title)
+        assertEquals("Someone", asked.artist)
+        assertEquals(4, asked.track)
+        // Nothing is made up: not for a tagged file, an unknown artist, or a change that leaves names alone.
+        assertNull(TagChanges(title = "Renamed").keeping(ReadTags(artist = "Tagged", track = 1), shown).artist)
+        assertNull(TagChanges(title = "Renamed").keeping(untagged, shown.copy(artist = "Unknown Artist")).artist)
+        assertNull(TagChanges(album = "A").keeping(untagged, shown).title)
     }
 }

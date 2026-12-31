@@ -2,6 +2,7 @@ package dev.auden.metadata
 
 import com.music.bitchord.data.model.Song
 import dev.auden.library.db.TrackEditEntity
+import dev.auden.metadata.tags.ReadTags
 import dev.auden.metadata.tags.TagChanges
 
 /** The fields of the editor, as text. */
@@ -114,6 +115,29 @@ fun editRow(
     )
     return row.takeIf { changes.isNotEmpty() }
 }
+
+/**
+ * These changes plus what a rewrite would otherwise lose sight of: a file with no title or artist tag is read by
+ * its name, and stops being read that way as soon as one of the two is written. So the other one, and the track
+ * number taken from the name, are written along with it, as the song shows them in [original].
+ */
+fun TagChanges.keeping(current: ReadTags, original: SongForm): TagChanges {
+    if (title == null && artist == null) return this
+    return TagChanges(
+        title = title ?: original.title.takeIf { current.title == null && it.isNotBlank() },
+        artist = artist ?: original.artist.takeIf { current.artist == null && it.isNotBlank() && it != UNKNOWN_ARTIST },
+        album = album,
+        albumArtist = albumArtist,
+        genre = genre,
+        year = year,
+        track = track ?: original.track.toIntOrNull()?.takeIf { current.track == null },
+        disc = disc,
+        cover = cover,
+    )
+}
+
+/** What a device file with no artist is listed as. */
+private const val UNKNOWN_ARTIST = "Unknown Artist"
 
 /** What [row] asks of the file's own tags; [cover] is the picture it keeps, if it has one. */
 fun tagChanges(row: TrackEditEntity, cover: ByteArray?): TagChanges = TagChanges(

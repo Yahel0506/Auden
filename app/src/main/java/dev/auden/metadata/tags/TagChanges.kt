@@ -3,6 +3,8 @@ package dev.auden.metadata.tags
 import java.io.File
 import java.io.OutputStream
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 
 /**
  * What to change in a file's tags. Null leaves a field as the file has it; an empty text or a zero number
@@ -93,6 +95,18 @@ internal class FileBytes(private val file: RandomAccessFile) : Bytes {
         file.seek(at)
         file.readFully(out)
         return out
+    }
+}
+
+internal class ChannelBytes(private val channel: FileChannel) : Bytes {
+    override val length: Long = channel.size()
+    override fun read(at: Long, count: Int): ByteArray {
+        if (at < 0 || count < 0 || at + count > length) throw UnsupportedFile("a length points past the file")
+        val out = ByteBuffer.allocate(count)
+        while (out.hasRemaining()) {
+            if (channel.read(out, at + out.position()) < 0) throw UnsupportedFile("the file ended early")
+        }
+        return out.array()
     }
 }
 

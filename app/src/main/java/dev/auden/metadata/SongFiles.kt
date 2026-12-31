@@ -18,11 +18,12 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.Downloads
-import com.music.bitchord.download.MediaTagger
 import dev.auden.library.LibraryIndexer
+import dev.auden.metadata.tags.ReadTags
 import dev.auden.metadata.tags.TagChanges
 import dev.auden.metadata.tags.TagEditing
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.abs
@@ -59,7 +60,7 @@ object SongFiles {
             ?: return@withContext null
         val uri = if (address.startsWith("/")) Uri.fromFile(File(address)) else Uri.parse(address)
         val extension = nameOf(context, uri)?.substringAfterLast('.', "")?.lowercase().orEmpty()
-        if (!MediaTagger.carriesTags(extension)) return@withContext null
+        if (!TagEditing.handles(extension)) return@withContext null
         val readable = runCatching { context.contentResolver.openInputStream(uri)?.use { true } }.getOrNull() == true
         SongFile(uri, extension).takeIf { readable }
     }
@@ -139,7 +140,12 @@ object SongFiles {
                 descriptor.use { FileOutputStream(it.fileDescriptor).use { out -> overwriteInPlace(out.channel, from) } }
             } else {
                 requireNotNull(resolver.openOutputStream(uri, "wt")) { "cannot write $uri" }
-                    .use { out -> from.inputStream().use { it.copyTo(out) } }
+                    .use { out ->
+                        from.inputStream().use { it.copyTo(out) }
+                        out.flush()
+                        // The copies are deleted once this returns, so it has to be on the disk by then.
+                        (out as? FileOutputStream)?.fd?.sync()
+                    }
             }
         }
     }
@@ -150,18 +156,31 @@ object SongFiles {
 
     private fun rewrite(context: Context) = SafeRewrite(File(context.filesDir, "metadata-rewrite"))
 
+    /** Whether [file]'s own tags already say everything [changes] would write. False when it cannot be read. */
+    suspend fun alreadySays(context: Context, file: SongFile, changes: TagChanges): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            requireNotNull(context.contentResolver.openFileDescriptor(file.uri, "r")).use { descriptor ->
+                FileInputStream(descriptor.fileDescriptor).use { input ->
+                    TagEditing.says(TagEditing.read(input.channel, file.extension), changes)
+                }
+            }
+        }.getOrDefault(false)
+    }
+
     /**
-     * Writes [changes] into [file]'s tags. The file is left exactly as it was when this throws, except for
+     * Writes what [ask] wants, given the tags the file has now, into [file]'s tags. The file is left exactly as it was when this throws, except for
      * [FileLeftDamaged], after which the app keeps the original and writes it back later.
      *
      * @return whether the audio stayed where it was, so whatever is playing it can carry on as it is.
      */
-    suspend fun write(context: Context, file: SongFile, changes: TagChanges): Boolean = withContext(Dispatchers.IO) {
+    suspend fun write(context: Context, file: SongFile, ask: (ReadTags) -> TagChanges): Boolean = withContext(Dispatchers.IO) {
         val inPlace = lock.withLock {
             var audioInPlace = true
+            var changes = TagChanges()
             rewrite(context).run(
                 target = target(context, file.uri),
                 build = { original, edited ->
+                    changes = ask(TagEditing.read(original, file.extension))
                     val plan = TagEditing.plan(original, file.extension, changes)
                     audioInPlace = plan.audioInPlace
                     edited.outputStream().buffered().use { plan.apply(original, it) }

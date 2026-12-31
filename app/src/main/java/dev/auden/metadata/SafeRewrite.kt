@@ -4,7 +4,9 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 
 /** A file of the listener's that is about to be rewritten: a MediaStore item, a document or a plain path. */
@@ -26,9 +28,12 @@ class FileLeftDamaged(cause: Throwable) : Exception("the original is kept by the
  *
  * The new file is built from a copy of the original in [workDir] and checked before the original is touched. A
  * MediaStore item cannot be swapped by a rename, so the last step overwrites it; a journal beside the copy of the
- * original lets [recover] put it back if the app dies or the write fails in the middle.
+ * original lets [recover] put it back if the app dies, the power goes or the write fails in the middle. The copies
+ * and the journal are on the disk itself before the first byte of the listener's file is overwritten.
+ *
+ * @param toDisk forces a file, or a folder's list of names, out of the system's memory.
  */
-class SafeRewrite(private val workDir: File) {
+class SafeRewrite(private val workDir: File, private val toDisk: (File) -> Unit = ::forceToDisk) {
 
     /**
      * @param build writes the new file into its second argument from the original in its first.
@@ -53,7 +58,13 @@ class SafeRewrite(private val workDir: File) {
 
             val before = sha256(files.original)
             val after = sha256(files.edited)
+            toDisk(files.original)
+            toDisk(files.edited)
             files.journal.writeText("$before\n$after\n${target.id}")
+            toDisk(files.journal)
+            // Their names too, and the folder's own if it is new. Not every filesystem lets a folder be forced.
+            runCatching { toDisk(workDir) }
+            runCatching { workDir.parentFile?.let(toDisk) }
             try {
                 target.overwrite(files.edited)
                 check(sha256(target) == after) { "the file did not come out as written" }
@@ -97,7 +108,8 @@ class SafeRewrite(private val workDir: File) {
         target.open().use { input -> files.current.outputStream().use { input.copyTo(it) } }
         val torn = !same(files.current, files.original) && !same(files.current, files.edited) &&
             (tornBetween(files.current, files.edited, files.original) ||
-                tornBetween(files.current, files.original, files.edited))
+                tornBetween(files.current, files.original, files.edited) ||
+                piecesOf(files.current, files.original, files.edited))
         if (torn) {
             target.overwrite(files.original)
             check(sha256(target) == before) { "the original did not come back as it was" }
@@ -138,6 +150,32 @@ class SafeRewrite(private val workDir: File) {
         }
     }
 
+    /**
+     * Whether [current] is what a power cut leaves of a write: the disk takes the blocks in no particular order, so
+     * each one is the old file's, the new file's, or empty because neither had got there.
+     */
+    private fun piecesOf(current: File, old: File, new: File): Boolean {
+        if (current.length() > maxOf(old.length(), new.length())) return false
+        RandomAccessFile(current, "r").use { c ->
+            RandomAccessFile(old, "r").use { a ->
+                RandomAccessFile(new, "r").use { b ->
+                    var at = 0L
+                    while (at < c.length()) {
+                        val block = ByteArray(minOf(BLOCK.toLong(), c.length() - at).toInt()).also(c::readFully)
+                        fun same(other: RandomAccessFile): Boolean {
+                            if (at + block.size > other.length()) return false
+                            other.seek(at)
+                            return ByteArray(block.size).also(other::readFully).contentEquals(block)
+                        }
+                        if (!same(a) && !same(b) && block.any { it.toInt() != 0 }) return false
+                        at += block.size
+                    }
+                }
+            }
+        }
+        return true
+    }
+
     private inner class Files(target: RewriteTarget) {
         private val name = hex(MessageDigest.getInstance("SHA-256").digest(target.id.toByteArray())).take(32)
         val original = File(workDir, "$name.original")
@@ -172,7 +210,12 @@ class SafeRewrite(private val workDir: File) {
 
     private companion object {
         const val SPARE_BYTES = 8L * 1024 * 1024
+        const val BLOCK = 4096
     }
+}
+
+private fun forceToDisk(file: File) {
+    FileChannel.open(file.toPath(), StandardOpenOption.READ).use { it.force(true) }
 }
 
 /**
@@ -196,6 +239,6 @@ class PlainFileTarget(private val file: File) : RewriteTarget {
     override fun open(): InputStream = FileInputStream(file)
     override fun overwrite(from: File) {
         // Opened for writing without being emptied first.
-        java.io.RandomAccessFile(file, "rw").use { overwriteInPlace(it.channel, from) }
+        RandomAccessFile(file, "rw").use { overwriteInPlace(it.channel, from) }
     }
 }

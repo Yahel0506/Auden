@@ -447,7 +447,8 @@ fun DetailScreen(
     // A folder keeps its own sort — the one its top bar menu sets — rather
     // than the per-page one a release takes.
     val folderSort = folder?.sort
-    val songs = remember(rawSongs, songSort, folderSort, page.browseId) {
+    val edits by dev.auden.metadata.SongEdits.all.collectAsStateWithLifecycle()
+    val songs = remember(rawSongs, songSort, folderSort, page.browseId, edits) {
         if (folderSort != null) rawSongs.sortedForLibrary(folderSort) else rawSongs.sortedForDetail(songSort, page.browseId)
     }
     // What a numbered row shows regardless of [songSort] — an album's track
@@ -455,9 +456,9 @@ fun DetailScreen(
     // wherever a sort put the row. An album grouped off a device's files
     // numbers from its tags where they say, since a release with a track
     // missing must not renumber the rest.
-    val originalTrackNumbers = remember(rawSongs) {
+    val originalTrackNumbers = remember(rawSongs, edits) {
         val byTag = rawSongs.useTrackTags()
-        rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
+        rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.edited().trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
     // Whether the top release card's album is already saved isn't on the shelf

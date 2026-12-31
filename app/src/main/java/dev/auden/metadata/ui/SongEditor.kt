@@ -1,5 +1,9 @@
 package dev.auden.metadata.ui
 
+import dev.auden.metadata.keeping
+import dev.auden.metadata.SongFile
+import dev.auden.library.db.TrackEditEntity
+import android.content.Context
 import android.Manifest
 import android.app.Activity
 import android.widget.Toast
@@ -155,7 +159,8 @@ private fun SongEditorPage(session: SongEditorSession, onRewritten: (String, Boo
         session.form = stored?.let {
             original.with(SongEditStore.editOf(context, it))
         } ?: original
-        session.loaded = SongEditorSession.Loaded(original, stored, file)
+        val restorable = stored != null && !(file != null && fileSays(context, file, stored))
+        session.loaded = SongEditorSession.Loaded(original, stored, file, restorable)
     }
 
     val query = suggestionQuery(session.form)
@@ -225,7 +230,8 @@ private fun SongEditorPage(session: SongEditorSession, onRewritten: (String, Boo
                         SongEditStore.coverFile(context, row.cover)?.takeIf { it.isFile }?.readBytes()
                     }
                     check(row.cover == null || bytes != null) { "cover missing" }
-                    SongFiles.write(context, file, tagChanges(row, bytes))
+                    val original = requireNotNull(session.loaded).original
+                    SongFiles.write(context, file) { tagChanges(row, bytes).keeping(it, original) }
                 }
                 result.onSuccess { inPlace ->
                     SongEditStore.store(context, session.song, row)
@@ -327,7 +333,7 @@ private fun SongEditorPage(session: SongEditorSession, onRewritten: (String, Boo
                             }
                         }
                     }
-                    if (loaded.stored != null) {
+                    if (loaded.restorable) {
                         SettingsGroup {
                             Text(
                                 text = stringResource(R.string.edit_info_restore),
@@ -529,4 +535,11 @@ private fun Suggestions(session: SongEditorSession, field: SongField, matches: L
             }) { Text(stringResource(R.string.edit_info_fill_all), maxLines = 1) }
         }
     }
+}
+
+/** Whether [file] already carries the whole of [stored], so that Auden's own copy of it adds nothing. */
+private suspend fun fileSays(context: Context, file: SongFile, stored: TrackEditEntity): Boolean {
+    val cover = withContext(Dispatchers.IO) { SongEditStore.coverFile(context, stored.cover)?.readBytes() }
+    if (stored.cover != null && cover == null) return false
+    return SongFiles.alreadySays(context, file, tagChanges(stored, cover))
 }

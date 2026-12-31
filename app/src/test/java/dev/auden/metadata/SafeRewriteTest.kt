@@ -105,6 +105,47 @@ class SafeRewriteTest {
     }
 
     @Test
+    fun `the copies and the journal are on disk before the file is touched`() {
+        val work = folder.newFolder("forced")
+        val forced = mutableListOf<String>()
+        var seen: List<String>? = null
+        val target = object : RewriteTarget {
+            override val id = "watched"
+            override fun open(): InputStream = file.inputStream()
+            override fun overwrite(from: File) {
+                if (seen == null) seen = forced.toList()
+                file.writeBytes(from.readBytes())
+            }
+        }
+
+        SafeRewrite(work) { forced += it.name.substringAfter('.', it.name) }
+            .run(target, build = { _, out -> out.writeBytes(original.reversedArray()) }, check = { _, _ -> })
+
+        assertTrue(seen!!.containsAll(listOf("original", "edited", "journal", work.name)))
+    }
+
+    @Test
+    fun `blocks written out of order by a power cut are put back`() {
+        val before = ByteArray(20_000) { (it % 251).toByte() }
+        val after = ByteArray(22_000) { (it % 241 + 1).toByte() }
+        file.writeBytes(before)
+        val target = Breaking(failures = 2)
+        val rewrite = SafeRewrite(folder.newFolder("cut"))
+        assertThrows(FileLeftDamaged::class.java) {
+            rewrite.run(target, build = { _, out -> out.writeBytes(after) }, check = { _, _ -> })
+        }
+        // The third block arrived and the first did not; the second never left memory.
+        val left = before.copyOf()
+        after.copyInto(left, 8192, 8192, 12_288)
+        left.fill(0, 4096, 8192)
+        file.writeBytes(left)
+
+        assertTrue(rewrite.recover(target))
+
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
     fun `recovering a file that is whole leaves it alone`() {
         val target = PlainFileTarget(file)
 

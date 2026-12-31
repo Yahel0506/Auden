@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.replay.year
 
+import dev.auden.metadata.SongEdits
+import com.music.bitchord.data.stats.underEditedNames
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -210,7 +213,8 @@ class ReplayYear(val data: ReplayYearData) {
             val want = artist.trim().lowercase(Locale.ROOT)
             return songs.firstOrNull { ranked ->
                 ranked.song.videoId !in avoid &&
-                    (ListeningStats.primaryArtist(ranked.song.artist) ?: ranked.song.artist)
+                    // Under the edited name, as the artist chart this is asked from counts them.
+                    ranked.song.edited().artist.let { ListeningStats.primaryArtist(it) ?: it }
                         .trim().lowercase(Locale.ROOT) == want
             }?.song
         }
@@ -252,12 +256,13 @@ class ReplayYear(val data: ReplayYearData) {
 @Composable
 fun rememberReplayYear(active: Boolean): ReplayYear? {
     var year by remember { mutableStateOf<ReplayYear?>(null) }
-    LaunchedEffect(active) {
+    val edits by SongEdits.all.collectAsState()
+    LaunchedEffect(active, edits) {
         if (!active) return@LaunchedEffect
         val shown = ReplayYear.yearShown(LocalDate.now()) ?: run { year = null; return@LaunchedEffect }
         delay(HOME_SETTLE_MS)
         val data = ListeningStats.year(shown)
-        year = if (data.summary.isEmpty) null else ReplayYear(data)
+        year = if (data.summary.isEmpty) null else ReplayYear(data.copy(summary = data.summary.underEditedNames()))
     }
     return year
 }

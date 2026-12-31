@@ -2,6 +2,9 @@ package com.music.bitchord.data
 
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.Song
+import dev.auden.metadata.KeyedSongEdit
+import dev.auden.metadata.SongEdit
+import dev.auden.metadata.SongEdits
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,6 +22,25 @@ class LocalGroupsTest {
             assertEquals(album.subtitle, LocalGroups.groupOf(album.browseId, album.songs)?.subtitle)
         }
         assertEquals(listOf("Ana", "Luis"), LocalGroups.artistsOf("local:all", songs).map { it.title })
+    }
+
+    @Test
+    fun anEditedAlbumArtistAndArtistAreWhatTheTabsGroupBy() {
+        val songs = listOf(
+            song("a", "Hits").copy(artist = "Ana", localAlbumArtist = "Ana"),
+            song("b", "Hits").copy(artist = "Anna", localAlbumArtist = "Anna"),
+        )
+        SongEdits.publish(listOf(KeyedSongEdit("b", null, SongEdit(artist = "Ana", albumArtist = "Ana"))))
+        try {
+            val album = LocalGroups.albumsOf("local:all", songs, emptyList()).single()
+            assertEquals("Ana", album.subtitle)
+            assertEquals(listOf("a", "b"), LocalGroups.songsOf(album.browseId, songs).map { it.videoId })
+            assertEquals(listOf("Ana"), LocalGroups.artistsOf("local:all", songs).map { it.title })
+            // The rows themselves stay as the files have them.
+            assertEquals(listOf("Ana", "Anna"), album.songs.map { it.artist }.sorted())
+        } finally {
+            SongEdits.publish(emptyList())
+        }
     }
 
     private fun song(

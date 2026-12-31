@@ -30,6 +30,8 @@ class SongEditorSession(val song: Song) {
         val stored: TrackEditEntity?,
         /** Null for a song that has no file the app can tag. */
         val file: SongFile?,
+        /** Whether removing the edit would change what is read: not once the file says the same itself. */
+        val restorable: Boolean,
     )
 
     val key: String = song.editKey()
