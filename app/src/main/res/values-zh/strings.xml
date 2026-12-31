@@ -2985,4 +2985,7 @@
     <string name="local_music_reason_small">太小</string>
     <string name="local_music_downloads">始终显示 Auden 下载内容</string>
     <string name="local_music_downloads_about">即使其文件夹未被读取</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">存为播放列表</string>
+    <string name="top_pick_delete_warning">不在其他下载或收藏中的歌曲会被删除。</string>
 </resources>

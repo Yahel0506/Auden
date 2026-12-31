@@ -2761,4 +2761,7 @@
     <string name="local_music_reason_small">För liten</string>
     <string name="local_music_downloads">Visa alltid Audens nedladdningar</string>
     <string name="local_music_downloads_about">Även om deras mapp inte läses</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Spara som spellista</string>
+    <string name="top_pick_delete_warning">Låtar som inte finns i en annan hämtning eller bland dina favoriter raderas.</string>
 </resources>

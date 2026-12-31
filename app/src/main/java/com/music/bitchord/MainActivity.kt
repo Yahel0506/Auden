@@ -2888,6 +2888,8 @@ private fun BitChordApp(
         downloadPendingFrom = null
         when {
             songs.isEmpty() -> Unit
+            granted && from != null && dev.auden.toppicks.TopPickSync.isPick(from.id) ->
+                dev.auden.toppicks.TopPickSync.subscribe(context, from.id)
             granted -> {
                 songs.forEach { Downloads.enqueue(context, it, from?.title) }
                 if (from != null) Downloads.markRequested(from.id, songs.map { it.videoId })
@@ -2992,8 +2994,32 @@ private fun BitChordApp(
     // it decomposed into — see [Downloads.rememberCollection]. Null for a single
     // track, which is not a release however many of them are asked for one at a
     // time.
-    val startDownload: (List<Song>, DownloadTarget?) -> Unit = { requested, from ->
+    val startDownload: (List<Song>, DownloadTarget?) -> Unit = start@{ requested, from ->
         val saved = Downloads.saved.value
+        if (from != null && dev.auden.toppicks.TopPickSync.isPick(from.id)) {
+            // A Top pick is downloaded to be followed, not once: see TopPickSync.
+            if (!AppSettings.downloadsAllowedNow) {
+                Toast.makeText(context, context.getString(R.string.wifi_only_download_refusal), Toast.LENGTH_LONG).show()
+                return@start
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (AppSettings.exportDownloads.value && DownloadStore.needsLegacyPermission() &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+            ) {
+                downloadPending = requested
+                downloadPendingFrom = from
+                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            } else {
+                dev.auden.toppicks.TopPickSync.subscribe(context, from.id)
+            }
+            return@start
+        }
+        // Asked for by the listener, the ones already here too: no longer only a Top pick's.
+        dev.auden.toppicks.TopPickStore.claim(requested.map { it.videoId }, saved)
         // Already on disk, and already queued or running: neither needs asking
         // again. What's left is what a tap on "Download" actually means.
         //
@@ -4399,7 +4425,7 @@ private fun BitChordApp(
                                 savingOnDevice = page.browseId.removePrefix("VL") in savingToDevice,
                                 // A list of the library downloads itself from its own page: Download takes the place Add has
                                 // on a list that is not in it yet.
-                                onDownloadList = if (isLibraryList(page.browseId)) {
+                                onDownloadList = if (isLibraryList(page.browseId) || dev.auden.toppicks.TopPickSync.isPick(page.browseId)) {
                                     { songs ->
                                         startDownload(
                                             songs,
@@ -4415,15 +4441,27 @@ private fun BitChordApp(
                                 } else {
                                     null
                                 },
-                                onStopDownload = { ids -> ids.forEach(Downloads::cancel) },
+                                onStopDownload = { ids ->
+                                    if (dev.auden.toppicks.TopPickSync.isPick(page.browseId)) dev.auden.toppicks.TopPickSync.stop(page.browseId, ids)
+                                    else ids.forEach(Downloads::cancel)
+                                },
                                 onDeleteListDownload = { songs ->
+                                    val pick = dev.auden.toppicks.TopPickSync.isPick(page.browseId)
                                     deleteRequest = DeleteRequest(
                                         title = context.getString(R.string.delete_download_question, page.title),
-                                        message = context.getString(R.string.delete_download_warning),
+                                        message = context.getString(if (pick) R.string.top_pick_delete_warning else R.string.delete_download_warning),
                                     ) {
                                         scope.launch {
+                                            if (pick) {
+                                                dev.auden.toppicks.TopPickSync.unsubscribe(context, page.browseId)
+                                                return@launch
+                                            }
                                             val saved = Downloads.saved.value
-                                            songs.distinctBy { it.videoId }.filter { it.videoId in saved }
+                                            // A downloaded Top pick holds its songs too.
+                                            val held = Downloads.collections.value.values
+                                                .filter { dev.auden.toppicks.TopPickSync.isPick(it.id) }
+                                                .flatMapTo(HashSet()) { it.videoIds }
+                                            songs.distinctBy { it.videoId }.filter { it.videoId in saved && it.videoId !in held }
                                                 .forEach { Downloads.delete(context, it.videoId) }
                                             Downloads.forgetCollection(page.browseId)
                                         }
@@ -7479,7 +7517,9 @@ private fun BitChordApp(
                         browseActions = null
                         deleteRequest = DeleteRequest(
                             title = context.getString(R.string.delete_download_question, target.title),
-                            message = context.getString(R.string.delete_download_warning),
+                            message = context.getString(
+                                if (dev.auden.toppicks.TopPickSync.isPick(id)) R.string.top_pick_delete_warning else R.string.delete_download_warning,
+                            ),
                         ) { scope.launch { Downloads.deleteCollection(context, id) } }
                     }
                 },

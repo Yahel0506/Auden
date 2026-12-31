@@ -139,11 +139,15 @@ object CloudSaver {
         }
         require(songs.isNotEmpty()) { "nothing to save" }
         notifier?.storing(songs.size)
+        if (mix != null) {
+            // Today's list, frozen: an ordinary playlist of its own each time, which no later list is merged into.
+            val day = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+            val frozen = LocalPlaylists.create("$title · $day", songs)
+            runCatching { GeneratedCovers.ensure(context, frozen.id, GeneratedCovers.recipeFor(mix)) }
+            return Result.Saved(frozen.title, frozen.songs.size, created = true, unmatched = 0)
+        }
         val origin = ImportedOrigin(snapshot = listing, syncedAt = System.currentTimeMillis(), originTitle = title)
         val saved = LocalPlaylists.saveFromSource(source, title, songs, cover, origin)
-        if (mix != null) {
-            runCatching { GeneratedCovers.ensure(context, saved.playlist.id, GeneratedCovers.recipeFor(mix)) }
-        }
         return Result.Saved(saved.playlist.title, saved.added, saved.created, unmatched, saved.removed)
     }
 

@@ -2991,4 +2991,7 @@
     <string name="local_music_reason_small">Zu klein</string>
     <string name="local_music_downloads">Auden-Downloads immer anzeigen</string>
     <string name="local_music_downloads_about">Auch wenn ihr Ordner nicht gelesen wird</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Als Playlist sichern</string>
+    <string name="top_pick_delete_warning">Titel, die in keinem anderen Download und nicht in deinen Favoriten sind, werden gelöscht.</string>
 </resources>

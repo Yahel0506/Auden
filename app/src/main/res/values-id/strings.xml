@@ -2985,4 +2985,7 @@
     <string name="local_music_reason_small">Terlalu kecil</string>
     <string name="local_music_downloads">Selalu tampilkan unduhan Auden</string>
     <string name="local_music_downloads_about">Meski foldernya tidak dibaca</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Simpan sebagai playlist</string>
+    <string name="top_pick_delete_warning">Lagu yang tidak ada di unduhan lain atau favoritmu akan dihapus.</string>
 </resources>

@@ -2825,4 +2825,7 @@
     <string name="local_music_reason_small">너무 작음</string>
     <string name="local_music_downloads">Auden 다운로드 항상 표시</string>
     <string name="local_music_downloads_about">해당 폴더를 읽지 않아도 표시</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">플레이리스트로 저장</string>
+    <string name="top_pick_delete_warning">다른 다운로드나 즐겨찾기에 없는 곡은 삭제됩니다.</string>
 </resources>

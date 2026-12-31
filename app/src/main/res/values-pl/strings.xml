@@ -3065,4 +3065,7 @@
     <string name="local_music_reason_small">Za mały</string>
     <string name="local_music_downloads">Zawsze pokazuj pobrane z Auden</string>
     <string name="local_music_downloads_about">Nawet gdy ich folder nie jest czytany</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">Zapisz jako playlistę</string>
+    <string name="top_pick_delete_warning">Utwory, których nie ma w innym pobraniu ani w ulubionych, zostaną usunięte.</string>
 </resources>

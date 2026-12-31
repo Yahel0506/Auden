@@ -3001,4 +3001,7 @@
     <string name="local_music_reason_small">קטן מדי</string>
     <string name="local_music_downloads">תמיד להציג הורדות של Auden</string>
     <string name="local_music_downloads_about">גם כשהתיקייה שלהן לא נקראת</string>
+    <!-- AUD-28: Top pick downloads -->
+    <string name="top_pick_save_playlist">שמירה כפלייליסט</string>
+    <string name="top_pick_delete_warning">שירים שלא נמצאים בהורדה אחרת או במועדפים יימחקו.</string>
 </resources>
