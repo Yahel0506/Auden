@@ -20,7 +20,7 @@ class ProfileAnswersTest {
         assertTrue(a.homeUsesSources && a.searchUsesSources && a.libraryUsesSources)
         assertTrue(a.artworkOnline && a.lyricsAuto && a.lyricsAllowed && a.reportsListens)
         assertFalse(a.djDownloaded || a.recommendOnlyHere)
-        assertTrue(a.hideUnavailable)
+        assertFalse(a.hideUnavailable)
     }
 
     @Test
