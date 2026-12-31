@@ -5077,6 +5077,7 @@ private fun BitChordApp(
                 TopScrollEdge(
                     header = artistListState ?: tabHeadingList,
                     overArtwork = artistListState != null,
+                    heading = artistListState == null && tabHeadingList != null && !onReplay,
                     // Only over Replay is there a glow to match.
                     glow = replayTopEdge.takeIf { onReplay },
                     hazeState = hazeState,
@@ -8669,6 +8670,8 @@ private val GroupedLightPage = Color(0xFFF2F2F7)
 private fun TopScrollEdge(
     header: LazyListState?,
     overArtwork: Boolean,
+    /** The page's title is pinned in the bar, and what scrolls under it has to be gone behind it. */
+    heading: Boolean,
     glow: com.music.bitchord.ui.replay.ReplayTopEdge?,
     hazeState: HazeState,
     blurred: Boolean,
@@ -8694,11 +8697,13 @@ private fun TopScrollEdge(
             pageColor = { glow?.color?.invoke() ?: pageColor },
             live = glow != null && shows,
             backdrop = LocalAppBackdrop.current,
+            heading = heading,
             modifier = modifier.graphicsLayer { alpha = fade },
         )
     } else {
         BottomFadeScrim(
             pageColor = pageColor,
+            solid = if (heading) topBarHeight() - TopBarContentHeight / 4 else 0.dp,
             modifier = modifier
                 .rotate(180f)
                 // A flat colour would paint over the glow, so there it waits for the glow to leave.

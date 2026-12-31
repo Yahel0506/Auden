@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.graphics.fadingEdges as edgeFade
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
@@ -1028,8 +1031,18 @@ private fun AutoplayChips(
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    // From edge to edge of the player, going out toward whichever side has more beyond it instead of being cut there.
+    val before by animateFloatAsState(if (state.canScrollBackward) 1f else 0f, spring(dampingRatio = 1f, stiffness = 300f), label = "chipsBefore")
+    val after by animateFloatAsState(if (state.canScrollForward) 1f else 0f, spring(dampingRatio = 1f, stiffness = 300f), label = "chipsAfter")
     androidx.compose.foundation.lazy.LazyRow(
-        modifier = modifier.fillMaxWidth().padding(bottom = 10.dp),
+        state = state,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 10.dp)
+            .bleedHorizontally(PLAYER_GUTTER)
+            .edgeFade(PLAYER_GUTTER * 1.5f, start = { before }, end = { after }),
+        contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(chips, key = { it.id }) { chip ->

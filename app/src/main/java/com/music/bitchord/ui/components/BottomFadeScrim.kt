@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -74,6 +75,8 @@ fun BottomFadeScrim(
      * its wash has settled into down here rather than the wash itself.
      */
     pageColor: Color = MaterialTheme.colorScheme.background,
+    /** How much of the strip, from the screen's edge, is the colour whole before it starts to give out. */
+    solid: Dp = 0.dp,
 ) {
     // The gesture bar sits below the tab pill and wants covering too, so it is
     // added on rather than being part of the fade's own run.
@@ -86,7 +89,8 @@ fun BottomFadeScrim(
         label = "bottomScrimHeight",
     )
 
-    val brush = remember(pageColor) {
+    val arrived = 1f - (solid / height).coerceIn(0f, 0.9f)
+    val brush = remember(pageColor, arrived) {
         Brush.verticalGradient(
             // A cubic ease-in rather than a straight ramp: the alpha then holds
             // under a few percent for the first half of the strip, which is what
@@ -95,7 +99,7 @@ fun BottomFadeScrim(
             // ramped its radius along, so the strip reads at the same weight.
             colorStops = Array(STOPS) { i ->
                 val t = i / (STOPS - 1f)
-                t to pageColor.copy(alpha = EaseInCubic.transform(t))
+                t to pageColor.copy(alpha = EaseInCubic.transform((t / arrived).coerceAtMost(1f)))
             },
         )
     }

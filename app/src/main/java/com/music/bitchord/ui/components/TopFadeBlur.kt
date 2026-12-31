@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
@@ -46,6 +47,15 @@ import org.intellij.lang.annotations.Language
 private val FADE_RUN = 16.dp
 
 /**
+ * The same under a title pinned in the bar, where the strip holds as strong as it starts down to the title's middle: a
+ * longer way out, so that what passes behind the title is gone before it and comes back softly below it.
+ */
+private val HEADING_FADE_RUN = 36.dp
+
+/** How far above the bar's foot a pinned title's letters end. */
+private val HEADING_FOOT = 10.dp
+
+/**
  * The blur along the very top edge, where it is at its strongest: enough that
  * whatever scrolls under the status bar reads as frosted rather than legible.
  */
@@ -60,11 +70,11 @@ private const val FOOT_FADE_START = 0.6f
 /** Enough stops that the eased fade does not band across a near-flat colour. */
 private const val FOOT_FADE_STOPS = 8
 
-/** The strip's opacity: whole down to [FOOT_FADE_START], then eased out to none at its foot. */
-private val FootFade = Brush.verticalGradient(
+/** The strip's opacity: whole down to [from], then eased out to none at its foot. */
+private fun footFade(from: Float) = Brush.verticalGradient(
     colorStops = Array(FOOT_FADE_STOPS + 1) { i ->
         val t = i / FOOT_FADE_STOPS.toFloat()
-        val at = FOOT_FADE_START + (1f - FOOT_FADE_START) * t
+        val at = from + (1f - from) * t
         at to Color.Black.copy(alpha = 1f - EaseInOut.transform(t))
     },
 )
@@ -75,11 +85,11 @@ private const val WASH_MAX = 0.75f
 /** Enough stops for the wash's whole run, which is the strip's. */
 private const val WASH_STOPS = 16
 
-/** The wash over the blur, on the blur's own curve. Black, to be tinted with the page's colour. */
-private val Wash = Brush.verticalGradient(
+/** The wash over the blur, on the blur's own curve: whole down to [hold]. Black, to be tinted with the page's colour. */
+private fun wash(hold: Float) = Brush.verticalGradient(
     colorStops = Array(WASH_STOPS + 1) { i ->
         val t = i / WASH_STOPS.toFloat()
-        t to Color.Black.copy(alpha = WASH_MAX * (1f - EaseInOut.transform(t)))
+        hold + (1f - hold) * t to Color.Black.copy(alpha = WASH_MAX * (1f - EaseInOut.transform(t)))
     },
 )
 
@@ -93,9 +103,10 @@ uniform shader content;
 uniform float2 size;
 uniform float2 along;
 uniform float radius;
+uniform float hold;
 
 half4 main(float2 coord) {
-    float reach = radius * (1.0 - smoothstep(0.0, 1.0, coord.y / size.y));
+    float reach = radius * (1.0 - smoothstep(hold, 1.0, coord.y / size.y));
     if (reach < 0.5) return content.eval(coord);
     float sigma = max(reach * 0.5, 0.5);
     half4 sum = content.eval(coord);
@@ -115,7 +126,7 @@ half4 main(float2 coord) {
     return sum / weights;
 }"""
 
-private fun BackdropEffectScope.edgeBlur() {
+private fun BackdropEffectScope.edgeBlur(hold: Float) {
     if (size.minDimension < 1f) return
     // The layer it runs over is as large as whole pixels allow.
     val width = size.width.toInt().toFloat()
@@ -125,6 +136,7 @@ private fun BackdropEffectScope.edgeBlur() {
         setFloatUniform("size", width, height)
         setFloatUniform("along", x, y)
         setFloatUniform("radius", radius)
+        setFloatUniform("hold", hold)
     }
     pass("EdgeBlurAcross", 1f, 0f)
     pass("EdgeBlurDown", 0f, 1f)
@@ -150,6 +162,8 @@ private fun BackdropEffectScope.edgeBlur() {
  * of its own: nothing else damages the strip then, and it keeps what it sampled
  * first.
  *
+ * [heading] says a page's title is pinned among the controls: the strip then keeps its strength behind it.
+ *
  * [backdrop] is the recording the glass over the page reads, and what is blurred wherever there are shaders to do it with.
  * Haze keeps a recording of its own, and the strip could be left without it: nothing but [pageColor], a black fade in
  * the dark theme, until another page was opened. It is left for Android 12, which has no shaders.
@@ -167,7 +181,15 @@ fun TopFadeBlur(
     modifier: Modifier = Modifier,
     live: Boolean = false,
     backdrop: Backdrop? = null,
+    heading: Boolean = false,
 ) {
+    val bar = topBarHeight()
+    val tall = bar + if (heading) HEADING_FADE_RUN else FADE_RUN
+    val hold = if (heading) (bar - TopBarContentHeight / 2) / tall else 0f
+    val foot = if (heading) (bar - HEADING_FOOT) / tall else FOOT_FADE_START
+    val wash = remember(hold) { wash(hold) }
+    val footFade = remember(foot) { footFade(foot) }
+    val holdPx = with(LocalDensity.current) { (tall * hold).toPx() }
     var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(live) {
         while (live) withFrameNanos { frame = it }
@@ -175,7 +197,7 @@ fun TopFadeBlur(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(topBarHeight() + FADE_RUN)
+            .height(tall)
             // The strip is a third-resolution copy of the page, softer than the
             // page itself even where the blur has run out, so ending it outright
             // left a line across whatever text it ended on. Its last stretch
@@ -185,15 +207,15 @@ fun TopFadeBlur(
                 // Read only to be drawn again with it, Haze's part included.
                 if (live) frame
                 drawContent()
-                drawRect(Wash, colorFilter = ColorFilter.tint(pageColor()))
-                drawRect(FootFade, blendMode = BlendMode.DstIn)
+                drawRect(wash, colorFilter = ColorFilter.tint(pageColor()))
+                drawRect(footFade, blendMode = BlendMode.DstIn)
             }
             .then(
                 if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Modifier.drawBackdrop(
                         backdrop = backdrop,
                         shape = { RectangleShape },
-                        effects = { edgeBlur() },
+                        effects = { edgeBlur(hold) },
                         highlight = null,
                         shadow = null,
                         onDrawBackdrop = { page ->
@@ -212,6 +234,7 @@ fun TopFadeBlur(
                         inputScale = HazeInputScale.Fixed(0.33f)
                         progressive = HazeProgressive.verticalGradient(
                             easing = EaseInOut,
+                            startY = holdPx,
                             startIntensity = 1f,
                             endIntensity = 0f,
                         )
