@@ -58,7 +58,10 @@ import dev.auden.library.ident.TrackIdentifier
 fun IdentifyBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val dao = remember { AudenDb.get(context).tracks() }
-    val unidentified by dao.observeUnidentifiedCount().collectAsStateWithLifecycle(initialValue = 0)
+    val unidentifiedUris by dao.observeUnidentifiedUris().collectAsStateWithLifecycle(initialValue = emptyList())
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    // What the device filters leave out is not offered for identifying.
+    val unidentified = remember(unidentifiedUris) { (unidentifiedUris - com.music.bitchord.data.local.LocalLeftOut.uris(app)).size }
     val review by dao.observeReview().collectAsStateWithLifecycle(initialValue = emptyList())
     val state by TrackIdentifier.state.collectAsStateWithLifecycle()
     var reviewing by remember { mutableStateOf(false) }

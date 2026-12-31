@@ -67,7 +67,8 @@ object TrackIdentifier {
             val notification = JobNotification(app, NOTIFICATION_ID, app.getString(R.string.identifying_title))
             try {
                 if (retryMisses) db.tracks().resetVerdicts()
-                val pending = db.tracks().unidentified()
+                val leftOut = com.music.bitchord.data.local.LocalLeftOut.uris(app)
+                val pending = db.tracks().unidentified().filterNot { it.localUri in leftOut }
                 if (pending.isEmpty()) return@launch
                 _state.value = State(true, 0, pending.size)
                 notification.indeterminate(app.getString(R.string.identifying_starting))

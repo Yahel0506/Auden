@@ -1,5 +1,6 @@
 package dev.auden.dj
 
+import com.music.bitchord.data.local.withoutLeftOut
 import android.content.Context
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.model.Song
@@ -29,7 +30,8 @@ object DjPool {
         val songs = HashMap<String, Song>()
         val byId = LinkedHashMap<String, DjTrack>()
 
-        AudenDb.get(app).tracks().all().forEach { row ->
+        val leftOut = com.music.bitchord.data.local.LocalLeftOut.uris(app)
+        AudenDb.get(app).tracks().all().withoutLeftOut(leftOut).forEach { row ->
             val id = row.videoId ?: row.localUri ?: return@forEach
             val entry = heard[id]
             // A file that is only on the phone is the listener's own business, not the DJ's: it plays only
@@ -53,7 +55,7 @@ object DjPool {
         // Heard but never added: a streamed favourite. It has no tags, so it can serve an artist,
         // favourites or rediscover block, and nothing that needs a year or a genre.
         heard.values.forEach { entry ->
-            if (entry.id in byId || entry.title.isBlank() || entry.artist.isBlank()) return@forEach
+            if (entry.id in byId || entry.id in leftOut || entry.title.isBlank() || entry.artist.isBlank()) return@forEach
             val isFile = entry.id.startsWith("content://") || entry.id.startsWith("file://")
             if (isFile && entry.plays < LOCAL_MIN_PLAYS) return@forEach
             byId[entry.id] = DjTrack(
@@ -73,7 +75,7 @@ object DjPool {
         // they are files kept on the phone or have hardly been played. Each song knows which it is in.
         dev.auden.library.LocalPlaylists.playlists.value.forEach { playlist ->
             playlist.songs.forEach { song ->
-                val id = song.videoId.takeIf { it.isNotBlank() } ?: return@forEach
+                val id = song.videoId.takeIf { it.isNotBlank() && it !in leftOut } ?: return@forEach
                 val existing = byId[id]
                 if (existing != null) {
                     byId[id] = existing.copy(playlists = existing.playlists + playlist.title)

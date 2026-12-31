@@ -284,8 +284,6 @@
     <string name="miscellaneous_footer">Khi bật, việc đóng ứng dụng khỏi màn hình ứng dụng gần đây cũng sẽ dừng phát nhạc.</string>
     <string name="dont_repeat_songs_subtitle">Tự động phát sẽ không gợi ý bài hát đã phát hoặc đã được gợi ý trong phiên này</string>
     <string name="download_quality_subtitle">%1$s mỗi bài, bất kể loại kết nối</string>
-    <string name="filter_non_music_audio">Lọc âm thanh không phải nhạc</string>
-    <string name="filter_non_music_audio_subtitle">Ẩn các đoạn âm thanh dưới 30 giây, tệp WAV, ghi âm giọng nói, bản thu âm và âm thanh hệ thống</string>
     <string name="performance">Hiệu năng</string>
     <string name="high_performance_mode">Chế độ hiệu năng cao</string>
     <string name="high_performance_subtitle">Sử dụng đầy đủ hiệu ứng chuyển động và làm mờ, đồng thời yêu cầu tần số quét màn hình cao hơn</string>
@@ -620,8 +618,6 @@
         <item quantity="other">%1$s bài hát</item>
     </plurals>
     <string name="all_audio_folders">Tất cả thư mục âm thanh</string>
-    <string name="local_music_folder">Thư mục nhạc trên thiết bị</string>
-    <string name="local_music_folder_hint">Tất cả thư mục âm thanh. Chọn thư mục của bạn để dùng cả ảnh bìa và lời trong đó</string>
     <string name="sort_music">Sắp xếp nhạc</string>
     <string name="sort_title_ascending">Theo thứ tự bảng chữ cái (A đến Z)</string>
     <string name="sort_title_descending">Theo thứ tự bảng chữ cái (Z đến A)</string>
@@ -632,8 +628,6 @@
     <string name="sort_default">Thứ tự mặc định</string>
     <string name="sort_library">Sắp xếp</string>
     <string name="sort_songs">Sắp xếp bài hát</string>
-    <string name="use_all_audio_folders">Dùng tất cả thư mục âm thanh</string>
-    <string name="use_all_audio_folders_subtitle">Bỏ giới hạn thư mục và quét nhạc trên toàn bộ thiết bị</string>
     <string name="album">album</string>
     <string name="artist">nghệ sĩ</string>
     <string name="webdav">WebDAV</string>
@@ -2169,7 +2163,6 @@
     <string name="settings_block_dl_lyrics">Lưu cùng bài hát</string>
     <string name="settings_block_dl_playlists">Danh sách phát đã tải</string>
     <string name="settings_block_local_folders">Thư mục</string>
-    <string name="settings_block_local_filters">Bộ lọc</string>
     <string name="settings_block_home_sections">Các mục hiển thị</string>
     <string name="settings_block_home_mix">Phối với thư viện của bạn</string>
     <string name="settings_block_player_art">Nền trình phát và ảnh bìa</string>
@@ -2867,4 +2860,47 @@
     <string name="profile_ask_title">Chuyển sang Trực tuyến?</string>
     <string name="profile_ask_body">Đã có nguồn nhạc. Bạn có thể quay lại Cục bộ trong Cài đặt bất cứ lúc nào.</string>
     <string name="profile_ask_confirm">Chuyển</string>
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Nhạc trên thiết bị này</string>
+    <string name="local_music_device_about">Thư mục, độ dài, định dạng và mục bị bỏ qua</string>
+    <string name="local_music_count">Hiển thị %1$d · bỏ qua %2$d</string>
+    <string name="local_music_read_again">Đọc lại</string>
+    <string name="local_music_reading">Đang đọc…</string>
+    <string name="local_music_left_out">Bị bỏ qua</string>
+    <string name="local_music_found">Thư mục tìm thấy</string>
+    <string name="local_music_include">Chỉ đọc các thư mục này</string>
+    <string name="local_music_include_none">Tất cả thư mục</string>
+    <string name="local_music_add_folder">Thêm thư mục</string>
+    <string name="local_music_exclude">Không bao giờ đọc các thư mục này</string>
+    <string name="local_music_remove">Xóa</string>
+    <string name="local_music_folder_unusable">Không thể dùng thư mục đó</string>
+    <string name="local_music_leave">Những gì cần bỏ qua</string>
+    <string name="local_music_non_music">Âm thanh không phải nhạc</string>
+    <string name="local_music_non_music_about">Nhạc chuông, thông báo, báo thức, podcast, bản ghi âm và âm thanh WhatsApp hoặc Telegram</string>
+    <string name="local_music_min_length">Bài ngắn nhất</string>
+    <string name="local_music_min_size">Tệp nhỏ nhất</string>
+    <string name="local_music_off">Tắt</string>
+    <string name="local_music_formats">Định dạng</string>
+    <string name="local_music_how">Cách đọc</string>
+    <string name="local_music_file_names">Dùng tên tệp khi thiếu thẻ</string>
+    <string name="local_music_album_artist">Nhóm theo nghệ sĩ album</string>
+    <string name="local_music_articles">Bỏ qua “The”, “El”, “La” khi sắp xếp</string>
+    <string name="local_music_separators">Ký tự giữa các nghệ sĩ</string>
+    <string name="local_music_bring_back">Lấy lại</string>
+    <string name="local_music_leave_out">Bỏ qua</string>
+    <string name="local_music_brought_back">Đã lấy lại</string>
+    <string name="local_music_nothing_left_out">Không có gì bị bỏ qua</string>
+    <string name="local_music_reason_excluded">Thư mục bị bỏ qua</string>
+    <string name="local_music_reason_outside">Ngoài thư mục của bạn</string>
+    <string name="local_music_reason_ringtone">Nhạc chuông</string>
+    <string name="local_music_reason_notification">Âm thông báo</string>
+    <string name="local_music_reason_alarm">Báo thức</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">Sách nói</string>
+    <string name="local_music_reason_recording">Bản ghi âm</string>
+    <string name="local_music_reason_messaging">Âm thanh từ ứng dụng nhắn tin</string>
+    <string name="local_music_reason_not_music">Không được đánh dấu là nhạc</string>
+    <string name="local_music_reason_format">Tệp %1$s đang tắt</string>
+    <string name="local_music_reason_short">Quá ngắn</string>
+    <string name="local_music_reason_small">Quá nhỏ</string>
 </resources>

@@ -15,6 +15,9 @@ data class LocalRef(
     val sizeBytes: Long?,
     val videoId: String?,
     val path: String?,
+    val title: String,
+    val artist: String,
+    val origin: String,
 )
 
 @Dao
@@ -32,7 +35,7 @@ interface TrackDao {
     suspend fun count(): Int
 
     /** What the indexer needs to tell new, changed and vanished files apart. */
-    @Query("SELECT id, localUri, modifiedAt, sizeBytes, videoId, path FROM track WHERE localUri IS NOT NULL")
+    @Query("SELECT id, localUri, modifiedAt, sizeBytes, videoId, path, title, artist, origin FROM track WHERE localUri IS NOT NULL")
     suspend fun localRefs(): List<LocalRef>
 
     @androidx.room.Update
@@ -73,8 +76,8 @@ interface TrackDao {
     @Query("SELECT * FROM track WHERE localUri IS NOT NULL AND videoId IS NULL AND identStatus IS NULL")
     suspend fun unidentified(): List<TrackEntity>
 
-    @Query("SELECT COUNT(*) FROM track WHERE localUri IS NOT NULL AND videoId IS NULL AND identStatus IS NULL")
-    fun observeUnidentifiedCount(): Flow<Int>
+    @Query("SELECT localUri FROM track WHERE localUri IS NOT NULL AND videoId IS NULL AND identStatus IS NULL")
+    fun observeUnidentifiedUris(): Flow<List<String>>
 
     @Query("SELECT * FROM track WHERE identStatus = 'REVIEW'")
     suspend fun reviewNow(): List<TrackEntity>
