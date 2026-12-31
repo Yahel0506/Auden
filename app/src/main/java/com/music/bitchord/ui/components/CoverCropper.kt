@@ -109,9 +109,10 @@ fun CoverCropper(
         val fill = if (picture == null) 1f else max(window / picture.width, window / picture.height)
         fun clamp(candidate: Offset, atZoom: Float): Offset {
             if (picture == null) return Offset.Zero
-            val slackX = ((picture.width * fill * atZoom) - window) / 2f
-            val slackY = ((picture.height * fill * atZoom) - window) / 2f
-            return Offset(candidate.x.coerceIn(-slackX, slackX), candidate.y.coerceIn(-slackY, slackY))
+            return Offset(
+                cropTravel(candidate.x, picture.width * fill * atZoom, window),
+                cropTravel(candidate.y, picture.height * fill * atZoom, window),
+            )
         }
 
         Column(
@@ -303,4 +304,13 @@ private fun decodeForCrop(context: Context, uri: Uri): Bitmap? {
     } ?: 0f
     if (degrees == 0f) return decoded
     return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(degrees) }, true)
+}
+
+/**
+ * How far the picture's centre may stand from the square's along one side: as far as it still covers it. A picture that
+ * just fills the square can come out a hair short of it in floating point, and then it does not move at all.
+ */
+internal fun cropTravel(wanted: Float, pictureSide: Float, window: Float): Float {
+    val slack = ((pictureSide - window) / 2f).coerceAtLeast(0f)
+    return wanted.coerceIn(-slack, slack)
 }
