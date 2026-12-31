@@ -237,6 +237,8 @@ internal fun AndroidCanvasArtworkPlayer(
     bottomFade: Float = 0f,
     /** Optional end of the fade in view pixels; defaults to the view's bottom edge. */
     bottomFadeEndPx: Float? = null,
+    /** See [CanvasArtworkPlayer]'s parameter of the same name. */
+    fadeEdge: CanvasFadeEdge = CanvasFadeEdge.BOTTOM,
     /**
      * Halts decoding for the length of a caller-driven transition — the sleeve
      * collapsing into the queue or lyrics panel and back — rather than only at
@@ -771,12 +773,13 @@ internal fun AndroidCanvasArtworkPlayer(
                 view.applyContentTransform(clipAspect, contentMode, alignPortraitTop)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (applied.fadeDiffers(bottomFade, bounds, bottomFadeEndPx)) {
-                    view.setBottomFade(bottomFade, bounds, bottomFadeEndPx)
+                if (applied.fadeDiffers(bottomFade, bounds, bottomFadeEndPx, fadeEdge)) {
+                    view.setBottomFade(bottomFade, bounds, bottomFadeEndPx, fadeEdge)
                 }
             } else {
                 frame.fadeFraction = bottomFade
                 frame.fadeEndPx = bottomFadeEndPx
+                frame.fadeEdge = fadeEdge
             }
         },
         modifier = modifier
@@ -1012,13 +1015,12 @@ private fun TextureView.applyContentTransform(
  * the older way, with a saveLayer and a Porter-Duff mask.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: Float?) {
-    val endY = endPx?.coerceIn(0f, bounds.height.toFloat()) ?: bounds.height.toFloat()
-    if (fraction <= 0.001f || endY <= 0f) {
+private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: Float?, edge: CanvasFadeEdge) {
+    val gradient = heroFadeGradient(fraction, endPx, bounds.width, bounds.height, edge)
+    if (gradient == null) {
         setRenderEffect(null)
         return
     }
-    val gradient = heroFadeGradient(endY * (1f - fraction.coerceAtMost(1f)), endY)
     // createOffsetEffect(0, 0) is the identity effect over the node's own
     // content, which is the only way to name "what this view drew" as the
     // destination of a blend.
@@ -1031,16 +1033,22 @@ private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: F
     )
 }
 
-/** The banner's dissolve as one gradient from [startY] to [endY]: the shared eased [HeroFade] curve. */
-private fun heroFadeGradient(startY: Float, endY: Float) = LinearGradient(
-    0f,
-    startY,
-    0f,
-    endY,
-    IntArray(HeroFade.alphas.size) { android.graphics.Color.argb((HeroFade.alphas[it] * 255f).toInt(), 0, 0, 0) },
-    HeroFade.positions,
-    Shader.TileMode.CLAMP,
-)
+/**
+ * The banner's dissolve as one gradient, over the last [fraction] of the way to [endPx] (the view's own edge without one)
+ * toward [edge]: the shared eased [HeroFade] curve. Null where there is none to draw.
+ */
+private fun heroFadeGradient(fraction: Float, endPx: Float?, width: Int, height: Int, edge: CanvasFadeEdge): LinearGradient? {
+    val length = (if (edge == CanvasFadeEdge.BOTTOM) height else width).toFloat()
+    val end = endPx?.coerceIn(0f, length) ?: length
+    if (fraction <= 0.001f || end <= 0f) return null
+    val start = end * (1f - fraction.coerceAtMost(1f))
+    val colors = IntArray(HeroFade.alphas.size) { android.graphics.Color.argb((HeroFade.alphas[it] * 255f).toInt(), 0, 0, 0) }
+    return when (edge) {
+        CanvasFadeEdge.BOTTOM -> LinearGradient(0f, start, 0f, end, colors, HeroFade.positions, Shader.TileMode.CLAMP)
+        CanvasFadeEdge.RIGHT -> LinearGradient(start, 0f, end, 0f, colors, HeroFade.positions, Shader.TileMode.CLAMP)
+        CanvasFadeEdge.LEFT -> LinearGradient(length - start, 0f, length - end, 0f, colors, HeroFade.positions, Shader.TileMode.CLAMP)
+    }
+}
 
 /**
  * The pre-[Build.VERSION_CODES.S] bottom fade: the same dissolve
@@ -1071,6 +1079,7 @@ private class AppliedLook {
     private var fade = Float.NaN
     private var fadeBounds = IntSize(-1, -1)
     private var fadeEnd: Float? = Float.NaN
+    private var fadeEdge: CanvasFadeEdge? = null
 
     fun transformDiffers(
         clipAspect: Float,
@@ -1090,8 +1099,9 @@ private class AppliedLook {
         return true
     }
 
-    fun fadeDiffers(fraction: Float, bounds: IntSize, endPx: Float?): Boolean {
-        if (fraction == fade && bounds == fadeBounds && endPx == fadeEnd) return false
+    fun fadeDiffers(fraction: Float, bounds: IntSize, endPx: Float?, edge: CanvasFadeEdge): Boolean {
+        if (fraction == fade && bounds == fadeBounds && endPx == fadeEnd && edge == fadeEdge) return false
+        fadeEdge = edge
         fade = fraction
         fadeBounds = bounds
         fadeEnd = endPx
@@ -1123,6 +1133,14 @@ private class FadingBottomFrame(context: Context) : FrameLayout(context) {
             invalidate()
         }
 
+    var fadeEdge: CanvasFadeEdge = CanvasFadeEdge.BOTTOM
+        set(value) {
+            if (value == field) return
+            field = value
+            gradient = null
+            invalidate()
+        }
+
     private val maskPaint = Paint().apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }
@@ -1135,19 +1153,13 @@ private class FadingBottomFrame(context: Context) : FrameLayout(context) {
     }
 
     override fun dispatchDraw(canvas: Canvas) {
-        val fade = fadeFraction
-        val endY = fadeEndPx?.coerceIn(0f, height.toFloat()) ?: height.toFloat()
-        if (fade <= 0.001f || endY <= 0f) {
+        val shader = gradient?.takeIf { gradientHeight == height } ?: heroFadeGradient(fadeFraction, fadeEndPx, width, height, fadeEdge)
+        if (shader == null) {
             super.dispatchDraw(canvas)
             return
         }
-        val shader = gradient?.takeIf { gradientHeight == height } ?: heroFadeGradient(
-            endY * (1f - fade),
-            endY,
-        ).also {
-            gradient = it
-            gradientHeight = height
-        }
+        gradient = shader
+        gradientHeight = height
         maskPaint.shader = shader
         val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         super.dispatchDraw(canvas)
@@ -1190,6 +1202,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) = key
         offerCover = spec.offerCover,
         bottomFade = spec.bottomFade,
         bottomFadeEndPx = spec.bottomFadeEndPx,
+        fadeEdge = spec.fadeEdge,
         pausedForTransition = spec.pausedForTransition,
         offerPosition = spec.offerPosition,
         syncTo = spec.syncTo,

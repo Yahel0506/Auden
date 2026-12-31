@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
@@ -58,7 +57,6 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.CoverMode
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.ui.player.PlayerZone
-import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import com.music.bitchord.ui.theme.rememberArtworkPalette
 import kotlinx.coroutines.delay
 
@@ -91,7 +89,6 @@ private fun PlayerZone.editorZone() = when (this) {
 @Composable
 fun PlayerEditorScreen(
     data: PlayerPreviewData,
-    windowWidth: Dp,
     initialZone: PlayerEditorZone?,
     initialOption: PlayerEditorOption?,
     onClose: () -> Unit,
@@ -107,14 +104,13 @@ fun PlayerEditorScreen(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        EditorStage(data, windowWidth, initialZone, initialOption, appScheme, onClose, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth, modifier)
+        EditorStage(data, initialZone, initialOption, appScheme, onClose, onLyricsSources, onTranslationLanguage, onSpotifyCanvasAuth, modifier)
     }
 }
 
 @Composable
 private fun EditorStage(
     data: PlayerPreviewData,
-    windowWidth: Dp,
     initialZone: PlayerEditorZone?,
     initialOption: PlayerEditorOption?,
     appScheme: androidx.compose.material3.ColorScheme,
@@ -316,7 +312,7 @@ private fun EditorStage(
                             }
                             // A full-bleed cover is the banner from the frame's top edge to the sleeve's bottom, whatever its slot.
                             // Under Automatic it is whichever the song in the preview has, by how wide it is drawn.
-                            val banner = zone == PlayerZone.COVER && fullBleedArtworkAvailable(PREVIEW_WIDTH_DP.dp) && when (coverMode) {
+                            val banner = zone == PlayerZone.COVER && when (coverMode) {
                                 CoverMode.FULL -> true
                                 CoverMode.CARD -> false
                                 CoverMode.AUTO -> r.width * s >= frameWidthPx * 0.98f
@@ -387,7 +383,6 @@ private fun EditorStage(
 
         // The options that are no part of the picture: a list of which one card shows, the rest a swipe away.
         val leave = EditorActions(
-            windowWidth = windowWidth,
             // A panel covers the stage, and what it opens is over it: leave the panel first.
             onLyricsSources = { panel = null; onLyricsSources() },
             onTranslationLanguage = { panel = null; onTranslationLanguage() },

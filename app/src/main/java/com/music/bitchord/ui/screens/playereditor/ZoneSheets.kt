@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
@@ -34,7 +33,6 @@ import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
-import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import com.music.bitchord.ui.screens.Chevron
 import com.music.bitchord.ui.screens.localizedLabel
 
@@ -67,7 +65,6 @@ internal fun PlayerEditorZone.title(): String = stringResource(
 
 /** What the sheet of a part asks of the page that holds it: leaving for another screen first closes the sheet. */
 internal class EditorActions(
-    val windowWidth: Dp,
     val onLyricsSources: () -> Unit,
     val onTranslationLanguage: () -> Unit,
     val onSpotifyCanvasAuth: () -> Unit,
@@ -87,7 +84,7 @@ private fun partCard(icon: androidx.compose.ui.graphics.vector.ImageVector, titl
 internal fun zoneCards(zone: PlayerEditorZone, actions: EditorActions): List<OptionCard> = when (zone) {
     PlayerEditorZone.BACKGROUND -> backgroundCards(actions)
     PlayerEditorZone.TOP_BAR -> topBarCards()
-    PlayerEditorZone.COVER -> coverCards(actions.windowWidth)
+    PlayerEditorZone.COVER -> coverCards()
     PlayerEditorZone.MINI_LYRICS -> {
         val hideMiniLyrics by AppSettings.hideMiniLyrics.collectAsStateWithLifecycle()
         listOf(
@@ -167,21 +164,18 @@ private fun topBarCards(): List<OptionCard> {
 }
 
 @Composable
-private fun coverCards(windowWidth: Dp): List<OptionCard> {
+private fun coverCards(): List<OptionCard> {
     val coverMode by AppSettings.coverMode.collectAsStateWithLifecycle()
     val coverLabel: @Composable (CoverMode) -> String = { it.localizedLabel() }
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val squareVideo by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     return buildList {
-        // Left out where the player won't honour it — see [fullBleedArtworkAvailable].
-        if (fullBleedArtworkAvailable(windowWidth)) {
-            add(
-                OptionCard(
-                    null, SfIcons.EdFullscreen, stringResource(R.string.cover_mode),
-                    choice = { WordChoice(CoverMode.entries.toList(), coverMode, coverLabel, AppSettings::setCoverMode) },
-                ),
-            )
-        }
+        add(
+            OptionCard(
+                null, SfIcons.EdFullscreen, stringResource(R.string.cover_mode),
+                choice = { WordChoice(CoverMode.entries.toList(), coverMode, coverLabel, AppSettings::setCoverMode) },
+            ),
+        )
         add(
             OptionCard(
                 null, SfIcons.EdPlaySquare, stringResource(R.string.animated_cover_art), stringResource(R.string.element_cover_animated_desc),

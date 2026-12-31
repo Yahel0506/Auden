@@ -1,5 +1,20 @@
 package com.music.bitchord.ui.player
 
+import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import com.music.bitchord.sharedui.resources.*
 
 import androidx.compose.animation.Crossfade
@@ -268,6 +283,87 @@ internal fun LandscapePlayerLayout(
 }
 
 /**
+ * The cover as a landscape player's full-screen artwork: against the window's starting edge from top to bottom, going out
+ * behind the controls. It stays the square it is as a sleeve, large enough to fill its [area], so that it can fly into the
+ * mini player's cover from either.
+ */
+internal class LandscapeHero(
+    /** How much of the way from the sleeve to this it is, 0 to 1. */
+    val shown: () -> Float,
+    /** The part of the window it fills, in pixels. */
+    val area: Size,
+    val rtl: Boolean,
+) {
+    val side: Float = maxOf(area.width, area.height)
+
+    /** Where across the square, from the edge it leans on, the area ends. */
+    private val end = 0.5f + area.width / side / 2f
+    private val start = 0.5f - area.width / side / 2f + LANDSCAPE_HERO_FADE_FROM * area.width / side
+
+    /** The dissolve's end and the share of the way there it takes, at [strength] of itself: a hard edge at 0. */
+    fun fadeEnd(strength: Float): Float = 1f + (end - 1f) * strength
+    fun fadeShare(strength: Float): Float = (1f - start / end) * strength
+
+    /** How far down the square the window's own foot is. */
+    val foot: Float = 0.5f + area.height / side / 2f
+}
+
+/** The dissolve as a mask over a square [width] pixels wide. */
+private fun LandscapeHero.dissolve(width: Float, strength: Float): Brush {
+    val to = width * fadeEnd(strength)
+    val from = to * (1f - fadeShare(strength))
+    return Brush.horizontalGradient(
+        colorStops = Array(HeroFade.positions.size) { HeroFade.positions[it] to Color.Black.copy(alpha = HeroFade.alphas[it]) },
+        startX = if (rtl) width - from else from,
+        endX = if (rtl) width - to else to,
+    )
+}
+
+/** Where across its area the full-screen artwork starts going out. */
+private const val LANDSCAPE_HERO_FADE_FROM = 0.5f
+
+/** The full-screen artwork's width: as wide as the window is tall, held between these shares of the window's width. */
+private const val LANDSCAPE_HERO_MIN_SHARE = 0.56f
+private const val LANDSCAPE_HERO_MAX_SHARE = 0.64f
+
+internal fun landscapeHeroArea(window: IntSize): Size = Size(
+    window.height.toFloat().coerceIn(window.width * LANDSCAPE_HERO_MIN_SHARE, window.width * LANDSCAPE_HERO_MAX_SHARE),
+    window.height.toFloat(),
+)
+
+/**
+ * Lays the sleeve out in its slot, and carries it from there to where [hero] puts it. The slot keeps its size whatever is
+ * drawn, so nothing around it moves. [root] is the player's own box, which the hero is placed in.
+ */
+internal fun Modifier.landscapeHeroPlacement(
+    hero: LandscapeHero,
+    root: () -> LayoutCoordinates?,
+    /** How far the square's foot ends up below the slot's, for what has to stay over the slot. */
+    onDrop: (Float) -> Unit,
+): Modifier = layout { measurable, constraints ->
+    val slot = constraints.maxWidth
+    val shown = hero.shown().coerceIn(0f, 1f)
+    val side = (slot + (hero.side - slot) * shown).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(slot, slot) {
+        val box = root()?.takeIf { it.isAttached }
+        val here = coordinates
+        if (shown <= 0f || box == null || here == null) {
+            onDrop(0f)
+            placeable.place((slot - side) / 2, (slot - side) / 2)
+        } else {
+            val at = box.localPositionOf(here, Offset.Zero)
+            val centre = Offset(at.x + slot / 2f, at.y + slot / 2f)
+            val across = if (hero.rtl) box.size.width - hero.area.width / 2f else hero.area.width / 2f
+            val x = centre.x + (across - centre.x) * shown - side / 2f - at.x
+            val y = centre.y + (hero.area.height / 2f - centre.y) * shown - side / 2f - at.y
+            onDrop(y + side - slot)
+            placeable.place(x.roundToInt(), y.roundToInt())
+        }
+    }
+}
+
+/**
  * The landscape player's sleeve: the still cover, and over it the looping
  * clip when there is one.
  *
@@ -298,10 +394,19 @@ internal fun LandscapeArtwork(
     sleeveShape: () -> Shape = { LandscapeArtShape },
     /** How much of the sleeve's shadow is cast, 1 at rest. */
     shadowFraction: () -> Float = { 1f },
+    /** The cover as full-screen artwork, whose dissolve and square corners this draws; null as a plain sleeve. */
+    hero: LandscapeHero? = null,
+    /** How much of the dissolve is on, which a player on its way to the bar lets go of. */
+    heroFade: () -> Float = { 0f },
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val casts = artLoaded || canvasRendered
-    Box(modifier = modifier) {
+    // In steps for the clip, whose own view does its dissolve: it is composed with it.
+    val clipFade by remember(hero) { derivedStateOf { (heroFade() * 24f).roundToInt() / 24f } }
+    var clipCovers by remember { mutableStateOf<(() -> Float)?>(null) }
+    val edge = if (hero?.rtl == true) CanvasFadeEdge.LEFT else CanvasFadeEdge.RIGHT
+    var sidePx by remember { mutableIntStateOf(0) }
+    Box(modifier = modifier.onSizeChanged { sidePx = it.width }) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -312,7 +417,7 @@ internal fun LandscapeArtwork(
                 // Only cast once there is a picture: on the flat placeholder
                 // tile a shadow reads as a second, darker square.
                 .graphicsLayer {
-                    shadowElevation = if (casts) 14.dp.toPx() * shadowFraction() else 0f
+                    shadowElevation = if (casts) 14.dp.toPx() * shadowFraction() * (1f - heroFade()) else 0f
                     shape = sleeveShape()
                     // As `.shadow` did: it clips only when it casts.
                     clip = casts
@@ -321,7 +426,7 @@ internal fun LandscapeArtwork(
                     shape = sleeveShape()
                     clip = true
                 }
-                .background(Color.Black.copy(alpha = 0.18f)),
+                .drawBehind { drawRect(Color.Black.copy(alpha = 0.18f * (1f - heroFade()))) },
             contentAlignment = Alignment.Center,
         ) {
             if (!artLoaded && !canvasRendered) {
@@ -341,7 +446,17 @@ internal fun LandscapeArtwork(
                 // portrait sleeve's note on TextureView stacking order.
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawWithContent { if (artLoaded || !canvasRendered) drawContent() },
+                    .graphicsLayer {
+                        val fade = heroFade()
+                        compositingStrategy = if (fade > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                        // Under a clip that goes out at its side it would show through there, so it leaves as that comes in.
+                        alpha = 1f - fade * (clipCovers?.invoke() ?: 0f)
+                    }
+                    .drawWithContent {
+                        if (artLoaded || !canvasRendered) drawContent()
+                        val fade = heroFade()
+                        if (hero != null && fade > 0f) drawRect(hero.dissolve(size.width, fade), blendMode = BlendMode.DstIn)
+                    },
             )
             canvas?.let { clip ->
                 CanvasArtworkPlayer(
@@ -349,10 +464,38 @@ internal fun LandscapeArtwork(
                     isPlaying = isPlaying,
                     pausedForTransition = pausedForTransition,
                     onRenderedChanged = onCanvasRenderedChange,
+                    offerCover = { clipCovers = it },
+                    bottomFade = hero?.fadeShare(clipFade) ?: 0f,
+                    bottomFadeEndPx = hero?.let { sidePx * it.fadeEnd(clipFade) },
+                    fadeEdge = edge,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         }
+        // Darkens the foot, where the row under the sleeve lies over the picture.
+        if (hero != null) Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = heroFade()
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                .drawWithCache {
+                    val foot = size.height * hero.foot
+                    val shade = Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.5f to Color.Black.copy(alpha = 0.16f),
+                        1f to Color.Black.copy(alpha = 0.5f),
+                        startY = foot - hero.area.height * 0.45f,
+                        endY = foot,
+                    )
+                    val out = hero.dissolve(size.width, 1f)
+                    onDrawBehind {
+                        drawRect(shade)
+                        drawRect(out, blendMode = BlendMode.DstIn)
+                    }
+                },
+        )
         overlay()
     }
 }

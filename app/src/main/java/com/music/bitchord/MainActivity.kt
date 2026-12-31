@@ -6551,7 +6551,6 @@ private fun BitChordApp(
                                 lyricsProviderStates = lyricsProviderStates,
                                 lyricsChecked = lyricsChecked,
                             ),
-                            windowWidth = windowWidth,
                             initialZone = open.zone,
                             initialOption = open.option,
                             onClose = { navigator.pop() },

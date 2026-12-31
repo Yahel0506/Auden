@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.CompositionLocalProvider
@@ -483,9 +484,7 @@ internal val PLAYER_GUTTER = 30.dp
 internal val PLAYER_MAX_WIDTH = 560.dp
 /**
  * The width from which the player counts as tablet-sized: its backdrop is
- * the full-cover blur in every state, legacy mesh or not, and Settings keeps
- * the full-bleed artwork switch listed — see
- * [fullBleedArtworkAvailable].
+ * the full-cover blur in every state, legacy mesh or not.
  *
  * 700dp is the figure the docked-player layout used to call "tablet sized"
  * (a 360dp page beside a 340dp pane). That layout is gone; the number stays,
@@ -645,21 +644,6 @@ private val TileShape = RoundedCornerShape(8.dp)
 private fun WhileShown(shown: () -> Boolean, content: @Composable () -> Unit) {
     if (shown()) content()
 }
-
-/**
- * Whether the full-bleed artwork switch is worth listing in Settings for a
- * window this wide. Public so the settings sheet can leave the switch out
- * entirely where it would do nothing.
- *
- * A window narrow enough that the player fills it is where the setting
- * acts: edge to edge there means the artwork *is* the screen. The tablet
- * half is left from the docked player, whose phone-width pane ran the
- * artwork edge to edge too; with the pane gone the portrait player no
- * longer goes full bleed at these widths, but the switch is still listed
- * there, unchanged, until that is decided on its own.
- */
-fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean =
-    playerFillsWindow(windowWidth) || tabletSizedPlayer(windowWidth)
 
 /**
  * Whether a player given the whole of a window this wide is still narrow enough
@@ -1032,7 +1016,7 @@ fun NowPlayingScreen(
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
     onDismissLyricsOffset: () -> Unit,
-    /** The width of the window the player is in — see [fullBleedArtworkAvailable]. */
+    /** The width of the window the player is in. */
     windowWidth: Dp,
     /**
      * The window's height, alongside [windowWidth] — needed for exactly one
@@ -1209,7 +1193,7 @@ fun NowPlayingScreen(
         // Apple's 3:4 rendition runs under the whole phone screen, the way its
         // own player shows it; the square one stays the fallback.
         val tall = it.portraitUrl
-        if (tall != null && playerFillsWindow(windowWidth)) {
+        if (tall != null && !landscapePlayerAvailable(windowWidth, windowHeight)) {
             it.copy(url = tall, fallbackUrl = it.url, portraitUrl = null)
         } else it
     }
@@ -1822,10 +1806,7 @@ fun NowPlayingScreen(
     // answering to that preference exactly as before.
     // A music video sits in the card's place at its own 16:9, never full bleed.
     val heroMode = !videoMode && (
-        spotifyCanvasOnPhone || (
-            playerFillsWindow(windowWidth) &&
-                (coverMode == CoverMode.FULL || (coverMode == CoverMode.AUTO && canvas != null))
-            )
+        spotifyCanvasOnPhone || coverMode == CoverMode.FULL || (coverMode == CoverMode.AUTO && canvas != null)
         )
     // Whether a clip has made the cover full screen, where that is what does it: always but for [CoverMode.FULL].
     //
@@ -2618,6 +2599,16 @@ fun NowPlayingScreen(
             val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
             val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
             val panelOpen = lyricsOpen || queueOpen
+            // Full screen, the cover leans on the window's edge and goes out behind the controls: one movement from the
+            // sleeve, as the upright player's card grows into its banner.
+            val playerBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
+            var landscapeBox by remember { mutableStateOf(IntSize.Zero) }
+            val heroRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val landscapeHero = remember(landscapeBox, heroRtl) {
+                landscapeBox.takeIf { it.width > 0 && it.height > 0 }
+                    ?.let { LandscapeHero(shown = { heroT.value }, area = landscapeHeroArea(it), rtl = heroRtl) }
+            }
+            val heroDrop = remember { mutableFloatStateOf(0f) }
 
             // Where the sleeve is drawn this frame on its way to or from the mini
             // player's cover, or null when it can't be worked out.
@@ -2656,15 +2647,24 @@ fun NowPlayingScreen(
             // radius that comes out right once it has been scaled.
             val landscapeArtShape: () -> Shape = {
                 val t = dockT()
+                val corner = LANDSCAPE_ART_CORNER * (1f - heroT.value)
                 if (dock == null || t >= 1f) {
-                    dockFrame.cornerShape(LANDSCAPE_ART_CORNER)
+                    dockFrame.cornerShape(corner)
                 } else {
                     val scale = landscapeDockPose()?.scale?.takeIf { it > 0f } ?: 1f
-                    dockFrame.cornerShape(lerp(dock.miniArtCorner(), LANDSCAPE_ART_CORNER, t) / scale)
+                    dockFrame.cornerShape(lerp(dock.miniArtCorner(), corner, t) / scale)
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize().then(dockHost)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onPlaced {
+                        playerBox[0] = it
+                        landscapeBox = it.size
+                    }
+                    .then(dockHost),
+            ) {
                 LandscapePlayerLayout(
                     pane = when {
                         lyricsOpen -> PlayerPane.Lyrics
@@ -2692,7 +2692,17 @@ fun NowPlayingScreen(
                             // Let go of on the way to the mini player, whose
                             // cover sits flat in its bar.
                             shadowFraction = dockT,
+                            hero = landscapeHero,
+                            // The dissolve firms up into the cover's hard edge as it docks.
+                            heroFade = { if (landscapeHero == null) 0f else heroT.value * dockT() },
                             modifier = artworkModifier
+                                .then(
+                                    if (landscapeHero != null) {
+                                        Modifier.landscapeHeroPlacement(landscapeHero, { playerBox[0] }) { heroDrop.floatValue = it }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .then(
                                     if (dock != null) {
                                         Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
@@ -2727,7 +2737,9 @@ fun NowPlayingScreen(
                                     // let go of on the way, as the portrait
                                     // sleeve's are: the cover does neither.
                                     val t = dockT()
-                                    val scale = if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
+                                    // Nor does the full-screen cover: it would open bare backdrop at the window's edge.
+                                    val idle = landscapeArtScale + (1f - landscapeArtScale) * heroT.value
+                                    val scale = if (t >= 1f) idle else 1f + (idle - 1f) * t
                                     scaleX = scale
                                     scaleY = scale
                                 }
@@ -2748,6 +2760,8 @@ fun NowPlayingScreen(
                                 song = song,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
+                                    // Over the row under the sleeve, however far past it the cover goes.
+                                    .offset { IntOffset(0, -heroDrop.floatValue.roundToInt()) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp)
                                     // Faded with the player rather than flown with
                                     // the sleeve: the cover in the bar has none.

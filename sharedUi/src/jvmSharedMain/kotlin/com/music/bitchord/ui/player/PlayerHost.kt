@@ -509,6 +509,9 @@ enum class CanvasContentMode {
 }
 
 /** Everything [CanvasArtworkPlayer] is asked, handed to the platform's decoder as one value. */
+/** The edge a clip dissolves toward: the foot of an upright player's banner, or the side of a player on its side. */
+enum class CanvasFadeEdge { BOTTOM, LEFT, RIGHT }
+
 class CanvasVideoSpec(
     val canvas: CanvasArtwork,
     val isPlaying: Boolean,
@@ -524,6 +527,7 @@ class CanvasVideoSpec(
     val onCoverChanged: (Float) -> Unit,
     val bottomFade: Float,
     val bottomFadeEndPx: Float?,
+    val fadeEdge: CanvasFadeEdge = CanvasFadeEdge.BOTTOM,
     val pausedForTransition: Boolean,
     val resumeDelayMs: Long,
     val startPositionMs: Long,
@@ -569,6 +573,8 @@ fun CanvasArtworkPlayer(
     offerCover: ((() -> Float)?) -> Unit = {},
     bottomFade: Float = 0f,
     bottomFadeEndPx: Float? = null,
+    /** Which way [bottomFade] runs. Toward a side, its share and its end are of the width, measured from the opposite side. */
+    fadeEdge: CanvasFadeEdge = CanvasFadeEdge.BOTTOM,
     pausedForTransition: Boolean = false,
     /** Hands the caller a way to read this clip's playhead (null when it goes), so another player can pick up where it is. */
     offerPosition: ((() -> Long)?) -> Unit = {},
@@ -616,6 +622,7 @@ fun CanvasArtworkPlayer(
             offerCover = offerCover,
             bottomFade = bottomFade,
             bottomFadeEndPx = bottomFadeEndPx,
+            fadeEdge = fadeEdge,
             pausedForTransition = pausedForTransition,
             offerPosition = offerPosition,
             syncTo = syncTo,
