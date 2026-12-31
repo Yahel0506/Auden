@@ -486,6 +486,12 @@ internal fun <T : Any> MorphMenu(
     val shown = requested ?: last ?: return
     val (menuItem, menuAnchor, menuHeld) = shown
     val open = item != null
+    DisposableEffect(Unit) {
+        val menu = Any()
+        AppMixCoverVideos.hold(menu, true)
+        onDispose { AppMixCoverVideos.hold(menu, false) }
+    }
+    dev.auden.perf.SlowFrames.WatchMove("menu", open)
 
     val context = LocalContext.current
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()

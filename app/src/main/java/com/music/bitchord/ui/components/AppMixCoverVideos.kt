@@ -57,12 +57,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlin.concurrent.thread
 
 private const val TAG = "MixCoverVideos"
@@ -117,6 +117,51 @@ object AppMixCoverVideos : MixCoverVideos {
     /** When a finger last touched the app, so films wait for the phone to be left alone. */
     private val lastTouch = java.util.concurrent.atomic.AtomicLong(0)
     private const val IDLE_MS = 4_000L
+
+    /** How long the phone has to be left alone mid-film before it goes on. */
+    private const val PAUSE_MS = 1_500L
+
+    /** What is open that filming would make stutter: the player, a menu. They have windows of their own, whose touches are not seen here. */
+    private val held = java.util.Collections.synchronizedSet(HashSet<Any>())
+
+    /** No filming while [on]: for what covers the page and has to move well. */
+    fun hold(who: Any, on: Boolean) {
+        if (on) held.add(who) else held.remove(who)
+        lastTouch.set(android.os.SystemClock.uptimeMillis())
+    }
+
+    /** Whether a film waits for the listener; the time it does is not counted against it. */
+    @Volatile private var paused = false
+
+    private suspend fun leftAlone(ms: Long) {
+        if (held.isEmpty() && idleFor() >= ms) return
+        paused = true
+        try {
+            while (held.isNotEmpty() || idleFor() < ms) delay(100)
+        } finally {
+            paused = false
+        }
+    }
+
+    @Volatile private var rolling = false
+
+    /** [film], given up on after [limitMs] of work, without what it spent waiting. */
+    private suspend fun <T> withinWork(limitMs: Long, film: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
+        val work = async { film() }
+        val watch = launch {
+            var worked = 0L
+            while (worked < limitMs) {
+                delay(1_000)
+                if (!paused) worked += 1_000
+            }
+            work.cancel(kotlinx.coroutines.CancellationException("took over ${limitMs / 1000} s"))
+        }
+        try {
+            work.await()
+        } finally {
+            watch.cancel()
+        }
+    }
 
     private fun idleFor() = android.os.SystemClock.uptimeMillis() - lastTouch.get()
 
@@ -257,6 +302,7 @@ object AppMixCoverVideos : MixCoverVideos {
 
     fun install(application: Application) {
         app = application
+        dev.auden.perf.SlowFrames.filming = { rolling && !paused }
         // A lock left behind means the last process died in the middle of a film. Only a crash counts against filming: an
         // update, the user closing the app or the system reclaiming memory also leave one, and say nothing about the encoder.
         if (lockFile().exists()) {
@@ -375,7 +421,7 @@ object AppMixCoverVideos : MixCoverVideos {
                     delay(2_000)
                 }
                 // Filming takes the main thread: not while a finger is on the screen or has just left it.
-                while (idleFor() < IDLE_MS) delay(500)
+                leftAlone(IDLE_MS)
                 // Not now: asked again the next time Home asks, and the cover stays on its first frame meanwhile.
                 val blocker = filmBlocker(manual)
                 if (blocker != null) {
@@ -389,7 +435,8 @@ object AppMixCoverVideos : MixCoverVideos {
                 runCatching { lockFile().writeText(file.name) }
                 val ok = try {
                     runCatching {
-                        withTimeout(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
+                        rolling = true
+                        withinWork(mixCoverPeriodMs(kind) / 1000L * 2 + 120_000L) {
                             film(top.get()!!, kind, images, label, page, tmp) { filming[file.name] = it }
                         }
                     }.onFailure {
@@ -397,6 +444,7 @@ object AppMixCoverVideos : MixCoverVideos {
                         note("${kind.name} ${if (page) "page" else "card"} failed: $it")
                     }.getOrDefault(false)
                 } finally {
+                    rolling = false
                     runCatching { lockFile().delete() }
                 }
                 if (ok && tmp.renameTo(file)) {
@@ -544,6 +592,7 @@ object AppMixCoverVideos : MixCoverVideos {
             // Warm: the pictures load and the first frames settle, and nothing is kept. The clock runs through the
             // loop's last stretch, so every one of these frames differs from the one before it.
             repeat(WARM_FRAMES) { i ->
+                leftAlone(PAUSE_MS)
                 awaitFrame()
                 phase.floatValue = ((frames - WARM_FRAMES + i).mod(frames)).toFloat() / frames
             }
@@ -553,7 +602,7 @@ object AppMixCoverVideos : MixCoverVideos {
             // frames behind, so a frame is never lost to a full queue.
             for (i in 0 until frames) {
                 // The listener touched the phone mid-film: the scene waits, so their scroll is not drawn beside it.
-                while (idleFor() < 400) delay(100)
+                leftAlone(PAUSE_MS)
                 awaitFrame()
                 phase.floatValue = i.toFloat() / frames
                 if (i % 10 == 0) onProgress(i.toFloat() / frames * 0.98f)

@@ -97,6 +97,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         dev.auden.library.LibraryCoverStore.install(this)
         dev.auden.offline.ArtistInfoStore.install(this)
         com.music.bitchord.ui.components.AppMixCoverVideos.install(this)
+        dev.auden.perf.SlowFrames.install(this)
         com.music.bitchord.ui.screens.installMixCoverVideos(com.music.bitchord.ui.components.AppMixCoverVideos)
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.

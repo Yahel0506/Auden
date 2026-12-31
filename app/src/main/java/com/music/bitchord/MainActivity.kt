@@ -871,6 +871,10 @@ private fun BitChordApp(
     // The DAC's own volume while direct USB output owns it; the full player
     // has its own bar for that, so the HUD stays out of its way.
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
+    DisposableEffect(showNowPlaying) {
+        com.music.bitchord.ui.components.AppMixCoverVideos.hold("player", showNowPlaying)
+        onDispose { com.music.bitchord.ui.components.AppMixCoverVideos.hold("player", false) }
+    }
     // The Top Picks and mood artwork loop forever; nobody sees it with the
     // app in the background or Now Playing pulled up over the page.
     val appForeground = com.music.bitchord.ui.rememberIsForeground()
@@ -5074,6 +5078,7 @@ private fun BitChordApp(
                     }
                     else -> null
                 }
+                dev.auden.perf.SlowFrames.OnScreen(screenName(showNowPlaying, route, detail?.type, selectedTab))
                 TopScrollEdge(
                     header = artistListState ?: tabHeadingList,
                     overArtwork = artistListState != null,
@@ -6445,6 +6450,7 @@ private fun BitChordApp(
                     ) { song ->
                         songMenuBody(song)
                     }
+                    dev.auden.perf.SlowFrames.WatchThisWindow()
                     // The audio output's: the same glass, centred across the player and hung at the output
                     // button's height, growing out of it.
                     IosMenuPopover(
@@ -8640,6 +8646,14 @@ private fun planCoverFlight(from: AppDestination, to: AppDestination) = com.musi
     to.key, (to as? AppDestination.Release)?.browseId,
     AppSettings.reduceAnimation.value,
 )
+
+/** The page on show, for the log: what kind it is, never which. */
+private fun screenName(player: Boolean, route: AppRoute?, page: BrowseType?, tab: Int): String = when {
+    player -> "player"
+    route != null -> route.toString().substringBefore('(')
+    page != null -> page.name.lowercase()
+    else -> "tab $tab"
+}
 
 /** Nothing moves by itself in a flight; the page on top is the one travelling. */
 private fun coverFlightTransform(move: com.music.bitchord.ui.components.CoverMove?) =
