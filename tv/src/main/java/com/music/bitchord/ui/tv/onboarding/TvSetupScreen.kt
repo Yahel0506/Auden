@@ -245,7 +245,7 @@ private fun TvSignInStep(viewModel: MainViewModel, onContinue: () -> Unit) {
 private fun TvPreferencesStep(onContinue: () -> Unit) {
     val lyrics by AppSettings.syncedLyrics.collectAsState()
     val canvas by AppSettings.animatedCanvas.collectAsState()
-    val automix by AppSettings.smartFadeEnabled.collectAsState()
+    val automix by com.music.bitchord.playback.SharedMix.shownOn.collectAsState()
     val spatial by TvSettings.spatialAudioEnabled.collectAsState()
 
     TvSetupPage(

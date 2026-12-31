@@ -1,5 +1,6 @@
 package com.music.bitchord.data.connect
 
+import com.music.bitchord.data.settings.MixChoice
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -41,6 +42,8 @@ data class ConnectSource(
         const val RADIO = "radio"
         const val LINK = "link"
         const val QUEUE = "queue"
+        /** An Auden DJ session; [ConnectSource.id] is [DJ] too. No page: there is nothing to open. */
+        const val DJ = "dj"
         const val OTHER = "other"
     }
 }
@@ -52,6 +55,25 @@ data class ConnectAuto(
     val chip: String? = null,
     val loading: Boolean = false,
 )
+
+/** The playing device's Auden DJ session: [talking] while its voice is on, [line] what it is saying. */
+data class ConnectDj(val on: Boolean, val talking: Boolean = false, val line: String? = null)
+
+/**
+ * The AutoMix settings, one state on every linked device: on or off, the transition (a [MixChoice] name) and the plain
+ * crossfade in seconds. In a `now` it is the playing device's; in a `mix` message only what a remote changed is set.
+ */
+data class ConnectMix(val on: Boolean? = null, val transition: String? = null, val crossfade: Int? = null) {
+    val isEmpty: Boolean get() = on == null && transition == null && crossfade == null
+
+    /** This with what [change] sets. */
+    fun merged(change: ConnectMix) =
+        ConnectMix(change.on ?: on, change.transition ?: transition, change.crossfade ?: crossfade)
+
+    companion object {
+        const val MAX_CROSSFADE = 12
+    }
+}
 
 /** The playing device's `now`. [positionMs] was true at the server time [atServerMs]. */
 data class ConnectNow(
@@ -65,6 +87,8 @@ data class ConnectNow(
     val auto: ConnectAuto? = null,
     /** One letter per row of the state's queue; see [TIER_CONTEXT], [TIER_USER] and [TIER_AUTO]. */
     val tiers: String = "",
+    val dj: ConnectDj? = null,
+    val mix: ConnectMix? = null,
 ) {
     /** Where the song is at the server time [serverNowMs]. */
     fun headMs(serverNowMs: Long): Long {
@@ -75,7 +99,7 @@ data class ConnectNow(
     /** Whether [told], extrapolated, already says all of this within [driftMs]. */
     fun saysNoMoreThan(told: ConnectNow, driftMs: Long): Boolean =
         song == told.song && moving == told.moving && lengthMs == told.lengthMs && source == told.source &&
-            auto == told.auto && tiers == told.tiers && abs(positionMs - told.headMs(atServerMs)) <= driftMs
+            auto == told.auto && tiers == told.tiers && dj == told.dj && mix == told.mix && abs(positionMs - told.headMs(atServerMs)) <= driftMs
 
     companion object {
         const val TIER_CONTEXT = 'c'
@@ -93,6 +117,9 @@ sealed interface SideMessage {
 
     /** A remote chooses a kind of songs, or none (the plain radio). */
     data class AutoChip(val chip: String?) : SideMessage
+
+    /** A remote changes AutoMix: only what it changed is set. */
+    data class Mix(val change: ConnectMix) : SideMessage
 
     /** Where the queue of the `load` command that follows comes from; it starts with [song]. */
     data class LoadSource(val song: String, val source: ConnectSource) : SideMessage
@@ -129,6 +156,21 @@ object SideCodec {
                 )
             }
             put("tiers", n.tiers)
+            n.dj?.let { dj ->
+                put(
+                    "dj",
+                    buildJsonObject {
+                        put("on", dj.on)
+                        put("talking", dj.talking)
+                        dj.line?.let { put("line", it.take(ConnectLimits.MAX_TEXT)) }
+                    },
+                )
+            }
+            n.mix?.let { put("mix", it.json()) }
+        }
+        is SideMessage.Mix -> buildJsonObject {
+            put("k", "mix")
+            message.change.json().forEach { (key, value) -> put(key, value) }
         }
         is SideMessage.AutoSwitch -> buildJsonObject { put("k", "auto"); put("on", message.on) }
         is SideMessage.AutoChip -> buildJsonObject {
@@ -170,6 +212,12 @@ object SideCodec {
                             }
                         },
                         tiers = o.text("tiers").orEmpty().take(ConnectLimits.MAX_QUEUE),
+                        dj = (o["dj"] as? JsonObject)?.let { d ->
+                            d.flag("on")?.let { on ->
+                                ConnectDj(on, d.flag("talking") ?: false, d.text("line")?.take(ConnectLimits.MAX_TEXT)?.takeIf { it.isNotEmpty() })
+                            }
+                        },
+                        mix = (o["mix"] as? JsonObject)?.let(::mix)?.takeIf { it.on != null },
                     ),
                 )
             }
@@ -184,6 +232,8 @@ object SideCodec {
                 }
             }
 
+            "mix" -> mix(o).takeUnless { it.isEmpty }?.let(SideMessage::Mix)
+
             "load" -> {
                 val song = o.text("song") ?: return null
                 source(o["source"])?.let { SideMessage.LoadSource(song, it) }
@@ -192,6 +242,19 @@ object SideCodec {
             "now?" -> SideMessage.AskNow
             else -> null
         }
+    }
+
+    /** A transition this version does not know is AUTO; a value of the wrong kind is as if it were not there. */
+    private fun mix(o: JsonObject) = ConnectMix(
+        on = o.flag("on"),
+        transition = o.text("transition")?.let { name -> MixChoice.entries.firstOrNull { it.name == name } ?: MixChoice.AUTO }?.name,
+        crossfade = o.long("crossfade")?.coerceIn(0L, ConnectMix.MAX_CROSSFADE.toLong())?.toInt(),
+    )
+
+    private fun ConnectMix.json(): JsonObject = buildJsonObject {
+        on?.let { put("on", it) }
+        transition?.let { put("transition", it) }
+        crossfade?.let { put("crossfade", it) }
     }
 
     private fun ConnectSource.json(): JsonObject = buildJsonObject {
@@ -227,12 +290,17 @@ internal fun ConnectNow.afterCommand(command: Command, before: PlaybackState, af
     val song = after.current?.videoId ?: return this
     val clocked = if (command.reanchors()) {
         val same = song == this.song
+        // Play and pause leave the DJ saying what it was saying; anything that moves the playhead cuts it off.
+        val cut = command.action != CommandAction.PLAY && command.action != CommandAction.PAUSE &&
+            command.action != CommandAction.TOGGLE
+        val talking = dj?.talking == true && !cut
         copy(
             song = song,
             positionMs = after.positionMs,
             atServerMs = serverNowMs,
-            moving = after.isPlaying,
+            moving = after.isPlaying && !talking,
             lengthMs = lengthMs.takeIf { same },
+            dj = dj?.copy(talking = talking, line = dj.line.takeIf { talking }),
         )
     } else {
         this

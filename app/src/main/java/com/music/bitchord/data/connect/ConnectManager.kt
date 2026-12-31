@@ -51,6 +51,9 @@ interface ConnectLocal {
 
     /** A remote chose a kind of songs for this device's AutoPlay; null is the plain radio. */
     fun applyAutoChip(chip: String?) = Unit
+
+    /** A remote changed AutoMix: only what it changed is set. */
+    fun applyMix(change: ConnectMix) = Unit
 }
 
 /**
@@ -144,6 +147,10 @@ class ConnectManager(
     private var watch: Job? = null
     private var announce: Job? = null
 
+    /** AutoMix changes not sent yet: a slider moves many times a second, and each frame is a request. */
+    private var pendingMix = ConnectMix()
+    private var mixJob: Job? = null
+
     /** The source a remote gave for the `load` it is about to send, and when. */
     private class Coming(val from: String, val message: SideMessage.LoadSource, val atMs: Long)
     private var coming: Coming? = null
@@ -166,6 +173,8 @@ class ConnectManager(
         if (id != _activeDeviceId.value) {
             leftMirror = false
             askedNow = null
+            mixJob?.cancel()
+            pendingMix = ConnectMix()
             forgetTold()
         }
         _activeDeviceId.value = id
@@ -247,6 +256,8 @@ class ConnectManager(
         intent?.cancel(); intent = null
         watch?.cancel(); watch = null
         announce?.cancel(); announce = null
+        mixJob?.cancel(); mixJob = null
+        pendingMix = ConnectMix()
         transport?.stop()
         transport = null
         local = null
@@ -474,6 +485,12 @@ class ConnectManager(
                 l.applyAutoChip(message.chip)
                 onLocalNowChanged()
             }
+            is SideMessage.Mix -> if (isActive) {
+                l.applyMix(message.change)
+                // Said again even if nothing moved: the sender already shows its change, and one that did not take must go.
+                toldTo -= from
+                onLocalNowChanged()
+            }
             is SideMessage.LoadSource -> coming = Coming(from, message, nowMs())
             SideMessage.AskNow -> if (isActive) {
                 toldTo -= from
@@ -551,7 +568,7 @@ class ConnectManager(
             if (next !== state) {
                 // A command that moves the playhead or the play state starts a new clock; a queue edit leaves it.
                 val rest = current.now?.afterCommand(command, state, next, now)
-                    ?.let { if (command.action == CommandAction.LOAD) it.copy(source = source) else it }
+                    ?.let { if (command.action == CommandAction.LOAD) it.copy(source = source, dj = null) else it }
                 setRemote(RemoteSession(next, if (command.reanchors()) now else current.atServerMs, rest))
             }
         }
@@ -564,6 +581,27 @@ class ConnectManager(
     /** Chooses a kind of songs on the device that is playing (null: the plain radio); false as [remoteAutoSwitch]. */
     fun remoteAutoChip(chip: String?): Boolean =
         remoteAuto(SideMessage.AutoChip(chip)) { it.copy(chip = chip, loading = it.on) }
+
+    /**
+     * Changes AutoMix on the device that is playing; false when there is none, or it does not share it. Shown at once, and
+     * sent when the changes stop.
+     */
+    fun remoteMix(change: ConnectMix): Boolean {
+        val session = _remote.value ?: return false
+        val mix = session.now?.mix ?: return false
+        if (isActive || _activeDeviceId.value == null) return false
+        setRemote(session.copy(now = session.now.copy(mix = mix.merged(change))))
+        pendingMix = pendingMix.merged(change)
+        mixJob?.cancel()
+        mixJob = scope.launch {
+            delay(debounceMs)
+            val send = pendingMix
+            pendingMix = ConnectMix()
+            val active = _activeDeviceId.value
+            if (active != null && !isActive && !send.isEmpty) side(active, SideMessage.Mix(send))
+        }
+        return true
+    }
 
     private fun remoteAuto(message: SideMessage, then: (ConnectAuto) -> ConnectAuto): Boolean {
         val session = _remote.value ?: return false

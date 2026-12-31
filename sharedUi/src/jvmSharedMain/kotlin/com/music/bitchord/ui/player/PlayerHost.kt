@@ -305,6 +305,8 @@ data class ConnectDeviceUi(
     val isThisDevice: Boolean,
     /** The one making sound. */
     val isActive: Boolean,
+    /** "Auden DJ", when this is another device and it plays a DJ session; null otherwise. */
+    val dj: String? = null,
 )
 
 /** What the output drawer needs to draw the watch's row. */

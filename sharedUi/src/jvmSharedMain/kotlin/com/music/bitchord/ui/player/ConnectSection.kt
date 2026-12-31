@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.haptics.rememberHaptics
 import org.jetbrains.compose.resources.stringResource
 
@@ -163,13 +164,25 @@ private fun ConnectDeviceRow(device: ConnectDeviceUi, onClick: () -> Unit) {
             )
             if (active || device.isThisDevice) {
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(if (active) Res.string.connect_playing else Res.string.connect_this_device),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.55f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val dj = device.dj
+                    if (dj != null) {
+                        Icon(
+                            imageVector = BitChordIcons.DjRing,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.55f),
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        text = dj ?: stringResource(if (active) Res.string.connect_playing else Res.string.connect_this_device),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.55f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         if (active) {

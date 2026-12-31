@@ -117,8 +117,9 @@ deploy, and an older client ignores them. The payload is plain JSON with a `k` (
 
 | `k` | from | to | what |
 |---|---|---|---|
-| `now` | the active device | each of the others | `song`, `pos` at the server's `at`, `moving`, `len`, `source`, `auto {on, chips, chip, loading}`, `tiers` (a letter a row: `c`ontext, `u`ser queue, `a`utoplay) |
+| `now` | the active device | each of the others | `song`, `pos` at the server's `at`, `moving`, `len`, `source`, `auto {on, chips, chip, loading}`, `tiers` (a letter a row: `c`ontext, `u`ser queue, `a`utoplay), `dj {on, talking, line?}`, `mix {on, transition, crossfade}` |
 | `auto` | a remote | the active device | `on`: AutoPlay on or off; or `chip`: the mood chosen, null for none |
+| `mix` | a remote | the active device | any of `on`, `transition`, `crossfade`: only what changed |
 | `load` | a remote | the active device | the `source` of the `load` command right behind it |
 | `now?` | a remote | the active device | asks for its `now`, once per active device |
 
@@ -140,6 +141,21 @@ deploy, and an older client ignores them. The payload is plain JSON with a `k` (
   the library and keeps the recents from making another. A page only this phone has (downloads, a folder) goes without an id.
 * **AutoPlay**: the switch follows the active device and is kept; the chips shown are its chips (`AutoplayMood.mirror`), and a tap on
   one asks it (`AutoplayMood.elsewhere`). A mirror adds no songs of its own.
+* **Auden DJ** (2.6.0): while the active device plays a DJ session, `source` is `{title: "Auden DJ", type: "dj", id: "dj"}` and `dj`
+  is `{on: true, talking, line?}` (`line`, up to 300 characters, only while it talks). A clip cannot be loaded anywhere else, so
+  while the DJ talks the `state` and the `now` are of the song coming next: position 0, `moving: false`, `talking: true`. A seek
+  from a remote cuts to that song; "next" skips the talk, as on the playing device; "play next" and "clear" count from it. The
+  others show the source in their own word for Auden DJ; it has no page (a tap opens the queue) and is never kept in the recents.
+  A mirror runs no DJ of its own; asking for one on a mirroring device leaves the mirror first and plays there. **A device that
+  takes over gets a plain queue**: the songs queued so far, with no DJ source and no DJ.
+* **AutoMix** (2.6.0): `mix` is one state on every linked device, as AutoPlay's switch: a mirror takes the playing device's values
+  and keeps them; a change made on a mirror goes as a `mix` message (collected until it stops moving) and the playing device applies
+  it and says where it stands. A value received is never sent back. `transition` is a `MixChoice` name (unknown: `AUTO`), `crossfade`
+  is 0..12 seconds; only settings travel, not the mix in progress. A phone without the AutoMix engine shows and drives the playing
+  device's switch, raises no download offer and leaves its own switch as it was. A playing device without the engine does not turn
+  AutoMix on for a remote, and its next `now` puts the remote's switch back. A side that does not send `mix` is not sent one.
+  `app/src/test/resources/connect-side-golden.json` is the wire format both apps are tested against (the computer keeps a copy
+  beside `now.ts`).
 * **Takeover**: carries only the `state`; the source, the sections and the chip come from the last `now` heard (`ConnectManager.inherited`).
   A `now` from a device that is not the active one yet is kept, as its `claim` comes right behind it.
 
@@ -167,7 +183,7 @@ platform `BuildConfig.CONNECT_PLATFORM` (`android` for the phone build, `tv` for
 * **Inbound writes go under the session wrapper** (takeover, release pause), so they are never mistaken for user intent and
   never reach a party. Remote commands go *through* the session player so skip/seek get the crossfade handling of a button press.
 * **Shareable songs**: bare 11-char YouTube ids only. Local files, other sources' prefixed keys and DJ clips are skipped; if the
-  current song is not shareable nothing is claimed or handed over. A Listen Together queue is never claimed.
+  current song is not shareable nothing is claimed or handed over (a DJ clip stands for the song after it, see Auden DJ). A Listen Together queue is never claimed.
 * **Queue window**: 10 behind, up to 89 ahead (<= 100), texts cut to 300, artwork URL dropped when over 600 or not http.
 * **Takeover queue tier**: `CONTEXT` (so repeat-all loops it and autoplay continues at the end).
 * **Volume** is the music stream volume (0..1 of max), set by a remote's volume command and by takeover.
@@ -248,7 +264,7 @@ in sealed `data` messages between the devices, two at a time.
 6. **Transfer both ways**: output sheet > the phone's row while mirroring: it starts sounding at the same second, the web becomes the mirror (silent,
    same queue). Output sheet > the browser row: back. Repeat with the phone paused.
 7. **Start something new on the phone while the web plays**: play any song/playlist/search result, or open the DJ, or join a party: the phone plays it, the web
-   goes quiet and mirrors the phone. A local file or a DJ clip: the web keeps playing and the phone does not mirror until the active device changes.
+   goes quiet and mirrors the phone. A local file: the web keeps playing and the phone does not mirror until the active device changes.
 8. **Kill the app** (swipe it away, then open it): the phone rejoins and mirrors the web again. Kill the web tab: after ~20 s the phone keeps the last
    queue paused at the last position as an ordinary queue.
 9. **Airplane mode** on the phone for 10 s while mirroring: the mirror holds the last state; on return it re-syncs without sound. For > 25 s while the

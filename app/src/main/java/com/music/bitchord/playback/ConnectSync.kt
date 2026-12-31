@@ -8,13 +8,17 @@ import android.net.Network
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.R
+import com.music.bitchord.data.model.DJ_SOURCE_ID
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.connect.Command
 import com.music.bitchord.data.connect.CommandAction
 import com.music.bitchord.data.connect.ConnectAuto
 import com.music.bitchord.data.connect.ConnectLimits
 import com.music.bitchord.data.connect.ConnectLocal
+import com.music.bitchord.data.connect.ConnectDj
 import com.music.bitchord.data.connect.ConnectManager
+import com.music.bitchord.data.connect.ConnectMix
 import com.music.bitchord.data.connect.ConnectNow
 import com.music.bitchord.data.connect.ConnectRepeat
 import com.music.bitchord.data.connect.ConnectSource
@@ -134,6 +138,17 @@ class ConnectSync(
             }.distinctUntilChanged().drop(1).collect { manager.onLocalNowChanged() }
         }
         AutoplayMood.elsewhere = { chip -> manager.isMirroring && manager.remoteAutoChip(chip) }
+        SharedMix.elsewhere = { change -> manager.isMirroring && manager.remoteMix(change) }
+        jobs += scope.launch {
+            // AutoMix, and whether the DJ is on: neither says anything through the player's events.
+            combine(
+                AppSettings.smartFadeEnabled,
+                AppSettings.automixTransition,
+                AppSettings.crossfadeSeconds,
+                DjSession.state.map { it.running }.distinctUntilChanged(),
+            ) { on, transition, crossfade, dj -> listOf(on, transition, crossfade, dj) }
+                .distinctUntilChanged().drop(1).collect { manager.onLocalNowChanged() }
+        }
         jobs += scope.launch { guardOwnVolume() }
         jobs += scope.launch {
             // Turning shuffle on with nothing left to reorder changes no timeline: the flag itself is the event.
@@ -156,6 +171,8 @@ class ConnectSync(
         speaker.onLocalStarted = {}
         AutoplayMood.elsewhere = null
         AutoplayMood.endMirror()
+        SharedMix.elsewhere = null
+        SharedMix.remoteOn.value = null
         jobs.forEach(Job::cancel)
         jobs.clear()
         mirrorWas = false
@@ -296,6 +313,7 @@ class ConnectSync(
                 val before = sessionWas
                 if (mirroring && !was) enterMirror()
                 if (mirroring && session != null) {
+                    mirrorMix(session.now?.mix)
                     hydrator.apply(session, manager.remotePlayheadMs())
                     mirrorAuto(session.now?.auto)
                     // Each song's own record, asked for here: what is drawn does not depend on what the sender attached.
@@ -319,6 +337,12 @@ class ConnectSync(
         }
         if (AppSettings.autoplay.value != auto.on) AppSettings.setAutoplay(auto.on)
         AutoplayMood.mirror(auto.chips.mapNotNull { MoodEngine.chipOf(context, it) }, auto.chip, auto.loading)
+    }
+
+    /** AutoMix as the playing device has it, the same way AutoPlay is taken. */
+    private fun mirrorMix(mix: ConnectMix?) {
+        SharedMix.remoteOn.value = mix?.on
+        mix?.let(AppSettings::adoptMix)
     }
 
     /** A song's own record arrived: the rows of the idle player that hold it are drawn from it from now on. */
@@ -351,7 +375,8 @@ class ConnectSync(
         exo.playWhenReady = false
         // Idle, with the queue and position kept: no stream is open, none is fetched, no focus is held.
         if (exo.playbackState != Player.STATE_IDLE) exo.stop()
-        if (DjSession.state.value.active) scope.launch { DjSession.leave() }
+        // The DJ plays on the other device now: this phone does not run one beside it.
+        if (DjSession.on) scope.launch { DjSession.leave() }
     }
 
     /**
@@ -361,6 +386,7 @@ class ConnectSync(
      */
     private fun exitMirror() {
         AutoplayMood.endMirror()
+        SharedMix.remoteOn.value = null
         if (manager.remote.value != null || manager.isActive) return
         val exo = player() ?: return
         if (exo.mediaItemCount > 0 && exo.currentMediaItemIndex in 0 until exo.mediaItemCount) {
@@ -421,7 +447,10 @@ class ConnectSync(
             val rows = List(count) { exo.getMediaItemAt(it) }
             val wanted = withContext(Dispatchers.Default) {
                 awaitLibrary(source)
-                rows.mapIndexed { i, row -> row.toSong().let { it to it.described(tiers.takeIf { t -> t.length == count }?.get(i), source) } }
+                val djTitle = context.getString(R.string.dj_title)
+                rows.mapIndexed { i, row ->
+                    row.toSong().let { it to it.described(tiers.takeIf { t -> t.length == count }?.get(i), source, djTitle = djTitle) }
+                }
             }
             val first = wanted.indexOfFirst { (was, now) -> was != now }
             if (first < 0) return
@@ -456,8 +485,8 @@ class ConnectSync(
         val count = exo.mediaItemCount
         val current = exo.currentMediaItemIndex
         if (count == 0 || current !in 0 until count) return null
-        val currentSong = exo.getMediaItemAt(current).toSong()
-        if (!currentSong.isShareable()) return null
+        val talking = exo.getMediaItemAt(current).toSong().isDjClip
+        val shown = sharedRow(count, current, talking) { exo.getMediaItemAt(it).toSong().isShareable() } ?: return null
 
         val from = maxOf(0, current - ConnectLimits.BEHIND)
         val to = minOf(count, current + ConnectLimits.AHEAD + 1)
@@ -465,10 +494,11 @@ class ConnectSync(
         val map = ArrayList<Int>(to - from)
         var index = -1
         for (i in from until to) {
-            val song = if (i == current) currentSong else exo.getMediaItemAt(i).toSong()
+            val song = exo.getMediaItemAt(i).toSong()
             if (!song.isShareable()) continue
-            if (i == current) index = tracks.size
-            tracks += song.toConnectTrack(if (i == current) exo.duration else null)
+            if (i == shown) index = tracks.size
+            // The player's duration is the playing item's: the clip's own, while the DJ talks.
+            tracks += song.toConnectTrack(if (i == shown && !talking) exo.duration else null)
             map += i
         }
         if (index < 0) return null
@@ -479,7 +509,7 @@ class ConnectSync(
         return PlaybackState(
             queue = tracks,
             index = index,
-            positionMs = exo.currentPosition.coerceAtLeast(0L),
+            positionMs = if (talking) 0L else exo.currentPosition.coerceAtLeast(0L),
             isPlaying = playing,
             volume = volume(),
             shuffle = QueueShuffle.enabled.value,
@@ -498,18 +528,28 @@ class ConnectSync(
         val exo = player() ?: return null
         val at = exo.currentMediaItemIndex
         val rows = published
-        if (at !in 0 until exo.mediaItemCount || at !in rows) return null
-        val song = exo.getMediaItemAt(at).toSong()
-        if (!song.isShareable()) return null
+        if (at !in 0 until exo.mediaItemCount) return null
+        val item = exo.getMediaItemAt(at).toSong()
+        val talking = item.isDjClip
+        val shown = sharedRow(exo.mediaItemCount, at, talking) { exo.getMediaItemAt(it).toSong().isShareable() } ?: return null
+        if (shown !in rows) return null
+        val song = if (shown == at) item else exo.getMediaItemAt(shown).toSong()
+        val dj = talking || (DjSession.state.value.running && DjSession.isDjSong(song.videoId))
         // The session player's own clock: during a loop mix the song's place is the mix's, not the player's.
         val door = commandDoor()?.takeIf { it.currentMediaItemIndex == at } ?: exo
         return ConnectNow(
             song = song.videoId,
-            positionMs = door.currentPosition.coerceAtLeast(0L),
+            positionMs = if (talking) 0L else door.currentPosition.coerceAtLeast(0L),
             atServerMs = serverNowMs,
-            moving = exo.isPlaying,
-            lengthMs = exo.duration.takeIf { it > 0L },
-            source = song.connectSource(),
+            moving = !talking && exo.isPlaying,
+            lengthMs = exo.duration.takeIf { it > 0L && !talking },
+            source = if (dj) ConnectSource(DJ_SOURCE_TITLE, ConnectSource.Types.DJ, DJ_SOURCE_ID) else song.connectSource(),
+            dj = if (dj) ConnectDj(on = true, talking = talking, line = if (talking) DjSession.clipOf(item.videoId)?.text else null) else null,
+            mix = ConnectMix(
+                on = AppSettings.smartFadeEnabled.value,
+                transition = AppSettings.automixTransition.value.name,
+                crossfade = AppSettings.crossfadeSeconds.value,
+            ),
             auto = ConnectAuto(
                 on = AppSettings.autoplay.value,
                 chips = AutoplayMood.chips.value.map { it.id },
@@ -528,6 +568,15 @@ class ConnectSync(
 
     override fun applyAutoChip(chip: String?) {
         if (chip == null || AutoplayMood.chips.value.any { it.id == chip }) AutoplayMood.choose(chip)
+    }
+
+    override fun applyMix(change: ConnectMix) = AppSettings.adoptMix(change)
+
+    /** The row of the player's queue that the others were told is playing; see [sharedRow]. */
+    private fun shownRow(exo: Player): Int {
+        val at = exo.currentMediaItemIndex
+        if (at !in 0 until exo.mediaItemCount || !exo.getMediaItemAt(at).toSong().isDjClip) return at
+        return sharedRow(exo.mediaItemCount, at, talking = true) { exo.getMediaItemAt(it).toSong().isShareable() } ?: at
     }
 
     override fun isPartyQueue(): Boolean = ListenTogether.state.value.inParty
@@ -549,12 +598,15 @@ class ConnectSync(
     override fun takeover(state: PlaybackState, play: Boolean, done: () -> Unit) {
         val before = manager.inherited
         val tiers = before?.tiers?.takeIf { it.length == state.queue.size }
+        // A DJ session does not move with the music: what is taken over is a plain queue.
+        val source = before?.source?.takeUnless { it.type == ConnectSource.Types.DJ }
+        before?.mix?.let(AppSettings::adoptMix)
         scope.launch {
             // Off the main thread: building an item resolves artwork sizes and asks Downloads whether each
             // track is on disk (see PartySync.load, which does the same).
             val items = withContext(Dispatchers.Default) {
-                awaitLibrary(before?.source)
-                state.queue.mapIndexed { i, track -> track.toSong().described(tiers?.get(i), before?.source).toMediaItem() }
+                awaitLibrary(source)
+                state.queue.mapIndexed { i, track -> track.toSong().described(tiers?.get(i), source).toMediaItem() }
             }
             val exo = player()
             if (exo == null) {
@@ -588,7 +640,13 @@ class ConnectSync(
             CommandAction.TOGGLE -> if (door.playWhenReady) door.pause() else door.play()
             CommandAction.NEXT -> door.seekToNextMediaItem()
             CommandAction.PREVIOUS -> door.seekToPreviousMediaItem()
-            CommandAction.SEEK -> command.number?.let { door.seekTo(it.toLong().coerceAtLeast(0L)) }
+            CommandAction.SEEK -> command.number?.let {
+                // While the DJ talks the others show the coming song, so the seek is into that one, not into the voice.
+                val exo = player()
+                val ms = it.toLong().coerceAtLeast(0L)
+                val shown = exo?.let(::shownRow)
+                if (shown != null && shown != exo.currentMediaItemIndex) door.seekTo(shown, ms) else door.seekTo(ms)
+            }
             CommandAction.VOLUME -> command.number?.let(::setVolume)
             CommandAction.SHUFFLE -> command.flag?.let { want ->
                 val exo = player()
@@ -611,7 +669,7 @@ class ConnectSync(
             }
             CommandAction.LOAD -> loadQueue(command, null)
             CommandAction.CLEAR_UPCOMING -> editQueue { exo ->
-                val first = exo.currentMediaItemIndex + 1
+                val first = shownRow(exo) + 1
                 if (first < exo.mediaItemCount) exo.removeMediaItems(first, exo.mediaItemCount)
             }
         }
@@ -662,7 +720,7 @@ class ConnectSync(
     private fun addTracks(tracks: List<ConnectTrack>, next: Boolean) = editQueue { exo ->
         val songs = tracks.take(ConnectLimits.MAX_QUEUE).map { it.toSong() }
         if (songs.isEmpty()) return@editQueue
-        val current = exo.currentMediaItemIndex
+        val current = shownRow(exo)
         val at = if (next) {
             (current + 1).coerceIn(0, exo.mediaItemCount)
         } else {
@@ -724,12 +782,17 @@ private suspend fun awaitLibrary(source: ConnectSource?) {
 
 private const val LIBRARY_WAIT_MS = 2_000L
 
+/** How an Auden DJ session is named on the wire; each device shows its own word for it. */
+private const val DJ_SOURCE_TITLE = "Auden DJ"
+
 /**
  * This row in the section [tier] names (as it is, without one), and coming from [source] when it is known: from the list
  * of this library that it is, where there is one.
  */
 internal fun Song.described(
     tier: Char?, source: ConnectSource?, lists: List<LocalPlaylist> = LocalPlaylists.playlists.value,
+    /** "Auden DJ" in this device's language. */
+    djTitle: String? = null,
 ): Song {
     val placed = when (tier) {
         ConnectNow.TIER_USER -> copy(queueTier = QueueTier.USER_QUEUE)
@@ -738,6 +801,14 @@ internal fun Song.described(
         else -> this
     }
     if (source == null) return placed
+    if (source.type == ConnectSource.Types.DJ) {
+        // A queue with no page: the source leads to the queue sheet, and the recents keep nothing for it.
+        return placed.copy(
+            playbackSource = djTitle ?: source.title,
+            playbackSourceType = PlaybackSourceType.QUEUE,
+            playbackSourceId = DJ_SOURCE_ID,
+        )
+    }
     ConnectLists.find(source, lists)?.let { found ->
         return placed.copy(
             playbackSource = found.title ?: source.title,
