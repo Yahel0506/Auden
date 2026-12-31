@@ -131,6 +131,8 @@ private fun CaptureWebContent(account: AccountService, modifier: Modifier = Modi
         // match_parent on purpose: with none, the page lays out at zero height and a sign-in shows blank.
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true
+        // A WebView has a network stack of its own; offline it loads nothing.
+        settings.blockNetworkLoads = com.music.bitchord.data.NetworkGate.offline()
         settings.domStorageEnabled = true
         settings.javaScriptCanOpenWindowsAutomatically = true
         settings.setSupportMultipleWindows(true)

@@ -2909,7 +2909,7 @@
     <string name="profile_unavailable_songs">Lagu tidak tersedia</string>
     <string name="profile_hide">Sembunyikan</string>
     <string name="profile_dim">Redupkan</string>
-    <string name="profile_recommend_here">Hanya rekomendasikan yang bisa diputar offline</string>
+    <string name="profile_recommend_here">Saat offline, rekomendasikan hanya yang tersedia</string>
     <string name="profile_artwork">Sampul dan detail online</string>
     <string name="profile_lyrics">Cari lirik</string>
     <string name="profile_lyrics_auto">Otomatis</string>
@@ -2918,6 +2918,7 @@
     <string name="profile_dj">Ucapan DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Unduhan</string>
+    <string name="profile_dj_missing">Suara unduhan belum ada di perangkat ini.</string>
     <string name="profile_stats">Scrobbling dan statistik online</string>
     <string name="profile_reset">Atur ulang nilai mode ini</string>
     <string name="profile_no_source_title">Tidak ada sumber musik</string>

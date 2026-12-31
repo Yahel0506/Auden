@@ -2915,7 +2915,7 @@
     <string name="profile_unavailable_songs">अनुपलब्ध गाने</string>
     <string name="profile_hide">छिपाएँ</string>
     <string name="profile_dim">धुंधला करें</string>
-    <string name="profile_recommend_here">सिर्फ़ ऑफ़लाइन चलने वाले गाने सुझाएँ</string>
+    <string name="profile_recommend_here">ऑफ़लाइन होने पर सिर्फ़ उपलब्ध चीज़ें सुझाएँ</string>
     <string name="profile_artwork">कवर और जानकारी ऑनलाइन</string>
     <string name="profile_lyrics">बोल खोजें</string>
     <string name="profile_lyrics_auto">अपने आप</string>
@@ -2924,6 +2924,7 @@
     <string name="profile_dj">DJ की बातें</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">डाउनलोड की हुई</string>
+    <string name="profile_dj_missing">डाउनलोड वाली आवाज़ अभी इस डिवाइस पर नहीं है।</string>
     <string name="profile_stats">स्क्रॉबलिंग और ऑनलाइन आँकड़े</string>
     <string name="profile_reset">इस मोड के मान रीसेट करें</string>
     <string name="profile_no_source_title">कोई संगीत स्रोत नहीं</string>

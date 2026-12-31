@@ -2849,7 +2849,7 @@
     <string name="profile_unavailable_songs">Bài hát không khả dụng</string>
     <string name="profile_hide">Ẩn</string>
     <string name="profile_dim">Làm mờ</string>
-    <string name="profile_recommend_here">Chỉ đề xuất bài phát được khi ngoại tuyến</string>
+    <string name="profile_recommend_here">Khi ngoại tuyến, chỉ đề xuất nội dung có sẵn</string>
     <string name="profile_artwork">Ảnh bìa và thông tin trực tuyến</string>
     <string name="profile_lyrics">Tìm lời bài hát</string>
     <string name="profile_lyrics_auto">Tự động</string>
@@ -2858,6 +2858,7 @@
     <string name="profile_dj">Lời thoại DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Đã tải xuống</string>
+    <string name="profile_dj_missing">Giọng nói tải xuống chưa có trên thiết bị này.</string>
     <string name="profile_stats">Scrobbling và thống kê trực tuyến</string>
     <string name="profile_reset">Đặt lại giá trị của chế độ này</string>
     <string name="profile_no_source_title">Không có nguồn nhạc</string>

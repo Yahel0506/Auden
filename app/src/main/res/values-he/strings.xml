@@ -2925,7 +2925,7 @@
     <string name="profile_unavailable_songs">שירים לא זמינים</string>
     <string name="profile_hide">הסתרה</string>
     <string name="profile_dim">עמעום</string>
-    <string name="profile_recommend_here">להמליץ רק על מה שמתנגן ללא חיבור</string>
+    <string name="profile_recommend_here">במצב לא מקוון, להמליץ רק על מה שזמין</string>
     <string name="profile_artwork">עטיפות ופרטים מהרשת</string>
     <string name="profile_lyrics">חיפוש מילים</string>
     <string name="profile_lyrics_auto">אוטומטית</string>
@@ -2934,6 +2934,7 @@
     <string name="profile_dj">משפטי ה-DJ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">שהורדו</string>
+    <string name="profile_dj_missing">הקול להורדה עדיין לא נמצא במכשיר הזה.</string>
     <string name="profile_stats">Scrobbling וסטטיסטיקה מקוונת</string>
     <string name="profile_reset">איפוס הערכים של המצב הזה</string>
     <string name="profile_no_source_title">אין מקור מוזיקה</string>

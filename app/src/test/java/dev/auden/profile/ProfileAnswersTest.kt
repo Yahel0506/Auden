@@ -19,7 +19,8 @@ class ProfileAnswersTest {
         assertFalse(a.sourcesBlocked)
         assertTrue(a.homeUsesSources && a.searchUsesSources && a.libraryUsesSources)
         assertTrue(a.artworkOnline && a.lyricsAuto && a.lyricsAllowed && a.reportsListens)
-        assertFalse(a.djDownloaded || a.recommendOnlyHere || a.hideUnavailable)
+        assertFalse(a.djDownloaded || a.recommendOnlyHere)
+        assertTrue(a.hideUnavailable)
     }
 
     @Test
@@ -40,7 +41,9 @@ class ProfileAnswersTest {
         assertTrue(a.sourcesBlocked && a.mayUseInternet)
         assertFalse(a.usesSources)
         assertTrue(a.artworkOnline && a.lyricsAuto && a.reportsListens)
-        assertTrue(a.djDownloaded && a.recommendOnlyHere)
+        assertTrue(a.recommendOnlyHere && a.hideUnavailable)
+        // Without the downloaded voice, downloaded lines would be a DJ with nothing to say.
+        assertFalse(a.djDownloaded)
         assertEquals(100, a.homeLocalWeight)
     }
 
@@ -77,6 +80,36 @@ class ProfileAnswersTest {
         assertTrue(a.lyricsAllowed)
         val never = answers(MusicProfile.STREAMING, settings = ProfileSettings(lyrics = LyricsLookup.NEVER))
         assertFalse(never.lyricsAuto || never.lyricsAllowed)
+    }
+
+    @Test
+    fun `dimming is a choice, hiding the default of both`() {
+        for (profile in MusicProfile.entries) {
+            assertEquals(Unavailable.HIDE, ProfileSettings.defaults(profile).unavailable)
+            assertEquals(DjPhrases.AI, ProfileSettings.defaults(profile).djPhrases)
+            assertFalse(answers(profile, settings = ProfileSettings(unavailable = Unavailable.DIM)).hideUnavailable)
+        }
+    }
+
+    @Test
+    fun `covers and details off stops every lookup of the profile`() {
+        val off = ProfileSettings(onlineArtwork = false)
+        for (profile in MusicProfile.entries) assertFalse(answers(profile, settings = off).artworkOnline)
+        // The sources' own pages are not lookups: Streaming still uses them.
+        assertTrue(answers(MusicProfile.STREAMING, settings = off).homeUsesSources)
+    }
+
+    @Test
+    fun `with details off only the sources' own things are looked up, and only in streaming`() {
+        val off = ProfileSettings(onlineArtwork = false)
+        val streaming = answers(MusicProfile.STREAMING, settings = off)
+        assertFalse(streaming.allowsDetails(deviceMusic = true))
+        assertTrue(streaming.allowsDetails(deviceMusic = false))
+        val local = answers(MusicProfile.LOCAL, settings = off)
+        assertFalse(local.allowsDetails(deviceMusic = true) || local.allowsDetails(deviceMusic = false))
+        val offline = answers(MusicProfile.STREAMING, offline = true)
+        assertFalse(offline.allowsDetails(deviceMusic = true) || offline.allowsDetails(deviceMusic = false))
+        assertTrue(answers(MusicProfile.LOCAL).allowsDetails(deviceMusic = true))
     }
 
     @Test

@@ -2921,7 +2921,7 @@
     <string name="profile_unavailable_songs">Titres indisponibles</string>
     <string name="profile_hide">Masquer</string>
     <string name="profile_dim">Estomper</string>
-    <string name="profile_recommend_here">Ne recommander que ce qui est disponible hors ligne</string>
+    <string name="profile_recommend_here">Hors connexion, ne recommander que ce qui est disponible</string>
     <string name="profile_artwork">Pochettes et infos en ligne</string>
     <string name="profile_lyrics">Chercher les paroles</string>
     <string name="profile_lyrics_auto">Automatiquement</string>
@@ -2930,6 +2930,7 @@
     <string name="profile_dj">Interventions du DJ</string>
     <string name="profile_dj_ai">IA</string>
     <string name="profile_dj_downloaded">Téléchargées</string>
+    <string name="profile_dj_missing">La voix téléchargée n\'est pas encore sur cet appareil.</string>
     <string name="profile_stats">Scrobbling et statistiques en ligne</string>
     <string name="profile_reset">Réinitialiser les réglages de ce mode</string>
     <string name="profile_no_source_title">Aucune source de musique</string>

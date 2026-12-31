@@ -253,6 +253,10 @@ object OfflineSearch {
     internal fun isHere(song: Song, ids: Set<String>, linked: (Song) -> Boolean): Boolean =
         song.localUri != null || song.videoId in ids || linked(song)
 
+    /** A list with something to play here, or with nothing in it yet: an empty one is not hidden as unavailable. */
+    internal fun offersHere(songs: List<Song>, ids: Set<String>, linked: (Song) -> Boolean = { isHere(it, ids) }): Boolean =
+        songs.isEmpty() || songs.any(linked)
+
     /**
      * Whether a list, an album or an artist has something to play here, for the screens that show only that while
      * offline: a list of the library or of the player's own, a list made for the listener, a downloaded release or a
@@ -263,8 +267,8 @@ object OfflineSearch {
         val bare = browseId.removePrefix("VL")
         return when {
             browseId.startsWith("local:playlist:") ->
-                LocalPlaylists.get(browseId.removePrefix("local:playlist:"))?.songs?.any { isHere(it, ids) } == true
-            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId)?.songs?.any { isHere(it, ids) } == true
+                LocalPlaylists.get(browseId.removePrefix("local:playlist:"))?.songs?.let { offersHere(it, ids) } == true
+            OfflinePlaylists.isOfflinePlaylist(browseId) -> OfflinePlaylists.get(browseId)?.songs?.let { offersHere(it, ids) } == true
             browseId.startsWith(dev.auden.home.GeneratedMixes.PAGE_PREFIX) ->
                 dev.auden.home.GeneratedMixes.get(browseId)?.songs?.any { isHere(it, ids) } == true
             else -> browseIsHere(browseId)

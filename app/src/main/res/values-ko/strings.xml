@@ -2749,7 +2749,7 @@
     <string name="profile_unavailable_songs">재생할 수 없는 노래</string>
     <string name="profile_hide">숨기기</string>
     <string name="profile_dim">흐리게</string>
-    <string name="profile_recommend_here">오프라인에서 재생되는 것만 추천</string>
+    <string name="profile_recommend_here">오프라인일 때는 사용 가능한 항목만 추천</string>
     <string name="profile_artwork">커버와 정보 온라인으로 가져오기</string>
     <string name="profile_lyrics">가사 검색</string>
     <string name="profile_lyrics_auto">자동</string>
@@ -2758,6 +2758,7 @@
     <string name="profile_dj">DJ 멘트</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">다운로드한 멘트</string>
+    <string name="profile_dj_missing">다운로드 음성이 아직 이 기기에 없습니다.</string>
     <string name="profile_stats">스크로블링 및 온라인 통계</string>
     <string name="profile_reset">이 모드의 설정 초기화</string>
     <string name="profile_no_source_title">음악 소스 없음</string>

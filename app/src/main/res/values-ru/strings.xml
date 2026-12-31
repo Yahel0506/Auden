@@ -2983,7 +2983,7 @@
     <string name="profile_unavailable_songs">Недоступные песни</string>
     <string name="profile_hide">Скрывать</string>
     <string name="profile_dim">Затенять</string>
-    <string name="profile_recommend_here">Рекомендовать только доступное офлайн</string>
+    <string name="profile_recommend_here">Без сети рекомендовать только доступное</string>
     <string name="profile_artwork">Обложки и сведения из сети</string>
     <string name="profile_lyrics">Поиск текстов</string>
     <string name="profile_lyrics_auto">Автоматически</string>
@@ -2992,6 +2992,7 @@
     <string name="profile_dj">Реплики диджея</string>
     <string name="profile_dj_ai">ИИ</string>
     <string name="profile_dj_downloaded">Загруженные</string>
+    <string name="profile_dj_missing">Скачанного голоса ещё нет на этом устройстве.</string>
     <string name="profile_stats">Скробблинг и онлайн-статистика</string>
     <string name="profile_reset">Сбросить настройки этого режима</string>
     <string name="profile_no_source_title">Нет источника музыки</string>

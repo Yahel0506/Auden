@@ -2909,7 +2909,7 @@
     <string name="profile_unavailable_songs">无法播放的歌曲</string>
     <string name="profile_hide">隐藏</string>
     <string name="profile_dim">变暗</string>
-    <string name="profile_recommend_here">仅推荐可离线播放的内容</string>
+    <string name="profile_recommend_here">离线时仅推荐可播放的内容</string>
     <string name="profile_artwork">在线获取封面和信息</string>
     <string name="profile_lyrics">搜索歌词</string>
     <string name="profile_lyrics_auto">自动</string>
@@ -2918,6 +2918,7 @@
     <string name="profile_dj">DJ 台词</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">已下载</string>
+    <string name="profile_dj_missing">此设备上尚未下载语音。</string>
     <string name="profile_stats">Scrobble 与在线统计</string>
     <string name="profile_reset">重置此模式的设置</string>
     <string name="profile_no_source_title">没有音乐来源</string>

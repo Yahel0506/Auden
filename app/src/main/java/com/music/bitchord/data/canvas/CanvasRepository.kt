@@ -1,11 +1,11 @@
 package com.music.bitchord.data.canvas
 
+import dev.auden.profile.Profiles
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.async
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
-import dev.auden.offline.OfflineMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -78,10 +78,10 @@ object CanvasRepository {
         // Only skip when there is no catalogue identity to search on.
         if (song.videoId.isBlank() && (song.localUri != null || song.localPath != null)) return null
 
-        // Kept on the phone with the song: nothing to ask. Without a connection there is nobody to.
-        val offline = OfflineMode.isOffline
-        CanvasDownloads.saved(song, settledOnly = !offline)?.let { return it }
-        if (offline) return onlineCached(song)
+        // Kept on the phone with the song: nothing to ask. Offline, or with lookups off for this music, nobody is asked.
+        val closed = !mayAsk(song)
+        CanvasDownloads.saved(song, settledOnly = !closed)?.let { return it }
+        if (closed) return onlineCached(song)
 
         val title = song.title.cleaned()
         val artist = song.artist.cleaned()
@@ -173,7 +173,9 @@ object CanvasRepository {
      * through the settling delay again to arrive back at the same clip.
      */
     fun cached(song: Song): CanvasArtwork? =
-        CanvasDownloads.saved(song, settledOnly = !OfflineMode.isOffline) ?: onlineCached(song)
+        CanvasDownloads.saved(song, settledOnly = mayAsk(song)) ?: onlineCached(song)
+
+    private fun mayAsk(song: Song): Boolean = Profiles.detailsOnline(deviceMusic = song.localUri != null || song.localPath != null)
 
     /** The same, of what was found on the network. */
     fun onlineCached(song: Song): CanvasArtwork? {
@@ -192,11 +194,11 @@ object CanvasRepository {
      * requests and a better match than picking a song and hoping it sits on
      * the right edition.
      */
-    suspend fun canvasForAlbum(album: String, artist: String): CanvasArtwork? {
+    suspend fun canvasForAlbum(album: String, artist: String, deviceMusic: Boolean): CanvasArtwork? {
         val name = album.cleaned()
         val credit = artist.cleaned()
         if (name.isBlank() || credit.isBlank()) return null
-        if (OfflineMode.isOffline) return CanvasDownloads.savedForAlbum(name, credit)
+        if (!Profiles.detailsOnline(deviceMusic)) return CanvasDownloads.savedForAlbum(name, credit)
 
         val spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value
         return resolve(cacheKey("album|$name|$credit", spotifyFirst), withAlbum = true) {

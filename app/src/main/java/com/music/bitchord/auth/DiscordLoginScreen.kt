@@ -195,6 +195,8 @@ fun DiscordLoginScreen(
                 )
 
                 settings.javaScriptEnabled = true
+                // A WebView has a network stack of its own; offline it loads nothing.
+                settings.blockNetworkLoads = com.music.bitchord.data.NetworkGate.offline()
                 settings.domStorageEnabled = true
                 settings.userAgentString = browserUserAgent(settings.userAgentString)
 

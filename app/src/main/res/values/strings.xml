@@ -2896,7 +2896,7 @@
     <string name="profile_unavailable_songs">Unavailable songs</string>
     <string name="profile_hide">Hide</string>
     <string name="profile_dim">Dim</string>
-    <string name="profile_recommend_here">Only recommend what plays offline</string>
+    <string name="profile_recommend_here">When offline, recommend only what\'s available</string>
     <string name="profile_artwork">Covers and details online</string>
     <string name="profile_lyrics">Search for lyrics</string>
     <string name="profile_lyrics_auto">Automatically</string>
@@ -2905,6 +2905,7 @@
     <string name="profile_dj">DJ lines</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Downloaded</string>
+    <string name="profile_dj_missing">The downloaded voice isn\'t on this device yet.</string>
     <string name="profile_stats">Scrobbling and online stats</string>
     <string name="profile_reset">Reset this mode\'s values</string>
     <string name="profile_no_source_title">No music source</string>

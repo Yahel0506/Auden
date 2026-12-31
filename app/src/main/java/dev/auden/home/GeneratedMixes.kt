@@ -356,7 +356,10 @@ object GeneratedMixes {
             val files = tags[artist.lowercase(Locale.ROOT)].orEmpty()
             // Apple's catalogue files every artist under one main genre, with no key: what groups them when neither
             // Last.fm (a key this build may not have) nor the files' own tags say anything.
-            val apple = if (lastFm.isEmpty() && files.isEmpty()) listOfNotNull(AppleArtistGenres.genreOf(artist)) else emptyList()
+            val apple = if (lastFm.isEmpty() && files.isEmpty()) listOfNotNull(
+                if (dev.auden.profile.Profiles.artworkOnline) AppleArtistGenres.genreOf(artist)
+                else AppleArtistGenres.snapshot()[com.music.bitchord.data.AppleCatalogue.matchKey(artist)]?.takeIf { it.isNotEmpty() },
+            ) else emptyList()
             artist to (lastFm + files + apple)
                 .map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() && it !in IGNORED_TAGS }.distinct().take(3)
         }

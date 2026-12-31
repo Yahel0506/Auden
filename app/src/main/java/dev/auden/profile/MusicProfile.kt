@@ -16,8 +16,8 @@ enum class LyricsLookup { AUTO, ON_REQUEST, NEVER }
 enum class DjPhrases { AI, DOWNLOADED }
 
 /**
- * The choices one profile keeps. The defaults here are Streaming's; see [defaults]. Local shows neither the three source
- * switches nor [homeLocalWeight] or [recommendAvailableOnly]: [profileAnswers] answers those for it.
+ * The choices one profile keeps. A new profile of either kind starts with the same; see [defaults]. Local shows neither
+ * the three source switches nor [homeLocalWeight] or [recommendAvailableOnly]: [profileAnswers] answers those for it.
  */
 data class ProfileSettings(
     val sourcesInHome: Boolean = true,
@@ -25,7 +25,7 @@ data class ProfileSettings(
     val sourcesInLibrary: Boolean = true,
     /** How much of Home is the device's own shelves, 0 to 100 (see [dev.auden.home.HomeSettings.localWeight]). */
     val homeLocalWeight: Int = dev.auden.home.HomeSettings.DEFAULT_WEIGHT,
-    val unavailable: Unavailable = Unavailable.DIM,
+    val unavailable: Unavailable = Unavailable.HIDE,
     /** With no connection, Top Picks are made only of songs that can be played without one. */
     val recommendAvailableOnly: Boolean = false,
     /** Covers and metadata of the device's music are looked up online. */
@@ -36,10 +36,9 @@ data class ProfileSettings(
     val statsOnline: Boolean = true,
 ) {
     companion object {
-        fun defaults(profile: MusicProfile): ProfileSettings = when (profile) {
-            MusicProfile.STREAMING -> ProfileSettings()
-            MusicProfile.LOCAL -> ProfileSettings(djPhrases = DjPhrases.DOWNLOADED)
-        }
+        /** The same for both today; asked by profile so that one of them can start differently. */
+        @Suppress("UNUSED_PARAMETER")
+        fun defaults(profile: MusicProfile): ProfileSettings = ProfileSettings()
     }
 }
 
@@ -69,7 +68,13 @@ data class ProfileAnswers(
     val djDownloaded: Boolean,
     /** Listens are scrobbled. Offline ones are still queued, and sent when there is a connection. */
     val reportsListens: Boolean,
-)
+) {
+    /**
+     * Whether covers, clips and details may be looked up for something shown. With the choice off, the device's music is
+     * left as it is; in Streaming, what comes from the sources ([deviceMusic] false) still gets its own.
+     */
+    fun allowsDetails(deviceMusic: Boolean): Boolean = artworkOnline || (!deviceMusic && usesSources && mayUseInternet)
+}
 
 /** The decision table of profile, choices and connection. */
 fun profileAnswers(profile: MusicProfile, settings: ProfileSettings, offline: Boolean): ProfileAnswers {

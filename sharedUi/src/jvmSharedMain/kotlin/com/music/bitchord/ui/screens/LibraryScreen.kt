@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.shownWith
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.SquirclePillShape
 import com.music.bitchord.sharedui.resources.*
@@ -205,6 +206,8 @@ fun LibraryScreen(
         topInset = contentPadding.calculateTopPadding() + if (showTitle) TAB_TITLE_ROW_HEIGHT else 0.dp,
     ) {
         Box(Modifier.fillMaxSize()) {
+        // Cards with nothing to play here are left out of the grids when that is the choice.
+        val unavailable = com.music.bitchord.ui.components.LocalOfflineBlocked.current
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -218,7 +221,8 @@ fun LibraryScreen(
             // Pinned lists only, at most six, centred when they do not fill a row of three.
             val shelves = (state as? UiState.Success)?.data?.shelves.orEmpty()
             val everyList = deviceItems + pinnableLists + shelves.flatMap { it.items } + spotifyPlaylists
-            val pinnedItems = pinnedPlaylists.mapNotNull { id -> everyList.firstOrNull { it.browseId == id } }.take(PINNED_MAX_ITEMS)
+            val pinnedItems = pinnedPlaylists.mapNotNull { id -> everyList.firstOrNull { it.browseId == id } }
+                .shownWith(unavailable).take(PINNED_MAX_ITEMS)
             // Editing the sections, the pinned lists step aside — closing up and fading, and opening again after.
             if (pinnedItems.isNotEmpty()) {
                 item(key = "pinned") {
@@ -255,7 +259,7 @@ fun LibraryScreen(
             }
             // What was played lately, as the cards of the lists they were played from — their own cover and name where the
             // Library knows them — in two columns.
-            val recentCards = recents.map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }
+            val recentCards = recents.map { r -> everyList.firstOrNull { it.browseId == r.browseId } ?: r }.shownWith(unavailable)
             // Editing the sections, the grid stays — empty too, so a choice that left it empty can be taken back — and
             // its title becomes the choice of what it shows.
             val choosingRecents = editing == LibraryEditMode.SECTIONS && onRecentsModeChange != null
@@ -470,7 +474,7 @@ internal fun LibraryGridShelf(
     onTitleClick: (() -> Unit)? = null,
 ) {
     val leadingCount = if (leadingCard != null) 1 else 0
-    val visibleItems = shelf.items.take((maxItems - leadingCount).coerceAtLeast(0))
+    val visibleItems = shelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current).take((maxItems - leadingCount).coerceAtLeast(0))
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(
             title = shelf.title,
@@ -520,6 +524,7 @@ fun LibraryGridPage(
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
+    val cards = sortedShelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
@@ -530,7 +535,7 @@ fun LibraryGridPage(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
-            items(sortedShelf.items, key = { it.browseId ?: it.title }) { item ->
+            items(cards, key = { it.browseId ?: it.title }) { item ->
                 ShelfCard(
                     coverSection = "grid",
                     item = item,
@@ -565,7 +570,8 @@ fun LibraryListPage(
     val librarySort by AppUi.host.librarySort.collectAsStateWithLifecycle()
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val sorted = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
-    val shown = sorted.items.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+    val shown = sorted.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
+        .filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
     val titleRow: @Composable () -> Unit = {
         Box(
             modifier = Modifier

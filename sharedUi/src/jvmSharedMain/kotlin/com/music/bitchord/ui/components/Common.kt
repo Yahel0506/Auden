@@ -532,6 +532,10 @@ class OfflineBlocked(
 
 val LocalOfflineBlocked = compositionLocalOf<OfflineBlocked?> { null }
 
+/** The cards to draw: all of them, unless what cannot be played here is hidden. */
+internal fun List<com.music.bitchord.data.model.ShelfItem>.shownWith(blocked: OfflineBlocked?): List<com.music.bitchord.data.model.ShelfItem> =
+    if (blocked?.hide == true) filterNot(blocked.item) else this
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongRowContent(

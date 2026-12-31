@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.shownWith
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.mutableIntStateOf
@@ -341,13 +342,6 @@ fun HomeScreen(
     }
 }
 
-/** The cards of a shelf that are drawn: all of them, unless what cannot be played here is hidden. */
-@Composable
-private fun List<ShelfItem>.shownHere(): List<ShelfItem> {
-    val unavailable = com.music.bitchord.ui.components.LocalOfflineBlocked.current
-    return if (unavailable?.hide == true) filterNot(unavailable.item) else this
-}
-
 /** Recents mirrors the artist page's top-tracks pager; other shelves use square cards. */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     shelves: List<HomeShelf>,
@@ -399,7 +393,7 @@ private fun RecentShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
-    val items = shelf.items.shownHere()
+    val items = shelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
     if (items.isEmpty() && shelf.items.isNotEmpty()) return
     Column(Modifier.padding(bottom = 26.dp)) {
         RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
@@ -870,7 +864,7 @@ internal fun Shelf(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
 ) {
-    val items = shelf.items.shownHere()
+    val items = shelf.items.shownWith(com.music.bitchord.ui.components.LocalOfflineBlocked.current)
     if (items.isEmpty() && shelf.items.isNotEmpty() && leadingCard == null) return
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)

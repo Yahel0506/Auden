@@ -2915,7 +2915,7 @@
     <string name="profile_unavailable_songs">Nicht verfügbare Titel</string>
     <string name="profile_hide">Ausblenden</string>
     <string name="profile_dim">Abdunkeln</string>
-    <string name="profile_recommend_here">Nur offline Abspielbares empfehlen</string>
+    <string name="profile_recommend_here">Offline nur Verfügbares empfehlen</string>
     <string name="profile_artwork">Cover und Infos online</string>
     <string name="profile_lyrics">Songtexte suchen</string>
     <string name="profile_lyrics_auto">Automatisch</string>
@@ -2924,6 +2924,7 @@
     <string name="profile_dj">DJ-Ansagen</string>
     <string name="profile_dj_ai">KI</string>
     <string name="profile_dj_downloaded">Heruntergeladen</string>
+    <string name="profile_dj_missing">Die heruntergeladene Stimme ist noch nicht auf diesem Gerät.</string>
     <string name="profile_stats">Scrobbling und Online-Statistiken</string>
     <string name="profile_reset">Werte dieses Modus zurücksetzen</string>
     <string name="profile_no_source_title">Keine Musikquelle</string>

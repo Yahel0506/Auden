@@ -103,6 +103,9 @@ object Profiles {
     val sourcesBlocked: Boolean get() = answers.sourcesBlocked
     val mayUseInternet: Boolean get() = !OfflineMode.isOffline
     val artworkOnline: Boolean get() = answers.artworkOnline
+
+    /** [ProfileAnswers.allowsDetails] as things stand. */
+    fun detailsOnline(deviceMusic: Boolean): Boolean = answers.allowsDetails(deviceMusic)
     val lyricsAuto: Boolean get() = answers.lyricsAuto
     val lyricsAllowed: Boolean get() = answers.lyricsAllowed
     val reportsListens: Boolean get() = _settings.value.statsOnline

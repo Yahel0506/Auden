@@ -2911,7 +2911,7 @@
     <string name="profile_unavailable_songs">無法播放的歌曲</string>
     <string name="profile_hide">隱藏</string>
     <string name="profile_dim">變暗</string>
-    <string name="profile_recommend_here">只推薦可離線播放的內容</string>
+    <string name="profile_recommend_here">離線時只推薦可播放的內容</string>
     <string name="profile_artwork">線上封面與資訊</string>
     <string name="profile_lyrics">搜尋歌詞</string>
     <string name="profile_lyrics_auto">自動</string>
@@ -2920,6 +2920,7 @@
     <string name="profile_dj">DJ 台詞</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">已下載</string>
+    <string name="profile_dj_missing">此裝置上尚未下載語音。</string>
     <string name="profile_stats">Scrobble 與線上統計</string>
     <string name="profile_reset">重設此模式的設定</string>
     <string name="profile_no_source_title">沒有音樂來源</string>

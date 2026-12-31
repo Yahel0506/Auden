@@ -2685,7 +2685,7 @@
     <string name="profile_unavailable_songs">آهنگ‌های در دسترس نبوده</string>
     <string name="profile_hide">پنهان</string>
     <string name="profile_dim">کم‌رنگ</string>
-    <string name="profile_recommend_here">فقط آنچه آفلاین پخش می‌شود پیشنهاد شود</string>
+    <string name="profile_recommend_here">در حالت آفلاین فقط موارد در دسترس پیشنهاد شود</string>
     <string name="profile_artwork">جلد و اطلاعات آنلاین</string>
     <string name="profile_lyrics">جستجوی متن ترانه</string>
     <string name="profile_lyrics_auto">خودکار</string>
@@ -2694,6 +2694,7 @@
     <string name="profile_dj">گفته‌های دی‌جی</string>
     <string name="profile_dj_ai">هوش مصنوعی</string>
     <string name="profile_dj_downloaded">دانلودشده</string>
+    <string name="profile_dj_missing">صدای دانلودشده هنوز روی این دستگاه نیست.</string>
     <string name="profile_stats">اسکراب و آمار آنلاین</string>
     <string name="profile_reset">بازنشانی مقادیر این حالت</string>
     <string name="profile_no_source_title">منبع موسیقی نیست</string>

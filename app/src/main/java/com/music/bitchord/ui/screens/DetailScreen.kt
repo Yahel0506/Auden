@@ -459,6 +459,8 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // A page of the device's own music, for which "covers and details online" may be off.
+    val deviceMusic = page.browseId.startsWith("local:")
     // Whether the top release card's album is already saved isn't on the shelf
     // item; it is read off the album once, as soon as the card is known.
     val topReleaseId = if (isArtist) page.sections.topRelease()?.browseId else null
@@ -472,7 +474,7 @@ fun DetailScreen(
     }
     val songsLoading = page.songs is UiState.Loading
     LaunchedEffect(page.browseId, page.title, songsLoading) {
-        if (isArtist && !songsLoading) {
+        if (isArtist && !songsLoading && dev.auden.profile.Profiles.detailsOnline(deviceMusic)) {
             appleArt = AppleArtistArtRepository.artFor(page.browseId, page.title) { page.appleCatalogue() } ?: appleArt
         }
     }
@@ -496,7 +498,7 @@ fun DetailScreen(
         }
         // The one kept on the phone stands until a fresh one arrives; with no connection it is the only one there is.
         if (signature == null) signature = dev.auden.offline.ArtistInfoStore.signature(page.title)
-        if (dev.auden.offline.OfflineMode.isOffline) return@LaunchedEffect
+        if (!dev.auden.profile.Profiles.detailsOnline(deviceMusic)) return@LaunchedEffect
         // Bounded retries with backoff: a sleeping self-hosted API needs
         // ~30-60s to wake (Render free tier), and a single miss here would
         // otherwise stand until the page is reopened. Genuine misses aren't
@@ -546,13 +548,16 @@ fun DetailScreen(
     // Each surviving row still knows where it sat in the full running order, so
     // an album's track numbers stay the album's rather than becoming positions
     // in the filtered list.
-    val matches = remember(songs, query) { songs.matching(query) }
+    // With "hide" chosen, what cannot be played here has no row, and so no divider either.
+    val unavailable = com.music.bitchord.ui.components.LocalOfflineBlocked.current
+    fun leftOut(song: Song) = unavailable?.hide == true && unavailable.song(song)
+    val matches = remember(songs, query, unavailable) { songs.matching(query).filterNot { leftOut(it.value) } }
     // What a tap plays: the filtered set of tracks currently standing in the
     // list. When no filter is active, matches contains the full running order
     // and plays the complete release/playlist from the tapped position.
     val queue = remember(matches) { matches.map { it.value } }
-    val suggested = remember(page.suggestedSongs, query) {
-        page.suggestedSongs.matching(query).map { it.value }
+    val suggested = remember(page.suggestedSongs, query, unavailable) {
+        page.suggestedSongs.matching(query).map { it.value }.filterNot(::leftOut)
     }
 
     // A device folder's tab.
@@ -599,7 +604,7 @@ fun DetailScreen(
         // As on the player: the credit fills in once the tracks load, so this
         // can run twice. Keep a clip that is already playing if the second
         // pass comes back empty.
-        canvas = CanvasRepository.canvasForAlbum(page.title, credit) ?: canvas
+        canvas = CanvasRepository.canvasForAlbum(page.title, credit, deviceMusic) ?: canvas
     }
     // An artist's clip comes with the same Apple lookup as its photograph.
     val artistVideo = appleArt?.videoUrl
@@ -879,7 +884,7 @@ fun DetailScreen(
                     // An artist's full song list would bury the album shelves, so
                     // it pages sideways four at a time and stops at twenty.
                     item {
-                        val top = state.data.take(MAX_ARTIST_SONGS)
+                        val top = state.data.filterNot(::leftOut).take(MAX_ARTIST_SONGS)
                         val isCurrentRow = playingRowMatcher(top, currentSong)
                         EnteringRow("songs", 4) { SectionHeading(
                             title = stringResource(if (LocalGroups.isArtist(page.browseId)) R.string.downloaded_songs else R.string.top_songs),
@@ -919,7 +924,7 @@ fun DetailScreen(
                     // numbers those rows instead, and so does this.
                     val numbered = page.type == BrowseType.ALBUM
                     val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
-                    if (matches.isEmpty() && state.data.isNotEmpty()) {
+                    if (matches.isEmpty() && state.data.isNotEmpty() && query.isNotBlank()) {
                         item(key = "no-matches") {
                             MessageState(stringResource(R.string.nothing_matches, query))
                         }

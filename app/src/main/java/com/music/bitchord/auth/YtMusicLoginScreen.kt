@@ -99,6 +99,8 @@ fun YtMusicLoginScreen(
                     clearFormData()
                 }
                 settings.javaScriptEnabled = true
+                // A WebView has a network stack of its own; offline it loads nothing.
+                settings.blockNetworkLoads = com.music.bitchord.data.NetworkGate.offline()
                 settings.domStorageEnabled = true
                 webChromeClient = QuietWebChromeClient()
                 configureWebView(this)

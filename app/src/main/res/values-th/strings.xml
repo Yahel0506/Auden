@@ -2915,7 +2915,7 @@
     <string name="profile_unavailable_songs">เพลงที่เล่นไม่ได้</string>
     <string name="profile_hide">ซ่อน</string>
     <string name="profile_dim">ทำให้จาง</string>
-    <string name="profile_recommend_here">แนะนำเฉพาะเพลงที่เล่นแบบออฟไลน์ได้</string>
+    <string name="profile_recommend_here">เมื่อออฟไลน์ แนะนำเฉพาะสิ่งที่เล่นได้</string>
     <string name="profile_artwork">ปกและข้อมูลจากออนไลน์</string>
     <string name="profile_lyrics">ค้นหาเนื้อเพลง</string>
     <string name="profile_lyrics_auto">อัตโนมัติ</string>
@@ -2924,6 +2924,7 @@
     <string name="profile_dj">คำพูดของดีเจ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">ที่ดาวน์โหลดไว้</string>
+    <string name="profile_dj_missing">ยังไม่มีเสียงที่ดาวน์โหลดในอุปกรณ์นี้</string>
     <string name="profile_stats">Scrobbling และสถิติออนไลน์</string>
     <string name="profile_reset">รีเซ็ตค่าของโหมดนี้</string>
     <string name="profile_no_source_title">ไม่มีแหล่งเพลง</string>

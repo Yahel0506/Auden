@@ -2910,7 +2910,7 @@
     <string name="profile_unavailable_songs">再生できない曲</string>
     <string name="profile_hide">非表示</string>
     <string name="profile_dim">薄く表示</string>
-    <string name="profile_recommend_here">オフラインで再生できる曲だけおすすめ</string>
+    <string name="profile_recommend_here">オフライン時は再生できるものだけをおすすめ</string>
     <string name="profile_artwork">カバーと情報をオンラインで取得</string>
     <string name="profile_lyrics">歌詞を検索</string>
     <string name="profile_lyrics_auto">自動</string>
@@ -2919,6 +2919,7 @@
     <string name="profile_dj">DJのセリフ</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">ダウンロード済み</string>
+    <string name="profile_dj_missing">ダウンロード版の音声はまだこの端末にありません。</string>
     <string name="profile_stats">Scrobbleとオンライン統計</string>
     <string name="profile_reset">このモードの設定をリセット</string>
     <string name="profile_no_source_title">音楽ソースがありません</string>

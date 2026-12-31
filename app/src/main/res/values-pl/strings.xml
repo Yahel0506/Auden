@@ -2989,7 +2989,7 @@
     <string name="profile_unavailable_songs">Niedostępne utwory</string>
     <string name="profile_hide">Ukryj</string>
     <string name="profile_dim">Przyciemnij</string>
-    <string name="profile_recommend_here">Polecaj tylko to, co działa offline</string>
+    <string name="profile_recommend_here">Offline polecaj tylko to, co dostępne</string>
     <string name="profile_artwork">Okładki i informacje z sieci</string>
     <string name="profile_lyrics">Wyszukiwanie tekstów</string>
     <string name="profile_lyrics_auto">Automatycznie</string>
@@ -2998,6 +2998,7 @@
     <string name="profile_dj">Kwestie DJ-a</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Pobrane</string>
+    <string name="profile_dj_missing">Pobranego głosu nie ma jeszcze na tym urządzeniu.</string>
     <string name="profile_stats">Scrobbling i statystyki online</string>
     <string name="profile_reset">Przywróć wartości tego trybu</string>
     <string name="profile_no_source_title">Brak źródła muzyki</string>

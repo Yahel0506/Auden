@@ -2925,7 +2925,7 @@
     <string name="profile_unavailable_songs">Músicas indisponíveis</string>
     <string name="profile_hide">Ocultar</string>
     <string name="profile_dim">Esmaecer</string>
-    <string name="profile_recommend_here">Recomendar só o que toca offline</string>
+    <string name="profile_recommend_here">Offline, recomendar só o que está disponível</string>
     <string name="profile_artwork">Capas e informações on-line</string>
     <string name="profile_lyrics">Buscar letras</string>
     <string name="profile_lyrics_auto">Automaticamente</string>
@@ -2934,6 +2934,7 @@
     <string name="profile_dj">Falas do DJ</string>
     <string name="profile_dj_ai">IA</string>
     <string name="profile_dj_downloaded">Baixadas</string>
+    <string name="profile_dj_missing">A voz baixada ainda não está neste dispositivo.</string>
     <string name="profile_stats">Scrobbling e estatísticas on-line</string>
     <string name="profile_reset">Redefinir os valores deste modo</string>
     <string name="profile_no_source_title">Nenhuma fonte de música</string>

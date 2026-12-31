@@ -24,6 +24,7 @@ import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.serialization.Serializable
@@ -350,7 +351,15 @@ object SourceRegistry {
      * Whether there is any source to play music from: one that is on and set up. One that is installed and still needs
      * an address does not count. YouTube Music is built in and always on.
      */
-    val hasMusicSource: Flow<Boolean> get() = configs.map(::anyMusicSource)
+    val hasMusicSource: Flow<Boolean> get() = knownMusicSource(configs)
+
+    /**
+     * [anyMusicSource] of each list that says something. An empty one is a list not read yet (before [init], on a TV,
+     * half way through a restore), never "no source": an initialised list always holds the built-in ones. Answering it
+     * would put the listener in Local, and that choice is saved.
+     */
+    internal fun knownMusicSource(lists: Flow<List<SourceConfig>>): Flow<Boolean> =
+        lists.filter { it.isNotEmpty() }.map(::anyMusicSource)
 
     internal fun anyMusicSource(configs: List<SourceConfig>): Boolean = enabledConfigs(configs).isNotEmpty()
 

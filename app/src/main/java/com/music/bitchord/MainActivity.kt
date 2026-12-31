@@ -1247,7 +1247,7 @@ private fun BitChordApp(
     val hereIds by androidx.compose.runtime.produceState(emptySet<String>(), hideStreaming, savedForHere.size, linksRevision) {
         value = if (hideStreaming) runCatching { dev.auden.offline.OfflineSearch.availableIds(context) }.getOrDefault(emptySet()) else emptySet()
     }
-    // Offline, a list keeps every one of its songs: those with nothing to play here stand dark and blocked (see [LocalOfflineBlocked]).
+    // What cannot be played here is dimmed or left out by the rows themselves, as the profile chooses (see [LocalOfflineBlocked]).
     val onlyHereSongs: (com.music.bitchord.data.model.DetailPage) -> com.music.bitchord.data.model.DetailPage = { it }
     val offlineBlocked = remember(hideStreaming, profile.hideUnavailable, hereIds, savedForHere.size, linksRevision) {
         val contentHere = java.util.concurrent.ConcurrentHashMap<String, Boolean>()

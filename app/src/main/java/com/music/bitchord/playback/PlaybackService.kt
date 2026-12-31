@@ -19,6 +19,8 @@ import dev.auden.library.lyrics.LyricsFavorites
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.util.Log
+import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -2255,6 +2257,14 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity())
             .setSessionExtras(transportSlotReservations())
             .setPeriodicPositionUpdateEnabled(false)
+            // The card's art goes through the app's client: media3's own loader would reach the net while offline.
+            .setBitmapLoader(
+                CacheBitmapLoader(
+                    DataSourceBitmapLoader.Builder(this)
+                        .setDataSourceFactory(DefaultDataSource.Factory(this, OkHttpDataSource.Factory(Http.transportClient)))
+                        .build(),
+                ),
+            )
             .build()
         androidx.core.content.ContextCompat.registerReceiver(
             this,

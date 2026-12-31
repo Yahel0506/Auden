@@ -74,6 +74,14 @@ object OfflineMode {
                 probe = ::reachInternet,
             )
             started.value = state
+            // Chosen offline ends what is already open too: sockets and streams that never pass the gate again.
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                AppSettings.offlineForced.collect { forced ->
+                    if (!forced) return@collect
+                    com.music.bitchord.data.Http.evictConnections()
+                    com.music.bitchord.data.TrackedSockets.cutInternet()
+                }
+            }
         }
     }
 

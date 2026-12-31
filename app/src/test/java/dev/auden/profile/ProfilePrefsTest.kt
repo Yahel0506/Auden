@@ -72,7 +72,7 @@ class ProfilePrefsTest {
         assertEquals(MusicProfile.STREAMING, ProfilePrefs.active(values))
         val local = ProfilePrefs.decode(MusicProfile.LOCAL, values)
         assertEquals(LyricsLookup.AUTO, local.lyrics)
-        assertEquals(DjPhrases.DOWNLOADED, local.djPhrases)
+        assertEquals(DjPhrases.AI, local.djPhrases)
         assertEquals(100, local.homeLocalWeight)
         assertTrue(local.onlineArtwork)
     }

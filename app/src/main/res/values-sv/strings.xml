@@ -2685,7 +2685,7 @@
     <string name="profile_unavailable_songs">Otillgängliga låtar</string>
     <string name="profile_hide">Dölj</string>
     <string name="profile_dim">Tona ned</string>
-    <string name="profile_recommend_here">Rekommendera bara det som går att spela offline</string>
+    <string name="profile_recommend_here">Offline, rekommendera bara det som är tillgängligt</string>
     <string name="profile_artwork">Omslag och information från nätet</string>
     <string name="profile_lyrics">Sök låttexter</string>
     <string name="profile_lyrics_auto">Automatiskt</string>
@@ -2694,6 +2694,7 @@
     <string name="profile_dj">DJ:ns repliker</string>
     <string name="profile_dj_ai">AI</string>
     <string name="profile_dj_downloaded">Nedladdade</string>
+    <string name="profile_dj_missing">Den nedladdade rösten finns inte på den här enheten än.</string>
     <string name="profile_stats">Scrobbling och onlinestatistik</string>
     <string name="profile_reset">Återställ lägets värden</string>
     <string name="profile_no_source_title">Ingen musikkälla</string>

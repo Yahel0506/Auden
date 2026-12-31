@@ -3,6 +3,9 @@ package dev.auden.profile
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,6 +23,14 @@ class MusicSourceTest {
         assertFalse(SourceRegistry.anyMusicSource(emptyList()))
         assertFalse(SourceRegistry.anyMusicSource(listOf(SourceConfig(kind = SourceKind.YOUTUBE, enabled = false))))
         assertFalse(SourceRegistry.anyMusicSource(listOf(SourceConfig(kind = SourceKind.ADDON))))
+    }
+
+    @Test
+    fun `a list not read yet says nothing`() = runBlocking {
+        val youtube = SourceConfig(kind = SourceKind.YOUTUBE)
+        val off = SourceConfig(kind = SourceKind.ADDON)
+        val said = SourceRegistry.knownMusicSource(flowOf(emptyList(), listOf(youtube), emptyList(), listOf(off))).toList()
+        assertEquals(listOf(true, false), said)
     }
 
     @Test

@@ -1294,29 +1294,7 @@ fun SettingsScreen(
             }
             // Once the voice is on the device there is nothing to ask; until then, the way to get it.
             if (!voiceReady) row(stringResource(R.string.offline_dj_download), "offline", "dj", "voice") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
-                    androidx.compose.material3.Button(
-                        onClick = { dev.auden.dj.voice.OfflineVoice.download(voiceContext, djLanguage) },
-                        enabled = !voiceProgress.running && dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            if (voiceProgress.running) stringResource(R.string.offline_dj_downloading, voiceProgress.done, voiceProgress.total)
-                            else stringResource(R.string.offline_dj_download),
-                        )
-                    }
-                    val note = when {
-                        !dev.auden.dj.voice.OfflineVoice.canDownload(djLanguage) -> stringResource(R.string.offline_dj_unavailable)
-                        voiceProgress.error != null -> stringResource(R.string.offline_dj_error, voiceProgress.error.orEmpty())
-                        else -> stringResource(R.string.offline_dj_download_subtitle)
-                    }
-                    Text(
-                        note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+                OfflineVoiceDownload(djLanguage)
             } else row(stringResource(R.string.offline_dj_delete), "offline", "dj", "voice") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
                     androidx.compose.material3.Button(
@@ -1415,7 +1393,15 @@ fun SettingsScreen(
             dividerStart = ROW_INSET,
         ) {
             val phrasesTitle = stringResource(R.string.profile_dj)
-            row(phrasesTitle, "dj", "internet", "offline", "ai") { DjPhrasesChoice(phrasesTitle) }
+            val page = stringResource(SettingsCategory.DJ.title)
+            row(phrasesTitle, "dj", "internet", "offline", "ai") {
+                if (searching) {
+                    SettingsRow(title = phrasesTitle, subtitle = page, trailing = { Chevron() }, onClick = { onOpenSection(SettingsCategory.DJ) })
+                } else {
+                    // The group above has the button that gets the voice.
+                    DjPhrasesChoice(phrasesTitle, offerDownload = false)
+                }
+            }
         }
 
         if (shows(SettingsCategory.DJ)) SearchableSettingsGroup(
@@ -1980,7 +1966,14 @@ fun SettingsScreen(
             dividerStart = ROW_INSET,
         ) {
             val lyricsTitle = stringResource(R.string.profile_lyrics)
-            row(lyricsTitle, "lyrics", "internet", "offline") { LyricsLookupChoice(lyricsTitle) }
+            val page = stringResource(SettingsCategory.APPEARANCE.title)
+            row(lyricsTitle, "lyrics", "internet", "offline") {
+                if (searching) {
+                    SettingsRow(title = lyricsTitle, subtitle = page, trailing = { Chevron() }, onClick = { onOpenSection(SettingsCategory.APPEARANCE) })
+                } else {
+                    LyricsLookupChoice(lyricsTitle)
+                }
+            }
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
@@ -3588,6 +3581,37 @@ internal fun SegmentedControl(
 }
 
 // ---- Pages ------------------------------------------------------------------
+
+/** The way to get the DJ's voice for [language]: on Auden DJ's page, and wherever its absence is pointed out. */
+@Composable
+internal fun OfflineVoiceDownload(language: String) {
+    val progress by dev.auden.dj.voice.OfflineVoice.progress.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val available = dev.auden.dj.voice.OfflineVoice.canDownload(language)
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
+        androidx.compose.material3.Button(
+            onClick = { dev.auden.dj.voice.OfflineVoice.download(context, language) },
+            enabled = !progress.running && available,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                if (progress.running) stringResource(R.string.offline_dj_downloading, progress.done, progress.total)
+                else stringResource(R.string.offline_dj_download),
+            )
+        }
+        val note = when {
+            !available -> stringResource(R.string.offline_dj_unavailable)
+            progress.error != null -> stringResource(R.string.offline_dj_error, progress.error.orEmpty())
+            else -> stringResource(R.string.offline_dj_download_subtitle)
+        }
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
 
 /**
  * The groups of Settings that are pages of their own, in the order the main

@@ -9,13 +9,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.ConfirmationAlert
 import com.music.bitchord.ui.components.IosSwitch
+import dev.auden.dj.voice.OfflineVoice
 import dev.auden.profile.DjPhrases
 import dev.auden.profile.LyricsLookup
 import dev.auden.profile.MusicProfile
@@ -114,7 +118,7 @@ internal fun ProfileSettingsGroups(search: SettingsSearch) {
             val lyrics = stringResource(R.string.profile_lyrics)
             row(lyrics, name, "lyrics", "internet") { LyricsLookupChoice(lyrics) }
             val dj = stringResource(R.string.profile_dj)
-            row(dj, name, "dj", "internet") { DjPhrasesChoice(dj) }
+            row(dj, name, "dj", "internet") { DjPhrasesChoice(dj, offerDownload = true) }
         }
         val stats = stringResource(R.string.profile_stats)
         row(stats, name, "scrobble", "last.fm", "listenbrainz", "stats", "internet") {
@@ -145,15 +149,34 @@ internal fun LyricsLookupChoice(title: String) {
     ) { index -> Profiles.update { it.copy(lyrics = LyricsLookup.entries[index]) } }
 }
 
-/** Which DJ speaks: the same value on the profile's page and on Auden DJ's. */
+/**
+ * Which DJ speaks: the same value on the profile's page and on Auden DJ's. Downloaded lines with no downloaded voice are
+ * a silent DJ, so that is said here, with the way to get it where [offerDownload].
+ */
 @Composable
-internal fun DjPhrasesChoice(title: String) {
+internal fun DjPhrasesChoice(title: String, offerDownload: Boolean) {
     val settings by Profiles.settings.collectAsStateWithLifecycle()
-    ProfileChoice(
-        title = title,
-        options = listOf(stringResource(R.string.profile_dj_ai), stringResource(R.string.profile_dj_downloaded)),
-        selected = settings.djPhrases.ordinal,
-    ) { index -> Profiles.update { it.copy(djPhrases = DjPhrases.entries[index]) } }
+    Column {
+        ProfileChoice(
+            title = title,
+            options = listOf(stringResource(R.string.profile_dj_ai), stringResource(R.string.profile_dj_downloaded)),
+            selected = settings.djPhrases.ordinal,
+        ) { index -> Profiles.update { it.copy(djPhrases = DjPhrases.entries[index]) } }
+        val language by AppSettings.djLanguage.collectAsStateWithLifecycle()
+        val revision by OfflineVoice.revision.collectAsStateWithLifecycle()
+        val progress by OfflineVoice.progress.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val ready = remember(language, revision, progress.running) { OfflineVoice.ready(context, language) }
+        if (settings.djPhrases == DjPhrases.DOWNLOADED && !ready) {
+            Text(
+                stringResource(R.string.profile_dj_missing),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = ROW_INSET).padding(bottom = if (offerDownload) 0.dp else 12.dp),
+            )
+            if (offerDownload) OfflineVoiceDownload(language)
+        }
+    }
 }
 
 @Composable

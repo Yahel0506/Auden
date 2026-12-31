@@ -1022,7 +1022,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Reads whether the release [browseId] is saved, once; a no-op if already known. */
     fun loadReleaseLibrary(browseId: String) {
-        if (browseId in _releaseLibrary.value) return
+        // A release of the device's own has no account state to read.
+        if (browseId in _releaseLibrary.value || browseId.startsWith("local:")) return
         viewModelScope.launch {
             YtMusicRepository.releaseLibraryState(browseId).getOrNull()?.let { state ->
                 _releaseLibrary.value += (browseId to state)
@@ -3774,7 +3775,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 !it.playlist && it.tracks.isEmpty() && !it.id.startsWith("local:") && !it.id.startsWith(SPOTIFY_PAGE_PREFIX)
             }
             for (record in missing) {
-                if (dev.auden.offline.OfflineMode.offline.value) return@launch
+                // Downloaded albums are the device's music: not looked up offline, or with lookups off.
+                if (!dev.auden.profile.Profiles.artworkOnline) return@launch
                 YtMusicRepository.browseSongs(record.id).onSuccess { Downloads.rememberTracklist(record.id, it.songs) }
                 kotlinx.coroutines.delay(1_500)
             }

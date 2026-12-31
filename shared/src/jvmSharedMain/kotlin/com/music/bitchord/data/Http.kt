@@ -232,10 +232,12 @@ object Http {
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .proxySelector(ProxyRouter.selector)
         .proxyAuthenticator(ProxyRouter.proxyAuthenticator)
+        .socketFactory(TrackedSockets)
         .addInterceptor(offlineGuard)
         .addInterceptor(cleartextGuard)
         .addInterceptor(ProxyRouter.failClosedInterceptor)
         .addNetworkInterceptor(cleartextGuard)
+        .addNetworkInterceptor(offlineGuard)
         .addInterceptor(politeInterceptor)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()

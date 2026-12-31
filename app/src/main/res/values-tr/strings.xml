@@ -2872,7 +2872,7 @@
     <string name="profile_unavailable_songs">Kullanılamayan şarkılar</string>
     <string name="profile_hide">Gizle</string>
     <string name="profile_dim">Soluklaştır</string>
-    <string name="profile_recommend_here">Yalnızca çevrimdışı çalınabilenleri öner</string>
+    <string name="profile_recommend_here">Çevrimdışıyken yalnızca kullanılabilenleri öner</string>
     <string name="profile_artwork">Kapaklar ve bilgiler internetten</string>
     <string name="profile_lyrics">Şarkı sözü ara</string>
     <string name="profile_lyrics_auto">Otomatik</string>
@@ -2881,6 +2881,7 @@
     <string name="profile_dj">DJ cümleleri</string>
     <string name="profile_dj_ai">Yapay zekâ</string>
     <string name="profile_dj_downloaded">İndirilenler</string>
+    <string name="profile_dj_missing">İndirilen ses henüz bu cihazda yok.</string>
     <string name="profile_stats">Scrobble ve çevrimiçi istatistikler</string>
     <string name="profile_reset">Bu modun değerlerini sıfırla</string>
     <string name="profile_no_source_title">Müzik kaynağı yok</string>

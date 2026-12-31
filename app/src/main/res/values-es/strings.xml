@@ -3023,7 +3023,7 @@
     <string name="profile_unavailable_songs">Canciones no disponibles</string>
     <string name="profile_hide">Ocultar</string>
     <string name="profile_dim">Atenuar</string>
-    <string name="profile_recommend_here">Recomendar solo lo que suena sin conexión</string>
+    <string name="profile_recommend_here">Sin conexión, recomendar solo lo disponible</string>
     <string name="profile_artwork">Carátulas y datos en línea</string>
     <string name="profile_lyrics">Buscar letras</string>
     <string name="profile_lyrics_auto">Automáticamente</string>
@@ -3032,6 +3032,7 @@
     <string name="profile_dj">Frases del DJ</string>
     <string name="profile_dj_ai">IA</string>
     <string name="profile_dj_downloaded">Descargadas</string>
+    <string name="profile_dj_missing">La voz descargada aún no está en este dispositivo.</string>
     <string name="profile_stats">Scrobbling y estadísticas en línea</string>
     <string name="profile_reset">Restablecer los valores de este modo</string>
     <string name="profile_no_source_title">Sin fuente de música</string>
