@@ -86,7 +86,7 @@ object OfflineSearch {
         val read = withContext(Dispatchers.IO) {
             val downloads = runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
             val device = runCatching {
-                if (LocalMediaRepository.hasStoragePermission(context)) LocalMediaRepository.getLocalMusic(context) else emptyList()
+                if (LocalMediaRepository.hasStoragePermission(context)) LocalMediaRepository.getDeviceMusic(context) else emptyList()
             }.getOrDefault(emptyList())
             // Only a song whose whole file is in the cache: one cut short would stop partway with no connection.
             val cached = runCatching { AudioCache.cachedSongs().filter { it.complete }.map { it.song } }.getOrDefault(emptyList())

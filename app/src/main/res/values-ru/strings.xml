@@ -3014,4 +3014,6 @@
     <string name="local_music_reason_format">Файлы %1$s отключены</string>
     <string name="local_music_reason_short">Слишком короткий</string>
     <string name="local_music_reason_small">Слишком маленький</string>
+    <string name="local_music_downloads">Всегда показывать загрузки Auden</string>
+    <string name="local_music_downloads_about">Даже если их папка не читается</string>
 </resources>

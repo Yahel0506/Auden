@@ -10963,7 +10963,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun offlineMatches(query: String): List<Song> {
         if (query.isBlank()) return emptyList()
         val accountIdentity = com.music.bitchord.data.innertube.Innertube.accountCacheIdentity()
-        return (Downloads.getDownloadedSongs(this@PlaybackService) + LocalMediaRepository.getLocalMusic(this@PlaybackService))
+        return (Downloads.getDownloadedSongs(this@PlaybackService) + LocalMediaRepository.getDeviceMusic(this@PlaybackService))
             .distinctBy { it.videoId }
             .filter { song -> offlineQueryMatches(query, song.title, song.artist) }
             .sortedByDescending { song -> offlineMatchScore(query, song.title, song.artist) }

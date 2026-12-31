@@ -2946,4 +2946,6 @@
     <string name="local_music_reason_format">%1$s-Dateien sind aus</string>
     <string name="local_music_reason_short">Zu kurz</string>
     <string name="local_music_reason_small">Zu klein</string>
+    <string name="local_music_downloads">Auden-Downloads immer anzeigen</string>
+    <string name="local_music_downloads_about">Auch wenn ihr Ordner nicht gelesen wird</string>
 </resources>

@@ -2940,4 +2940,6 @@
     <string name="local_music_reason_format">File %1$s dimatikan</string>
     <string name="local_music_reason_short">Terlalu pendek</string>
     <string name="local_music_reason_small">Terlalu kecil</string>
+    <string name="local_music_downloads">Selalu tampilkan unduhan Auden</string>
+    <string name="local_music_downloads_about">Meski foldernya tidak dibaca</string>
 </resources>

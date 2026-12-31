@@ -2946,4 +2946,6 @@
     <string name="local_music_reason_format">ปิดไฟล์ %1$s อยู่</string>
     <string name="local_music_reason_short">สั้นเกินไป</string>
     <string name="local_music_reason_small">เล็กเกินไป</string>
+    <string name="local_music_downloads">แสดงรายการที่ดาวน์โหลดจาก Auden เสมอ</string>
+    <string name="local_music_downloads_about">แม้จะไม่ได้อ่านโฟลเดอร์ของรายการนั้น</string>
 </resources>

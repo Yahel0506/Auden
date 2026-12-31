@@ -2940,4 +2940,6 @@
     <string name="local_music_reason_format">%1$s 文件已关闭</string>
     <string name="local_music_reason_short">太短</string>
     <string name="local_music_reason_small">太小</string>
+    <string name="local_music_downloads">始终显示 Auden 下载内容</string>
+    <string name="local_music_downloads_about">即使其文件夹未被读取</string>
 </resources>

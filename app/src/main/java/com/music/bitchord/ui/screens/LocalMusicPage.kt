@@ -84,6 +84,7 @@ internal fun localMusicSearchWords(): Array<String> = arrayOf(
     stringResource(R.string.local_music_articles),
     stringResource(R.string.local_music_separators),
     stringResource(R.string.local_music_read_again),
+    stringResource(R.string.local_music_downloads),
 )
 
 /** "Music on this device" and the two lists opened from it. Lists, since a phone can hold thousands of files. */
@@ -201,6 +202,15 @@ internal fun LocalMusicPage(
                         },
                     )
                     SettingsGroup(topSpacing = 14.dp) {
+                        SwitchRow(
+                            title = stringResource(R.string.local_music_downloads),
+                            subtitle = stringResource(R.string.local_music_downloads_about),
+                            checked = rules.folders.alwaysShowDownloads,
+                            onChange = { on ->
+                                LocalMusicSettings.update { it.copy(folders = it.folders.copy(alwaysShowDownloads = on)) }
+                            },
+                        )
+                        RowDivider(start = ROW_INSET)
                         SettingsRow(
                             title = stringResource(R.string.local_music_found),
                             onClick = { onOpenSection(SettingsCategory.LOCAL_MUSIC_FOLDERS) },

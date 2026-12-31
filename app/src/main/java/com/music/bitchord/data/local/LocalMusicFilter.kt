@@ -45,6 +45,18 @@ enum class Verdict {
     TOO_SMALL,
 }
 
+/** A scan's files as the rules leave them. */
+class SortedFiles<T>(
+    /** What the Local music lists offer. */
+    val shown: List<T>,
+    /** Downloads the folder rules keep out of those lists, and out of nothing else: they are still downloaded. */
+    val hiddenDownloads: List<T>,
+    /** The uris of the files to offer nowhere. Never a download's. */
+    val leftOut: Set<String>,
+    /** One per file, in the order given. */
+    val verdicts: List<Verdict>,
+)
+
 /** [rules] applied to one file at a time. Built once per scan, so the folder lists are prepared only once. */
 class LocalMusicFilter(private val rules: LocalMusicRules) {
     private val included = rules.folders.included.map { normalized(it.path) }
@@ -57,13 +69,14 @@ class LocalMusicFilter(private val rules: LocalMusicRules) {
      */
     fun verdict(row: LocalRow, folders: Boolean = true, messaging: Boolean = true): Verdict {
         val path = row.path?.let(::normalized)
-        // Auden's own downloads are asked for one by one; no rule about the device's files applies to them.
-        if (row.isDownload || isDownloadFolder(path)) return Verdict.SHOWN
         if (normalized(row.key) in broughtBack) return Verdict.SHOWN
-        if (folders) {
+        val download = isDownload(row)
+        if (folders && !(download && rules.folders.alwaysShowDownloads)) {
             if (path != null && excluded.any { isWithin(path, it) }) return Verdict.EXCLUDED_FOLDER
             if (included.isNotEmpty() && (path == null || included.none { isWithin(path, it) })) return Verdict.OUTSIDE_FOLDERS
         }
+        // Auden's own downloads are asked for one by one; no rule about what a file is applies to them.
+        if (download) return Verdict.SHOWN
         val reading = rules.reading
         if (reading.leaveOutNonMusic) nonMusic(row, path, messaging)?.let { return it }
         // Android's own "not music", which no setting overrides: only bringing the file back does.
@@ -73,6 +86,26 @@ class LocalMusicFilter(private val rules: LocalMusicRules) {
         val size = row.sizeBytes
         if (size != null && size in 1 until reading.minSizeKb * 1024L) return Verdict.TOO_SMALL
         return Verdict.SHOWN
+    }
+
+    /** A download Auden has on record, or one in its download folder, whose record can be lost. */
+    fun isDownload(row: LocalRow): Boolean = row.isDownload || isDownloadFolder(row.path?.let(::normalized))
+
+    /** [found] (each file with what is made of it) sorted by the rules. */
+    fun <T> sort(found: List<Pair<LocalRow, T>>): SortedFiles<T> {
+        val shown = ArrayList<T>(found.size)
+        val hiddenDownloads = ArrayList<T>()
+        val leftOut = HashSet<String>()
+        val verdicts = found.map { (row, item) ->
+            val verdict = verdict(row)
+            when {
+                verdict == Verdict.SHOWN -> shown += item
+                isDownload(row) -> hiddenDownloads += item
+                else -> leftOut += row.uri
+            }
+            verdict
+        }
+        return SortedFiles(shown, hiddenDownloads, leftOut, verdicts)
     }
 
     private fun nonMusic(row: LocalRow, path: String?, messaging: Boolean): Verdict? {

@@ -62,7 +62,8 @@ object LibraryIndexer {
             val scan = LocalMediaRepository.scan(context)
             // A listing cut short would read as the rest of the files having been deleted.
             if (scan.failed) return@withContext State.Failed("scan failed").also { _state.value = it }
-            val songs = scan.songs.filter { it.localUri?.startsWith("content:") == true }
+            // A download kept out of the Local music lists is indexed all the same, file and all.
+            val songs = scan.deviceMusic.filter { it.localUri?.startsWith("content:") == true }
             val extras = readExtras(context)
             LocalLinks.init(context)
             val known = db.tracks().localRefs().associateBy { it.localUri }

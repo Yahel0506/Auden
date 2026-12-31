@@ -2716,4 +2716,6 @@
     <string name="local_music_reason_format">فایل‌های %1$s خاموش‌اند</string>
     <string name="local_music_reason_short">خیلی کوتاه</string>
     <string name="local_music_reason_small">خیلی کوچک</string>
+    <string name="local_music_downloads">همیشه دانلودهای Auden نمایش داده شوند</string>
+    <string name="local_music_downloads_about">حتی وقتی پوشه‌شان خوانده نمی‌شود</string>
 </resources>

@@ -2903,4 +2903,6 @@
     <string name="local_music_reason_format">%1$s dosyaları kapalı</string>
     <string name="local_music_reason_short">Çok kısa</string>
     <string name="local_music_reason_small">Çok küçük</string>
+    <string name="local_music_downloads">Auden indirmelerini her zaman göster</string>
+    <string name="local_music_downloads_about">Klasörleri okunmasa bile</string>
 </resources>

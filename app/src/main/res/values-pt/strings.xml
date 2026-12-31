@@ -2956,4 +2956,6 @@
     <string name="local_music_reason_format">Arquivos %1$s estão desativados</string>
     <string name="local_music_reason_short">Curta demais</string>
     <string name="local_music_reason_small">Pequeno demais</string>
+    <string name="local_music_downloads">Sempre exibir os downloads do Auden</string>
+    <string name="local_music_downloads_about">Mesmo que a pasta deles não seja lida</string>
 </resources>

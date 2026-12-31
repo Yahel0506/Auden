@@ -1,6 +1,11 @@
 package com.music.bitchord.data.local
 
+import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.model.Song
+import dev.auden.library.db.TrackEntity
+import dev.auden.offline.OfflineSearch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalMusicFilterTest {
@@ -164,5 +169,45 @@ class LocalMusicFilterTest {
         assertEquals("$root/Download", pickedFolderPath("com.android.providers.downloads.documents", "downloads"))
         assertEquals(null, pickedFolderPath("com.google.android.apps.docs.storage", "acc=1;doc=2"))
         assertEquals(null, pickedFolderPath("com.android.providers.downloads.documents", "msf:12"))
+    }
+
+    @Test
+    fun withTheSwitchOffDownloadsFollowTheFolderRulesAndOnlyThose() {
+        val off = folders(included = listOf("Music"), excluded = listOf("Music/Auden/Kids")).copy(alwaysShowDownloads = false)
+        fun download(path: String, seconds: Long = 180) = row(path, seconds = seconds, download = true)
+        assertEquals(Verdict.OUTSIDE_FOLDERS, verdict(download("Download/a.mp3"), folders = off))
+        assertEquals(Verdict.EXCLUDED_FOLDER, verdict(download("Music/Auden/Kids/a.mp3"), folders = off))
+        // Told apart by the download folder alone, with the record lost.
+        assertEquals(Verdict.EXCLUDED_FOLDER, verdict(row("Music/Auden/Kids/a.mp3"), folders = off))
+        // Length, size, format and the non-music rules never apply to a download.
+        val strict = LocalReadingRules(minSeconds = 300, minSizeKb = 10_000, formatsOff = setOf("mp3"))
+        assertEquals(Verdict.SHOWN, verdict(download("Music/a.mp3", seconds = 2), strict, off))
+        assertEquals(Verdict.SHOWN, verdict(row("Music/Auden/a.wav", seconds = 2, music = false), strict, off))
+        val on = off.copy(alwaysShowDownloads = true)
+        assertEquals(Verdict.SHOWN, verdict(download("Download/a.mp3"), folders = on))
+        assertEquals(Verdict.SHOWN, verdict(download("Music/Auden/Kids/a.mp3"), folders = on))
+        val back = off.copy(broughtBack = setOf("$root/Download/a.mp3"))
+        assertEquals(Verdict.SHOWN, verdict(download("Download/a.mp3"), folders = back))
+    }
+
+    @Test
+    fun aHiddenDownloadIsOnlyAbsentFromTheLocalLists() {
+        val rules = LocalMusicRules(folders(excluded = listOf("Download")).copy(alwaysShowDownloads = false))
+        val download = row("Download/d.mp3", download = true).copy(uri = "content://d")
+        val file = row("Download/f.mp3").copy(uri = "content://f")
+        val sorted = LocalMusicFilter(rules).sort(listOf(download to "d", file to "f", row() to "song"))
+        assertEquals(listOf("song"), sorted.shown)
+        assertEquals(listOf("d"), sorted.hiddenDownloads)
+        assertEquals(setOf("content://f"), sorted.leftOut)
+
+        // Its library row keeps the file.
+        val rows = listOf(TrackEntity(id = 1, videoId = "abcdefghijk", localUri = "content://d", path = download.path, title = "d", artist = "a"))
+        assertEquals("content://d", rows.withoutLeftOut(sorted.leftOut).single().localUri)
+
+        // And it plays with no connection, by its file and by its id.
+        val song = Song(videoId = "abcdefghijk", title = "d", artist = "a", thumbnailUrl = null, localUri = "content://d")
+        assertTrue(OfflineSearch.isHere(song, emptySet()) { false })
+        val scan = LocalMediaRepository.LocalScan(emptyList(), emptyList(), hiddenDownloads = listOf(song))
+        assertEquals(listOf(song), scan.deviceMusic)
     }
 }
