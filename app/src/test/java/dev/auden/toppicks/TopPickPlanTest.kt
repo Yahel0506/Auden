@@ -72,6 +72,23 @@ class TopPickPlanTest {
     }
 
     @Test
+    fun `what the listener asked for and never arrived is not the sync's when the pick fetches it`() {
+        val store = store()
+        store.claim(listOf("a"))
+        store.bring(listOf("a", "b"))
+        assertEquals(setOf("b"), store.state.brought)
+    }
+
+    @Test
+    fun `a file that is gone is forgotten, whoever had it`() {
+        val store = store()
+        store.claim(listOf("a"))
+        store.forget("a")
+        store.bring(listOf("a"))
+        assertEquals(setOf("a"), store.state.brought)
+    }
+
+    @Test
     fun `asking for the other id of the same file claims it too`() {
         val store = store()
         store.bring(listOf("video"))

@@ -26,7 +26,12 @@ object TopPickStore {
     )
 
     @Serializable
-    data class State(val brought: Set<String> = emptySet(), val picks: Map<String, Pick> = emptyMap())
+    data class State(
+        val brought: Set<String> = emptySet(),
+        val picks: Map<String, Pick> = emptyMap(),
+        /** What the listener asked for themselves, whether or not it arrived: never the sync's, however it comes. */
+        val asked: Set<String> = emptySet(),
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
     private var file: File? = null
@@ -57,18 +62,21 @@ object TopPickStore {
     }
 
     /** The sync is about to fetch [ids]: said before the fetch, so that one cut short leaves no file unaccounted for. */
-    fun bring(ids: Collection<String>) = change { it.copy(brought = it.brought + ids) }
+    fun bring(ids: Collection<String>) = change { s -> s.copy(brought = s.brought + ids.filter { it !in s.asked }) }
 
     /**
-     * The listener asked for [ids] by some other route, or their files are gone: they stop being the sync's. [saved]
-     * names every download's file, so the other id of the same file goes with them.
+     * The listener asked for [ids] by some other route than a Top pick: they are theirs from now on. [saved] names every
+     * download's file, so the other id of the same file goes with them.
      */
     fun claim(ids: Collection<String>, saved: Map<String, String> = emptyMap()) {
-        if (state.brought.isEmpty()) return
         val asked = ids.toHashSet()
         val files = asked.mapNotNullTo(HashSet()) { saved[it] }
-        change { s -> s.copy(brought = s.brought.filterTo(HashSet()) { it !in asked && saved[it] !in files }) }
+        if (files.isNotEmpty()) saved.forEach { (id, file) -> if (file in files) asked.add(id) }
+        change { s -> s.copy(brought = s.brought - asked, asked = s.asked + asked) }
     }
+
+    /** The file of [id] is gone: whoever brings it next answers for it. */
+    fun forget(id: String) = change { it.copy(brought = it.brought - id, asked = it.asked - id) }
 
     fun put(id: String, pick: Pick) = change { it.copy(picks = it.picks + (id to pick)) }
 

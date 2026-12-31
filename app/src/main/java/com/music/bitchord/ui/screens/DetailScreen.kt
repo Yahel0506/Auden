@@ -1507,7 +1507,7 @@ private fun ReleaseHeader(
             // A Top pick changes by the day: this keeps today's as a playlist.
             if (dev.auden.toppicks.TopPickSync.isPick(page.browseId)) {
                 Spacer(Modifier.height(10.dp))
-                val context = LocalContext.current
+                val context = androidx.compose.ui.platform.LocalContext.current
                 ActionPill(
                     icon = BitChordIcons.Plus,
                     label = stringResource(R.string.top_pick_save_playlist),

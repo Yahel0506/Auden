@@ -301,9 +301,11 @@ object Downloads {
         // itself is still mutated under [lock], so two fast taps for one track
         // still resolve to one download.
         val app = context.applicationContext
-        // Asked for by the listener: no longer only a Top pick's, so its sync never deletes it.
-        TopPickStore.claim(listOf(song.videoId), _saved.value)
-        enqueueScope.launch { enqueueNow(app, song, from) }
+        enqueueScope.launch {
+            // Asked for by the listener: not a Top pick's, so its sync never deletes it.
+            TopPickStore.claim(listOf(song.videoId), _saved.value)
+            enqueueNow(app, song, from)
+        }
     }
 
     /** [enqueue] for a Top pick's own download, which its sync may remove again. */
@@ -661,7 +663,7 @@ object Downloads {
 
     private fun forget(videoId: String) {
         com.music.bitchord.data.LocalCovers.forget(videoId)
-        TopPickStore.claim(listOf(videoId))
+        TopPickStore.forget(videoId)
         record(saved = { it - videoId }, meta = { it - videoId })
     }
 
