@@ -188,7 +188,7 @@ object DownloadStore {
         artist = song.artist,
         album = song.albumName,
         // The first credited artist, so "A" and "A & B" share one folder.
-        albumArtist = com.music.bitchord.data.ArtistSplitter.split(song.artist).firstOrNull() ?: song.artist,
+        albumArtist = com.music.bitchord.data.ArtistSplitter.split(song.artist, com.music.bitchord.data.ArtistSplitter.DEFAULT_SEPARATORS).firstOrNull() ?: song.artist,
         track = song.trackNumber,
         videoId = song.videoId,
     )

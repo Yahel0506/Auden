@@ -19,11 +19,15 @@ object ArtistSplitter {
         "Simon & Garfunkel", "Earth, Wind & Fire", "Crosby, Stills, Nash & Young",
         "Tyler, The Creator", "Hall & Oates", "Florence & The Machine", "Brooks & Dunn",
         "Ike & Tina Turner", "Sly & The Family Stone", "Mumford & Sons", "Of Monsters and Men",
+        "AC/DC", "Florence + The Machine",
     )
+
+    /** What splits a credit where no list is given: [DEFAULT_SEPARATORS] until the listener picks others. */
+    @Volatile var separators: List<String> = DEFAULT_SEPARATORS
 
     fun split(
         credit: String,
-        separators: List<String> = DEFAULT_SEPARATORS,
+        separators: List<String> = this.separators,
         keepWhole: List<String> = DEFAULT_KEEP_WHOLE,
     ): List<String> {
         val text = credit.trim()
@@ -38,6 +42,7 @@ object ArtistSplitter {
                 work = work.replaceRange(at, at + name.length, "\uE000${held.lastIndex}\uE001")
             }
         }
+        if (separators.isEmpty()) return listOf(text)
         val pattern = Regex(separators.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
         return work.split(pattern)
             .map { part -> Regex("\uE000(\\d+)\uE001").replace(part) { held[it.groupValues[1].toInt()] }.trim() }
