@@ -2801,4 +2801,6 @@
     <string name="profile_ask_body">Musik från internet är redo. Du kan gå tillbaka till lokalt läge i Inställningar när du vill.</string>
     <string name="cover_search">Sök omslag</string>
     <string name="cover_search_hint">Låt, album eller artist</string>
+    <string name="output_more_devices">Fler enheter</string>
+    <string name="output_more_devices_subtitle">Bluetooth och andra som telefonen känner till</string>
 </resources>

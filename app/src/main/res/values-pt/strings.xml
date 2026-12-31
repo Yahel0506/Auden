@@ -3041,4 +3041,6 @@
     <string name="profile_ask_body">A música da internet está pronta. Você pode voltar ao modo Local nos Ajustes quando quiser.</string>
     <string name="cover_search">Buscar capa</string>
     <string name="cover_search_hint">Música, álbum ou artista</string>
+    <string name="output_more_devices">Mais dispositivos</string>
+    <string name="output_more_devices_subtitle">Bluetooth e outros que seu telefone conhece</string>
 </resources>

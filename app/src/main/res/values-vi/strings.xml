@@ -2965,4 +2965,6 @@
     <string name="profile_ask_body">Nhạc từ internet đã sẵn sàng. Bạn có thể quay lại chế độ Trên máy trong Cài đặt bất cứ lúc nào.</string>
     <string name="cover_search">Tìm ảnh bìa</string>
     <string name="cover_search_hint">Bài hát, album hoặc nghệ sĩ</string>
+    <string name="output_more_devices">Thiết bị khác</string>
+    <string name="output_more_devices_subtitle">Bluetooth và các thiết bị điện thoại đã biết</string>
 </resources>

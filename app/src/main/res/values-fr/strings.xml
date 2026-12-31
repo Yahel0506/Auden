@@ -3037,4 +3037,6 @@
     <string name="profile_ask_body">La musique d\'internet est prête. Vous pouvez revenir au mode Local à tout moment dans les réglages.</string>
     <string name="cover_search">Chercher une pochette</string>
     <string name="cover_search_hint">Titre, album ou artiste</string>
+    <string name="output_more_devices">Autres appareils</string>
+    <string name="output_more_devices_subtitle">Bluetooth et autres appareils connus du téléphone</string>
 </resources>

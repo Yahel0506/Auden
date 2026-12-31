@@ -3041,4 +3041,6 @@
     <string name="profile_ask_body">המוזיקה מהאינטרנט מוכנה. אפשר לחזור למצב המקומי בהגדרות בכל עת.</string>
     <string name="cover_search">חיפוש עטיפה</string>
     <string name="cover_search_hint">שיר, אלבום או אמן</string>
+    <string name="output_more_devices">מכשירים נוספים</string>
+    <string name="output_more_devices_subtitle">Bluetooth ומכשירים אחרים שהטלפון מכיר</string>
 </resources>

@@ -3099,4 +3099,6 @@
     <string name="profile_ask_body">Музыка из интернета готова. Вернуться в локальный режим можно в настройках в любое время.</string>
     <string name="cover_search">Найти обложку</string>
     <string name="cover_search_hint">Песня, альбом или исполнитель</string>
+    <string name="output_more_devices">Другие устройства</string>
+    <string name="output_more_devices_subtitle">Bluetooth и другие, известные телефону</string>
 </resources>

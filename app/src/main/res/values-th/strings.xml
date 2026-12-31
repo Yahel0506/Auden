@@ -3031,4 +3031,6 @@
     <string name="profile_ask_body">เพลงออนไลน์พร้อมแล้ว คุณกลับไปโหมดในเครื่องได้ในการตั้งค่าทุกเมื่อ</string>
     <string name="cover_search">ค้นหาภาพปก</string>
     <string name="cover_search_hint">เพลง อัลบั้ม หรือศิลปิน</string>
+    <string name="output_more_devices">อุปกรณ์อื่น</string>
+    <string name="output_more_devices_subtitle">บลูทูธและอุปกรณ์อื่นที่โทรศัพท์รู้จัก</string>
 </resources>

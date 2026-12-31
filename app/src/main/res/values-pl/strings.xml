@@ -3105,4 +3105,6 @@
     <string name="profile_ask_body">Muzyka z internetu jest gotowa. Do trybu lokalnego można wrócić w ustawieniach w każdej chwili.</string>
     <string name="cover_search">Szukaj okładki</string>
     <string name="cover_search_hint">Utwór, album lub wykonawca</string>
+    <string name="output_more_devices">Więcej urządzeń</string>
+    <string name="output_more_devices_subtitle">Bluetooth i inne znane telefonowi</string>
 </resources>

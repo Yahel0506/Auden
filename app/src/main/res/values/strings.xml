@@ -3012,4 +3012,6 @@
     <string name="profile_ask_body">Online music is ready. You can go back to Local mode in Settings at any time.</string>
     <string name="cover_search">Search covers</string>
     <string name="cover_search_hint">Song, album or artist</string>
+    <string name="output_more_devices">More devices</string>
+    <string name="output_more_devices_subtitle">Bluetooth and others your phone knows</string>
 </resources>

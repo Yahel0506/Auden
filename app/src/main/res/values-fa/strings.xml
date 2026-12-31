@@ -2801,4 +2801,6 @@
     <string name="profile_ask_body">موسیقی اینترنتی آماده است. هر زمان می‌توانید از تنظیمات به حالت محلی برگردید.</string>
     <string name="cover_search">جستجوی کاور</string>
     <string name="cover_search_hint">آهنگ، آلبوم یا هنرمند</string>
+    <string name="output_more_devices">دستگاه‌های بیشتر</string>
+    <string name="output_more_devices_subtitle">بلوتوث و دستگاه‌های دیگری که گوشی می‌شناسد</string>
 </resources>

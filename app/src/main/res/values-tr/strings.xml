@@ -2988,4 +2988,6 @@
     <string name="profile_ask_body">İnternet müziği hazır. Ayarlar\'dan istediğin zaman Yerel moda dönebilirsin.</string>
     <string name="cover_search">Kapak ara</string>
     <string name="cover_search_hint">Şarkı, albüm veya sanatçı</string>
+    <string name="output_more_devices">Diğer cihazlar</string>
+    <string name="output_more_devices_subtitle">Bluetooth ve telefonunun tanıdığı diğerleri</string>
 </resources>

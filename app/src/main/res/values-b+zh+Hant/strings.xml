@@ -3027,4 +3027,6 @@
     <string name="profile_ask_body">線上音樂已就緒。你可以隨時在設定中回到本機模式。</string>
     <string name="cover_search">搜尋封面</string>
     <string name="cover_search_hint">歌曲、專輯或藝人</string>
+    <string name="output_more_devices">更多裝置</string>
+    <string name="output_more_devices_subtitle">藍牙與手機已知的其他裝置</string>
 </resources>

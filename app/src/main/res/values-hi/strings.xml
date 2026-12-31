@@ -3031,4 +3031,6 @@
     <string name="profile_ask_body">इंटरनेट का संगीत तैयार है। आप सेटिंग में कभी भी लोकल मोड पर लौट सकते हैं।</string>
     <string name="cover_search">कवर खोजें</string>
     <string name="cover_search_hint">गाना, एल्बम या कलाकार</string>
+    <string name="output_more_devices">और डिवाइस</string>
+    <string name="output_more_devices_subtitle">Bluetooth और आपके फ़ोन के जाने-पहचाने डिवाइस</string>
 </resources>

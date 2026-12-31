@@ -2975,4 +2975,6 @@
     <string name="profile_ask_body">La musica da internet è pronta. Puoi tornare alla modalità Locale dalle Impostazioni quando vuoi.</string>
     <string name="cover_search">Cerca copertina</string>
     <string name="cover_search_hint">Brano, album o artista</string>
+    <string name="output_more_devices">Altri dispositivi</string>
+    <string name="output_more_devices_subtitle">Bluetooth e altri che il telefono conosce</string>
 </resources>

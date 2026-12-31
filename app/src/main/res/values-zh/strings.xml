@@ -3025,4 +3025,6 @@
     <string name="profile_ask_body">在线音乐已就绪。你可以随时在设置中返回本地模式。</string>
     <string name="cover_search">搜索封面</string>
     <string name="cover_search_hint">歌曲、专辑或艺人</string>
+    <string name="output_more_devices">更多设备</string>
+    <string name="output_more_devices_subtitle">蓝牙及手机已知的其他设备</string>
 </resources>

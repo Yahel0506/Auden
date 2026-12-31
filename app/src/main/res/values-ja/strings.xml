@@ -3026,4 +3026,6 @@
     <string name="profile_ask_body">ネットの音楽の準備ができました。設定からいつでもローカルモードに戻せます。</string>
     <string name="cover_search">カバーを検索</string>
     <string name="cover_search_hint">曲、アルバム、アーティスト</string>
+    <string name="output_more_devices">その他のデバイス</string>
+    <string name="output_more_devices_subtitle">Bluetoothなど、スマホに登録済みのデバイス</string>
 </resources>

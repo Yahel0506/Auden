@@ -3025,4 +3025,6 @@
     <string name="profile_ask_body">Musik internet sudah siap. Kamu bisa kembali ke mode Lokal di Setelan kapan saja.</string>
     <string name="cover_search">Cari sampul</string>
     <string name="cover_search_hint">Lagu, album, atau artis</string>
+    <string name="output_more_devices">Perangkat lain</string>
+    <string name="output_more_devices_subtitle">Bluetooth dan lainnya yang dikenal ponselmu</string>
 </resources>

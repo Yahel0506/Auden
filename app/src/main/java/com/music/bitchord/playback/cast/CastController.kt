@@ -1,6 +1,8 @@
 package com.music.bitchord.playback.cast
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
@@ -137,6 +139,7 @@ object CastController {
         selector = ctx.mergedSelector
         ctx.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
         update { it.copy(supported = true) }
+        searches.toList().forEach { it.start() }
         // A session that outlived the process: the framework restores it on its
         // own and reports it through the listener, but one already live by the
         // time this runs would be reported to nobody.
@@ -160,10 +163,45 @@ object CastController {
      * [active] asks the router to scan rather than merely listen, which finds a
      * receiver in a couple of seconds instead of a minute — worth it only while
      * somebody is looking at the list.
+     *
+     * Asked for before the framework is up, it starts as soon as it is. The router lets an active scan run for half a
+     * minute from when it was asked for, so it is asked for again while the list stays open.
      */
     fun discover(active: Boolean): () -> Unit {
-        val router = router ?: return {}
-        val selector = selector ?: return {}
+        val search = Search(active)
+        searches += search
+        search.start()
+        return {
+            searches -= search
+            search.stop()
+        }
+    }
+
+    private val searches = mutableListOf<Search>()
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+
+    private class Search(private val active: Boolean) {
+        private var end: (() -> Unit)? = null
+        private val again = Runnable { stop(); start() }
+
+        fun start() {
+            if (end != null) return
+            end = listen(active) ?: return
+            if (active) main.postDelayed(again, RESCAN_MS)
+        }
+
+        fun stop() {
+            main.removeCallbacks(again)
+            end?.invoke()
+            end = null
+        }
+    }
+
+    private const val RESCAN_MS = 25_000L
+
+    private fun listen(active: Boolean): (() -> Unit)? {
+        val router = router ?: return null
+        val selector = selector ?: return null
         val callback = object : MediaRouter.Callback() {
             override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = publishDevices()
             override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = publishDevices()

@@ -2865,4 +2865,6 @@
     <string name="profile_ask_body">인터넷 음악이 준비되었습니다. 설정에서 언제든 로컬 모드로 돌아갈 수 있습니다.</string>
     <string name="cover_search">커버 검색</string>
     <string name="cover_search_hint">노래, 앨범 또는 아티스트</string>
+    <string name="output_more_devices">다른 기기</string>
+    <string name="output_more_devices_subtitle">Bluetooth 및 휴대전화에 등록된 기기</string>
 </resources>

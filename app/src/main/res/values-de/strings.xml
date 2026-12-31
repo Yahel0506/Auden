@@ -3031,4 +3031,6 @@
     <string name="profile_ask_body">Musik aus dem Internet ist bereit. Du kannst jederzeit in den Einstellungen zum lokalen Modus zurück.</string>
     <string name="cover_search">Cover suchen</string>
     <string name="cover_search_hint">Titel, Album oder Künstler</string>
+    <string name="output_more_devices">Weitere Geräte</string>
+    <string name="output_more_devices_subtitle">Bluetooth und andere, die dein Telefon kennt</string>
 </resources>

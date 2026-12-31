@@ -3139,4 +3139,6 @@
     <string name="profile_ask_body">La música de internet está lista. Puedes volver al modo Local en Ajustes cuando quieras.</string>
     <string name="cover_search">Buscar portada</string>
     <string name="cover_search_hint">Canción, álbum o artista</string>
+    <string name="output_more_devices">Más dispositivos</string>
+    <string name="output_more_devices_subtitle">Bluetooth y otros que tu teléfono conoce</string>
 </resources>
