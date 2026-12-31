@@ -5,8 +5,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.local.LocalMusicSettings
 import com.music.bitchord.data.lyrics.LyricsFile
-import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.download.LibraryFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -148,10 +148,8 @@ object SongFolder {
     /** The folders the listener picked and the app may still read. */
     private fun grants(context: Context): List<Uri> {
         val held = context.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.mapTo(HashSet()) { it.uri }
-        return listOfNotNull(
-            AppSettings.localMusicFolderUri.value.takeIf { it.isNotBlank() }?.let(Uri::parse),
-            LibraryFolder.treeUri(context),
-        ).filter { it in held }
+        val chosen = LocalMusicSettings.rules.value.folders.included.mapNotNull { it.uri?.let(Uri::parse) }
+        return (chosen + listOfNotNull(LibraryFolder.treeUri(context))).filter { it in held }
     }
 
     /** The files of [dir] through [tree]'s grant; null when the folder is not under it, or cannot be read. */

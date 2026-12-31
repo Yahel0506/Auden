@@ -1,5 +1,6 @@
 package dev.auden.home
 
+import com.music.bitchord.data.local.withoutLeftOut
 import android.content.Context
 import android.util.Log
 import com.music.bitchord.data.AppleArtistGenres
@@ -259,7 +260,9 @@ object GeneratedMixes {
         val wanted = wantedSlots.map(::kindOf).toSet()
         val onlyHere = offlineOnly()
         val here = if (onlyHere) runCatching { dev.auden.offline.OfflineSearch.availableIds(app) }.getOrDefault(emptySet()) else emptySet()
-        val heard = ListeningStats.heardTracks().filter { it.title.isNotBlank() && it.plays > 0 && (!onlyHere || it.id in here) }
+        val leftOut = com.music.bitchord.data.local.LocalLeftOut.uris(app)
+        val heard = ListeningStats.heardTracks()
+            .filter { it.title.isNotBlank() && it.plays > 0 && it.id !in leftOut && (!onlyHere || it.id in here) }
         if (heard.isEmpty()) return@withContext emptyList()
         val cutoff = LocalDate.parse(today).minusDays(30).toString()
         fun recent(e: TrackEntry) = e.days.filterKeys { it >= cutoff }.values.sumOf { it.plays }
@@ -273,7 +276,8 @@ object GeneratedMixes {
         if (TopPickKind.REDISCOVER in wanted) rediscover(heard, daySeed, today)?.let(out::add)
         if (TopPickKind.ONE_YEAR_AGO in wanted) oneYearAgo(heard, today)?.let(out::add)
         if (TopPickKind.GENRE_MIX in wanted) {
-            val tagged = runCatching { AudenDb.get(app).tracks().all() }.getOrDefault(emptyList())
+            val tagged = runCatching { AudenDb.get(app).tracks().all().withoutLeftOut(com.music.bitchord.data.local.LocalLeftOut.uris(app)) }
+                .getOrDefault(emptyList())
             val made = genreMixes(app, tagged, heard, here.takeIf { onlyHere }, daySeed, today)
             // The ids the mixes go under are the genre slots that are due, in order.
             wantedSlots.filter { kindOf(it) == TopPickKind.GENRE_MIX }.forEachIndexed { i, id -> made.getOrNull(i)?.let { out += it.copy(id = id) } }

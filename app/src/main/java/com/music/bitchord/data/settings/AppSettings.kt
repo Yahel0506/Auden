@@ -841,7 +841,6 @@ object AppSettings {
     // ── Library ─────────────────────────────────────────────────────────────
 
     /** Hides short clips, recorder output and non-music formats from Local Music. */
-    val filterNonMusicAudio = MutableStateFlow(true)
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
@@ -878,7 +877,6 @@ object AppSettings {
     val detailSongSorts = MutableStateFlow<Map<String, SongSort>>(emptyMap())
 
     /** Empty means every MediaStore folder; otherwise this is a persisted SAF tree URI. */
-    val localMusicFolderUri = MutableStateFlow("")
 
     // ── WebDAV ────────────────────────────────────────────────────────────
 
@@ -1157,6 +1155,7 @@ object AppSettings {
     private fun seedNewInstall(context: Context) {
         if (prefs.all.isNotEmpty()) return
         val editor = prefs.edit().putString(KEY_COVER_MODE, CoverMode.FOR_NEW_INSTALLS.name)
+        com.music.bitchord.data.local.LocalMusicSettings.seed(editor)
         if (DevicePreset.isFor(context)) editor.putLook(DevicePreset.recommended(context).applied(DeviceLook()))
         editor.apply()
     }
@@ -1459,7 +1458,6 @@ object AppSettings {
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         spotifyAccountId.value = prefs.getString(KEY_SPOTIFY_ACCOUNT_ID, "").orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
-        filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
@@ -1475,7 +1473,7 @@ object AppSettings {
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
             ?: LibrarySort.DEFAULT
         detailSongSorts.value = readDetailSongSorts()
-        localMusicFolderUri.value = prefs.getString(KEY_LOCAL_MUSIC_FOLDER_URI, "").orEmpty()
+        com.music.bitchord.data.local.LocalMusicSettings.read(prefs)
         webdavUrl.value = prefs.getString(KEY_WEBDAV_URL, "").orEmpty()
         webdavUsername.value = prefs.getString(KEY_WEBDAV_USERNAME, "").orEmpty()
         webdavPassword.value = authStore.webdavPassword.orEmpty()
@@ -2722,11 +2720,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_REPLAY_GENRES, value).apply()
     }
 
-    fun setFilterNonMusicAudio(value: Boolean) {
-        filterNonMusicAudio.value = value
-        prefs.edit().putBoolean(KEY_FILTER_NON_MUSIC_AUDIO, value).apply()
-    }
-
     fun setLocalMusicSort(value: LocalMusicSort) {
         localMusicSort.value = value
         prefs.edit().putString(KEY_LOCAL_MUSIC_SORT, value.name).apply()
@@ -2794,13 +2787,6 @@ object AppSettings {
     fun setDownloadedMusicViewType(value: LibraryViewType) {
         downloadedMusicViewType.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
-    }
-
-    fun setLocalMusicFolderUri(value: String) {
-        localMusicFolderUri.value = value
-        dev.auden.library.folder.SongFolder.forget()
-        com.music.bitchord.data.LocalCovers.bump()
-        prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
     }
 
     fun setWebDavUrl(value: String) {
@@ -3043,6 +3029,7 @@ object AppSettings {
         "downloaded_tracks_metadata",
         "downloaded_collections",
         KEY_LOCAL_MUSIC_FOLDER_URI,
+        com.music.bitchord.data.local.LocalMusicSettings.FOLDERS_KEY,
         KEY_LAST_VERSION_CODE,
         KEY_ONBOARDING_COMPLETE,
         // Jobs waiting on this device's files and network; QueueStore owns the key.
@@ -3207,7 +3194,6 @@ object AppSettings {
     private const val KEY_LYRICS_FAVORITES = "lyrics_favorites"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_REPLAY_GENRES = "replay_genres"
-    private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
     private const val KEY_SHOW_CACHE_FOLDER = "show_cache_folder"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
@@ -3220,7 +3206,7 @@ object AppSettings {
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
     private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
     private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
-    private const val KEY_LOCAL_MUSIC_FOLDER_URI = "local_music_folder_uri"
+    private const val KEY_LOCAL_MUSIC_FOLDER_URI = com.music.bitchord.data.local.LocalMusicSettings.LEGACY_FOLDER_KEY
     private const val KEY_WEBDAV_URL = "webdav_url"
     private const val KEY_WEBDAV_USERNAME = "webdav_username"
     private const val KEY_SMB_HOST = "smb_host"

@@ -226,7 +226,6 @@ import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.performance.resolvePerformanceRefreshRate
 import com.music.bitchord.ui.performance.supportedPerformanceRefreshRates
 import com.music.bitchord.data.model.Account
-import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.listentogether.ListenTogether
@@ -400,8 +399,6 @@ fun SettingsScreen(
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
-    val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
-    val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
@@ -477,19 +474,6 @@ fun SettingsScreen(
     ) {
         showPerformanceConfirmation = true
     }
-    val localMusicFolderPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { folder ->
-        if (folder == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                folder,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-        }
-        AppSettings.setLocalMusicFolderUri(folder.toString())
-    }
-
     /**
      * Both halves go through the system document picker rather than a path of
      * this app's own choosing. That is what puts the file somewhere the user can
@@ -568,6 +552,13 @@ fun SettingsScreen(
     // Its own shape: the preview holds still and only what is under it scrolls.
     if (section == SettingsCategory.MATERIAL) {
         MaterialSettingsPage(currentSong, contentPadding, modifier)
+        return
+    }
+    // Lists that can be thousands of files long, which the column below could not hold.
+    if (section == SettingsCategory.LOCAL_MUSIC || section == SettingsCategory.LOCAL_MUSIC_FOLDERS ||
+        section == SettingsCategory.LOCAL_MUSIC_LEFT_OUT
+    ) {
+        LocalMusicPage(section, contentPadding, onOpenSection, modifier)
         return
     }
 
@@ -2229,44 +2220,12 @@ fun SettingsScreen(
             header = stringResource(R.string.settings_block_local_folders),
             dividerStart = ROW_INSET,
         ) {
-            val localMusicFolderTitle = stringResource(R.string.local_music_folder)
-            row(localMusicFolderTitle, "folder", "offline", "files") {
+            val localMusicTitle = stringResource(R.string.local_music_device)
+            row(localMusicTitle, *localMusicSearchWords()) {
                 SettingsRow(
-                    title = localMusicFolderTitle,
-                    subtitle = LocalMediaRepository.selectedFolderLabel(localMusicFolderUri)
-                        ?: stringResource(R.string.local_music_folder_hint),
-                    onClick = { localMusicFolderPicker.launch(null) },
-                )
-            }
-            if (localMusicFolderUri.isNotBlank()) {
-                val useAllAudioFoldersTitle = stringResource(R.string.use_all_audio_folders)
-                row(useAllAudioFoldersTitle, "folder") {
-                    SettingsRow(
-                        title = useAllAudioFoldersTitle,
-                        subtitle = stringResource(R.string.use_all_audio_folders_subtitle),
-                        onClick = { AppSettings.setLocalMusicFolderUri("") },
-                    )
-                }
-            }
-        }
-
-        if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(
-            search,
-            header = stringResource(R.string.settings_block_local_filters),
-            dividerStart = ROW_INSET,
-        ) {
-            val filterNonMusicAudioTitle = stringResource(R.string.filter_non_music_audio)
-            row(filterNonMusicAudioTitle, "podcast", "recording") {
-                SettingsRow(
-                    title = filterNonMusicAudioTitle,
-                    subtitle = stringResource(R.string.filter_non_music_audio_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = filterNonMusicAudio,
-                            onCheckedChange = AppSettings::setFilterNonMusicAudio,
-                        )
-                    },
-                    onClick = { AppSettings.setFilterNonMusicAudio(!filterNonMusicAudio) },
+                    title = localMusicTitle,
+                    subtitle = stringResource(R.string.local_music_device_about),
+                    onClick = { onOpenSection(SettingsCategory.LOCAL_MUSIC) },
                 )
             }
         }
@@ -3698,6 +3657,11 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LIBRARY(R.string.library),
     HOME(R.string.home_section),
     DOWNLOADS(R.string.downloads),
+
+    /** "Music on this device" and its two lists, opened from Downloads. */
+    LOCAL_MUSIC(R.string.local_music_device),
+    LOCAL_MUSIC_FOLDERS(R.string.local_music_found),
+    LOCAL_MUSIC_LEFT_OUT(R.string.local_music_left_out),
     OFFLINE(R.string.offline_mode),
     YOUR_DATA(R.string.your_data),
     MISCELLANEOUS(R.string.settings_general),
@@ -3717,6 +3681,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             LIBRARY -> androidx.compose.material.icons.Icons.Rounded.LibraryMusic
             HOME -> Icons.Rounded.Home
             DOWNLOADS -> com.music.bitchord.ui.icons.SfIcons.DownloadFill
+            LOCAL_MUSIC, LOCAL_MUSIC_FOLDERS, LOCAL_MUSIC_LEFT_OUT -> com.music.bitchord.ui.icons.SfIcons.Folder
             OFFLINE -> com.music.bitchord.ui.icons.SfIcons.CloudOff
             YOUR_DATA -> Icons.Rounded.Inventory2
             MISCELLANEOUS -> Icons.Rounded.Settings

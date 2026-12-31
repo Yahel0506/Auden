@@ -1,5 +1,6 @@
 package dev.auden.library.links
 
+import com.music.bitchord.data.local.withoutLeftOut
 import android.content.Context
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.Downloads
@@ -157,7 +158,7 @@ object LocalLinks {
 
     suspend fun rebuild(context: Context) = withContext(Dispatchers.IO) {
         init(context)
-        val tracks = AudenDb.get(context).tracks().all()
+        val tracks = AudenDb.get(context).tracks().all().withoutLeftOut(com.music.bitchord.data.local.LocalLeftOut.uris(context))
         index = LocalMatchIndex(tracks)
         android.util.Log.i("LocalLinks", "indexed ${index?.size} local tracks for matching")
         cache.clear()

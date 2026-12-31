@@ -364,8 +364,6 @@
     <string name="animated_cover_art_subtitle">Spelar den loopande video som vissa utgåvor levererar istället för ett stilla omslag</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay föreslår inte en låt som redan spelats eller föreslagits den här sessionen</string>
     <string name="download_quality_subtitle">%1$s per spår, oavsett anslutning</string>
-    <string name="filter_non_music_audio">Filtrera bort icke-musik</string>
-    <string name="filter_non_music_audio_subtitle">Döljer klipp under 30 sekunder, WAV-filer, röstmeddelanden, inspelningar och systemljud</string>
     <string name="performance">Prestanda</string>
     <string name="high_performance_mode">Högprestandaläge</string>
     <string name="high_performance_subtitle">Använder fulla animationer och oskärpa, och begär högre skärmuppdateringsfrekvens</string>
@@ -758,8 +756,6 @@
             <item quantity="other">%1$s låtar</item>
         </plurals>
     <string name="all_audio_folders">Alla ljudmappar</string>
-    <string name="local_music_folder">Lokal musikmapp</string>
-    <string name="local_music_folder_hint">Alla ljudmappar. Välj din för att även använda omslag och låttexter i den</string>
     <string name="sort_music">Sortera musik</string>
     <string name="sort_title_ascending">Alfabetisk (A till Ö)</string>
     <string name="sort_title_descending">Alfabetisk (Ö till A)</string>
@@ -770,8 +766,6 @@
     <string name="sort_default">Standardordning</string>
     <string name="sort_library">Sortera</string>
     <string name="sort_songs">Sortera låtar</string>
-    <string name="use_all_audio_folders">Använd alla ljudmappar</string>
-    <string name="use_all_audio_folders_subtitle">Ta bort mappgränsen och skanna musik över hela enheten</string>
     <string name="album">album</string>
     <string name="artist">artist</string>
     <string name="webdav">WebDAV</string>
@@ -1953,7 +1947,6 @@
     <string name="settings_block_dl_lyrics">Sparas med låten</string>
     <string name="settings_block_dl_playlists">Nedladdade spellistor</string>
     <string name="settings_block_local_folders">Mappar</string>
-    <string name="settings_block_local_filters">Filter</string>
     <string name="settings_block_home_sections">Visade sektioner</string>
     <string name="settings_block_home_mix">Mix med ditt bibliotek</string>
     <string name="settings_block_player_art">Bakgrund och omslag i spelaren</string>
@@ -2680,4 +2673,47 @@
     <string name="lyrics_own_change">Används · Tryck för att byta fil</string>
     <string name="lyrics_own_remove">Ta bort din låttext</string>
     <string name="lyrics_own_unreadable">Ingen låttext kunde läsas i den filen</string>
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Musik på den här enheten</string>
+    <string name="local_music_device_about">Mappar, längd, format och det som utelämnas</string>
+    <string name="local_music_count">%1$d visas · %2$d utelämnade</string>
+    <string name="local_music_read_again">Läs in igen</string>
+    <string name="local_music_reading">Läser in…</string>
+    <string name="local_music_left_out">Utelämnade</string>
+    <string name="local_music_found">Hittade mappar</string>
+    <string name="local_music_include">Läs bara de här mapparna</string>
+    <string name="local_music_include_none">Alla mappar</string>
+    <string name="local_music_add_folder">Lägg till mapp</string>
+    <string name="local_music_exclude">Läs aldrig de här mapparna</string>
+    <string name="local_music_remove">Ta bort</string>
+    <string name="local_music_folder_unusable">Den mappen kan inte användas</string>
+    <string name="local_music_leave">Vad som utelämnas</string>
+    <string name="local_music_non_music">Ljud som inte är musik</string>
+    <string name="local_music_non_music_about">Ringsignaler, aviseringar, alarm, poddar, inspelningar och ljud från WhatsApp eller Telegram</string>
+    <string name="local_music_min_length">Kortaste låt</string>
+    <string name="local_music_min_size">Minsta fil</string>
+    <string name="local_music_off">Av</string>
+    <string name="local_music_formats">Format</string>
+    <string name="local_music_how">Hur den läses</string>
+    <string name="local_music_file_names">Använd filnamnet när taggar saknas</string>
+    <string name="local_music_album_artist">Gruppera efter albumartist</string>
+    <string name="local_music_articles">Hoppa över ”The”, ”El”, ”La” vid sortering</string>
+    <string name="local_music_separators">Tecken mellan artister</string>
+    <string name="local_music_bring_back">Ta tillbaka</string>
+    <string name="local_music_leave_out">Utelämna</string>
+    <string name="local_music_brought_back">Återtagna</string>
+    <string name="local_music_nothing_left_out">Inget utelämnas</string>
+    <string name="local_music_reason_excluded">Mappen är utelämnad</string>
+    <string name="local_music_reason_outside">Utanför dina mappar</string>
+    <string name="local_music_reason_ringtone">Ringsignal</string>
+    <string name="local_music_reason_notification">Aviseringsljud</string>
+    <string name="local_music_reason_alarm">Alarm</string>
+    <string name="local_music_reason_podcast">Podd</string>
+    <string name="local_music_reason_audiobook">Ljudbok</string>
+    <string name="local_music_reason_recording">Inspelning</string>
+    <string name="local_music_reason_messaging">Ljud från meddelandeapp</string>
+    <string name="local_music_reason_not_music">Inte märkt som musik</string>
+    <string name="local_music_reason_format">%1$s-filer är av</string>
+    <string name="local_music_reason_short">För kort</string>
+    <string name="local_music_reason_small">För liten</string>
 </resources>

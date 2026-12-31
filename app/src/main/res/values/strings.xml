@@ -441,8 +441,6 @@
     <string name="animated_cover_art_subtitle">Plays the looping video some releases ship instead of a still sleeve</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay won’t suggest a song already played or suggested this session</string>
     <string name="download_quality_subtitle">%1$s per track, whatever the connection</string>
-    <string name="filter_non_music_audio">Filter non-music audio</string>
-    <string name="filter_non_music_audio_subtitle">Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds</string>
     <string name="performance">Performance</string>
     <string name="high_performance_mode">High performance mode</string>
     <string name="high_performance_subtitle">Uses full animations and blur, and requests a higher display refresh rate</string>
@@ -857,8 +855,6 @@
         <item quantity="other">%1$s songs</item>
     </plurals>
     <string name="all_audio_folders">All audio folders</string>
-    <string name="local_music_folder">Local music folder</string>
-    <string name="local_music_folder_hint">All audio folders. Choose yours to also use the covers and lyrics files in it</string>
     <string name="sort_music">Sort music</string>
     <string name="sort_title_ascending">Alphabetical (A to Z)</string>
     <string name="sort_title_descending">Alphabetical (Z to A)</string>
@@ -872,8 +868,6 @@
     <string name="sort_default">Default order</string>
     <string name="sort_library">Sort</string>
     <string name="sort_songs">Sort songs</string>
-    <string name="use_all_audio_folders">Use all audio folders</string>
-    <string name="use_all_audio_folders_subtitle">Remove the folder limit and scan music across the device</string>
     <string name="album">album</string>
     <string name="artist">artist</string>
     <string name="webdav">WebDAV</string>
@@ -1931,7 +1925,6 @@
     <string name="settings_block_dl_lyrics">Saved with the song</string>
     <string name="settings_block_dl_playlists">Downloaded playlists</string>
     <string name="settings_block_local_folders">Folders</string>
-    <string name="settings_block_local_filters">Filters</string>
     <string name="settings_block_home_sections">Sections shown</string>
     <string name="settings_block_home_mix">Mix with your library</string>
     <string name="settings_block_player_art">Player background and cover</string>
@@ -2891,4 +2884,47 @@
     <string name="discord_beta_later">Not now</string>
     <string name="feedback_error_video">The video couldn’t be processed.</string>
     <string name="feedback_video_too_long">Videos can be up to 30 seconds long.</string>
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">Music on this device</string>
+    <string name="local_music_device_about">Folders, length, formats and what is left out</string>
+    <string name="local_music_count">%1$d shown · %2$d left out</string>
+    <string name="local_music_read_again">Read again</string>
+    <string name="local_music_reading">Reading…</string>
+    <string name="local_music_left_out">Left out</string>
+    <string name="local_music_found">Folders found</string>
+    <string name="local_music_include">Read only these folders</string>
+    <string name="local_music_include_none">All folders</string>
+    <string name="local_music_add_folder">Add folder</string>
+    <string name="local_music_exclude">Never read these folders</string>
+    <string name="local_music_remove">Remove</string>
+    <string name="local_music_folder_unusable">That folder can’t be used</string>
+    <string name="local_music_leave">What to leave out</string>
+    <string name="local_music_non_music">Sounds that aren’t music</string>
+    <string name="local_music_non_music_about">Ringtones, notifications, alarms, podcasts, recordings and WhatsApp or Telegram audio</string>
+    <string name="local_music_min_length">Shortest song</string>
+    <string name="local_music_min_size">Smallest file</string>
+    <string name="local_music_off">Off</string>
+    <string name="local_music_formats">Formats</string>
+    <string name="local_music_how">How to read it</string>
+    <string name="local_music_file_names">Use the file name when tags are missing</string>
+    <string name="local_music_album_artist">Group by album artist</string>
+    <string name="local_music_articles">Skip “The”, “El”, “La” when sorting</string>
+    <string name="local_music_separators">Characters between artists</string>
+    <string name="local_music_bring_back">Bring back</string>
+    <string name="local_music_leave_out">Leave out</string>
+    <string name="local_music_brought_back">Brought back</string>
+    <string name="local_music_nothing_left_out">Nothing is left out</string>
+    <string name="local_music_reason_excluded">Folder left out</string>
+    <string name="local_music_reason_outside">Outside your folders</string>
+    <string name="local_music_reason_ringtone">Ringtone</string>
+    <string name="local_music_reason_notification">Notification sound</string>
+    <string name="local_music_reason_alarm">Alarm</string>
+    <string name="local_music_reason_podcast">Podcast</string>
+    <string name="local_music_reason_audiobook">Audiobook</string>
+    <string name="local_music_reason_recording">Recording</string>
+    <string name="local_music_reason_messaging">Messaging app audio</string>
+    <string name="local_music_reason_not_music">Not marked as music</string>
+    <string name="local_music_reason_format">%1$s files are off</string>
+    <string name="local_music_reason_short">Too short</string>
+    <string name="local_music_reason_small">Too small</string>
 </resources>

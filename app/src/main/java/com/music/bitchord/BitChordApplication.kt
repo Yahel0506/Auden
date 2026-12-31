@@ -46,6 +46,8 @@ import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.PlaylistSync
 import androidx.work.Configuration
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -216,6 +218,16 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             dev.auden.library.LegacyMigration.run(this@BitChordApplication)
             dev.auden.library.links.LocalLinks.rebuild(this@BitChordApplication)
             dev.auden.library.LibraryIndexer.sync(this@BitChordApplication)
+        }
+        // Changed device filters change what the library holds. A moment is waited, for a listener trying switches.
+        CoroutineScope(Dispatchers.IO).launch {
+            com.music.bitchord.data.local.LocalMusicSettings.rules.drop(1).collectLatest {
+                kotlinx.coroutines.delay(700)
+                // A sync already running read the old rules: wait for it, then read again.
+                while (dev.auden.library.LibraryIndexer.sync(this@BitChordApplication) is dev.auden.library.LibraryIndexer.State.Scanning) {
+                    kotlinx.coroutines.delay(500)
+                }
+            }
         }
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.

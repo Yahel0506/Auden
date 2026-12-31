@@ -391,8 +391,6 @@
     <string name="animated_cover_art_subtitle">일부 출시 버전에 반복 동영상이 있다면 정적 커버 대신 우선으로 재생합니다</string>
     <string name="dont_repeat_songs_subtitle">이번 세션에서 제안했거나 이미 재생한 곡은 다시 자동 재생으로 제안하지 않습니다</string>
     <string name="download_quality_subtitle">연결에 상관없이 곡당 %1$s</string>
-    <string name="filter_non_music_audio">음악이 아닌 소리 필터링</string>
-    <string name="filter_non_music_audio_subtitle">30초 미만의 클립, WAV 파일, 음성 기록, 녹음, 시스템 소리를 숨깁니다</string>
     <string name="performance">성능</string>
     <string name="high_performance_mode">고성능 모드</string>
     <string name="high_performance_subtitle">애니메이션과 흐림 효과를 모두 적용하고, 더 높은 화면 주사율을 요청합니다</string>
@@ -793,8 +791,6 @@
         <item quantity="other">%1$s곡</item>
     </plurals>
     <string name="all_audio_folders">모든 오디오 폴더</string>
-    <string name="local_music_folder">로컬 음악 폴더</string>
-    <string name="local_music_folder_hint">모든 오디오 폴더. 내 폴더를 선택하면 그 안의 커버와 가사도 사용합니다</string>
     <string name="sort_music">음악 정렬</string>
     <string name="sort_title_ascending">이름순 (오름차순)</string>
     <string name="sort_title_descending">이름순 (내림차순)</string>
@@ -805,8 +801,6 @@
     <string name="sort_default">기본 순서</string>
     <string name="sort_library">정렬</string>
     <string name="sort_songs">음악 정렬</string>
-    <string name="use_all_audio_folders">모든 오디오 폴더 사용</string>
-    <string name="use_all_audio_folders_subtitle">폴더 제한을 해제하고 기기 전체의 음악을 스캔합니다</string>
     <string name="album">앨범</string>
     <string name="artist">아티스트</string>
     <string name="webdav">WebDAV</string>
@@ -2089,7 +2083,6 @@
     <string name="settings_block_dl_files">저장 위치 및 방식</string>
     <string name="settings_block_dl_lyrics">곡과 함께 저장</string>
     <string name="settings_block_dl_playlists">다운로드한 재생목록</string>
-    <string name="settings_block_local_filters">필터</string>
     <string name="settings_block_home_sections">표시할 항목</string>
     <string name="settings_block_home_mix">라이브러리 음악과 섞기</string>
     <string name="settings_block_player_art">플레이어 배경 및 커버</string>
@@ -2744,4 +2737,47 @@
     <string name="lyrics_own_change">사용 중 · 탭하여 파일 변경</string>
     <string name="lyrics_own_remove">내 가사 삭제</string>
     <string name="lyrics_own_unreadable">이 파일에서 가사를 읽을 수 없습니다</string>
+    <!-- AUD-27: music on this device -->
+    <string name="local_music_device">이 기기의 음악</string>
+    <string name="local_music_device_about">폴더, 길이, 형식 및 제외 항목</string>
+    <string name="local_music_count">표시 %1$d곡 · 제외 %2$d곡</string>
+    <string name="local_music_read_again">다시 읽기</string>
+    <string name="local_music_reading">읽는 중…</string>
+    <string name="local_music_left_out">제외된 항목</string>
+    <string name="local_music_found">찾은 폴더</string>
+    <string name="local_music_include">이 폴더만 읽기</string>
+    <string name="local_music_include_none">모든 폴더</string>
+    <string name="local_music_add_folder">폴더 추가</string>
+    <string name="local_music_exclude">이 폴더는 읽지 않기</string>
+    <string name="local_music_remove">삭제</string>
+    <string name="local_music_folder_unusable">이 폴더는 사용할 수 없습니다</string>
+    <string name="local_music_leave">제외할 항목</string>
+    <string name="local_music_non_music">음악이 아닌 소리</string>
+    <string name="local_music_non_music_about">벨소리, 알림, 알람, 팟캐스트, 녹음, WhatsApp 및 Telegram 오디오</string>
+    <string name="local_music_min_length">가장 짧은 곡</string>
+    <string name="local_music_min_size">가장 작은 파일</string>
+    <string name="local_music_off">끔</string>
+    <string name="local_music_formats">형식</string>
+    <string name="local_music_how">읽는 방식</string>
+    <string name="local_music_file_names">태그가 없으면 파일 이름 사용</string>
+    <string name="local_music_album_artist">앨범 아티스트별로 묶기</string>
+    <string name="local_music_articles">정렬 시 “The”, “El”, “La” 무시</string>
+    <string name="local_music_separators">아티스트 구분 문자</string>
+    <string name="local_music_bring_back">되돌리기</string>
+    <string name="local_music_leave_out">제외</string>
+    <string name="local_music_brought_back">되돌린 항목</string>
+    <string name="local_music_nothing_left_out">제외된 항목이 없습니다</string>
+    <string name="local_music_reason_excluded">제외한 폴더</string>
+    <string name="local_music_reason_outside">선택한 폴더 밖</string>
+    <string name="local_music_reason_ringtone">벨소리</string>
+    <string name="local_music_reason_notification">알림음</string>
+    <string name="local_music_reason_alarm">알람</string>
+    <string name="local_music_reason_podcast">팟캐스트</string>
+    <string name="local_music_reason_audiobook">오디오북</string>
+    <string name="local_music_reason_recording">녹음</string>
+    <string name="local_music_reason_messaging">메신저 오디오</string>
+    <string name="local_music_reason_not_music">음악으로 표시되지 않음</string>
+    <string name="local_music_reason_format">%1$s 파일이 꺼져 있음</string>
+    <string name="local_music_reason_short">너무 짧음</string>
+    <string name="local_music_reason_small">너무 작음</string>
 </resources>

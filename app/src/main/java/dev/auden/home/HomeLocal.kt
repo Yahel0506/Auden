@@ -1,5 +1,6 @@
 package dev.auden.home
 
+import com.music.bitchord.data.local.withoutLeftOut
 import android.content.Context
 import com.music.bitchord.R
 import com.music.bitchord.data.stats.ListeningStats
@@ -40,7 +41,8 @@ object HomeLocal {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val cutoff = LocalDate.now().minusDays(30).toString()
-        val played = ListeningStats.heardTracks().map { entry ->
+        val played = ListeningStats.heardTracks()
+            .filterNot { it.id in com.music.bitchord.data.local.LocalLeftOut.uris(app) }.map { entry ->
             PlayedTrack(
                 id = entry.id,
                 title = entry.title,
@@ -54,7 +56,8 @@ object HomeLocal {
             )
         }
         val db = AudenDb.get(app)
-        val library = db.tracks().all().map {
+        val leftOut = com.music.bitchord.data.local.LocalLeftOut.uris(app)
+        val library = db.tracks().all().withoutLeftOut(leftOut).map {
             LibraryTrack(
                 id = it.videoId ?: it.localUri.orEmpty(),
                 title = it.title,
