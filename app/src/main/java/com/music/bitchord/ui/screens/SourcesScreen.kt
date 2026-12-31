@@ -43,7 +43,7 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1092,7 +1092,7 @@ private fun SourceRow(
                 modifier = Modifier.menuAnchor(),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.MoreVert,
+                    imageVector = Icons.Rounded.MoreHoriz,
                     contentDescription = stringResource(R.string.source_proxy_edit),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

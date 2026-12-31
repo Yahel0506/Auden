@@ -52,14 +52,14 @@ internal fun thumbnailBorderColor(): Color =
     if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.15f)
 
 /**
- * A song title with the catalogue-standard explicit badge before it, so the
- * mark sits in the same place on every row however long the title runs.
+ * A song title with the catalogue-standard explicit badge right after
+ * it, so every title starts at the same place, with a badge or without.
  *
  * The badge is drawn in the secondary line's colour — the artist's — rather
  * than the title's, as Apple Music draws it; [badgeColor] is that colour. With
  * [fadeOverflow] a title too long for its line fades out at its end, as Apple's
  * players let it, rather than ending in an ellipsis, as its lists do. Either
- * way the badge keeps its place ahead of whatever of the title is shown.
+ * way the badge keeps its place behind whatever of the title is shown.
  */
 @Composable
 fun ExplicitSongTitle(
@@ -72,10 +72,6 @@ fun ExplicitSongTitle(
 ) {
     val title = song.edited().title
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (song.isExplicit == true) {
-            ExplicitBadge(badgeColor)
-            Spacer(Modifier.width(6.dp))
-        }
         if (fadeOverflow) {
             FadingLine(text = title, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
         } else {
@@ -87,6 +83,10 @@ fun ExplicitSongTitle(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+        }
+        if (song.isExplicit == true) {
+            Spacer(Modifier.width(6.dp))
+            ExplicitBadge(badgeColor)
         }
     }
 }

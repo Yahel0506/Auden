@@ -445,8 +445,8 @@ internal fun LandscapeCredits(
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     onOverflowChange = { titleOverflowing = it },
-                    // Before the title, in the artist line's colour.
-                    leading = if (song.isExplicit == true) {
+                    // After the title, in the artist line's colour.
+                    trailing = if (song.isExplicit == true) {
                         { ExplicitBadge(artistColor) }
                     } else {
                         null
@@ -483,7 +483,6 @@ internal fun LandscapeCredits(
                 active = liked,
                 haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
             )
-            Spacer(Modifier.width(8.dp))
         }
         CircleGlyph(
             icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,

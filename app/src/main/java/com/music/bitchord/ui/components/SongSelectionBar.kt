@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RemoveDone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -188,7 +188,7 @@ fun SongSelectionBar(
         }
         IconButton(onClick = onMore, enabled = count > 0, modifier = Modifier.menuAnchor()) {
             Icon(
-                Icons.Rounded.MoreVert,
+                Icons.Rounded.MoreHoriz,
                 contentDescription = stringResource(R.string.more),
                 tint = if (count > 0) MaterialTheme.colorScheme.primary else foreground.copy(alpha = 0.35f),
                 modifier = Modifier.size(22.dp),

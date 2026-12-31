@@ -35,7 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
@@ -682,7 +682,7 @@ private fun SongRowContent(
         if (downloadedTint != null) {
             DownloadedBadge(song, downloadedTint)
         }
-        // In a selection the tick closes the row, where the ⋮ was — see below.
+        // In a selection the tick closes the row, where the ⋯ was — see below.
         if (selected && !selecting) {
             Spacer(Modifier.width(8.dp))
             Icon(
@@ -708,15 +708,6 @@ private fun SongRowContent(
                 strokeWidth = 2.dp,
                 color = subtitleColor,
             )
-        } else {
-            song.durationText?.let {
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = subtitleColor,
-                )
-            }
         }
         if (trailing != null && !matching && !unavailable) {
             Spacer(Modifier.width(4.dp))
@@ -738,7 +729,7 @@ private fun SongRowContent(
 }
 
 /**
- * The ⋮ at the end of a row. Its circle is a touch target nobody sees, so it
+ * The ⋯ at the end of a row, as the player's own. Its circle is a touch target nobody sees, so it
  * hangs [ROW_MORE_OUTSET] into the page gutter: the dots end at the row's
  * content edge, mirroring the artwork on the left, rather than a whole
  * button's width short of it — and the row's text gets that width back.
@@ -760,7 +751,7 @@ fun RowMoreButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Rounded.MoreVert,
+            Icons.Rounded.MoreHoriz,
             contentDescription = stringResource(Res.string.more),
             tint = tint,
             modifier = Modifier.size(iconSize),
@@ -769,7 +760,7 @@ fun RowMoreButton(
 }
 
 /** How far a row's [RowMoreButton] reaches past the content edge into the gutter. */
-val ROW_MORE_OUTSET = 14.dp
+val ROW_MORE_OUTSET = 10.dp
 
 /**
  * Lays a trailing control out [outset] narrower than it draws, so it overhangs
