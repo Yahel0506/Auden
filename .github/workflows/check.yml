@@ -43,12 +43,12 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew testDevDebugUnitTest
+        run: ./gradlew testDevDebugUnitTest -Pkotlin.daemon.jvmargs=-Xmx6g
 
       # The tests are the check; the APK is for trying the branch on a phone, whatever they say.
       - name: Build the dev APK
         if: ${{ !cancelled() }}
-        run: ./gradlew assembleDevDebug
+        run: ./gradlew assembleDevDebug -Pkotlin.daemon.jvmargs=-Xmx6g
 
       - name: Upload the dev APK
         if: ${{ !cancelled() }}

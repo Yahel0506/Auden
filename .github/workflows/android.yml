@@ -109,7 +109,12 @@ jobs:
       # The phone build also builds and bundles the watch app (see
       # app/build.gradle.kts); the TV app is its own module.
       - name: Build signed prod release APKs
-        run: ./gradlew assembleProdRelease :tv:assembleProdRelease
+        # One after the other, and with more room for the Kotlin compiler: both
+        # apps compile the phone's sources, and side by side they ran it out of
+        # memory (2.6.0-beta2).
+        run: |
+          ./gradlew :app:assembleProdRelease -Pkotlin.daemon.jvmargs=-Xmx6g
+          ./gradlew assembleProdRelease :tv:assembleProdRelease -Pkotlin.daemon.jvmargs=-Xmx6g
 
       # AppUpdateChecker picks its APK by file name: "Auden-" for the phone
       # (universal first, then the device's ABI split) and "AudenTV-" for the
