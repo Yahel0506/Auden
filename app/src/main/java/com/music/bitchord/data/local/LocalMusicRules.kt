@@ -19,6 +19,8 @@ data class LocalFolderRules(
     val excluded: List<FolderRef> = emptyList(),
     /** Files brought back one by one: their path, or their uri when the scanner gave none. */
     val broughtBack: Set<String> = emptySet(),
+    /** On, Auden's downloads are listed wherever they sit; off, [included] and [excluded] apply to them too. */
+    val alwaysShowDownloads: Boolean = true,
     /**
      * Set by the update from the old filter until the first scan: the messaging-app audio the old rules showed is
      * then brought back, so nothing the listener had disappears.
@@ -52,10 +54,14 @@ data class LocalMusicRules(
     companion object {
         /**
          * The rules that give the list the old two settings gave: [filterNonMusic] bundled a 30 s minimum, the usual
-         * formats only and no system sounds, and [folderPath] was the one folder read.
+         * formats only and no system sounds, and [folder] was the one folder read, for downloads too.
          */
         fun migrated(filterNonMusic: Boolean, folder: FolderRef?) = LocalMusicRules(
-            folders = LocalFolderRules(included = listOfNotNull(folder), keepShownMessaging = filterNonMusic),
+            folders = LocalFolderRules(
+                included = listOfNotNull(folder),
+                alwaysShowDownloads = folder == null,
+                keepShownMessaging = filterNonMusic,
+            ),
             reading = migratedReading(filterNonMusic),
         )
 

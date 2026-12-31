@@ -2952,4 +2952,6 @@
     <string name="local_music_reason_format">Les fichiers %1$s sont désactivés</string>
     <string name="local_music_reason_short">Trop court</string>
     <string name="local_music_reason_small">Trop petit</string>
+    <string name="local_music_downloads">Toujours afficher les téléchargements Auden</string>
+    <string name="local_music_downloads_about">Même si leur dossier n’est pas lu</string>
 </resources>

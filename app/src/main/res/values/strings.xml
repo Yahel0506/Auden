@@ -2927,4 +2927,6 @@
     <string name="local_music_reason_format">%1$s files are off</string>
     <string name="local_music_reason_short">Too short</string>
     <string name="local_music_reason_small">Too small</string>
+    <string name="local_music_downloads">Always show Auden downloads</string>
+    <string name="local_music_downloads_about">Even when their folder isn’t read</string>
 </resources>

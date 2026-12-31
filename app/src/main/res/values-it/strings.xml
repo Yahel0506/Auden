@@ -2890,4 +2890,6 @@
     <string name="local_music_reason_format">I file %1$s sono disattivati</string>
     <string name="local_music_reason_short">Troppo corto</string>
     <string name="local_music_reason_small">Troppo piccolo</string>
+    <string name="local_music_downloads">Mostra sempre i download di Auden</string>
+    <string name="local_music_downloads_about">Anche se la loro cartella non viene letta</string>
 </resources>

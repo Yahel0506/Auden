@@ -60,6 +60,20 @@ class LocalMusicMigrationTest {
     }
 
     @Test
+    fun aChosenFolderLimitedTheDownloadsTooSoItStillDoes() {
+        val download = row("d.mp3", dir = "Music/Auden").copy(path = "/storage/emulated/0/Other/d.mp3", isDownload = true)
+        for (filter in listOf(true, false)) {
+            val chosen = LocalMusicRules.migrated(filter, folder)
+            assertEquals(false, chosen.folders.alwaysShowDownloads)
+            assertEquals(Verdict.OUTSIDE_FOLDERS, LocalMusicFilter(chosen).verdict(download))
+            val none = LocalMusicRules.migrated(filter, null)
+            assertEquals(true, none.folders.alwaysShowDownloads)
+            assertEquals(Verdict.SHOWN, LocalMusicFilter(none).verdict(download))
+        }
+        assertEquals(true, LocalMusicRules().folders.alwaysShowDownloads)
+    }
+
+    @Test
     fun onlyAFilteredListHasMessagingAudioToHoldOnTo() {
         assertEquals(true, LocalMusicRules.migrated(true, null).folders.keepShownMessaging)
         assertEquals(false, LocalMusicRules.migrated(false, null).folders.keepShownMessaging)

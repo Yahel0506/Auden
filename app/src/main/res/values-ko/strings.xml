@@ -2780,4 +2780,6 @@
     <string name="local_music_reason_format">%1$s 파일이 꺼져 있음</string>
     <string name="local_music_reason_short">너무 짧음</string>
     <string name="local_music_reason_small">너무 작음</string>
+    <string name="local_music_downloads">Auden 다운로드 항상 표시</string>
+    <string name="local_music_downloads_about">해당 폴더를 읽지 않아도 표시</string>
 </resources>

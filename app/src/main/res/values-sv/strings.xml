@@ -2716,4 +2716,6 @@
     <string name="local_music_reason_format">%1$s-filer är av</string>
     <string name="local_music_reason_short">För kort</string>
     <string name="local_music_reason_small">För liten</string>
+    <string name="local_music_downloads">Visa alltid Audens nedladdningar</string>
+    <string name="local_music_downloads_about">Även om deras mapp inte läses</string>
 </resources>

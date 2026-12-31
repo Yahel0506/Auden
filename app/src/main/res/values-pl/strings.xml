@@ -3020,4 +3020,6 @@
     <string name="local_music_reason_format">Pliki %1$s są wyłączone</string>
     <string name="local_music_reason_short">Za krótki</string>
     <string name="local_music_reason_small">Za mały</string>
+    <string name="local_music_downloads">Zawsze pokazuj pobrane z Auden</string>
+    <string name="local_music_downloads_about">Nawet gdy ich folder nie jest czytany</string>
 </resources>

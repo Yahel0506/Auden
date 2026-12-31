@@ -2941,4 +2941,6 @@
     <string name="local_music_reason_format">%1$sファイルはオフです</string>
     <string name="local_music_reason_short">短すぎます</string>
     <string name="local_music_reason_small">小さすぎます</string>
+    <string name="local_music_downloads">Audenのダウンロードを常に表示</string>
+    <string name="local_music_downloads_about">フォルダを読み込まない場合でも表示</string>
 </resources>

@@ -2880,4 +2880,6 @@
     <string name="local_music_reason_format">Tệp %1$s đang tắt</string>
     <string name="local_music_reason_short">Quá ngắn</string>
     <string name="local_music_reason_small">Quá nhỏ</string>
+    <string name="local_music_downloads">Luôn hiển thị nhạc tải từ Auden</string>
+    <string name="local_music_downloads_about">Kể cả khi thư mục chứa không được đọc</string>
 </resources>

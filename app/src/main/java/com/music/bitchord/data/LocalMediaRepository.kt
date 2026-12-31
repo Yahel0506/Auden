@@ -179,14 +179,26 @@ object LocalMediaRepository {
     /** One audio file the device holds, and what the listener's rules make of it. */
     data class ScannedFile(val row: LocalRow, val verdict: Verdict)
 
-    /** What one scan found: [songs] to offer, and every file in [files], shown or not. */
-    class LocalScan(val songs: List<Song>, val files: List<ScannedFile>, val failed: Boolean = false) {
-        /** The files that are there but not offered. Nothing that keeps them may take them for deleted. */
+    /** What one scan found: [songs] to list, and every file in [files], listed or not. */
+    class LocalScan(
+        val songs: List<Song>,
+        val files: List<ScannedFile>,
+        val failed: Boolean = false,
+        /** Downloads the folder rules keep out of Local music. They are still downloaded. */
+        val hiddenDownloads: List<Song> = emptyList(),
+    ) {
+        /** Every song the app has from the device, for whatever is not a list of Local music. */
+        val deviceMusic: List<Song> get() = if (hiddenDownloads.isEmpty()) songs else songs + hiddenDownloads
+
+        /** The files that are there but not listed. Nothing that keeps them may take them for deleted. */
         val leftOutUris: Set<String> by lazy { files.filter { it.verdict != Verdict.SHOWN }.mapTo(HashSet()) { it.row.uri } }
     }
 
-    /** The music on the device, as the listener's rules leave it. */
+    /** The Local music lists: the music on the device, as the listener's rules leave it. */
     suspend fun getLocalMusic(context: Context): List<Song> = scan(context).songs
+
+    /** [getLocalMusic] and the downloads kept out of it, for playing and finding what is on the device. */
+    suspend fun getDeviceMusic(context: Context): List<Song> = scan(context).deviceMusic
 
     suspend fun scan(context: Context): LocalScan = withContext(Dispatchers.IO) {
         // A scan reads every audio row on the device, and several surfaces ask for it in the same breath (a page, the
@@ -285,21 +297,22 @@ object LocalMediaRepository {
             rules = LocalMusicSettings.rules.value
         }
 
-        val filter = LocalMusicFilter(rules)
-        val songs = ArrayList<Song>(found.size)
-        val files = found.map { (row, song) ->
-            val verdict = filter.verdict(row)
-            if (verdict == Verdict.SHOWN) songs += song
-            ScannedFile(row, verdict)
-        }
-        val scan = withExtras(context, songs, files, failed = read.isFailure)
-        if (read.isSuccess) LocalLeftOut.publish(context, scan.leftOutUris)
-        return scan
+        val sorted = LocalMusicFilter(rules).sort(found)
+        val files = found.mapIndexed { index, (row, _) -> ScannedFile(row, sorted.verdicts[index]) }
+        // Only what is offered nowhere: a download kept out of Local music keeps its file everywhere else.
+        if (read.isSuccess) LocalLeftOut.publish(context, sorted.leftOut)
+        return withExtras(context, sorted.shown, files, read.isFailure, sorted.hiddenDownloads)
     }
 
     /** What [extraLocalMusic] adds to MediaStore's [songs], under the same rules. */
-    private suspend fun withExtras(context: Context, songs: List<Song>, files: List<ScannedFile>, failed: Boolean): LocalScan {
-        val extra = extraLocalMusic ?: return LocalScan(songs, files, failed)
+    private suspend fun withExtras(
+        context: Context,
+        songs: List<Song>,
+        files: List<ScannedFile>,
+        failed: Boolean,
+        hiddenDownloads: List<Song> = emptyList(),
+    ): LocalScan {
+        val extra = extraLocalMusic ?: return LocalScan(songs, files, failed, hiddenDownloads)
         val filter = LocalMusicFilter(LocalMusicSettings.rules.value)
         val known = songs.mapNotNullTo(HashSet()) { it.localUri }
         // A file MediaStore knows and the rules left out must not come back by way of the drive listing.
@@ -317,6 +330,7 @@ object LocalMediaRepository {
             songs + added.filter { it.second.verdict == Verdict.SHOWN }.map { it.first },
             files + added.map { it.second },
             failed,
+            hiddenDownloads + added.filter { it.second.verdict != Verdict.SHOWN && filter.isDownload(it.second.row) }.map { it.first },
         )
     }
 

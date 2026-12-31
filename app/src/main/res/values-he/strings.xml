@@ -2956,4 +2956,6 @@
     <string name="local_music_reason_format">קובצי %1$s כבויים</string>
     <string name="local_music_reason_short">קצר מדי</string>
     <string name="local_music_reason_small">קטן מדי</string>
+    <string name="local_music_downloads">תמיד להציג הורדות של Auden</string>
+    <string name="local_music_downloads_about">גם כשהתיקייה שלהן לא נקראת</string>
 </resources>

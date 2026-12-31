@@ -3916,7 +3916,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { Downloads.getDownloadedSongs(context) }.getOrDefault(emptyList())
         } else emptyList()
         val local = if (DownloadsSource.LOCAL in sources && LocalMediaRepository.hasStoragePermission(context)) {
-            runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+            // Downloads kept out of Local music are still part of Downloads.
+            runCatching { LocalMediaRepository.getDeviceMusic(context) }.getOrDefault(emptyList())
         } else emptyList()
         val cached = if (DownloadsSource.CACHED in sources) {
             runCatching { AudioCache.cachedSongs().map { it.song } }.getOrDefault(emptyList())
