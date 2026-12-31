@@ -22,7 +22,9 @@ import com.music.bitchord.data.sources.addon.DetectedFormat
 import com.music.bitchord.data.sources.addon.SourceFormats
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.playback.audio.LosslessOutput
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -343,6 +345,14 @@ object SourceRegistry {
         TrackLog.d(TAG, "${current.displayName}: no usable manifest, so it can't declare bitchordAuth")
         publish(configs.value.map { if (it.id == configId) it.copy(bitchordAuth = false) else it })
     }
+
+    /**
+     * Whether there is any source to play music from: one that is on and set up. One that is installed and still needs
+     * an address does not count. YouTube Music is built in and always on.
+     */
+    val hasMusicSource: Flow<Boolean> get() = configs.map(::anyMusicSource)
+
+    internal fun anyMusicSource(configs: List<SourceConfig>): Boolean = enabledConfigs(configs).isNotEmpty()
 
     /** The common eligibility gate used by playback and download source walks. */
     internal fun enabledConfigs(configs: List<SourceConfig>): List<SourceConfig> =
