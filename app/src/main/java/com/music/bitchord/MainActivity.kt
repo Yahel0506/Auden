@@ -909,6 +909,10 @@ private fun BitChordApp(
     com.music.bitchord.ui.components.FramePace(com.music.bitchord.ui.components.Rest.SYSTEM) {
         playerSheetMotion.holding || playerSheetMotion.leaving
     }
+    DisposableEffect(playerSheetMotion) {
+        com.music.bitchord.ui.player.AmbientMotion.playerMoves = { playerSheetMotion.holding || playerSheetMotion.leaving }
+        onDispose { com.music.bitchord.ui.player.AmbientMotion.playerMoves = { false } }
+    }
     // Whether a portrait player fully up has the page covered. Derived, so the
     // page's draw below hears when that flips rather than on every frame of the
     // sheet's travel: read straight off the fraction, each of those frames

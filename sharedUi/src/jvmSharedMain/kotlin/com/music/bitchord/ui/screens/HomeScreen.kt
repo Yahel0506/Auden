@@ -1313,6 +1313,7 @@ private fun DjSection(onClick: () -> Unit, motion: Boolean = true, scrolling: Bo
                     modifier = Modifier.align(Alignment.TopCenter).offset(y = (-34).dp).size(210.dp),
                     running = drawing,
                     talking = true,
+                    yields = true,
                 )
             }
             // A little shade at the foot, so the line and the button read on any colour of the mesh.

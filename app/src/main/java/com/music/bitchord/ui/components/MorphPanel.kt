@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import com.music.bitchord.ui.player.AmbientMotion
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -172,6 +174,11 @@ internal fun MorphPanel(
     content: @Composable () -> Unit,
 ) {
     val flex = rememberGlassFlex(kind)
+    // What moves on the page for its own sake holds still under it.
+    DisposableEffect(Unit) {
+        AmbientMotion.panels++
+        onDispose { AmbientMotion.panels-- }
+    }
     val role = when {
         kind == FlexKind.Menu -> GlassRole.MENU
         LocalPlayerFrost.current != null -> GlassRole.CARD_OVER_PLAYER

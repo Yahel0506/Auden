@@ -2,24 +2,15 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.player.rememberDjClock
+import kotlin.math.abs
 
 /**
  * What fills the Replay banner: the logo's drops, in the dark clip whatever the theme. Handed the modifier that sizes it
@@ -69,12 +62,7 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, spring(stiffness = 900f), label = "replayBannerScale")
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(26.dp)
-    val angle = rememberInfiniteTransition(label = "replayRim").animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(RIM_TURN_MS, easing = LinearEasing)),
-        label = "replayRimAngle",
-    )
+    val clock = rememberDjClock(running = motion, yields = true)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -126,43 +114,22 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
         // way round. The thickness is made of three rings of rising width, each shown over a shorter stretch.
         Box(
             Modifier.matchParentSize().drawWithCache {
-                // Made once per size, not once per frame: a path made anew each frame is a clip mask rasterised on the
-                // CPU each frame (five of them), where the same path is rasterised once and reused.
+                // Lines along the card's own rounded edge, which the GPU works out by itself. As shapes cut out of the page
+                // they were five masks filled in by the processor on every frame.
                 val radius = 26.dp.toPx()
-                val reach = size.width + size.height
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val rings = RIM_ARCS.map { arc ->
-                    val stroke = arc.width.toPx()
-                    val outer = RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))
-                    val inner = RoundRect(stroke, stroke, size.width - stroke, size.height - stroke, CornerRadius((radius - stroke).coerceAtLeast(0f)))
-                    val ring = Path().apply {
-                        fillType = PathFillType.EvenOdd
-                        addRoundRect(outer)
-                        addRoundRect(inner)
-                    }
-                    val brush = Brush.sweepGradient(
-                        0.00f to Color.Transparent,
-                        (0.25f - arc.span / 2) to Color.Transparent,
-                        0.25f to Color.White.copy(alpha = arc.strength),
-                        (0.25f + arc.span / 2) to Color.Transparent,
-                        1.00f to Color.Transparent,
-                        center = center,
-                    )
-                    Triple(ring, brush, arc.lead)
-                }
+                val rings = RIM_ARCS.map { it to it.width.toPx() }
                 onDrawWithContent {
                     drawContent()
-                    val turn = angle.value
-                    for ((ring, brush, lead) in rings) {
-                        clipPath(ring) {
-                            rotate(turn * lead, pivot = center) {
-                                drawRect(
-                                    brush = brush,
-                                    topLeft = Offset(center.x - reach, center.y - reach),
-                                    size = Size(reach * 2, reach * 2),
-                                )
-                            }
-                        }
+                    val turn = clock.value / RIM_TURN_SECONDS
+                    for ((arc, stroke) in rings) {
+                        drawRoundRect(
+                            brush = Brush.sweepGradient(*arc.stops(turn), center = center),
+                            topLeft = Offset(stroke / 2f, stroke / 2f),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            cornerRadius = CornerRadius(radius - stroke / 2f),
+                            style = Stroke(stroke),
+                        )
                     }
                 }
             },
@@ -172,6 +139,22 @@ fun ReplayYearBanner(badge: ReplayYearBadge, modifier: Modifier = Modifier, moti
 
 /** One stretch of the travelling rim: its width, how much of the way round it shows, how bright, and which way it turns. */
 private data class RimArc(val width: androidx.compose.ui.unit.Dp, val span: Float, val strength: Float, val lead: Float)
+
+/**
+ * The light of this stretch once [turn] of the way round: nothing, up to its brightest and back to nothing. The stops of a
+ * sweep start and end at the right of the card, so a stretch across there is cut in two at what it has come to.
+ */
+private fun RimArc.stops(turn: Float): Array<Pair<Float, Color>> {
+    val middle = (0.25f + turn * lead).mod(1f)
+    val reach = span / 2
+    fun light(at: Float): Color {
+        val off = abs(at - middle).let { minOf(it, 1f - it) }
+        val share = (1f - off / reach).coerceAtLeast(0f)
+        return Color.White.copy(alpha = share * strength)
+    }
+    val marks = listOf(middle - reach, middle, middle + reach).map { it.mod(1f) }.sorted()
+    return (listOf(0f) + marks + 1f).map { it to light(it) }.toTypedArray()
+}
 
 private val RIM_ARCS = listOf(
     // The way round it goes: long and thin to short and thick, over one another.
@@ -184,4 +167,4 @@ private val RIM_ARCS = listOf(
 )
 
 private val BANNER_HEIGHT = 176.dp
-private const val RIM_TURN_MS = 7_000
+private const val RIM_TURN_SECONDS = 7f
