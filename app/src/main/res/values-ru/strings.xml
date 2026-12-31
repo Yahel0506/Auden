@@ -3003,10 +3003,13 @@
     <string name="edit_info_album_artist">Исполнитель альбома</string>
     <string name="edit_info_genre">Жанр</string>
     <string name="edit_info_year">Год</string>
-    <string name="edit_info_track">Номер трека</string>
-    <string name="edit_info_disc">Номер диска</string>
+    <string name="edit_info_track">Трек</string>
+    <string name="edit_info_disc">Диск</string>
     <string name="edit_info_fill_all">Заполнить всё</string>
-    <string name="edit_info_update_song">Обновить файл</string>
+    <string name="edit_info_only_auden">Только в Auden</string>
+    <string name="edit_info_only_auden_note">Файл не меняется</string>
+    <string name="edit_info_in_file">В файле</string>
+    <string name="edit_info_in_file_note">Увидят и другие приложения</string>
     <string name="edit_info_restore">Вернуть оригинал</string>
     <string name="edit_info_updated">Трек обновлён</string>
     <string name="edit_info_write_refused">Файл не изменён.</string>

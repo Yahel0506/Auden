@@ -2945,10 +2945,13 @@
     <string name="edit_info_album_artist">אמן האלבום</string>
     <string name="edit_info_genre">ז׳אנר</string>
     <string name="edit_info_year">שנה</string>
-    <string name="edit_info_track">מספר רצועה</string>
-    <string name="edit_info_disc">מספר דיסק</string>
+    <string name="edit_info_track">רצועה</string>
+    <string name="edit_info_disc">דיסק</string>
     <string name="edit_info_fill_all">מילוי הכול</string>
-    <string name="edit_info_update_song">עדכון השיר</string>
+    <string name="edit_info_only_auden">רק ב-Auden</string>
+    <string name="edit_info_only_auden_note">הקובץ לא משתנה</string>
+    <string name="edit_info_in_file">בקובץ</string>
+    <string name="edit_info_in_file_note">גם אפליקציות אחרות יראו</string>
     <string name="edit_info_restore">שחזור המקור</string>
     <string name="edit_info_updated">השיר עודכן</string>
     <string name="edit_info_write_refused">הקובץ לא שונה.</string>

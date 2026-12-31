@@ -2869,10 +2869,13 @@
     <string name="edit_info_album_artist">Nghệ sĩ album</string>
     <string name="edit_info_genre">Thể loại</string>
     <string name="edit_info_year">Năm</string>
-    <string name="edit_info_track">Số thứ tự bài</string>
-    <string name="edit_info_disc">Số đĩa</string>
+    <string name="edit_info_track">Bài số</string>
+    <string name="edit_info_disc">Đĩa</string>
     <string name="edit_info_fill_all">Điền tất cả</string>
-    <string name="edit_info_update_song">Cập nhật bài hát</string>
+    <string name="edit_info_only_auden">Chỉ trong Auden</string>
+    <string name="edit_info_only_auden_note">Tệp không thay đổi</string>
+    <string name="edit_info_in_file">Trong tệp</string>
+    <string name="edit_info_in_file_note">Ứng dụng khác cũng sẽ thấy</string>
     <string name="edit_info_restore">Khôi phục bản gốc</string>
     <string name="edit_info_updated">Đã cập nhật bài hát</string>
     <string name="edit_info_write_refused">Tệp không bị thay đổi.</string>

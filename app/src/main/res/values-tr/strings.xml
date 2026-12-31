@@ -2892,10 +2892,13 @@
     <string name="edit_info_album_artist">Albüm sanatçısı</string>
     <string name="edit_info_genre">Tür</string>
     <string name="edit_info_year">Yıl</string>
-    <string name="edit_info_track">Parça numarası</string>
-    <string name="edit_info_disc">Disk numarası</string>
+    <string name="edit_info_track">Parça</string>
+    <string name="edit_info_disc">Disk</string>
     <string name="edit_info_fill_all">Tümünü doldur</string>
-    <string name="edit_info_update_song">Şarkıyı güncelle</string>
+    <string name="edit_info_only_auden">Yalnızca Auden’da</string>
+    <string name="edit_info_only_auden_note">Dosya değişmez</string>
+    <string name="edit_info_in_file">Dosyada</string>
+    <string name="edit_info_in_file_note">Diğer uygulamalar da görür</string>
     <string name="edit_info_restore">Aslını geri yükle</string>
     <string name="edit_info_updated">Şarkı güncellendi</string>
     <string name="edit_info_write_refused">Dosya değiştirilmedi.</string>

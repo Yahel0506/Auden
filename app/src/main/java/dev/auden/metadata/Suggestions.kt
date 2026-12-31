@@ -41,3 +41,7 @@ fun SongForm.filledFrom(match: Song): SongForm =
 /** What to ask the sources for, from what is in the fields. */
 fun suggestionQuery(form: SongForm): String =
     listOf(form.title, form.artist).map { it.trim() }.filter { it.isNotEmpty() && it != "Unknown Artist" }.joinToString(" ")
+
+/** The match to take whole: the first that is called what the title says, else the first of all. */
+fun bestMatch(matches: List<Song>, title: String): Song? =
+    matches.firstOrNull { it.title.trim().equals(title.trim(), ignoreCase = true) } ?: matches.firstOrNull()

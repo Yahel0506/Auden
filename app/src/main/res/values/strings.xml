@@ -2916,10 +2916,13 @@
     <string name="edit_info_album_artist">Album artist</string>
     <string name="edit_info_genre">Genre</string>
     <string name="edit_info_year">Year</string>
-    <string name="edit_info_track">Track number</string>
-    <string name="edit_info_disc">Disc number</string>
+    <string name="edit_info_track">Track</string>
+    <string name="edit_info_disc">Disc</string>
     <string name="edit_info_fill_all">Fill everything</string>
-    <string name="edit_info_update_song">Update song</string>
+    <string name="edit_info_only_auden">Only in Auden</string>
+    <string name="edit_info_only_auden_note">The file doesn’t change</string>
+    <string name="edit_info_in_file">In the file</string>
+    <string name="edit_info_in_file_note">Other apps will see it too</string>
     <string name="edit_info_restore">Restore original</string>
     <string name="edit_info_updated">Song updated</string>
     <string name="edit_info_write_refused">The file wasn’t changed.</string>

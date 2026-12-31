@@ -2935,10 +2935,13 @@
     <string name="edit_info_album_artist">एल्बम कलाकार</string>
     <string name="edit_info_genre">शैली</string>
     <string name="edit_info_year">वर्ष</string>
-    <string name="edit_info_track">ट्रैक संख्या</string>
-    <string name="edit_info_disc">डिस्क संख्या</string>
+    <string name="edit_info_track">ट्रैक</string>
+    <string name="edit_info_disc">डिस्क</string>
     <string name="edit_info_fill_all">सब भरें</string>
-    <string name="edit_info_update_song">गाना अपडेट करें</string>
+    <string name="edit_info_only_auden">सिर्फ़ Auden में</string>
+    <string name="edit_info_only_auden_note">फ़ाइल नहीं बदलती</string>
+    <string name="edit_info_in_file">फ़ाइल में</string>
+    <string name="edit_info_in_file_note">दूसरे ऐप भी देखेंगे</string>
     <string name="edit_info_restore">मूल वापस लाएँ</string>
     <string name="edit_info_updated">गाना अपडेट हो गया</string>
     <string name="edit_info_write_refused">फ़ाइल नहीं बदली गई।</string>

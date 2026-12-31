@@ -2929,10 +2929,13 @@
     <string name="edit_info_album_artist">Artis album</string>
     <string name="edit_info_genre">Genre</string>
     <string name="edit_info_year">Tahun</string>
-    <string name="edit_info_track">Nomor lagu</string>
-    <string name="edit_info_disc">Nomor disk</string>
+    <string name="edit_info_track">Trek</string>
+    <string name="edit_info_disc">Disk</string>
     <string name="edit_info_fill_all">Isi semua</string>
-    <string name="edit_info_update_song">Perbarui lagu</string>
+    <string name="edit_info_only_auden">Hanya di Auden</string>
+    <string name="edit_info_only_auden_note">File tidak berubah</string>
+    <string name="edit_info_in_file">Di file</string>
+    <string name="edit_info_in_file_note">Aplikasi lain juga melihatnya</string>
     <string name="edit_info_restore">Pulihkan asli</string>
     <string name="edit_info_updated">Lagu diperbarui</string>
     <string name="edit_info_write_refused">File tidak diubah.</string>

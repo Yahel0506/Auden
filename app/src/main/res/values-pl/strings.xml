@@ -3009,10 +3009,13 @@
     <string name="edit_info_album_artist">Wykonawca albumu</string>
     <string name="edit_info_genre">Gatunek</string>
     <string name="edit_info_year">Rok</string>
-    <string name="edit_info_track">Numer utworu</string>
-    <string name="edit_info_disc">Numer płyty</string>
+    <string name="edit_info_track">Ścieżka</string>
+    <string name="edit_info_disc">Płyta</string>
     <string name="edit_info_fill_all">Wypełnij wszystko</string>
-    <string name="edit_info_update_song">Zaktualizuj utwór</string>
+    <string name="edit_info_only_auden">Tylko w Auden</string>
+    <string name="edit_info_only_auden_note">Plik się nie zmienia</string>
+    <string name="edit_info_in_file">W pliku</string>
+    <string name="edit_info_in_file_note">Zobaczą to też inne aplikacje</string>
     <string name="edit_info_restore">Przywróć oryginał</string>
     <string name="edit_info_updated">Utwór zaktualizowany</string>
     <string name="edit_info_write_refused">Plik nie został zmieniony.</string>

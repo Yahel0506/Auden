@@ -2929,10 +2929,13 @@
     <string name="edit_info_album_artist">专辑艺人</string>
     <string name="edit_info_genre">流派</string>
     <string name="edit_info_year">年份</string>
-    <string name="edit_info_track">曲目编号</string>
-    <string name="edit_info_disc">光盘编号</string>
+    <string name="edit_info_track">曲目</string>
+    <string name="edit_info_disc">碟片</string>
     <string name="edit_info_fill_all">全部填入</string>
-    <string name="edit_info_update_song">更新歌曲</string>
+    <string name="edit_info_only_auden">仅在 Auden 中</string>
+    <string name="edit_info_only_auden_note">文件不会改变</string>
+    <string name="edit_info_in_file">写入文件</string>
+    <string name="edit_info_in_file_note">其他应用也能看到</string>
     <string name="edit_info_restore">恢复原始信息</string>
     <string name="edit_info_updated">歌曲已更新</string>
     <string name="edit_info_write_refused">文件未更改。</string>

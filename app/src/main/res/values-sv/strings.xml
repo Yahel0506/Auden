@@ -2705,10 +2705,13 @@
     <string name="edit_info_album_artist">Albumartist</string>
     <string name="edit_info_genre">Genre</string>
     <string name="edit_info_year">År</string>
-    <string name="edit_info_track">Spårnummer</string>
-    <string name="edit_info_disc">Skivnummer</string>
+    <string name="edit_info_track">Spår</string>
+    <string name="edit_info_disc">Skiva</string>
     <string name="edit_info_fill_all">Fyll i allt</string>
-    <string name="edit_info_update_song">Uppdatera låten</string>
+    <string name="edit_info_only_auden">Bara i Auden</string>
+    <string name="edit_info_only_auden_note">Filen ändras inte</string>
+    <string name="edit_info_in_file">I filen</string>
+    <string name="edit_info_in_file_note">Andra appar ser det också</string>
     <string name="edit_info_restore">Återställ original</string>
     <string name="edit_info_updated">Låten uppdaterades</string>
     <string name="edit_info_write_refused">Filen ändrades inte.</string>

@@ -2945,10 +2945,13 @@
     <string name="edit_info_album_artist">Artista do álbum</string>
     <string name="edit_info_genre">Gênero</string>
     <string name="edit_info_year">Ano</string>
-    <string name="edit_info_track">Número da faixa</string>
-    <string name="edit_info_disc">Número do disco</string>
+    <string name="edit_info_track">Faixa</string>
+    <string name="edit_info_disc">Disco</string>
     <string name="edit_info_fill_all">Preencher tudo</string>
-    <string name="edit_info_update_song">Atualizar música</string>
+    <string name="edit_info_only_auden">Só no Auden</string>
+    <string name="edit_info_only_auden_note">O arquivo não muda</string>
+    <string name="edit_info_in_file">No arquivo</string>
+    <string name="edit_info_in_file_note">Outros apps também verão</string>
     <string name="edit_info_restore">Restaurar original</string>
     <string name="edit_info_updated">Música atualizada</string>
     <string name="edit_info_write_refused">O arquivo não foi alterado.</string>

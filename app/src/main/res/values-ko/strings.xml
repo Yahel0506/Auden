@@ -2769,10 +2769,13 @@
     <string name="edit_info_album_artist">앨범 아티스트</string>
     <string name="edit_info_genre">장르</string>
     <string name="edit_info_year">연도</string>
-    <string name="edit_info_track">트랙 번호</string>
-    <string name="edit_info_disc">디스크 번호</string>
+    <string name="edit_info_track">트랙</string>
+    <string name="edit_info_disc">디스크</string>
     <string name="edit_info_fill_all">모두 채우기</string>
-    <string name="edit_info_update_song">노래 업데이트</string>
+    <string name="edit_info_only_auden">Auden에만</string>
+    <string name="edit_info_only_auden_note">파일은 바뀌지 않습니다</string>
+    <string name="edit_info_in_file">파일에</string>
+    <string name="edit_info_in_file_note">다른 앱에도 표시됩니다</string>
     <string name="edit_info_restore">원본 복원</string>
     <string name="edit_info_updated">노래를 업데이트함</string>
     <string name="edit_info_write_refused">파일이 변경되지 않았습니다.</string>
