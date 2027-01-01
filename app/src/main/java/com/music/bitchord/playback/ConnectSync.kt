@@ -660,7 +660,11 @@ class ConnectSync(
             CommandAction.PLAY_NEXT -> command.tracks?.let { addTracks(it, next = true) }
             CommandAction.ADD_TO_QUEUE -> command.tracks?.let { addTracks(it, next = false) }
             CommandAction.REMOVE -> editQueue { exo ->
-                command.index?.let(::localIndex)?.let { exo.removeMediaItem(it) }
+                command.index?.let(::localIndex)?.takeIf { it < exo.mediaItemCount }?.let {
+                    // Removed from the other device: the same listener, so AutoPlay does not bring it back either.
+                    QueueDismissals.add(listOf(exo.getMediaItemAt(it).toSong()))
+                    exo.removeMediaItem(it)
+                }
             }
             CommandAction.MOVE -> editQueue { exo ->
                 val from = command.index?.let(::localIndex)
@@ -690,6 +694,7 @@ class ConnectSync(
             }
             val exo = player() ?: return@launch
             val wasShuffled = QueueShuffle.enabled.value
+            QueueDismissals.clear()
             exo.setMediaItems(items, at, 0L)
             QueueShuffle.adoptUnshuffled()
             exo.prepare()

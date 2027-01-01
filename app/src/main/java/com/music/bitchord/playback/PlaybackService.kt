@@ -1061,6 +1061,7 @@ class PlaybackService : MediaLibraryService() {
         val removedCurrent: Boolean,
         val window: QueueWindowSnapshot?,
         val edits: BoundedQueueEditState,
+        val dismissed: List<Song>,
         val after: List<MediaItem>,
         val afterCurrent: Int,
         val expiresAt: Long,
@@ -1631,6 +1632,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onCreate() {
+        val dismissed = getSharedPreferences("queue_dismissals", MODE_PRIVATE)
+        QueueDismissals.attach(dismissed.getString("songs", null)) { dismissed.edit().putString("songs", it).apply() }
         super.onCreate()
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
@@ -3374,9 +3377,17 @@ class PlaybackService : MediaLibraryService() {
         val removedCurrent = !clear && requestedIndex == currentIndex
         val position = raw.currentPosition.coerceAtLeast(0L)
         invalidateQueueUndo()
+        // Noted before the removal: the player's listeners top AutoPlay up from inside it.
+        val dismissed = before.indices
+            .filter { if (clear) it > currentIndex && before[it].queueTier == QueueTier.USER_QUEUE else it == requestedIndex }
+            .map { before[it].toSong() }
+        QueueDismissals.add(dismissed)
         if (clear) QueueCoordinator.clearUserQueue(raw) else raw.removeMediaItem(requestedIndex)
         val removedCount = before.size - raw.mediaItemCount
-        if (removedCount <= 0) return false
+        if (removedCount <= 0) {
+            QueueDismissals.restore(dismissed)
+            return false
+        }
         partySync?.onLocalIntent()
         saveQueueSnapshotImmediately(raw)
         // Let the player's own listeners finish what the removal sets off (a bounded refill, a retier)
@@ -3393,6 +3404,7 @@ class PlaybackService : MediaLibraryService() {
             removedCurrent = removedCurrent,
             window = window,
             edits = edits,
+            dismissed = dismissed,
             after = (0 until raw.mediaItemCount).map(raw::getMediaItemAt),
             afterCurrent = raw.currentMediaItemIndex,
             expiresAt = SystemClock.elapsedRealtime() + 4_500L,
@@ -3422,6 +3434,7 @@ class PlaybackService : MediaLibraryService() {
         }
         // An inverse is never itself undoable.
         invalidateQueueUndo()
+        QueueDismissals.restore(edit.dismissed)
         boundedTopUpJob?.cancel()
         boundedTopUpJob = null
         boundedContextWindow = edit.window?.let { QueueWindow.restore(it) }
@@ -3565,6 +3578,7 @@ class PlaybackService : MediaLibraryService() {
         val requestToken = args.getString(EXTRA_BOUNDED_CONTEXT_SONGS) ?: return
         val request = BoundedContextRequests.take(requestToken) ?: return
         val result = prepareBoundedContext(request) ?: return
+        QueueDismissals.clear()
         exoPlayer.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
         saveBoundedContextSnapshot(exoPlayer)
         exoPlayer.prepare()
@@ -3976,7 +3990,8 @@ class PlaybackService : MediaLibraryService() {
                 val queueSongs = (0 until activePlayer.mediaItemCount)
                     .map { activePlayer.getMediaItemAt(it).toSong() } +
                     activeParty.queue.items.takeIf { activeParty.inParty }.orEmpty().map { it.toSong() }
-                val existing = if (remembersSuggestions()) {
+                // What was taken out goes first: the station takes the last entry here for its seed's artist.
+                val existing = QueueDismissals.all() + if (remembersSuggestions()) {
                     queueSongs + sessionSongHistory
                 } else {
                     queueSongs
@@ -3994,20 +4009,23 @@ class PlaybackService : MediaLibraryService() {
                         existing,
                         seedSong,
                         remaining,
-                        queued = queueSongs,
+                        queued = QueueDismissals.all() + queueSongs,
                         upcoming = queueSongs.drop(activePlayer.currentMediaItemIndex.coerceAtLeast(0)),
                     )
                 } finally {
                     AutoplayMood.setLoading(false)
                 }
-                val resolved = result.getOrElse {
-                    TrackLog.w(
-                        "BitChord",
-                        "notification autoplay failed: ${it.message}",
-                        about = current.videoId,
-                    )
-                    emptyList()
-                }
+                // Filtered here as well: a song can be taken out while the request is still out.
+                val resolved = QueueDismissals.without(
+                    result.getOrElse {
+                        TrackLog.w(
+                            "BitChord",
+                            "notification autoplay failed: ${it.message}",
+                            about = current.videoId,
+                        )
+                        emptyList()
+                    },
+                )
                 val latestPlayer = player ?: return@launch
                 val latestParty = ListenTogether.state.value
                 if (!autoplayEnabled(latestParty) ||
@@ -7060,6 +7078,7 @@ class PlaybackService : MediaLibraryService() {
         repeatAllStash = emptyList()
         repeatAllStashSeed = null
         sessionSongHistory.clear()
+        QueueDismissals.clear()
         persistedQueueStart = 0
         LastPlayed.clearImmediately()
     }
@@ -10615,6 +10634,8 @@ class PlaybackService : MediaLibraryService() {
             // here, before any path below prepares a context or clears the one the guest
             // returns to after the party; the wrapped player would only drop it silently.
             refuseIfPartyLocked(controller)
+            // Another queue from here on: what was taken out of the last one may be suggested again.
+            QueueDismissals.clear()
             val shuffleAll = selected?.mediaId?.startsWith(AUTO_SHUFFLE_PREFIX) == true
             if (selected?.mediaId?.startsWith("auto-browse:") == true || shuffleAll) {
                 val (context, index) = try {
