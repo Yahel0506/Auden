@@ -76,6 +76,9 @@ fun IosSwitch(
         label = "iosSwitchWash",
     )
     val lens = rememberLiquidLens(small = true)
+    // Placed before the first frame is drawn: left to the effect below, a switch just composed (the account sheet's, which
+    // is built anew when a screen is stacked on it) shows a frame without its thumb.
+    remember(lens) { lens.moveTo(thumbAt(checked, ltr), THUMB, THUMB_PACE, 1f) }
     var held by remember { mutableStateOf(false) }
 
     val haptics = rememberHaptics()
