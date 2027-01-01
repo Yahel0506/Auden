@@ -146,6 +146,7 @@ class PlayerSheetMotion(
     private fun settledOpen() {
         held = Float.NaN
         rising = false
+        MorphStill.landed()
     }
 
     /**
