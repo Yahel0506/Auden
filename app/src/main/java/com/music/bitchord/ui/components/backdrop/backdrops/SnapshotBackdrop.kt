@@ -45,10 +45,7 @@ import kotlin.math.roundToInt
  * without this. [release] lets go of the picture once nothing samples it.
  */
 @Stable
-class SnapshotBackdrop internal constructor(
-    /** The still's resolution against its source's. */
-    internal val resolution: Float = SNAPSHOT_SCALE,
-) : Backdrop {
+class SnapshotBackdrop internal constructor() : Backdrop {
 
     internal var image: ImageBitmap? by mutableStateOf(null)
     internal var sourceCoordinates: LayoutCoordinates? = null
@@ -96,7 +93,7 @@ class SnapshotBackdrop internal constructor(
             if (panelScale != null && panelScale != 1f) scale(1f / panelScale, pivot = Offset.Zero)
             translate(-offset.x, -offset.y)
         }) {
-            scale(1f / resolution, pivot = Offset.Zero) { drawImage(image) }
+            scale(1f / SNAPSHOT_SCALE, pivot = Offset.Zero) { drawImage(image) }
         }
     }
 
@@ -151,11 +148,11 @@ fun Modifier.snapshotBackdropSource(backdrop: SnapshotBackdrop, floor: Color = C
             backdrop.handled = request
             if (size.width < 1f || size.height < 1f) return@drawWithContent
             val layer = graphicsContext.createGraphicsLayer()
-            val width = (size.width * backdrop.resolution).roundToInt().coerceAtLeast(1)
-            val height = (size.height * backdrop.resolution).roundToInt().coerceAtLeast(1)
+            val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
+            val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
             layer.record(size = IntSize(width, height)) {
                 drawRect(floor)
-                scale(backdrop.resolution, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
+                scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
             }
             val generation = backdrop.generation
             scope.launch {

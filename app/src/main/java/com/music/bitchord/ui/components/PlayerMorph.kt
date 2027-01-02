@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.components
 
-import android.os.Build
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
@@ -121,39 +120,20 @@ internal object MorphStill {
     internal val source = SnapshotBackdrop()
     internal var image: ImageBitmap? by mutableStateOf(null)
 
-    /**
-     * The same page, sharp and at its full size: what stands back behind the player while it is on its way (see
-     * [recedingPage]). The page live is drawn over again on every frame of that way, with all the glass on it, which
-     * is most of what a frame of it cost.
-     */
-    internal val page = SnapshotBackdrop(resolution = 1f)
-    private var pageAsked by mutableStateOf(false)
-
-    /** Whether there is nothing to wait for: they are in, or none was asked for. */
-    val ready: Boolean get() = (image != null || !asked) && (page.image != null || !pageAsked)
+    /** Whether there is nothing to wait for: it is in, or none was asked for. */
+    val ready: Boolean get() = image != null || !asked
     private var asked by mutableStateOf(false)
 
     fun take() {
         image = null
         asked = !AppSettings.reduceDynamicBlur.value
         if (asked) source.capture()
-        page.release()
-        // Before Android 10 a still is drawn by the CPU, which the page's hardware pictures do not allow.
-        pageAsked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-        if (pageAsked) page.capture()
-    }
-
-    /** The player is up: the page is its own again, for a finger that slides the player off it. */
-    fun landed() {
-        pageAsked = false
-        page.release()
     }
 
     fun drop() {
         asked = false
         image = null
         source.release()
-        landed()
     }
 
     internal suspend fun follow() {

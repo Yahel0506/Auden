@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
 
 /** How much smaller the page is drawn at its furthest. */
 private const val AWAY_SHRINK = 0.08f
@@ -27,13 +26,11 @@ private const val AWAY_LIFT = 0.09f
  * about its centre, a card with rounded corners on black.
  *
  * Only drawn so. The page is laid out where it always is: moved for real, everything on it that asks where it is would be
- * placed again on every frame of the player's way. While the player is on its way what stands back is a still of the page
- * ([MorphStill.page]), taken as it set off; the page itself, live, until that is in and once the player is up.
+ * placed again on every frame of the player's way. Its own drawing is kept in a layer, and only that is drawn anew.
  */
 @Composable
 internal fun Modifier.recedingPage(floor: Color, away: () -> Float): Modifier {
     val path = remember { Path() }
-    // The still is taken of what is inside, by the last of these: as it is in its place, not as it stands back.
     return drawWithContent {
         val share = away()
         if (share <= 0f) {
@@ -49,9 +46,8 @@ internal fun Modifier.recedingPage(floor: Color, away: () -> Float): Modifier {
             clipPath(path) {
                 drawRect(floor)
                 if (floor.luminance() < 0.05f) drawRect(Color.White, alpha = AWAY_LIFT * share)
-                val still = MorphStill.page.image
-                if (still != null) drawImage(still) else this@drawWithContent.drawContent()
+                this@drawWithContent.drawContent()
             }
         }
-    }.graphicsLayer { }.snapshotBackdropSource(MorphStill.page)
+    }.graphicsLayer { }
 }
